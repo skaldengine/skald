@@ -63,7 +63,7 @@ fn a_lever_opens_a_door_and_both_are_saved() {
         "return world:find('gate').pos.y, world:find('gate'):get('door').open, world:find('lever'):get('switch').on";
     assert_eq!(p.eval(look), "4 true true");
     assert_eq!(
-        p.eval("return require('skald/parts').of('gate', 'door').open, #require('skald/parts').all('door')"),
+        p.eval("return require('skald/parts').of('gate', 'door').on, #require('skald/parts').all('door')"),
         "true 1"
     );
     let store = p.save();
@@ -87,4 +87,53 @@ fn health_is_hurt_and_dies() {
     p.steps(20);
     assert_eq!(p.eval("return e.alive"), "false");
     p.fine();
+}
+#[test]
+fn a_door_that_slides_far_away_stays_open_for_who_stands_before_it() {
+    let mut p = play("slide");
+    p.eval(
+        "hall = world:spawn({ name = 'hall', pos = v3(5, 0, 0), rot = { 90, 0, 0 } })\n\
+         world:spawn({ parent = hall, name = 'gate', pos = v3(1, 0, 0), \
+         door = { move = v3(0, 9, 0), near = 2, secs = 0.1, needs = {} } })\n\
+         world:spawn({ name = 'hero', pos = world:find('hall/gate').pos })",
+    );
+    p.steps(60);
+    assert_eq!(
+        p.eval("local g = world:find('hall/gate') return g:get('door').open, math.round(g.local_pos.y)"),
+        "true 9"
+    );
+    p.eval("world:find('hero').pos = v3(0, 0, 40)");
+    p.steps(60);
+    assert_eq!(
+        p.eval("local g = world:find('hall/gate') return g:get('door').open, math.round(g.local_pos.y)"),
+        "false 0"
+    );
+    p.fine();
+}
+#[test]
+fn a_script_of_the_old_form_uses_a_door_of_the_new_one() {
+    let mut p = play("old_words");
+    p.eval(
+        "world:spawn({ name = 'gate', door = { move = v3(0, 1, 0), key = 'silver' } })\n\
+         door = require('skald/parts').of('gate', 'door')",
+    );
+    p.steps(2);
+    assert_eq!(p.eval("return door.on, door.locked, door.o.key, door.e.name"), "false true silver gate");
+    p.eval("door:open()");
+    p.steps(2);
+    assert_eq!(p.eval("return door.on, door.t > 0, world:find('gate'):get('door').open"), "true true true");
+    p.eval("door:close() door.locked = false");
+    assert_eq!(p.eval("return door.on, world:find('gate'):get('door').shut"), "false false");
+    p.fine();
+}
+#[test]
+fn a_trigger_tells_its_whole_path() {
+    let mut p = play("path");
+    p.eval(
+        "west = world:spawn({ name = 'west' }) world:spawn({ parent = west, name = 'plate', trigger = {} })\n\
+         on('entered', function(ev) print(ev.name .. ' ' .. ev.path) end) world:spawn({ name = 'hero' })\n\
+         on('switched', function(ev) print(ev.path) end) signal('west/power')",
+    );
+    p.steps(3);
+    assert_eq!(p.said(), ["west/power", "plate west/plate"]);
 }

@@ -1,4 +1,5 @@
 #pragma once
+#include "field_types.slang"
 #include "geometry_shared.slang"
 #include "portrait_types.slang"
 
@@ -11,65 +12,6 @@ struct Lists {
     uint bins[64];
     uint starts[64];
 };
-struct Seed {
-    float3 pos;
-    float scale;
-    int16_t rot[4];
-    uint16_t kind;
-    uint16_t variation;
-    uint paint;
-};
-struct Kind {
-    uint mesh;
-    uint flags;
-    float lod_bias;
-    float far;
-    float limit;
-    float amount;
-    float reach;
-    uint paint;
-    uint sheet;
-};
-struct Walker {
-    float3 a;
-    float phase;
-    float3 b;
-    float pace;
-    int16_t yaw[2];
-    float scale;
-    uint16_t gait;
-    uint16_t variation;
-    uint tint;
-};
-struct Gait {
-    uint first;
-    uint count;
-    float rate;
-    uint pad;
-};
-struct Field {
-    Seed* seeds;
-    float4* blocks;
-    Kind* kinds;
-    uint count;
-    uint block_count;
-    float snow;
-    float far;
-    uint rt;
-    float least;
-    float fewer;
-    float reach;
-    Walker* walkers;
-    Gait* gaits;
-    float part;
-    float was;
-    float time;
-    uint pad_w;
-    uint* paints;
-    float2* marks;
-    float2 limit;
-};
-
 struct Sieve {
     Lists* l;
     uint2* nodes[2];

@@ -69,10 +69,22 @@ float2 close_at(Scene f, uint2 px, float w) {
     }
     return c / sum;
 }
+float2 motion_of(Scene f, float2 uv, float4 old) {
+    if (old.w <= 1e-6) return 0;
+    return (old.xy / old.w - (uv * 2 - 1 - f.jitter * 2 * f.res_inv)) * .5;
+}
+bool put_lamp(Scene f, uint2 px, float3 d, float t) {
+    float3 c;
+    if (!lamp_in_view(f, d, t, c)) return false;
+    float2 uv = (float2(px) + .5) * f.res_inv;
+    put(px, through_air(f, uv, c, d, t, false), motion_of(f, uv, mul(f.vp_prev, float4(f.cam + d * t, 1))), float4(0));
+    return true;
+}
 
 void put_lit(Scene f, uint2 px, GOut o, float3 p) {
     float3 d = p - f.cam;
     float t = max(length(d), 1e-4);
+    if (put_lamp(f, px, d / t, t)) return;
     float2 uv = (float2(px) + .5) * f.res_inv;
     float2 close = close_at(f, px, max(dot(d, -float3(f.view[2].xyz)), 1e-3));
     float4 mirror = 0;

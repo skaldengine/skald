@@ -26,19 +26,21 @@ float4 reaches(MapSpot s, float2 from, float4 closer) {
     return step(closer, z);
 }
 
-float4 even_weights(float f) {
-    float g = 1 - f;
-    return float4(g * g * g, 4 - 3 * f * f * (2 - f), 4 - 3 * g * g * (2 - g), f * f * f) / 6;
-}
 float four_texels(MapSpot s, float2 at, float2 x, float2 y) {
     float4 l = reaches(s, at, closest_to_sun(s, at));
     return y.x * (l.w * x.x + l.z * x.y) + y.y * (l.x * x.x + l.y * x.y);
 }
 float even_edge(MapSpot s) {
-    float2 a = floor(s.at - .5), f = s.at - .5 - a, b = a + 2;
-    float4 x = even_weights(f.x), y = even_weights(f.y);
-    return four_texels(s, a, x.xy, y.xy) + four_texels(s, float2(b.x, a.y), x.zw, y.xy)
-        + four_texels(s, float2(a.x, b.y), x.xy, y.zw) + four_texels(s, b, x.zw, y.zw);
+    float2 b = floor(s.at - .5), f = s.at - .5 - b, a = b - 1, c = b + 3;
+    b += 1;
+    float2 x = float2(1 - f.x, 1), y = float2(1 - f.y, 1), z = float2(1, f.x), w = float2(1, f.y), one = float2(1);
+    float open = four_texels(s, a, x, y) + four_texels(s, float2(c.x, a.y), z, y) + four_texels(s, b, one, one)
+        + four_texels(s, float2(a.x, c.y), x, w) + four_texels(s, c, z, w);
+    if (open < .001) return 0;
+    if (open > 12.999) return 1;
+    open += four_texels(s, float2(b.x, a.y), one, y) + four_texels(s, float2(a.x, b.y), x, one)
+        + four_texels(s, float2(c.x, b.y), z, one) + four_texels(s, float2(b.x, c.y), one, w);
+    return open / 25;
 }
 
 float2 around_spot(uint k, float count, float turn) {

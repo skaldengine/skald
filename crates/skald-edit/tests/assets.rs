@@ -168,6 +168,17 @@ fn a_material_inside_of_a_model_keeps_its_name() {
     assert_eq!(all(&g), before);
 }
 #[test]
+fn a_new_scene_of_a_game_of_objects_is_made_of_objects() {
+    let (g, mut p) = game("assets_new_objects");
+    g.write("game.toml", &format!("format = 2\n{}", g.read("game.toml")));
+    act(&mut p, "scene.new", json!({ "name": "harbour" }));
+    p.save().unwrap();
+    let scene = g.read("scenes/harbour.toml");
+    assert!(scene.contains("\n[[object]]\nname = \"key\"\n") && !scene.contains("[[light]]"), "{scene}");
+    let read = skald_core::scene::SceneDesc::load(&g.assets(), "harbour").unwrap();
+    assert!(read.entity.iter().any(|e| e.name == "key" && e.light.is_some()));
+}
+#[test]
 fn a_new_scene_has_a_script_and_keeps_one_that_is_there() {
     let (g, mut p) = game("assets_new");
     g.write("scripts/yard.luau", "return {}\n");
@@ -175,7 +186,9 @@ fn a_new_scene_has_a_script_and_keeps_one_that_is_there() {
     let made = act(&mut p, "scene.new", json!({ "name": "harbour" }));
     assert_eq!(made.more["files"], json!(["scenes/harbour.toml", "scripts/harbour.luau"]));
     p.save().unwrap();
-    assert_eq!([g.read("scenes/harbour.toml"), g.read("scripts/harbour.luau")], skald_edit::scene_texts("harbour"));
+    let scene = g.read("scenes/harbour.toml");
+    assert!(scene.contains("\n[[light]]\nname = \"key\"\n") && !scene.contains("{lamp}"), "{scene}");
+    assert_eq!([scene, g.read("scripts/harbour.luau")], skald_edit::scene_texts("harbour", &g.read("game.toml")));
     assert!(skald_core::scene::SceneDesc::load(&g.assets(), "harbour").is_ok());
     undo(&mut p);
     assert_eq!(all(&g), before);

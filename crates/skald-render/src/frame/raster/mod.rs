@@ -1,5 +1,6 @@
 mod clouds;
 mod fog;
+mod lamps;
 mod lists;
 mod near;
 mod plan;
@@ -22,10 +23,11 @@ use super::{
     pyramid::Pyramid,
     shade::{self as shadow, Shadows},
 };
-use crate::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, Quality, Rays};
+use crate::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, Quality, Rays, lamps::Store};
 use anyhow::{Context, Result};
 use clouds::Clouds;
 use fog::Fog;
+use lamps::LampGrid;
 use lists::Lists;
 use near::Near;
 use plan::Values;
@@ -46,6 +48,7 @@ pub struct Raster {
     near: Near,
     pub(super) clouds: Clouds,
     pub(super) fog: Fog,
+    lamps: LampGrid,
     pub(super) shadows: Shadows,
     pub kinds: Kinds,
     pub(crate) lists: Lists,
@@ -61,6 +64,7 @@ pub struct Made {
     near: Near,
     clouds: Clouds,
     fog: Steps,
+    lamps: LampGrid,
     shadows: shadow::Made,
 }
 impl Raster {
@@ -77,6 +81,7 @@ impl Raster {
             near: m.near,
             clouds: m.clouds,
             fog: Fog::new(gpu, m.fog)?,
+            lamps: m.lamps,
             shadows: Shadows::new(gpu, m.shadows)?,
             kinds: Kinds::default(),
             lists: Lists::new(gpu)?,
@@ -94,6 +99,7 @@ impl Raster {
             near: Near::new(pl)?,
             clouds: Clouds::new(pl)?,
             fog: Fog::steps(pl)?,
+            lamps: LampGrid::new(pl)?,
             shadows: Shadows::steps(pl)?,
         })
     }
@@ -111,14 +117,24 @@ impl Raster {
     }
     pub(super) fn geometry(&mut self, cmd: &mut Cmd, x: &Ctx, task: &Task, (n, asked): (u64, bool)) {
         let (t, hz) = (x.t, &x.t.hzb);
-        let v = Values { phase: 0, level: 0, pyramid_size: [hz.w(), hz.h()], pyramid_mips: hz.mips };
-        let l = &self.lists;
+        let [first_row, most_rows] = task.rows;
+        let v =
+            Values { phase: 0, level: 0, pyramid_size: [hz.w(), hz.h()], pyramid_mips: hz.mips, first_row, most_rows };
+        let (l, low) = (&self.lists, &task.low);
         let bound = Bound {
-            buffers: &[x.f.into(), (&l.work).into(), (&l.visible).into(), (&l.orders).into()],
+            buffers: &[
+                x.f.into(),
+                (&l.work).into(),
+                (&l.visible).into(),
+                (&l.orders).into(),
+                low.fields.into(),
+                low.blocks.into(),
+                low.rows.into(),
+            ],
             images: &[&t.vis, &t.depth[x.cur], hz],
         };
         cmd.scope("geometry", |cmd| {
-            self.first.record(cmd, x.pl, &bound, &plan::first_jobs(task.things, task.depth, asked, v));
+            self.first.record(cmd, x.pl, &bound, &plan::first_jobs(task.things, low.count, task.depth, asked, v));
         });
         cmd.scope("recheck", |cmd| {
             cmd.barrier();
@@ -130,6 +146,9 @@ impl Raster {
     }
     pub(super) fn sky(&self, cmd: &Cmd, x: &Ctx, map: &Image) {
         self.sky.record(cmd, x, map);
+    }
+    pub(super) fn lamps(&self, cmd: &mut Cmd, x: &Ctx, lamps: &mut Store) {
+        self.lamps.record(cmd, x, lamps);
     }
     pub(super) fn stars(&self, cmd: &mut Cmd, x: &Ctx, stars: &Buffer, n: u32) {
         cmd.scope("stars", |cmd| self.stars.record(cmd, x, stars, n));

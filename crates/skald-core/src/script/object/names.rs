@@ -1,16 +1,14 @@
-use crate::{scene::object::closest, world::World};
+pub(in crate::script) use crate::world::last;
+use crate::{
+    scene::object::closest,
+    world::{World, ends_with},
+};
 
-pub(in crate::script) fn last(name: &str) -> &str {
-    name.rsplit('/').next().unwrap_or_default()
-}
 fn joined(above: &str, name: &str) -> String {
     match above.is_empty() || name.is_empty() {
         true => name.into(),
         false => format!("{above}/{name}"),
     }
-}
-fn ends_with(path: &str, word: &str) -> bool {
-    path.strip_suffix(word).is_some_and(|front| front.is_empty() || front.ends_with('/'))
 }
 impl World {
     pub fn path_of(&self, id: u32) -> String {

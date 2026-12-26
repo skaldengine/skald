@@ -19,6 +19,7 @@ impl Raster {
         p.weather.far(cmd, x);
         cmd.scope("fog", |cmd| self.fog.record(cmd, x));
         self.near(w.gpu, cmd, x)?;
+        self.lamps(cmd, x, &mut p.lamps);
         self.shade(cmd, x, w.quality)?;
         if let Some((stars, n)) = p.weather.night(x) {
             self.stars(cmd, x, stars, n);

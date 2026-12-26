@@ -1,4 +1,5 @@
-use crate::frame::sieve::*;
+use super::lists::Q_FEW;
+use crate::{fields::BLOCK, frame::sieve::*};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_draw::{Depth, Draw, Format, Go, Pass, Plan, Slot, Step, Target};
@@ -7,6 +8,7 @@ const CHOOSE: &str = "raster_choose.slang";
 const DRAW: &str = "raster_draw.slang";
 const LEVELS: u32 = 7;
 const SECOND: u32 = 8;
+const DRAWS: u32 = 6;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
@@ -15,6 +17,8 @@ pub(super) struct Values {
     pub level: u32,
     pub pyramid_size: [u32; 2],
     pub pyramid_mips: u32,
+    pub first_row: u32,
+    pub most_rows: u32,
 }
 
 struct Slots {
@@ -22,6 +26,9 @@ struct Slots {
     work: Slot,
     visible: Slot,
     orders: Slot,
+    fields: Slot,
+    blocks: Slot,
+    rows: Slot,
     ids: Slot,
     depth: Slot,
     pyramid: Slot,
@@ -33,6 +40,9 @@ impl Slots {
             work: p.buffer("work"),
             visible: p.buffer("visible"),
             orders: p.buffer("orders"),
+            fields: p.buffer("fields"),
+            blocks: p.buffer("blocks"),
+            rows: p.buffer("rows"),
             ids: p.image("numbers", Format::R32U),
             depth: p.image("depth", Format::Depth32F),
             pyramid: p.image("pyramid", Format::R32F),
@@ -57,7 +67,12 @@ impl Slots {
         let clear = !again;
         let numbers = Target { image: self.ids, clear: clear.then_some([0.0; 4]) };
         let depth = Depth { image: self.depth, clear: clear.then_some(0.0), writes: true };
-        let draws = [("raster solid", ["solid_vs", "solid_fs"], Q_SOLID), ("raster cut", ["cut_vs", "cut_fs"], Q_CUT)]
+        let kinds = [
+            ("raster solid", ["solid_vs", "solid_fs"], Q_SOLID),
+            ("raster few", ["few_vs", "solid_fs"], Q_FEW),
+            ("raster cut", ["cut_vs", "cut_fs"], Q_CUT),
+        ];
+        let draws = kinds
             .map(|(name, entries, q)| Draw::new(name, DRAW, entries).counted(self.orders, (q + again as u64) * QUEUE));
         Step::raster(&[numbers], Some(depth), &draws).reads(&[self.frame, self.visible, self.orders])
     }
@@ -67,6 +82,8 @@ pub(super) fn first() -> Result<Pass> {
     let mut p = Plan::new::<Values>("raster first");
     let s = Slots::of(&mut p);
     p.step(Step::compute(CHOOSE, "reset", [64, 1, 1]).writes(&[s.work]));
+    let sow = Step::compute("raster_fields.slang", "cull_seeds", [64, 1, 1]);
+    p.step(sow.reads(&[s.frame, s.fields, s.blocks]).writes(&[s.work, s.rows]));
     p.step(s.test(Step::compute(CHOOSE, "cull_things", [64, 1, 1])));
     s.descend(&mut p, 0);
     p.step(s.order());
@@ -103,13 +120,14 @@ fn descend(first: u32, depth: u32, v: Values) -> impl Iterator<Item = Job> {
         [Go::Over([1, 1, 1]), Go::Counted].map(|go| (if there { go } else { Go::Skip }, level))
     })
 }
-pub(super) fn first_jobs(things: u32, depth: u32, asked: bool, v: Values) -> Vec<Job> {
+pub(super) fn first_jobs(things: u32, blocks: u32, depth: u32, asked: bool, v: Values) -> Vec<Job> {
     let v = Values { phase: 0, level: 0, ..v };
     let reset = if asked { Go::Skip } else { Go::Over([super::lists::COUNTERS, 1, 1]) };
-    let mut jobs = vec![(reset, v), (Go::Over([things, 1, 1]), v)];
+    let sow = if blocks > 0 { Go::Over([blocks * BLOCK as u32, 1, 1]) } else { Go::Skip };
+    let mut jobs = vec![(reset, v), (sow, v), (Go::Over([things, 1, 1]), v)];
     jobs.extend(descend(0, depth, v));
-    jobs.extend([orders(Q_CLUSTERS, 1, v), (Go::Counted, v), orders(Q_SOLID, 4, v)]);
-    jobs.extend([(Go::Counted, v); 2]);
+    jobs.extend([orders(Q_CLUSTERS, 1, v), (Go::Counted, v), orders(Q_SOLID, DRAWS, v)]);
+    jobs.extend([(Go::Counted, v); 3]);
     jobs
 }
 pub(super) fn second_jobs(depth: u32, v: Values) -> Vec<Job> {
@@ -117,7 +135,7 @@ pub(super) fn second_jobs(depth: u32, v: Values) -> Vec<Job> {
     let counted = (Go::Counted, v);
     let mut jobs = vec![orders(Q_RETRY, 3, v), counted, counted];
     jobs.extend(descend(SECOND, depth, v));
-    jobs.extend([orders(Q_CLUSTERS + 1, 1, v), counted, counted, orders(Q_SOLID, 4, v), counted, counted]);
+    jobs.extend([orders(Q_CLUSTERS + 1, 1, v), counted, counted, orders(Q_SOLID, DRAWS, v), counted, counted, counted]);
     jobs.extend([orders(Q_PAGES, 1, v), counted]);
     jobs
 }
