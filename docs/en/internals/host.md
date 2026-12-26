@@ -68,6 +68,7 @@
 
 - Before saving, the editor looks whether somebody else changed the file, and takes those changes in. If one file cannot be written, the others still arrive. `skald-edit/src/project/disk.rs`
 - Settings that cannot be read are copied aside before the editor writes its own. A typing error must not cost them. `skald-editor/src/files.rs`
+- A field gives its text when it loses the focus, and that takes a frame of its window. So a window that owes a text is drawn before the others once another one gets the focus, or *Save* there would miss it. A minimised window draws nothing, its text stays in the field. `skald-editor/src/shell/leave.rs`
 - Values that equal the default are not written. `skald-edit/src/project/structure.rs`
 - A slider follows the way of the mouse, not the rounded value, or it sticks. `skald-editor/src/inspector/slide.rs`
 

@@ -29,13 +29,15 @@ Any server that hands out files will do. It needs no special headers, no program
 | `index.html` | The page. It names all others, so it is the only one whose content changes under the same name |
 | `player-….` | The engine for browsers, the same for every game |
 | `game-….json` | The list of the packs with their sizes and checksums |
-| `packs/` | The game. `base` holds the start scene and what several scenes share, every other scene with models of its own gets a file. None is larger than 20 MB |
+| `packs/` | The game. `base` holds all texts, sounds and pictures, also `sprites/` and `tiles/` of every scene. Only models that a single later scene uses get a file of their own. None is larger than 20 MB |
 | `cover-….` | The picture behind the button *Play* |
 | `skald.pack` | For the next build only. It is not in the zip file |
 
 A part of the content is in the name of every file. So a browser never mixes an old version with a new one, however long it keeps files. Copy the new files over the old ones, `index.html` last.
 
-At the end the command says how much a browser loads up to the first picture, how much of that is the engine, and how much all packs of the game have together. With packs above 200 MB it warns, above 1 GB it refuses. The other scenes are loaded while the game already runs.
+At the end the command says how much a browser loads up to the first picture, how much of that is the engine, and how much all packs of the game have together. With packs above 200 MB it warns, above 1 GB it refuses.
+
+Packs of later scenes are loaded while the game already runs. Who enters such a scene too early reads *Loading …* until its pack is there. If it cannot be loaded, the game waits there, says why, and asks for the pack again every few seconds.
 
 ```toml
 # game.toml
@@ -53,9 +55,28 @@ download = "https://example.com/my-game"
 
 `leave_out` of [`[build]`](shipping.md#ways-to-split) counts here too. `split`, `max_size` and `textures` do not.
 
+## Saved games
+
+The browser keeps the saved games, for this page and on this computer only. Under *Play* are two buttons: *Save to a file* and *Load from a file*, for a copy, another browser or another computer. Loading a file replaces the saved games that are there.
+
+| What happens | |
+|---|---|
+| The browser has no room left | The page says so while you play, with the button *Save to a file*. The game goes on and tries again by itself. What was saved before stays |
+| The file does not fit in, or belongs to another game | The page says so and changes nothing |
+| The game is open in a second tab | Only the first one saves, the second one says so |
+| A private window | Many browsers forget everything when it is closed. Save to a file first |
+
 ## What a player needs
 
-A browser with WebGPU, such as a current Chrome or Edge on a computer. Who has none reads that on the page, with the address of `download`.
+A browser with WebGPU, such as a current Chrome or Edge on a computer. Who has none reads on the page what to do, with a button to the address of `download`. The same goes for a page without `https://`, for a file opened by a double click and for a page that was not uploaded completely.
+
+What was tried, and what was not:
+
+| | |
+|---|---|
+| Chrome on a computer | Tested by a machine on GitHub: playing, saving, full storage, packs that come late, WebGPU turned off |
+| Firefox and Safari | Never tried. A version with WebGPU may play the game, an older one shows the sentence above. We know that sentence from Chrome without WebGPU only |
+| itch.io | Never tried. `index.html` is at the top of the zip file as itch.io asks for it. A page there runs in a frame of another site, so check for yourself that your game is saved and that *Save to a file* works |
 
 ## What does not work
 

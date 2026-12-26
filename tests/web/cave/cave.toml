@@ -1,0 +1,13 @@
+preload = ["boulder"]
+[canvas]
+style = "pixel"
+height = 11.25
+texels = 16
+gravity = 0
+at = [0, 0]
+ambient = [0.5, 0.35, 0.7]
+
+[[entity]]
+name = "hero"
+sprite = "hero"
+pos = [0, 0]

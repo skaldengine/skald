@@ -3,7 +3,7 @@ const PORTS: [char; 13] = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '¹
 const LONGEST: usize = 512;
 const DEEPEST: usize = 32;
 
-pub(super) fn safe(name: &str) -> bool {
+pub(crate) fn safe(name: &str) -> bool {
     let name = name.strip_suffix('/').unwrap_or(name);
     let odd = |c: char| c.is_control() || r#"\:<>"|?*"#.contains(c);
     if name.is_empty() || name.len() > LONGEST || name.chars().any(odd) {

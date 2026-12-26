@@ -771,6 +771,8 @@ function tick(dt) crowd.update(dt) end
 | `stops` | – | Per point: `{ secs, clip, look }`, duration, clip, look target |
 | `done` | – | Called at the end of an open path |
 
+Any other key is an error, also in a stop.
+
 `crowd.walk` returns the walker, `crowd.next(walker, k)` is the next stopping point on its path. `crowd.drop(e)` ends the walk. `crowd.lens` (2.6) is the distance in metres that walkers keep from the camera, 0 turns it off.
 
 ## `sim`, `skald/overview`, `skald/builder`, `skald/charts`

@@ -669,7 +669,7 @@ The menu at the top right of *Game* sets the size of its picture: free, as large
 
 The keyboard beside it says who gets the keys while you play. Off, the game gets every key except those of *Play* and Shift+F1. On, combinations with Ctrl or Alt stay with the editor.
 
-A view that nobody sees costs nothing. With both beside each other every picture is drawn twice. With the graphics preset *low* the view you work in runs, the other one gets two pictures a second. While you edit, *Game* is drawn anew when the scene changes, not when you only fly.
+A view that nobody sees costs nothing. With both beside each other every picture is drawn twice. With the graphics preset *low*, and on a card in the processor with less than 6 GB of memory, the view you work in runs and the other one gets two pictures a second. On such a computer the previews of models and materials also give their memory back when the game starts. Both views share the pictures of a 2D game, so each is loaded once. While you edit, *Game* is drawn anew when the scene changes, not when you only fly.
 
 ### Going back in time
 
@@ -701,7 +701,7 @@ Scripts, shaders and textures reload as in `skald dev`: save the file, here or i
 
 ## Saving
 
-Ctrl+S writes the files, also what you are typing in a field at that moment. Closing the editor asks about it as about every other change. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start: *Bring back* is one step you can undo, *Ask next time* (also Escape) keeps the backup. A project can be open once at a time: a second editor says that it is open already, and in which process, and touches neither the files nor the backup.
+Ctrl+S writes the files, also what you are typing in a field at that moment, whichever window of the editor it is in. Closing the editor asks about it as about every other change. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start: *Bring back* is one step you can undo, *Ask next time* (also Escape) keeps the backup. A project can be open once at a time: a second editor says that it is open already, and in which process, and touches neither the files nor the backup.
 
 If a file cannot be written, because it is write-protected or the disk is full, the message names it. All other files are saved, and what is not saved stays open, with its orange dot. If the backup fails too, the editor says so and tries again.
 
@@ -741,6 +741,12 @@ Before something from somebody else comes into the game, the panel shows a card:
 Some parts of the engine became packages. If a game still uses one of them, the message in the console, in the picture and in the box of a stopped game has a button, for example *Add the package platformer*: one click, and the game runs again. A game from before Skald 0.3.0 also uses [names that have changed](changed-names.md). The editor says so when it opens the game, and *Bring the game up to date* converts it and adds the packages it needs, like [`skald upgrade --packages`](cli.md#skald-upgrade---objects---packages---dry---undo). The old files stay in `cache/upgrade/`, and `skald upgrade --undo` brings them back. If an upgrade was interrupted, by a power cut for example, the editor says that only some of the files are new, and the same button puts that right.
 
 While it is open, the panel asks the lists of the packages in the game for new versions. It uploads nothing.
+
+## Free assets
+
+*Window* › *Free assets* searches [models, surfaces and skies](free-assets.md) from Poly Haven that are free for every use. Write what you need in English and press Enter, or search without a word to see what is loaded most. *Take it* below a picture loads the thing into the game: a model stands among your files, a surface becomes a material, a sky can be chosen in *Environment*. A click on a picture shows who made it, how large it is and its page. *Pictures* says how fine the textures are, 1k, 2k or 4k.
+
+If something else in your game has the name already, nothing is written over, and a button offers another name. The window asks Poly Haven only when you search or take something. Where each thing came from is written in `assets.toml`.
 
 ## Building the finished game
 

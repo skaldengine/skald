@@ -688,7 +688,7 @@ skald scene split                                 # divide long files
 
 Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version, or `nightly`, into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
 
-Scenes, prefabs and scripts keep their form, unless you ask for the new one: `--objects` turns them into objects, see *From the old form* in `docs/en/objects.md` of the engine. Both forms run.
+Scenes, prefabs and scripts keep their form, unless you ask for the new one: `--objects` turns them into objects, see *From the old form* in `docs/en/objects.md` of the engine. Both forms run. Games that players saved before that still load, but what was a part starts anew in them: doors stand as in the scene, health is full. If the game has parts, the command says so before it writes, and `saved_games` of the answer too, also with `--dry`.
 
 Some parts of the engine became [packages](packages.md), the hero of 2D platform games for example. If the game uses one of them and does not have the package, the answer names it in `missing`, with the command in `to_add`. In a terminal you are asked whether to add it, `--packages` adds it without a question, and then it is in `added`. The scripts of the game stay as they are.
 
@@ -760,6 +760,12 @@ The finished executable starts in full screen, or as the player has set it. It k
 [Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot, in the game, or in a [workspace](#which-game) for all its games. `skald package add WHAT` takes one into the game, from the list of Skald, from Git or from a folder, and `remove`, `update` and `own` change what is there. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them. All of them are described under [Commands](packages.md#commands).
 
 **Answer.** `changed`: a list of `file`, `key`, `old` and `new`. `undo`: the name of the step. `installed`: each new package with `name`, `version`, `from`, `by`, `official`, `brings`, `bytes`, `uses`, `licence`, and `because` if another one needs it. `read`: the text of the package. `removed`, `newer`, `warnings`. If the user has to agree first, there is only `ask` with the same facts, nothing is changed, and `--yes` does it. With `--dry`, `dry` is true and `would_ask` names what would have to be asked. Errors have exit code 1.
+
+### `skald assets search|add|list`
+
+[Free models, surfaces and skies](free-assets.md) of Poly Haven. `skald assets search old chair --kind model` finds them, `skald assets add ArmChair_01 --size 2k --as chair` takes one into the game, `skald assets list` says what the game has from there. `--picture` lays what was found side by side into `cache/assets.png`.
+
+**Answer.** `search`: `found` with `name`, `title`, `kind`, `by`, `metres`, `triangles`, `about` and `in_game`, `more` for what is not shown, `images` and `rows` with `--picture`. `add`: `name`, `kind`, `files`, `next` (how to use it), `from` with authors, licence, page, size and bytes, `there` if it was in the game already. `list`: `assets`. Warnings are in `warnings`, errors have exit code 1.
 
 ### `skald text export|import|check|ids`
 

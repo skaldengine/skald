@@ -61,6 +61,7 @@ const LISTS: &[&[&PanelInfo]] = &[
     ],
     crate::screens::PANELS,
     crate::packages::PANELS,
+    &[&crate::assets::PANEL],
     crate::versions::PANELS,
     crate::build::PANELS,
     crate::debug::PANELS,

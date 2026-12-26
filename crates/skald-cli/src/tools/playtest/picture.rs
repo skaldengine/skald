@@ -13,8 +13,9 @@ pub fn take(root: &Workspace, game: &str, plan: &Plan, dir: &Path, items: &mut [
     }
     let mut e = Engine::headless(root, game, None, [1280, 720], false)?;
     for i in items.iter_mut().take(most) {
-        e.a.saves = Default::default();
-        let r = Replay::load(&dir.join(&i.replay), &e.a.desk.settings.actions)?;
+        (e.a.saves, e.a.trials) = Default::default();
+        let p = dir.join(&i.replay);
+        let r = Replay::load(&p, &e.a.actions_in(&Replay::scene_in(&p)?)?)?;
         let last = i.finding.frame;
         let Ok(g) = Game::play(&e.a, &r, last.saturating_sub(1)) else {
             i.reproduced = Some(false);

@@ -4,7 +4,10 @@ use super::{
     error::err,
     store::{saveable, settle},
 };
-use crate::{save::Head, world::Goto};
+use crate::{
+    save::{Head, without_home},
+    world::Goto,
+};
 use mlua::{Lua, LuaSerdeExt, Table, Value, serde::SerializeOptions};
 use serde::Deserialize;
 
@@ -77,7 +80,7 @@ fn write(lua: &Lua, (slot, o): (String, Option<Table>)) -> R<()> {
             picture,
             ..Default::default()
         };
-        w.saves.write(&slot, head, w.store.clone()).map_err(err)?;
+        w.saves.write(&slot, head, without_home(&w.store)).map_err(err)?;
         w.store.remove("_here");
         w.forget_sim();
         w.forget_ground();

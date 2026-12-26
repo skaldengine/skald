@@ -284,7 +284,7 @@ A package keeps its form and goes on working. `look_at` names each one that is s
 
 `skald upgrade --undo` takes the upgrade back as long as you did not change its files.
 
-What players saved before the upgrade loads, but a thing with a part starts anew: its door is as in the scene, its health is full. So upgrade between two versions of a published game only if that does no harm.
+**Games that players saved before the upgrade lose the state of old parts.** They still load, but a thing with a part starts anew: its door is as in the scene, its health is full. `skald upgrade --objects` says so before it writes, and so does `--dry`. So upgrade between two versions of a published game only if that does no harm.
 
 A part whose name an object already uses gets `part_` in front: `parts.light` becomes `part_light`. What a program cannot decide is listed in `look_at`: scenes that a program writes, a hand whose name comes from a variable, `parts.on` in scripts, tables that a script puts together while running.
 

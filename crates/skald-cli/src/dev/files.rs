@@ -140,7 +140,7 @@ impl Files {
                 ("speech", "wav" | "ogg" | "txt") => Some(Kind::Sound),
                 ("tracks", "toml") => Some(Kind::Art(Art::Model(model_of(&stem)))),
                 ("packages.lock", _) => Some(Kind::World),
-                ("pictures" | "imports.toml", _) => None,
+                ("pictures" | "imports.toml" | "assets.toml", _) => None,
                 ("scripts" | "components", "luau") if is_component(r) && !self.is_plain(p, r) => Some(Kind::Components),
                 ("shaders", "slang" | "toml") => Some(Kind::Shader),
                 ("sims", "toml") => Some(Kind::Sim),
