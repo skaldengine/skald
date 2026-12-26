@@ -22,6 +22,7 @@ impl World {
                 self.stand(id);
             }
         }
+        self.rest_ties();
         let done = self.seat_below(id);
         if done.is_err() {
             self.tree.switch(id, !on);
@@ -29,6 +30,7 @@ impl World {
             self.seat_below(id)?;
         }
         self.start_carts();
+        self.wake_ties();
         done
     }
     pub(in crate::world) fn may_hang(&self, id: u32, link: Link, place: Place) -> Result<()> {
@@ -65,7 +67,7 @@ impl World {
     pub(crate) fn seat_below(&mut self, id: u32) -> Result<()> {
         let mut done = Ok(());
         for id in self.tree.stretch(id) {
-            let one = self.seat(id);
+            let one = self.seat(id).and_then(|()| self.rest(id));
             done = done.and(one);
         }
         done
@@ -217,4 +219,4 @@ impl Stir {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
