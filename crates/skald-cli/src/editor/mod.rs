@@ -10,6 +10,7 @@ mod halt;
 mod hands;
 mod headless;
 mod input;
+mod old;
 mod pace;
 mod perform;
 mod play;

@@ -55,7 +55,7 @@ impl App {
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
         let mut problem = None;
         if let Some((root, game)) = &self.project {
-            match Desk::new(gpu.clone(), root, game, &self.o, false) {
+            match Desk::open(gpu.clone(), root, game, &self.o, false) {
                 Ok(d) => {
                     Shelf::default().remember(&root.game(game));
                     self.desk = Some(d);
@@ -107,7 +107,7 @@ impl App {
         }
         let Some(dir) = dir else { return Ok(()) };
         let (root, game) = Workspace::of(&self.home, &dir);
-        match Desk::new(f.gpu.clone(), &root, &game, &self.o, false) {
+        match Desk::open(f.gpu.clone(), &root, &game, &self.o, false) {
             Ok(d) => {
                 Shelf::default().remember(&dir);
                 f.gpu.wait_idle();

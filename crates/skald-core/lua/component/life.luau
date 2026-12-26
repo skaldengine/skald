@@ -8,17 +8,19 @@ local busy, stale = false, false
 
 local function silence(c)
     local l = c._
-    for _, off in l.ears or {} do
+    local ears = l.ears
+    l.ears = nil
+    for off in ears or {} do
         off()
     end
-    l.ears = nil
 end
 local function fail(c, what, text)
     local l = c._
-    if l.over then return end
     if l.starting then what = "start" end
-    l.on, l.over, l.broken, stale = false, true, what, true
-    silence(c)
+    if not l.over then
+        l.on, l.over, l.broken, stale = false, true, what, true
+        silence(c)
+    end
     _objects.fault(c.object, l.kind.word, what, text)
 end
 local function note(e)
@@ -41,9 +43,23 @@ L.run, L.call, L.fail = run, call, fail
 now.failed = fail
 function now.guard(c, what, f)
     return function(...)
-        if c._.broken then return end
+        if c._.over then return end
         run(c, what, f, ...)
     end
+end
+function now.own(c, off)
+    local l = c._
+    local function done()
+        if l.ears then l.ears[done] = nil end
+        off()
+    end
+    if l.over then
+        done()
+        return done
+    end
+    l.ears = l.ears or {}
+    l.ears[done] = true
+    return done
 end
 
 local function start(c)
@@ -97,9 +113,7 @@ local function listen(c, name, f)
         if l.on then run(c, `listen("{name}")`, f, event) end
     end)
     now.of = before
-    l.ears = l.ears or {}
-    table.insert(l.ears, off)
-    return off
+    return now.own(c, off)
 end
 function K.dress(kind)
     kind.class.listen = listen

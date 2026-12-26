@@ -62,7 +62,10 @@ pub struct Done {
 }
 
 impl Desk {
-    pub fn new(gpu: Arc<Gpu>, root: &Workspace, game: &str, o: &Opts, fixed: bool) -> Result<Self> {
+    pub fn open(gpu: Arc<Gpu>, root: &Workspace, game: &str, o: &Opts, fixed: bool) -> Result<Self> {
+        super::old::told(root, game, Self::new(gpu, root, game, o, fixed), |d| &mut d.shell.ed)
+    }
+    fn new(gpu: Arc<Gpu>, root: &Workspace, game: &str, o: &Opts, fixed: bool) -> Result<Self> {
         let mut ed = Editor::new(root.clone(), game);
         let scene = o.scene.clone().map_or_else(|| last_scene(&ed, root, game), Ok)?;
         if fixed {

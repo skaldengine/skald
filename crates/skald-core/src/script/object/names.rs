@@ -1,7 +1,7 @@
 pub(in crate::script) use crate::world::last;
 use crate::{
     scene::object::closest,
-    world::{World, ends_with},
+    world::{Entity, World, ends_with},
 };
 
 fn joined(above: &str, name: &str) -> String {
@@ -35,19 +35,20 @@ impl World {
     }
     fn search(&self, word: &str, above: &str) -> Option<u32> {
         let name = last(word);
-        let mut all = self.entities.iter().filter(|e| e.name.ends_with(name) && last(&e.name) == name);
-        all.find(|e| {
+        let all = self.entities.called(name).filter(|e| last(&e.name) == name);
+        let deep = |e: &Entity| {
             let path = self.path_of(e.id);
             let rest = if above.is_empty() { Some(&*path) } else { path.strip_prefix(above) };
-            rest.is_some_and(|rest| (above.is_empty() || rest.starts_with('/')) && ends_with(rest, word))
-        })
-        .map(|e| e.id)
+            let fits = rest.is_some_and(|r| (above.is_empty() || r.starts_with('/')) && ends_with(r, word));
+            fits.then(|| (path.matches('/').count(), e.id))
+        };
+        all.filter_map(deep).min().map(|(_, id)| id)
     }
     pub fn find_below(&self, id: u32, word: &str) -> Option<u32> {
         if word.is_empty() || self.get(id).is_none() {
             return None;
         }
-        let (mut found, name) = (None, last(word));
+        let (mut found, name): (Option<(usize, u32)>, _) = (None, last(word));
         for child in self.tree.stretch(id).into_iter().skip(1) {
             if self.get(child).is_none_or(|e| last(&e.name) != name) {
                 continue;
@@ -59,12 +60,13 @@ impl World {
             if path == word {
                 return Some(child);
             }
-            if found.is_none() && ends_with(&path, word) {
-                found = Some(child);
+            let deep = path.matches('/').count();
+            if found.is_none_or(|f| deep < f.0) && ends_with(&path, word) {
+                found = Some((deep, child));
             }
         }
         let above = self.path_of(id);
-        found.or_else(|| {
+        found.map(|f| f.1).or_else(|| {
             let exact = || self.find(&joined(&above, word)).filter(|f| *f != id);
             if above.is_empty() { None } else { exact().or_else(|| self.search(word, &above)) }
         })

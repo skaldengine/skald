@@ -5,7 +5,8 @@ mod names;
 mod turn;
 mod ways;
 
-use index::{Index, Space};
+pub use index::Index;
+use index::Space;
 pub use ways::{MOVES, part_name, zero};
 
 use crate::text::Page;
@@ -30,7 +31,7 @@ pub fn groups<'a>(files: impl Iterator<Item = &'a String>) -> BTreeMap<String, V
     all
 }
 
-pub fn convert(pages: &mut Pages, used: &[String]) -> Result<Vec<(String, String)>> {
+pub fn convert(pages: &mut Pages, used: &[String]) -> Result<(Vec<(String, String)>, Index)> {
     let groups = groups(pages.keys());
     let mut index = Index::default();
     for (name, files) in &groups {
@@ -53,5 +54,5 @@ pub fn convert(pages: &mut Pages, used: &[String]) -> Result<Vec<(String, String
         vehicles.extend(join::join_up(&mut own, &many)?);
         pages.extend(files.iter().cloned().zip(own));
     }
-    Ok(vehicles)
+    Ok((vehicles, index))
 }

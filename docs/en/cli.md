@@ -682,15 +682,17 @@ skald scene split                                 # divide long files
 
 `add` knows the kinds `entity`, `place`, `prefab`, `scatter`, `light`, `water`, `mist` and `zone`.
 
-### `skald upgrade [--objects] [--dry]`
+### `skald upgrade [--objects] [--dry] [--undo]`
 
 Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version, or `nightly`, into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
 
 Scenes, prefabs and scripts keep their form, unless you ask for the new one: `--objects` turns them into objects, see *From the old form* in `docs/en/objects.md` of the engine. Both forms run.
 
-The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
+The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. Then every scene, every prefab, also one that no scene uses, and every rewritten script is read once. If something goes wrong there, the old files come back. A mistake that was in a file before the upgrade stops nothing and is in `look_at`.
 
-Until then `skald dev`, `play`, `test` and `build` say that only some of the files are new.
+After a power cut `skald upgrade --undo` puts the old files back, and so does the next `skald upgrade`. What it needs for that lies in the folder of the game, which may have moved in the meantime. Until then `skald dev`, `play`, `test`, `build` and the editor say that only some of the files are new.
+
+`--undo` also takes a finished upgrade back, the last one first. `taken_back` of the answer names the files, `new_files` the folder that keeps them as the upgrade had made them. If one of them was changed since the upgrade, nothing happens and the message names it. The files from before are in `cache/upgrade/`: without this folder there is no way back.
 
 ### `skald types`
 

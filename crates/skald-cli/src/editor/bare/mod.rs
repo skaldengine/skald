@@ -72,7 +72,8 @@ impl Bare {
             self.front = Some(page);
             return self.frames(10);
         };
-        let mut t = Table::new(&root, &game, self.o.scene.as_deref())?;
+        let t = Table::new(&root, &game, self.o.scene.as_deref());
+        let mut t = super::old::told(&root, &game, t, |t| &mut t.shell.ed)?;
         t.shell.ed.projects.shelf = self.shelf.clone();
         self.table = Some(t);
         self.frames(40)

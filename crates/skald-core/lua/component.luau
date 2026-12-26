@@ -60,15 +60,9 @@ local function begin()
     on("touch", touched)
     S.begin()
 end
-function _objects.free(f)
-    local before = _now.of
-    _now.of = nil
-    f()
-    _now.of = before
-end
 
 local function make(e, kind, raw)
-    if not begun then _objects.free(begin) end
+    if not begun then _now.free(begin) end
     local values = F.all(e, kind, raw, kind.word)
     local active = raw.active ~= false
     local c = values
@@ -228,7 +222,7 @@ function M.every(name)
 end
 function M.signal(name, on)
     if type(name) ~= "string" then error('write signal("name") or signal("name", false)', 0) end
-    if not begun then _objects.free(begin) end
+    if not begun then _now.free(begin) end
     signals.set(name, on ~= false)
 end
 function M.class(name) return known(`game:{name}`).class end
