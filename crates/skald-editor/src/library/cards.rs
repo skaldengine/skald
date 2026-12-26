@@ -1,4 +1,4 @@
-use super::{Entry, LIKE, Library, index::Row};
+use super::{Entry, LIKE, Library, index::Row, packs};
 use crate::{asset::AssetKind, editor::Editor, fuzzy, theme::icons};
 use serde::{Deserialize, Serialize};
 use skald_edit::Shelf;
@@ -13,6 +13,7 @@ pub enum Spot {
     All,
     Kind(AssetKind),
     Folder(String),
+    Pack(String),
 }
 
 #[derive(Clone, Debug)]
@@ -39,6 +40,13 @@ impl Card {
             (_, Some(e)) => format!("{}:{}", e.asset.kind.title(), e.asset.name),
             _ => self.name.clone(),
         }
+    }
+    pub fn pack(&self) -> Option<&str> {
+        let whose = self.entry.as_ref().and_then(|e| e.pack.as_deref());
+        whose.or_else(|| packs::of(self.path.as_deref()?))
+    }
+    pub fn fixed(&self) -> bool {
+        self.pack().is_some() || self.path.as_deref().is_some_and(packs::holds)
     }
     pub fn icon(&self) -> &'static str {
         match (&self.entry, self.path.as_deref()) {
@@ -84,6 +92,7 @@ pub fn find(ed: &mut Editor, spot: &Spot, search: &str) -> Vec<Card> {
     match spot {
         Spot::Folder(dir) if search.is_empty() => inside(ed, dir),
         Spot::Folder(dir) => files(ed, dir, |path| fuzzy::score(search, last(path))),
+        Spot::Pack(name) => packed(&ed.library, name, search),
         _ => {
             let mut all = things(&ed.library, kind, search);
             if kind.is_none() && !search.is_empty() {
@@ -100,6 +109,17 @@ fn things(l: &Library, kind: Option<AssetKind>, search: &str) -> Vec<Card> {
     let mut hits: Vec<(i32, &Entry)> = all.filter_map(|e| Some((fuzzy::score(search, &e.asset.name)?, e))).collect();
     hits.sort_by_key(|(s, e)| (-s, !e.own));
     hits.into_iter().map(|(_, e)| Card::thing(e)).collect()
+}
+fn packed(l: &Library, name: &str, search: &str) -> Vec<Card> {
+    let things = l.all.values().flat_map(|m| m.values()).filter(|e| e.pack.as_deref() == Some(name));
+    let files = l.packs.iter().filter(|p| p.name == name).flat_map(|p| &p.files);
+    let files = files.filter(|r| l.at(&r.path).is_none() && packs::stands_alone(&r.path));
+    let all = things.map(Card::thing).chain(files.map(|r| Card::file(&r.path, r.bytes, None)));
+    let mut hits: Vec<(i32, Card)> = all.filter_map(|c| Some((fuzzy::score(search, &c.name)?, c))).collect();
+    if !search.is_empty() {
+        hits.sort_by_key(|h| -h.0);
+    }
+    hits.into_iter().map(|h| h.1).collect()
 }
 struct News {
     new: Vec<String>,
@@ -124,11 +144,12 @@ fn inside(ed: &Editor, dir: &str) -> Vec<Card> {
 fn files(ed: &Editor, dir: &str, fits: impl Fn(&str) -> Option<i32>) -> Vec<Card> {
     let (l, news) = (&ed.library, news(ed));
     let below = |d: &str| dir.is_empty() || d.strip_prefix(dir).is_some_and(|r| r.is_empty() || r.starts_with('/'));
-    let foreign = |d: &str| dir.is_empty() && d.split('/').next() == Some("packages");
+    let foreign = |d: &str| dir.is_empty() && packs::holds(d);
     let dirs = l.desk.index.all.iter().filter(|(d, _)| below(d) && !foreign(d));
     let there = dirs.flat_map(|(_, f)| &f.files).filter(|r| !news.gone.contains(&r.path));
     let new: Vec<Row> = news.new.iter().map(|f| Row { path: f.clone(), bytes: 0, stamp: 0 }).collect();
-    let rows = there.chain(new.iter().filter(|r| below(parent(&r.path))));
+    let packed = l.packs.iter().filter(|_| dir.is_empty()).flat_map(|p| &p.files);
+    let rows = there.chain(new.iter().filter(|r| below(parent(&r.path)))).chain(packed);
     let mut hits: Vec<(i32, &Row)> = rows.filter_map(|r| Some((fits(&r.path)?, r))).collect();
     hits.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.path.cmp(&b.1.path)));
     hits.into_iter().map(|(_, r)| Card::file(&r.path, r.bytes, l.at(&r.path))).collect()
