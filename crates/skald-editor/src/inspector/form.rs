@@ -1,14 +1,20 @@
-use super::{fits::fits, hints::Hint, many::once, names::PARTS, schema::Field, solid, value, values};
+use super::{
+    cell::{Slots, below},
+    fits::fits,
+    hints::Hint,
+    many::once,
+    names::PARTS,
+    schema::Field,
+    solid, value, values,
+};
 use crate::named::Named;
 use crate::{
     editor::{Cx, Editor},
     theme::{self, ROW, icons, widgets},
 };
 use anyhow::Result;
-use egui::{Context, Id, Rect, RichText, Sense, Ui, UiBuilder, vec2};
+use egui::{Context, Id, RichText, Sense, Ui, vec2};
 use skald_edit::{Item, Project, Value, json, schema::equal};
-
-pub const LEFT: f32 = 0.38;
 
 pub fn show(ui: &mut Ui, cx: &mut Cx, items: &[Item], fields: &[Field], filter: &str) {
     let mut done: Vec<&str> = vec![];
@@ -140,30 +146,26 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
     };
     let seen = once(ui.ctx(), p, items, ("value", &f.path[..]), read);
     let (vals, own) = (&seen.0, seen.1);
-    let all = ui.available_width();
-    let left = (all * LEFT).clamp(76.0, 190.0);
+    let wide = ui.available_width();
+    let slots = Slots::new(wide, 0.0, below(wide, f, &vals[0]));
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        let (r, resp) = ui.allocate_exact_size(vec2(left, ROW), Sense::click());
+        let (r, resp) = ui.allocate_exact_size(vec2(slots.name, ROW), Sense::click());
         let ink = if own { theme::BRIGHT } else { theme::WEAK };
-        let name = widgets::cut(ui, &f.title, 12.0, ink, left - 14.0);
+        let name = widgets::cut(ui, &f.title, 12.0, ink, slots.name - 14.0);
         ui.painter().galley(r.left_center() + vec2(10.0, -name.size().y / 2.0), name, ink);
         let resp = resp.on_hover_ui(|ui| tip(ui, f));
         resp.says(&f.title);
         resp.context_menu(|ui| values::menu(ui, cx, items, f, own));
-        let w = all - left - 4.0 - 22.0;
-        let top = r.right_top() + vec2(4.0, 0.0);
-        let place = UiBuilder::new().max_rect(Rect::from_min_size(top, vec2(w, ROW)));
-        ui.scope_builder(place, |ui| {
-            ui.set_width(w);
+        slots.show(ui, r.min, |ui| {
             ui.push_id(&f.path, |ui| {
                 if let Some(c) = ui.label_inputs_by(resp.id, |ui| value::ui(ui, cx, items, f, vals)) {
                     change(ui.ctx(), cx.ed, items, f, c);
                 }
             });
         });
-        let r = Rect::from_min_size(egui::pos2(top.x + w + 2.0, top.y), vec2(20.0, ROW));
         if own {
+            let r = Slots::at(slots.back, r.min);
             let b = ui.interact(r, ui.scope_id().with((&f.path, "reset")), Sense::click());
             b.named(egui::Role::Button, &format!("Reset {}", f.title));
             let c = if b.hovered() { theme::ACCENT } else { theme::FAINT };

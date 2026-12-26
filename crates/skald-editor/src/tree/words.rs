@@ -1,5 +1,8 @@
-use crate::{pose, theme::icons};
-use egui::Color32;
+use crate::{
+    pose,
+    theme::{self, icons, widgets},
+};
+use egui::{Color32, Pos2, Ui, pos2, vec2};
 use glam::Vec3;
 use skald_edit::{Info, Kind, ThingKind, Value};
 
@@ -12,6 +15,27 @@ pub struct Words {
 pub fn describe(i: &Info, v: Option<&Value>) -> Words {
     let (title, icon) = crate::beside::look(i, v).unwrap_or_else(|| look(i, v));
     Words { more: more(i, v, &title), tint: tint(i, v), title, icon }
+}
+pub fn pair(ui: &Ui, at: Pos2, end: f32, title: (&str, Color32), more: (&str, Color32), dot: f32) -> bool {
+    let front = if dot > 0.0 { dot + 8.0 } else { 0.0 };
+    let name = widgets::cut(ui, title.0, 12.5, title.1, end - at.x - front);
+    let (size, mut cut) = (name.size(), name.elided);
+    ui.painter().galley(at - vec2(0.0, size.y / 2.0), name, title.1);
+    let mut x = at.x + size.x + 8.0;
+    if dot > 0.0 {
+        ui.painter().circle_filled(pos2(x, at.y), 3.0, theme::ACCENT);
+        x += dot;
+    }
+    if more.0.is_empty() {
+        return cut;
+    }
+    if end - x < 24.0 {
+        return true;
+    }
+    let text = widgets::cut(ui, more.0, 11.0, more.1, end - x);
+    cut |= text.elided;
+    ui.painter().galley(pos2(x, at.y - text.size().y / 2.0), text, more.1);
+    cut
 }
 pub fn text(v: Option<&Value>, k: &str) -> Option<String> {
     v?.get(k)?.as_str().filter(|t| !t.is_empty()).map(String::from)

@@ -104,21 +104,18 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &Objects, i: usize, line: &Line, k: usi
     let g = ui.painter();
     let tint = row.tint.filter(|_| row.works && row.seen).unwrap_or(if on || foreign { ink } else { theme::WEAK });
     g.text(pos2(left + 23.0, r.center().y), Align2::CENTER_CENTER, row.icon, FontId::proportional(14.5), tint);
-    let room = (r.right() - left - 36.0 - 72.0).max(10.0);
-    let title = g.layout_no_wrap(row.title.clone(), FontId::proportional(12.5), ink);
-    let w = title.size().x.min(room);
-    let clip = Rect::from_min_size(pos2(left + 36.0, r.top()), vec2(room, ROW));
-    let c = g.with_clip_rect(clip.intersect(ui.clip_rect()));
-    c.galley(pos2(left + 36.0, r.center().y - title.size().y / 2.0), title, ink);
-    let mut x = left + 36.0 + w + 8.0;
-    if row.changed {
-        c.circle_filled(pos2(x, r.center().y), 3.0, theme::ACCENT);
-        x += 9.0;
-    }
-    let more = if row.copy { format!("{} {}", icons::DIAMOND, row.more) } else { row.more };
-    let ink = if row.copy { theme::ACCENT_DIM } else { theme::FAINT };
-    c.text(pos2(x, r.center().y), Align2::LEFT_CENTER, more, FontId::proportional(11.0), ink);
     let near = resp.contains_pointer() && !DragAndDrop::has_any_payload(ui.ctx());
+    let kept = cx.ed.select.hidden.contains(&item) || cx.ed.select.locked.contains(&item);
+    let end = match () {
+        _ if near || kept => 66.0,
+        _ if on || !row.active => 26.0,
+        _ => 6.0,
+    };
+    let more = if row.copy { format!("{} {}", icons::DIAMOND, row.more) } else { row.more };
+    let faint = if row.copy { theme::ACCENT_DIM } else { theme::FAINT };
+    let (at, dot) = (pos2(left + 36.0, r.center().y), if row.changed { 9.0 } else { 0.0 });
+    let cut = words::pair(ui, at, r.right() - end, (&row.title, ink), (&more, faint), dot);
+    let resp = if cut { resp.on_hover_text(format!("{}  {more}", row.title)) } else { resp };
     if active(ui, r, item, &row.title, row.active, near || on) {
         cx.ed.act_on("object.set", &[item], json!({ "key": "active", "value": !row.active }));
     }

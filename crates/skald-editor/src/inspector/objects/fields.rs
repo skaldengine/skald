@@ -8,6 +8,7 @@ use crate::{
     editor::Cx,
     edits::objects::run,
     inspector::{
+        cell::many,
         form::{Change, short},
         hints::Hint,
         value,
@@ -45,6 +46,7 @@ pub fn line(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line) {
         level: line.level,
         own,
         differs: made && own,
+        many: vals.first().is_some_and(|v| many(line.field.hint, v)),
         below: below.filter(|v| !v.is_null() && !v.is_array()).as_ref().map(short),
         back: (own && (made || !line.must)).then(|| format!("{usual}: {first}")),
     };

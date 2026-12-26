@@ -92,7 +92,8 @@ fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: 
     if let Some(p) = &picture {
         crate::pictures::cover_round(ui, p, frame, CornerRadius::same(3));
     }
-    g.text(mid + vec2(78.0, 0.0), Align2::LEFT_CENTER, text, FontId::proportional(12.5), ink);
+    let title = widgets::cut(ui, text, 12.5, ink, r.width() - 95.0 - if foreign { 24.0 } else { 6.0 });
+    g.galley(mid + vec2(78.0, -title.size().y / 2.0), title, ink);
     if foreign {
         let at = r.right_center() - vec2(12.0, 0.0);
         g.text(at, Align2::CENTER_CENTER, icons::ROBOT, FontId::proportional(13.0), theme::AGENT);
@@ -108,7 +109,7 @@ fn conflicts(ui: &mut Ui, cx: &mut Cx) {
     let all = cx.ed.docs.p.conflicts().to_vec();
     let mut settle = vec![];
     if all.len() > 1 {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.add_space(8.0);
             ui.label(theme::strong(format!("{} conflicts", all.len())));
             for (text, theirs) in [("Keep all mine", false), ("Take all theirs", true)] {

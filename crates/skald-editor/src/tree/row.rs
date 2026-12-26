@@ -1,6 +1,7 @@
 use super::{
     Dragged, actions,
     model::{Node, What},
+    words,
 };
 use crate::{
     editor::Cx,
@@ -81,21 +82,12 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
     };
     let tint = n.tint.filter(|_| !gone).unwrap_or(if on || foreign { ink } else { theme::WEAK });
     g.text(pos2(left + 23.0, r.center().y), Align2::CENTER_CENTER, n.icon, FontId::proportional(14.5), tint);
-    let room = r.right() - left - 36.0 - 52.0;
-    let title = g.layout_no_wrap(n.title.clone(), FontId::proportional(12.5), ink);
-    let w = title.size().x.min(room);
-    let clip = Rect::from_min_size(pos2(left + 36.0, r.top()), vec2(room, ROW));
-    let c = ui.painter().with_clip_rect(clip.intersect(ui.clip_rect()));
-    c.galley(pos2(left + 36.0, r.center().y - title.size().y / 2.0), title, ink);
-    c.text(
-        pos2(left + 36.0 + w + 8.0, r.center().y),
-        Align2::LEFT_CENTER,
-        &n.more,
-        FontId::proportional(11.0),
-        theme::FAINT,
-    );
-    let mut side = false;
     let near = resp.contains_pointer() && !DragAndDrop::has_any_payload(ui.ctx());
+    let kept = item.is_some_and(|i| cx.ed.select.hidden.contains(&i) || cx.ed.select.locked.contains(&i));
+    let end = r.right() - if near || kept { 52.0 } else { 6.0 };
+    let cut = words::pair(ui, pos2(left + 36.0, r.center().y), end, (&n.title, ink), (&n.more, theme::FAINT), 0.0);
+    let resp = if cut { resp.on_hover_text(format!("{}  {}", n.title, n.more)) } else { resp };
+    let mut side = false;
     if let Some(i) =
         item.filter(|i| i.row.is_none() && cx.ed.docs.p.sort(i.thing).is_some_and(|x| matches!(x.kind, Kind::Thing(_))))
     {
