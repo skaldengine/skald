@@ -71,7 +71,9 @@ A crash is described without a dump: `crates/skald-gpu/src/fault.rs` names modul
 
 ## Finding a crash of the driver
 
-`SKALD_STEPS=1` makes the card write the number of each step before it begins, with or without the validation layer. After a lost device `crash/watch-steps` asks for the same in the next three starts, because a player cannot set a variable. `draw` is the beginning of any pass that draws, and copies into the window have no name: they hide behind the last step. All steps run strictly one after the other then, so missing barriers no longer show. `SKALD_LOG=debug` names the pipeline the driver was working on. `device/trail.rs`, `crates/skald-cli/src/logger.rs`
+`SKALD_STEPS=1` makes the card write the number of each step before it begins, with or without the validation layer. After a lost device `crash/watch-steps` asks for the same in the next three starts, because a player cannot set a variable. `draw` is the beginning of any pass that draws, `menu` the texts and displays of a game, `interface` the panels of the editor, `window` the copy into the window. Other copies have no name: they hide behind the last step. All steps run strictly one after the other then, so missing barriers no longer show. `SKALD_LOG=debug` names the pipeline the driver was working on. `device/trail.rs`, `crates/skald-cli/src/logger.rs`
+
+`SKALD_LOSE="menu 1"` plays a card that stops working: after 120 steps of that name, drawn with at most that [way of menus](../graphics-cards.md#menus-in-a-simple-way), every question to the card is answered with a lost device. So `SKALD_LOSE="menu 1"` dies until the way is 2, and `SKALD_LOSE="sprites 3"` dies in every way with another cause. Only a step called `menu`, or the draw right after it, counts against the menus: the scope `ui` is there without any menu too, and before `menu` had a name the panels of the editor stood behind it. `device/lose.rs`, `crash/ways.rs`, `scripts/lost.py`
 
 ## Libraries bound by hand
 

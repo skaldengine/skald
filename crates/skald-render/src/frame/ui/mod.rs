@@ -105,7 +105,11 @@ impl Ui {
     }
     pub fn record(&self, cmd: &Cmd, x: &Ctx, font: Font, on: &Picture) -> Result<()> {
         let whole = x.v.part.map_or(x.t.out, |p| p.whole);
-        if x.v.ui.is_empty() || self.simple(cmd, x.pl, x.v, font, on, whole)? {
+        if x.v.ui.is_empty() {
+            return Ok(());
+        }
+        cmd.mark(Menus::STEP);
+        if self.simple(cmd, x.pl, x.v, font, on, whole)? {
             return Ok(());
         }
         let depth = &x.t.depth[x.cur];
@@ -130,7 +134,11 @@ impl Ui {
         Ok(())
     }
     pub fn over(&self, cmd: &Cmd, pl: &Pipelines, v: &View, (font, f): (Font, u64), on: &Picture) -> Result<()> {
-        if v.ui.is_empty() || self.simple(cmd, pl, v, font, on, [on.w(), on.h()])? {
+        if v.ui.is_empty() {
+            return Ok(());
+        }
+        cmd.mark(Menus::STEP);
+        if self.simple(cmd, pl, v, font, on, [on.w(), on.h()])? {
             return Ok(());
         }
         let frames: Vec<_> = v.frames.iter().map(|f| UiFrame { hide: 0.0, ..*f }).collect();

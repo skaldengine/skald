@@ -244,7 +244,7 @@ Texts, displays and menus of the game are drawn by one large shader that reads i
 | `2` | Only boxes, letters and pictures made of triangles | The same, and round corners and soft edges |
 | `3` | The processor paints the menus into one picture | The same. It costs time of the processor whenever a menu changes |
 
-You need not choose. When the card stops working while a menu is drawn, Skald notes the next way for this card and this driver, says so in the message, and the next start uses it. Each way is tried once, the one that works stays. A new driver begins from the front. The note is `menus.txt` in the folder of Skald for your user (`%APPDATA%\Skald` on Windows): delete it to begin again. When the message could not name the step, the note is a guess, and it is taken back if the next message names another step.
+You need not choose. When the card stops working while a menu is drawn, Skald notes the next way for this card and this driver, says so in the message, and the next start uses it. Each way is tried once, the one that works stays. A new driver begins from the front. The note is `menus.txt` in the folder of Skald for your user (`%APPDATA%\Skald` on Windows): delete it to begin again. When the message could not name the step, the note is a guess: it is taken back if the next message names another step, and after 20 starts Skald tries the way before once more. A loss in any other step changes nothing.
 
 ## Work beside drawing
 
@@ -350,7 +350,7 @@ The graphics card stopped working. Start it once more: if it happens again, the 
 ```
 
 1. Play it again up to that point: `skald replay load cache/crash/<time>/last.replay`. If it happens again, you have a way to reproduce it.
-2. Start it once more, the finished game or `skald play`. After such an end the next three starts let every step wait for the one before, which is a little slower, and the message then names the culprit: `The graphics card stopped working in step 412 of 430: …`, with the names of the last steps. It also stands in `crash.txt`. For every other command, such as `skald shot`, set `SKALD_STEPS=1` in the environment.
+2. Start it once more, the finished game or `skald play`. After such an end the next three starts let every step wait for the one before, which is a little slower, and the message then names the culprit: `The graphics card stopped working in step 412 of 430: …`, with the names of the last steps. It also stands in `crash.txt`, and the message of a finished game says in which folder that file lies. Your own folders are shortened in it to `~` and `%APPDATA%`, so you can pass it on. For every other command, such as `skald shot`, set `SKALD_STEPS=1` in the environment.
 3. If the step belongs to a [shader of your game](shaders.md), look for a loop without an end in it.
 4. If it belongs to the engine, turn the optional features off one after the other. Then [report it](../../CONTRIBUTING.md) with the file that `skald doctor --report` writes.
 

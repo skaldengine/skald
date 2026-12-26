@@ -70,16 +70,27 @@ static MEMORY: skald_work::Counting = skald_work::Counting(std::alloc::System);
 fn main() {
     perf::born();
     logger::start();
-    if let Err(e) = run() {
+    #[cfg(not(feature = "dev"))]
+    let result = std::panic::catch_unwind(run).unwrap_or_else(|_| {
+        if !packaged::serves() {
+            alert::show("The game had to stop", &crash::full("The game stopped because of a mistake in the program."));
+        }
+        std::process::exit(101)
+    });
+    #[cfg(feature = "dev")]
+    let result = run();
+    if let Err(e) = result {
         eprintln!("Error: {e:#}");
         #[cfg(feature = "dev")]
         place::hint(&e);
         let help = crash::failed(&e);
         help.iter().for_each(|h| eprintln!("{h}"));
-        let text = help.map_or_else(|| format!("{e:#}"), |h| format!("{e:#}\n\n{h}"));
+        let text = help.map_or_else(|| format!("{e:#}"), |h| format!("{h}\n\n{e:#}"));
+        let text = crash::full(&text);
         #[cfg(not(feature = "dev"))]
         if !packaged::serves() {
-            alert::show("The game could not start", &text);
+            let title = if crash::lost_card(&e) { "The game had to stop" } else { "The game could not start" };
+            alert::show(title, &text);
         }
         #[cfg(feature = "dev")]
         if std::env::args().any(|a| a == editor::ALONE) || editor::double_clicked() {

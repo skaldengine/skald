@@ -12,6 +12,8 @@ pub enum Menus {
     Painted,
 }
 impl Menus {
+    pub const STEP: &str = "menu";
+    pub const PAINTED: &str = "lay_over";
     pub fn from_number(n: u8) -> Option<Self> {
         [Self::Rich, Self::Plain, Self::Bare, Self::Painted].get(n as usize).copied()
     }
