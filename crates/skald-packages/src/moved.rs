@@ -37,6 +37,9 @@ pub fn module(name: &str) -> Option<String> {
     let (new, package) = (MOVED.module.get(name)?, of_module(name)?);
     Some(format!("'{name}' is a package now. Write require(\"{new}\"), and {}", add(package)))
 }
+pub fn native(what: &str, part: &str) -> String {
+    format!("{what} needs the package '{part}', {}", add(part))
+}
 pub fn page(topic: &str) -> Option<String> {
     let package = MOVED.page.get(topic)?;
     Some(format!(
@@ -69,6 +72,8 @@ mod tests {
         assert!(module("skald/platformer/leap").unwrap().ends_with("skald package add platformer"));
         assert!(effect("slash_sword").unwrap().ends_with("skald package add effects"));
         assert!(page("platformer").unwrap().contains("packages/platformer"));
+        assert!(module("skald/race/online").unwrap().contains("require(\"@racing/online\")"));
+        assert!(module("skald/drive").unwrap().contains("require(\"@cars\")"));
         assert!(module("skald/topdown").is_none() && effect("explosion").is_none() && page("ai").is_none());
     }
     #[test]
@@ -76,6 +81,7 @@ mod tests {
         let told = [module("skald/platformer/leap"), effect("slash_sword"), page("platformer")].map(Option::unwrap);
         assert_eq!(told.each_ref().map(|t| wanted(t)), [Some("platformer"), Some("effects"), Some("platformer")]);
         assert_eq!(wanted("If it is there, run: skald package add fog. A script of"), Some("fog"));
+        assert_eq!(wanted(&native("cars/gt.toml", "cars")), Some("cars"));
         for other in ["add https://github.com/mira/fog", "add ../fog", "remove fog"] {
             assert_eq!(wanted(&format!("skald package {other}")), None);
         }

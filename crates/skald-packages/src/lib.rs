@@ -110,6 +110,9 @@ impl Packages {
     pub fn changes(&self) -> Vec<String> {
         self.list.iter().filter_map(Package::change).collect()
     }
+    pub fn switches_on(&self, part: &str) -> bool {
+        self.list.iter().any(|p| p.info.native.iter().any(|n| n == part))
+    }
     pub fn dirs(&self) -> impl Iterator<Item = &Path> {
         self.list.iter().map(|p| p.dir.as_path())
     }

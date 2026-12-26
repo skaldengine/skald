@@ -30,7 +30,7 @@ NAV = [
         "beasts", "riding", "faces", "hair", "bosses", "companions", "villages", "residents", "making-sounds",
     ]),
     ("Competitive games", ["weapons", "abilities", "matches"]),
-    ("Drive", ["cars", "racing", "racing-game", "traffic", "planes"]),
+    ("Drive", ["cars", "racing", "traffic", "planes"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "screens", "saving"]),
     ("Play together", ["networking", "worlds", "your-own-server"]),
     ("Understand", [

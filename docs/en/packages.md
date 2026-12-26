@@ -399,7 +399,7 @@ Whoever installs a package wants to know whether it talks to other computers. So
 uses = ["network"]
 ```
 
-Without this line its scripts do not get at the network. `require("skald/net")` fails, and so does every module that brings it: `skald/match` and most of what is below it, `skald/race/online`, `skald/goods`. It does not matter how the name was put together or whether the game has loaded the module before. The message names the package, the file and the line that is missing:
+Without this line its scripts do not get at the network. `require("skald/net")` fails, and so does every module that brings it: `skald/match` and most of what is below it, and `skald/goods`. It does not matter how the name was put together or whether the game has loaded the module before. The message names the package, the file and the line that is missing:
 
 ```text
 require("skald/match"): the package 'lamps' uses the network without saying so. Write uses = ["network"] above [needs] in …/package.toml

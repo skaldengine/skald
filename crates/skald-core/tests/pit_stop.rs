@@ -37,7 +37,7 @@ const SCENE: &str = "track = \"ring\"\npreload = [\"gt\"]\n[[entity]]\npos = [0,
 #[test]
 fn a_puncture_ends_at_the_pit() {
     let script = r#"
-        race = require("skald/race")
+        race = require("@racing")
         local cars, hit = {}, false
         stops = {}
         for i = 1, 3 do cars[i] = world:spawn({ name = "c" .. i, car = "gt" }) end
@@ -72,7 +72,7 @@ fn a_puncture_ends_at_the_pit() {
 #[test]
 fn a_replay_shows_what_was_and_puts_everything_back() {
     let script = r#"
-        race = require("skald/race")
+        race = require("@racing")
         local cars = {}
         for i = 1, 3 do cars[i] = world:spawn({ name = "c" .. i, car = "gt" }) end
         race.start({ cars = cars, watch = true, laps = 9, replay = true, grid = 0.2, countdown = 0.3 })
@@ -197,7 +197,7 @@ fn a_fallen_motorcycle_still_lies_there_after_loading() {
 #[test]
 fn a_race_begins_again_while_it_runs() {
     let script = r#"
-        race = require("skald/race")
+        race = require("@racing")
         cars = {}
         for i = 1, 3 do cars[i] = world:spawn({ name = "c" .. i, car = "gt" }) end
         cars[3].car.driver = { level = 0.3 }
