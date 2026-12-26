@@ -18,12 +18,12 @@ pub struct CascadeGpu {
     pub down: [f32; 4],
     pub near: [f32; 4],
     pub busy: [f32; 4],
+    pub heart: [f32; 3],
     pub texel: f32,
     pub reach: f32,
     pub range: f32,
     pub still: u32,
     pub moving: u32,
-    pub pad: [u32; 3],
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
