@@ -9,7 +9,7 @@ use egui::{
     Align, Align2, Button, Checkbox, Color32, FontId, Frame, Layout, Margin, Pos2, Rect, Rgba, RichText, Role,
     ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
 };
-use skald_edit::{PlayChange, Value, What};
+use skald_edit::{PlayChange, PlayWhat, Value};
 
 const HIGH: f32 = 28.0;
 
@@ -216,21 +216,21 @@ fn row(ui: &mut Ui, nr: usize, l: &PlayChange, on: Option<&mut bool>, to: Option
 fn words(l: &PlayChange) -> (String, Option<String>) {
     let says = |t: &str| (String::new(), Some(t.to_string()));
     match &l.what {
-        What::Key(key) => (key.clone(), None),
-        What::Rows => ("rows".into(), None),
-        What::Text => ("text".into(), Some("changed".into())),
-        What::Added => says("new"),
-        What::Removed => says("deleted"),
-        What::Moved(to) => says(&format!("moved to {to}")),
-        What::Order => says("order of the objects"),
-        What::NewFile => says("new file"),
-        What::NoFile => says("file deleted"),
+        PlayWhat::Key(key) => (key.clone(), None),
+        PlayWhat::Rows => ("rows".into(), None),
+        PlayWhat::Text => ("text".into(), Some("changed".into())),
+        PlayWhat::Added => says("new"),
+        PlayWhat::Removed => says("deleted"),
+        PlayWhat::Moved(to) => says(&format!("moved to {to}")),
+        PlayWhat::Order => says("order of the objects"),
+        PlayWhat::NewFile => says("new file"),
+        PlayWhat::NoFile => says("file deleted"),
     }
 }
 fn meanwhile(l: &PlayChange, other: &Value) -> String {
     match (&l.what, other) {
-        (What::Key(_), Value::Null) => "someone else took it away in the meantime".into(),
-        (What::Key(_), v) => format!("someone else set {} in the meantime", short(v)),
+        (PlayWhat::Key(_), Value::Null) => "someone else took it away in the meantime".into(),
+        (PlayWhat::Key(_), v) => format!("someone else set {} in the meantime", short(v)),
         _ => "someone else changed it in the meantime".into(),
     }
 }

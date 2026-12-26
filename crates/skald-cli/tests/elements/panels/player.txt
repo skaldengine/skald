@@ -1,6 +1,5 @@
 bar "Keys and options"
   button "Scroll tabs left"
-  button "Library" hidden
   button "Files"
   button "Close"
   button "Console"

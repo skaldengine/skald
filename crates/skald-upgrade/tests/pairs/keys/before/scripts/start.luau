@@ -15,3 +15,11 @@ print(lift.o.start, lift.o.speed, lift.on)
 show(lift.o)
 self.clip = { clip = "wave", start = 2 }
 hero:play("wave", { start = 0.2 })
+for _, n in { "spikes1", "spikes2" } do
+    local s = parts.of(n, "hurt")
+    if s.on or s.t % 2.7 > 1.7 then print(s.home, s.e.pos) end
+end
+local s = { t = 1 }
+print(s.t, parts.of("gate", "door").on)
+local own = loot[string.match(e.name, "^[^/]+")] or ev.who.name:match("([^/]+)$") or e.name:split("_")
+if own or e.name == "west/chest" or own.name == "west" then print(e.name, "a/b") end

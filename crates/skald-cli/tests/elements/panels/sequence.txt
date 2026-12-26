@@ -1,6 +1,4 @@
 bar "Sequencer"
-  button "Library"
-  button "Close"
   button "Files"
   button "Close"
   button "Console"

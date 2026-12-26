@@ -45,6 +45,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | read state | `skald state`, `skald query boss`, `skald eval "return store"` |
 | ask a character why | `skald ai why guard`, `skald ai squads`, `skald ai show paths,senses` |
 | ask why it moves like that | `skald anim explain hero`, `skald anim slide hero` |
+| stop a script at a line and look at its values | `skald debug on`, `skald debug break scripts/start.luau:12`, `skald debug vars`, `skald debug over`, `skald docs debugging`. For people: `skald vscode`, then F5 |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
 | try the game with several players | `skald net sim --players 4 --loss 5 --delay 80`, `skald net stats`, `skald docs networking` |
 | keep the world of a server and everybody in it | `skald host --world FOLDER`, `skald docs worlds` |
@@ -68,6 +69,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | let a house come down | `skald break house`, `skald recipe einsturz`, `skald docs buildings` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, a server alone with `skald build --server`, then `skald pack check dist/<title>` |
+| rename, copy or delete a file or a scene, see who names it | `skald file uses model:rock`, `skald file move scene:mill barn`, `skald file delete model:rock --instead fir`, `skald scene new harbour` |
 | find, add and update a package | `skald package search racing`, `skald package add racing`, `skald package why cars`, `skald docs packages` |
 | look something up | `skald docs topics`, `skald docs scene-format`, `skald docs fog density` |
 | choose the shots of a cutscene by looking | `skald look …`, then `skald cutscene key opening --at 3` |

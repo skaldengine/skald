@@ -124,6 +124,14 @@ fn everything_is_found() {
     Project::cellar("search").run("search.json", &[]);
 }
 #[test]
+fn the_library_shows_drags_and_renames() {
+    Project::cellar("library").run("library.json", &[]);
+}
+#[test]
+fn a_model_goes_from_the_files_into_the_scene_and_back_as_a_prefab() {
+    Project::cellar("carry").run("carry.json", &[]);
+}
+#[test]
 fn the_tools_and_layouts_answer_to_their_keys() {
     Project::cellar("tools").run("tools.json", &[]);
 }

@@ -1,6 +1,5 @@
 bar "Tests"
   button "Scroll tabs left"
-  button "Library" hidden
   button "Files" hidden
   button "Console"
   button "Close"

@@ -1,5 +1,5 @@
 use super::{
-    PlayChange, Played, What,
+    PlayChange, PlayWhat, Played,
     compare::{Things, is_same, things, touched},
 };
 use crate::{
@@ -55,13 +55,13 @@ impl Project {
         let on = |k: &usize| ticked.get(*k).is_some_and(|on| *on);
         let lines = || (0..played.changes.len()).filter(on).map(|k| &played.changes[k]).filter(|l| !c.is_done(l));
         let mut values: BTreeMap<ThingId, Vec<&PlayChange>> = BTreeMap::new();
-        for l in lines().filter(|l| matches!(l.what, What::Key(_) | What::Rows | What::Text)) {
+        for l in lines().filter(|l| matches!(l.what, PlayWhat::Key(_) | PlayWhat::Rows | PlayWhat::Text)) {
             values.entry(l.thing).or_default().push(l);
         }
         for (id, all) in values {
             self.choose_values(&c, id, &all).with_context(|| format!("{} could not be kept", all[0].name))?;
         }
-        for l in lines().filter(|l| l.what == What::NewFile) {
+        for l in lines().filter(|l| l.what == PlayWhat::NewFile) {
             let new = played.now.get(&l.file).context("the new file is gone")?;
             let stays = |b: &&Arc<Block>| c.base.get(&b.id).is_none_or(|at| at.file == l.file);
             let blocks: Blocks = new.iter().filter(stays).cloned().collect();
@@ -69,11 +69,11 @@ impl Project {
         }
         for l in lines() {
             match &l.what {
-                What::Moved(to) => {
+                PlayWhat::Moved(to) => {
                     let block = self.take(&BTreeSet::from([l.thing]))?;
                     self.put_near(&c, to, block)?;
                 }
-                What::Added => {
+                PlayWhat::Added => {
                     let block = c.now.get(&l.thing).context("the new object is gone")?.block;
                     let twice = !block.list && self.table(&l.file, &block.key).is_some();
                     ensure!(!twice, "{} already has a [{}]", l.file, block.key);
@@ -84,9 +84,9 @@ impl Project {
         }
         for l in lines() {
             match l.what {
-                What::Removed if self.exists(l.thing) => drop(self.take(&BTreeSet::from([l.thing]))?),
-                What::NoFile => self.clear_file(&c, &l.file),
-                What::Order => self.sort_like(&c, &l.file),
+                PlayWhat::Removed if self.exists(l.thing) => drop(self.take(&BTreeSet::from([l.thing]))?),
+                PlayWhat::NoFile => self.clear_file(&c, &l.file),
+                PlayWhat::Order => self.sort_like(&c, &l.file),
                 _ => {}
             }
         }
@@ -109,8 +109,8 @@ impl Project {
         self.change(id, |b| {
             for l in lines {
                 match &l.what {
-                    What::Key(key) => b.set(&Path::parse(key)?, Some(&l.new).filter(|v| !v.is_null()))?,
-                    What::Rows => new.rows().into_iter().for_each(|r| b.set_rows(r.clone())),
+                    PlayWhat::Key(key) => b.set(&Path::parse(key)?, Some(&l.new).filter(|v| !v.is_null()))?,
+                    PlayWhat::Rows => new.rows().into_iter().for_each(|r| b.set_rows(r.clone())),
                     _ => *b = (**new).clone(),
                 }
             }
@@ -176,7 +176,7 @@ impl Choice<'_> {
     }
 }
 fn is_value(l: &PlayChange) -> bool {
-    matches!(l.what, What::Key(_) | What::Rows | What::Text)
+    matches!(l.what, PlayWhat::Key(_) | PlayWhat::Rows | PlayWhat::Text)
 }
 fn whole<'a>(played: &Played, ticked: &[bool], files: &BTreeSet<&'a str>) -> BTreeSet<&'a str> {
     let mut all: BTreeMap<&str, bool> = BTreeMap::new();

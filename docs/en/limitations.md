@@ -1,6 +1,6 @@
 # Known limitations
 
-Skald 0.2.1 is an early version. Formats, script functions and commands can still change without notice.
+Skald 0.2.2 is an early version. Formats, script functions and commands can still change without notice.
 
 Read this page before you plan a game, not after half a year. It says what does not work, what has never been tried, and what works differently from what one expects. What the engine can do is on the other pages, and what costs time is under [performance](performance.md).
 

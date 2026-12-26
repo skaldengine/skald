@@ -223,8 +223,9 @@ fn back(cx: &mut Cx, forward: bool) {
     let r = crate::naming::turn(cx, forward, 1);
     let verb = if forward { "Redone" } else { "Undone" };
     match r {
-        Some(n) => cx.ed.toasts.add(Tone::Info, format!("{verb}: {n}")),
-        None => cx.ed.toasts.add(Tone::Info, format!("Nothing to {}", if forward { "redo" } else { "undo" })),
+        Err(e) => cx.ed.toasts.add(Tone::Bad, format!("{e:#}")),
+        Ok(Some(n)) => cx.ed.toasts.add(Tone::Info, format!("{verb}: {n}")),
+        Ok(None) => cx.ed.toasts.add(Tone::Info, format!("Nothing to {}", if forward { "redo" } else { "undo" })),
     }
 }
 fn delete(ed: &mut Editor) {

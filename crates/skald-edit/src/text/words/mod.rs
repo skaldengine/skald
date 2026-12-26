@@ -1,5 +1,8 @@
 mod code;
+mod guess;
 mod table;
+
+pub use guess::Pattern;
 
 use super::is_toml;
 use anyhow::Result;
@@ -11,26 +14,43 @@ pub struct Word {
     pub text: String,
     pub path: Vec<String>,
     pub key: bool,
+    pub nth: usize,
+    pub joined: [bool; 2],
+}
+impl Word {
+    fn new(at: Range<usize>, text: &str, path: Vec<String>, key: bool) -> Self {
+        Self { at, text: text.into(), path, key, nth: 0, joined: [false; 2] }
+    }
 }
 
 pub fn words(file: &str, text: &str, name: &str) -> Result<Vec<Word>> {
+    words_of(file, text, &[name])
+}
+pub fn words_of(file: &str, text: &str, names: &[&str]) -> Result<Vec<Word>> {
     if is_toml(file) {
-        table::words(text, name)
+        table::words(text, names)
     } else if file.ends_with(".luau") {
         Ok(code::words(text))
     } else {
-        Ok(quoted(text, 0, name))
+        Ok(quoted_all(text, 0, names))
     }
+}
+fn quoted_all(text: &str, from: usize, names: &[&str]) -> Vec<Word> {
+    if !text.contains(['"', '\'']) {
+        return vec![];
+    }
+    let mut out: Vec<Word> = names.iter().flat_map(|n| quoted(text, from, n)).collect();
+    out.sort_by_key(|w| w.at.start);
+    out
 }
 fn quoted(text: &str, from: usize, name: &str) -> Vec<Word> {
     let mut out = vec![];
     for q in ['"', '\''] {
         for (i, t) in text.match_indices(&format!("{q}{name}{q}")) {
             let path = before(&text[..i]).into_iter().collect();
-            out.push(Word { at: from + i..from + i + t.len(), text: name.into(), path, key: false });
+            out.push(Word::new(from + i..from + i + t.len(), name, path, false));
         }
     }
-    out.sort_by_key(|w| w.at.start);
     out
 }
 fn before(t: &str) -> Option<String> {

@@ -16,3 +16,9 @@ impl Known {
         a.known = Some(Arc::new(self));
     }
 }
+pub fn clash(failed: &[String], text: String) -> String {
+    let name = text.split_once(" has no key").map_or("", |t| t.0);
+    let start = format!("the engine already has a component '{name}'");
+    let dot = if text.ends_with('?') { "" } else { "." };
+    failed.iter().find(|f| f.starts_with(&start)).map(|f| format!("{text}{dot} But {f}")).unwrap_or(text)
+}

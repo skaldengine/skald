@@ -15,7 +15,7 @@ static NOTHING: LazyLock<Value> = LazyLock::new(|| Value::Object(Default::defaul
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum What {
+pub enum PlayWhat {
     Key(String),
     Rows,
     Text,
@@ -31,14 +31,14 @@ pub struct PlayChange {
     pub file: String,
     pub thing: ThingId,
     pub name: String,
-    pub what: What,
+    pub what: PlayWhat,
     pub old: Value,
     pub new: Value,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub meanwhile: Option<Value>,
 }
 impl PlayChange {
-    fn new(file: &str, b: &Block, what: What) -> Self {
+    fn new(file: &str, b: &Block, what: PlayWhat) -> Self {
         let name = label(file, b);
         let (file, thing) = (file.to_string(), b.id);
         Self { file, thing, name, what, old: Value::Null, new: Value::Null, meanwhile: None }
@@ -48,7 +48,7 @@ impl PlayChange {
         self
     }
     pub(super) fn files(&self) -> impl Iterator<Item = &str> {
-        let to = if let What::Moved(to) = &self.what { Some(to.as_str()) } else { None };
+        let to = if let PlayWhat::Moved(to) = &self.what { Some(to.as_str()) } else { None };
         std::iter::once(self.file.as_str()).chain(to)
     }
 }
@@ -98,7 +98,7 @@ pub(super) fn changes(start: &Texts, base: &Texts, now: &Texts) -> Vec<PlayChang
         let [was, old, new] = [start, base, now].map(|t| t.get(*file));
         match (old, new) {
             (Some(old), Some(new)) if old[0].id != new[0].id => {
-                let line = PlayChange::new(file, &new[0], What::NewFile);
+                let line = PlayChange::new(file, &new[0], PlayWhat::NewFile);
                 c.out.push(line.unless(!is_same(was, Some(old))));
             }
             (Some(old), Some(new)) => {
@@ -107,12 +107,12 @@ pub(super) fn changes(start: &Texts, base: &Texts, now: &Texts) -> Vec<PlayChang
                 c.order(file, was, old, new);
             }
             (None, Some(new)) if !is_same(was, Some(new)) => {
-                let line = PlayChange::new(file, &new[0], What::NewFile);
+                let line = PlayChange::new(file, &new[0], PlayWhat::NewFile);
                 c.out.push(line.unless(was.is_some()));
                 c.moved_in(file, new);
             }
             (Some(old), None) if was.is_some() => {
-                let line = PlayChange::new(file, &old[0], What::NoFile);
+                let line = PlayChange::new(file, &old[0], PlayWhat::NoFile);
                 c.out.push(line.unless(!is_same(was, Some(old))));
             }
             _ => {}
@@ -129,7 +129,7 @@ impl<'a> Compare<'a> {
                 None if was.is_some_and(|w| alike(w.block, b)) => {}
                 None => {
                     let taken = !b.list && self.base.values().any(|x| x.file == file && x.block.key == b.key);
-                    self.out.push(PlayChange::new(file, b, What::Added).unless(was.is_some() || taken));
+                    self.out.push(PlayChange::new(file, b, PlayWhat::Added).unless(was.is_some() || taken));
                 }
             }
         }
@@ -144,7 +144,7 @@ impl<'a> Compare<'a> {
     fn missing(&mut self, file: &str, old: &'a Blocks) {
         for b in old.iter().filter(|b| b.is_thing() && !self.now.contains_key(&b.id)) {
             let clash = self.start.get(&b.id).is_none_or(|w| !alike(w.block, b));
-            self.out.push(PlayChange::new(file, b, What::Removed).unless(clash));
+            self.out.push(PlayChange::new(file, b, PlayWhat::Removed).unless(clash));
         }
     }
     fn order(&mut self, file: &str, was: Option<&Blocks>, old: &Blocks, new: &Blocks) {
@@ -156,13 +156,13 @@ impl<'a> Compare<'a> {
         };
         let own = was.is_none_or(|w| row(&ids(w), &b) != row(&b, &ids(w)));
         if own && row(&a, &b) != row(&b, &a) {
-            self.out.push(PlayChange::new(file, &old[0], What::Order));
+            self.out.push(PlayChange::new(file, &old[0], PlayWhat::Order));
         }
     }
     fn thing(&mut self, file: &str, was: Option<At>, old: At, new: &Arc<Block>) {
         if old.file != file && was.is_none_or(|w| w.file != file) {
             let clash = was.is_some_and(|w| w.file != old.file);
-            self.out.push(PlayChange::new(old.file, new, What::Moved(file.into())).unless(clash));
+            self.out.push(PlayChange::new(old.file, new, PlayWhat::Moved(file.into())).unless(clash));
         }
         if Arc::ptr_eq(old.block, new) || old.block.same(new) || was.is_some_and(|w| w.block.same(new)) {
             return;
@@ -175,20 +175,20 @@ impl<'a> Compare<'a> {
             walk("", [Some(was.values()), Some(old.block.values()), Some(new.values())], &mut keys);
             for (path, [a, b, c]) in keys {
                 let clash = !fits(a, b);
-                let mut l = line(What::Key(path));
+                let mut l = line(PlayWhat::Key(path));
                 (l.old, l.new) = (a.cloned().unwrap_or_default(), c.cloned().unwrap_or_default());
                 l.meanwhile = clash.then(|| b.cloned().unwrap_or_default());
                 self.out.push(l);
             }
             let [a, b, c] = [was, old.block, new].map(|b| rows(b));
             if b != c && a != c {
-                let mut l = line(What::Rows).unless(a != b);
+                let mut l = line(PlayWhat::Rows).unless(a != b);
                 (l.old, l.new) = (count_rows(was), count_rows(new));
                 self.out.push(l);
             }
         }
         if self.out.len() == count && !alike(old.block, new) && !alike(was, new) {
-            self.out.push(line(What::Text).unless(!alike(was, old.block)));
+            self.out.push(line(PlayWhat::Text).unless(!alike(was, old.block)));
         }
     }
 }

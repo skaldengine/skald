@@ -1,4 +1,4 @@
-use super::{PlayChange, What};
+use super::{PlayChange, PlayWhat};
 use crate::{
     ThingId, Value,
     project::{Project, query::text},
@@ -14,7 +14,7 @@ pub struct Spread {
 
 impl Project {
     pub fn spread(&self, l: &PlayChange) -> Option<Spread> {
-        let What::Key(path) = &l.what else { return None };
+        let PlayWhat::Key(path) = &l.what else { return None };
         let path = Path::parse(path).ok().filter(|_| !l.new.is_null())?;
         let (mut chain, mut rest, mut holder) = (vec![], path.parts(), l.thing);
         while let [first, name, more @ ..] = rest
@@ -42,7 +42,7 @@ impl Project {
     pub(super) fn put_spread(&mut self, l: &PlayChange) -> Result<()> {
         let s = self.spread(l).with_context(|| format!("the prefab of {} has no such part any more", l.name))?;
         self.set(s.thing, &s.path, l.new.clone())?;
-        let What::Key(path) = &l.what else { return Ok(()) };
+        let PlayWhat::Key(path) = &l.what else { return Ok(()) };
         let path = Path::parse(path)?;
         for n in (1..=path.len()).rev() {
             let at = join(&path.parts()[..n]);

@@ -1,6 +1,6 @@
 mod support;
 
-use skald_edit::{PlayChange, Played, Project, ThingId, ThingKind, What, json};
+use skald_edit::{PlayChange, PlayWhat, Played, Project, ThingId, ThingKind, json};
 use support::Place;
 
 const SCENE: &str = "[env]\nfog = 0.01\n\n[[entity]]\nname = \"lamp\" # by the door\nmodel = \"lamp\"\npos = [0, 1, 2]\nlight = { power = 3, range = 4 }\n\n[[entity]]\nname = \"box\"\nmodel = \"box\"\npos = [1, 0, 0]\n\n[[place]]\nmodel = \"stone\"\nrows = \"\"\"\n1 0 1\n2 0 2\n\"\"\"\n";
@@ -19,7 +19,7 @@ fn text(p: &Project) -> String {
     p.text(FILE).unwrap()
 }
 fn key(c: &PlayChange) -> &str {
-    if let What::Key(k) = &c.what { k } else { "" }
+    if let PlayWhat::Key(k) = &c.what { k } else { "" }
 }
 fn change_five(p: &mut Project) -> Played {
     let (lamp, object) = (find(p, "lamp"), find(p, "box"));
@@ -52,7 +52,7 @@ fn of_five_changes_exactly_the_three_kept_are_in_the_file() {
     let (g, mut p) = open("three");
     let played = change_five(&mut p);
     let ticked: Vec<bool> =
-        played.changes.iter().map(|c| matches!(key(c), "light.power" | "tint") || c.what == What::Added).collect();
+        played.changes.iter().map(|c| matches!(key(c), "light.power" | "tint") || c.what == PlayWhat::Added).collect();
     assert_eq!(p.keep_played(&played, &ticked).unwrap(), 3);
     assert_eq!(p.steps().0.last().unwrap().0, "Keep 3 changes from playing");
     p.save().unwrap();
@@ -76,8 +76,8 @@ fn everything_kept_is_the_text_that_was_played() {
     p.delete(&[skald_edit::Item::row(place, first)]).unwrap();
     let after = text(&p);
     let played = p.end_trial().unwrap();
-    let what: Vec<&What> = played.changes.iter().map(|c| &c.what).collect();
-    assert_eq!(what, [&What::Key("light".into()), &What::Rows, &What::Removed]);
+    let what: Vec<&PlayWhat> = played.changes.iter().map(|c| &c.what).collect();
+    assert_eq!(what, [&PlayWhat::Key("light".into()), &PlayWhat::Rows, &PlayWhat::Removed]);
     p.keep_played(&played, &[true; 3]).unwrap();
     assert_eq!(text(&p), after);
     p.drop_played(&played).unwrap();
@@ -156,7 +156,7 @@ fn a_new_file_and_what_moved_into_it_are_lines() {
     p.move_to(&[object], "scenes/valley/more.toml", None).unwrap();
     let played = p.end_trial().unwrap();
     assert!(!p.has("scenes/valley/more.toml"));
-    let moved = What::Moved("scenes/valley/more.toml".into());
+    let moved = PlayWhat::Moved("scenes/valley/more.toml".into());
     let ticked: Vec<bool> = played.changes.iter().map(|c| c.what == moved).collect();
     assert_eq!(ticked.iter().filter(|t| **t).count(), 1, "{:?}", played.changes);
     p.keep_played(&played, &ticked).unwrap();

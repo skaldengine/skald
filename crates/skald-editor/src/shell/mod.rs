@@ -106,6 +106,7 @@ impl Shell {
                 crate::tour::ui(ui.ctx(), &mut cx);
                 crate::prompt::ui(ui.ctx(), &mut cx);
                 crate::naming::ui(ui.ctx(), &mut cx);
+                crate::library::step(ui.ctx(), &mut cx);
                 crate::import::step(ui.ctx(), &mut cx);
                 crate::sound::stock::step(ui.ctx(), &mut cx);
                 crate::projects::menu::ui(ui.ctx(), &mut cx);
@@ -244,7 +245,7 @@ impl Cx<'_> {
             return None;
         }
         let menu = egui::Popup::is_any_open(ctx);
-        let named = self.ed.prompt.is_some() || self.ed.naming.window.is_some();
+        let named = self.ed.prompt.is_some() || self.ed.naming.window.is_some() || self.ed.library.desk.sheet.is_some();
         let asking = self.ed.palette.is_some()
             || named
             || self.ed.import.open()

@@ -1,6 +1,4 @@
 bar "Files"
-  button "Library"
-  button "Close"
   button "Files" on
   button "Close"
   button "Console"
@@ -16,33 +14,60 @@ bar "Files"
   button "Story"
   button "Close"
 panel "Files"
-  field "Search the files" = ""
-  button "New text file"
-  section "Game" open
-  text "6"
-  row "game"
-  row "input"
-  row "items"
-  row "playtest"
-  row "pictures"
-  row "facts"
-  section "Characters" open
-  text "2"
-  row "wanderer"
-  row "wren" hidden
-  section "Quests" open hidden
-  text "1" hidden
-  row "stone" hidden
-  section "Who speaks" open hidden
-  text "1" hidden
-  row "cast" hidden
-  section "Cutscenes" open hidden
-  text "1" hidden
-  row "kindle" hidden
-  section "Animations" open hidden
-  text "1" hidden
-  row "wanderer" hidden
-  section "Materials" open hidden
-  text "1" hidden
-  row "materials" hidden
-  text "No file is open. Choose one on the left, or make a new one"
+  section "Kinds" closed
+  section "Folders" open
+  row "Folder of the game" open
+  row "anims" level 1
+  row "bots" level 1
+  row "characters" level 1
+  row "cutscenes" level 1
+  row "dialogue" level 1
+  row "models" level 1
+  row "quests" level 1
+  row "scenes" level 1
+  row "scripts" level 1 hidden
+  button "Folder of the game"
+  text "items.toml"
+  button "Back to the files"
+  text "splinter"
+  button "What the manual says about this file"
+  button "Open the file in the text editor"
+  button "Delete this table"
+  button "Another one like this"
+  button "Rename this table"
+  section "Values" open
+  text "Name"
+  field "Name" = "Splinter"
+  button "Reset Name"
+  text "Text"
+  page "Text" = "Cold, and heavier than it looks. Hold two of them close and they hum, a little out of tune."
+  button "Reset Text"
+  text "Icon"
+  field "Icon" = "mark"
+  button "Reset Icon"
+  text "Picture"
+  field "Picture" = ""
+  text "Kind"
+  field "Kind" = "finds"
+  button "Reset Kind"
+  text "Stack"
+  number "Stack" = "3"
+  button "Reset Stack"
+  text "Slot"
+  field "Slot" = ""
+  text "Stats" hidden
+  field "Stats" = "{}" hidden
+  text "Use" hidden
+  field "Use" = "" hidden
+  text "Used" hidden
+  switch "Used" off hidden
+  text "Key" hidden
+  switch "Key" off hidden
+  text "Weight" hidden
+  number "Weight" = "0" hidden
+  text "Value" hidden
+  number "Value" = "0" hidden
+  text "Rare" hidden
+  choice "Rare" = "none" hidden
+  button "Add a value …" hidden
+  section "As text" closed hidden

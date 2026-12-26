@@ -3,7 +3,7 @@ mod compare;
 mod side;
 mod spread;
 
-pub use compare::{PlayChange, What};
+pub use compare::{PlayChange, PlayWhat};
 pub use spread::Spread;
 
 use super::{

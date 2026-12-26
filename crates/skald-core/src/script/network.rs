@@ -33,7 +33,9 @@ fn is_silent(p: &Package) -> bool {
 fn caller(lua: &Lua) -> Option<String> {
     let source = |level| lua.inspect_stack(level, |d| d.source().source.map(Cow::into_owned));
     let mut names = (1..).map_while(source).flatten();
-    names.find(|n| n.ends_with(".luau")).map(|n| n.trim_start_matches('=').to_string())
+    names
+        .find(|n| n.ends_with(".luau") && !n.ends_with("skald/prelude.luau"))
+        .map(|n| n.trim_start_matches('=').to_string())
 }
 
 #[cfg(test)]
