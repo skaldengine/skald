@@ -15,6 +15,19 @@
   {"key": "Enter"},
   {"wait": 5},
   {"check": {"element": "stall/coins", "kind": "mark", "value": "Coins: 12"}},
+  {"click": {"element": "stall/buy", "kind": "mark"}},
+  {"wait": 5},
+  {"click": {"element": "Search the keys", "kind": "field", "inside": "Keys"}},
+  {"type": "disabled"},
+  {"wait": 5},
+  {"click": {"element": "Take disabled from the script", "kind": "button", "inside": "Keys"}},
+  {"wait": 5},
+  {"click": {"element": "disabled", "kind": "field", "inside": "Keys"}},
+  {"type": "{poor}"},
+  {"key": "Enter"},
+  {"wait": 5},
+  {"click": {"element": "Screen", "kind": "row", "inside": "Blocks"}},
+  {"wait": 5},
   {"click": {"element": "Try the screen", "kind": "button", "inside": "Screens"}},
   {"wait": 5},
   {"click": {"element": "stall/buy", "kind": "mark"}},
@@ -49,5 +62,5 @@
   {"check": {"element": "stall/leave", "kind": "mark", "value": "Leave"}},
   {"key": "Ctrl+S"},
   {"wait": 5},
-  {"file": {"path": "screens/stall.toml", "has": ["[preview]", "coins = 12", "poor = true"]}}
+  {"file": {"path": "screens/stall.toml", "has": ["disabled = \"{poor}\"", "[preview]", "coins = 12", "poor = true"]}}
 ]

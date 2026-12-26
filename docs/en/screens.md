@@ -1,6 +1,6 @@
 # Screens as files
 
-A menu, a window or a display that stands still can be a file in `screens/`. It has the blocks, the keys and the layout of [`skald/ui`](ui.md), because the same code arranges it. What has to be computed stays in Luau, and both can be mixed. The file can be written by hand, clicked together in the window [Screens](editor.md#menus-and-displays) of the editor, or changed with [commands](#commands). All three change the same text, and comments stay.
+A menu, a window or a display that stands still can be a file in `screens/`. It has the blocks, the keys and the layout of [`skald/ui`](ui.md), because the same code arranges it. What has to be computed stays in Luau, and both can be mixed. The file can be written by hand, clicked together in the window [Screens](editor.md#menus-and-displays) of the editor, or changed with [commands](#commands). All three change the same text, and comments stay. [Your first screen](first-screen.md) builds a small one in five steps.
 
 ```toml
 # screens/stall.toml
@@ -258,7 +258,9 @@ skald object delete pause/go_2 --in pause
 skald edit undo                                          # while the editor or skald dev runs
 ```
 
-`list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy` and `delete` take `--in`. `kind` decides what `add` makes, it starts with values one can see. `--dry` only says what would change. If a script names a block that is renamed or moved, `warnings` lists the lines: the script stays as it is. `skald screen new shop --like stall` copies a screen of the game. Agents have the same as the tools `object`, with `in`, and `screen`.
+`list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy` and `delete` take `--in`. `kind` decides what `add` makes, it starts with values one can see. `--dry` only says what would change. If a script names a block that is renamed or moved, `warnings` lists the lines: the script stays as it is. `skald screen new shop --like stall` copies a screen of the game, `--like menu`, `pause`, `health` and `dialogue` begin with a ready one. `skald screen script stall` prints the lines that open a screen, with a place for each of its functions.
+
+The first sample value brings the others along: `[preview]` has to name them all, so each gets something of its kind. Agents have the same as the tools `object`, with `in`, and `screen`.
 
 ## What a file cannot do
 

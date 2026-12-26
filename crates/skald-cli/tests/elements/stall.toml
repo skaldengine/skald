@@ -19,7 +19,6 @@ kind = "button"
 text = "Buy bread"
 on = "buy"
 w = "grow"
-disabled = "{poor}"
 
 [[block]]
 name = "stall/leave"

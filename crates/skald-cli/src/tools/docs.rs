@@ -73,6 +73,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "quests",
     "texts",
     "ui",
+    "first-screen",
     "screens",
     "saving",
     "networking",

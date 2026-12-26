@@ -57,6 +57,8 @@
     "object delete pause/go_3 --in pause",
     "object list --in pause",
     "screen new second --like pause",
+    "screen new title --like menu",
+    "screen script title",
     "scene list street",
     "scene format street",
     "scene split street --lines 20",
