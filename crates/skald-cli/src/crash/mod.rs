@@ -1,4 +1,5 @@
 mod again;
+mod bare;
 #[cfg(windows)]
 mod dump;
 mod trail;
@@ -19,6 +20,7 @@ use std::{
 const KEEP: usize = 10;
 static DIR: OnceLock<PathBuf> = OnceLock::new();
 static CARD: Mutex<String> = Mutex::new(String::new());
+static WROTE: Mutex<Option<String>> = Mutex::new(None);
 static DONE: AtomicBool = AtomicBool::new(false);
 
 pub fn watch(dir: &Path) {
@@ -57,7 +59,11 @@ pub fn record(why: &str) -> Option<PathBuf> {
     std::fs::create_dir_all(&dir).ok()?;
     let card = CARD.try_lock().map(|c| c.clone()).unwrap_or_default();
     let text = format!("Skald {}\n{card}\n\n{why}\n\nLast messages\n{}", env!("CARGO_PKG_VERSION"), logger::last());
-    std::fs::write(dir.join("crash.txt"), text).ok()?;
+    let file = dir.join("crash.txt");
+    std::fs::write(&file, bare::text(&text)).ok()?;
+    if let Ok(mut w) = WROTE.try_lock() {
+        *w = Some(bare::text(&file.display().to_string()));
+    }
     if let Some(f) = trail::now(root) {
         std::fs::copy(f, dir.join("last.replay")).ok();
     }
@@ -68,6 +74,16 @@ pub fn record(why: &str) -> Option<PathBuf> {
     }
     Some(dir)
 }
+pub fn watch_next() {
+    if let Some(root) = DIR.get() {
+        again::next(root);
+    }
+}
+pub fn full(text: &str) -> String {
+    let wrote = WROTE.try_lock().ok().and_then(|w| w.clone());
+    let place = wrote.map_or(String::new(), |w| format!("\n\nMore about it is in {w}"));
+    bare::text(text) + &place
+}
 pub fn lost_card(e: &anyhow::Error) -> bool {
     let text = format!("{e:#}");
     ["DEVICE_LOST", "device has been lost", "graphics card stopped working"].iter().any(|s| text.contains(s))
@@ -76,8 +92,8 @@ pub fn failed(e: &anyhow::Error) -> Option<String> {
     let text = format!("{e:#}");
     let signs = ["OUT_OF_DEVICE_MEMORY", "device memory allocation has failed", "does not fit into memory"];
     let lost = lost_card(e);
-    if lost && let Some(root) = DIR.get() {
-        again::next(root);
+    if lost {
+        watch_next();
     }
     if lost || signs.iter().any(|s| text.contains(s)) {
         record(&format!("The graphics card stopped answering: {text}"));

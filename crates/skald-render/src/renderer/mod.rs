@@ -241,6 +241,7 @@ impl Renderer {
 }
 
 pub fn show(cmd: &Cmd, picture: &Image, window: &Image) {
+    cmd.mark("window");
     cmd.discard(window);
     cmd.blit(picture, window);
     cmd.using(window, Use::Present);

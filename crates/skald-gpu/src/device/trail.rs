@@ -49,10 +49,12 @@ impl Gpu {
         }
     }
     pub(crate) fn step(&self, c: vk::CommandBuffer, name: &str) {
+        let lose = self.lose.as_ref().filter(|l| l.meets(name, self.menus() as u8));
         let Some(t) = &self.trail else { return };
         let mut s = t.steps.lock();
         s.0 += 1;
         let n = s.0;
+        lose.into_iter().for_each(|l| l.note(n));
         s.1.push_back((n, name.to_string()));
         if s.1.len() > KEEP {
             s.1.pop_front();
@@ -70,6 +72,8 @@ impl Gpu {
         }
     }
     pub(crate) fn told<T>(&self, r: Result<T, vk::Result>) -> Result<T> {
+        let lose = self.lose.as_ref().and_then(|l| l.done());
+        let r = if lose.is_some() { Err(vk::Result::ERROR_DEVICE_LOST) } else { r };
         r.map_err(|e| {
             if e != vk::Result::ERROR_DEVICE_LOST {
                 return e.into();
@@ -78,6 +82,7 @@ impl Gpu {
                 return anyhow!("The graphics card stopped working. Start it once more: if it happens again, the message then names the step");
             };
             let at: &[u32] = bytemuck::cast_slice(&t.at.read()[..8]);
+            let at = lose.map_or([at[0], at[1]], |n| [n, 0]);
             let s = t.steps.lock();
             let last = |n: u32| {
                 let near = s.1.iter().filter(|x| x.0 <= n && x.0 + 4 > n);

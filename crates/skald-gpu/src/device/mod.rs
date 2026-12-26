@@ -12,6 +12,7 @@ mod guest;
 mod image;
 mod instance;
 mod loader;
+mod lose;
 mod memory;
 mod menus;
 mod record;
@@ -106,6 +107,7 @@ pub struct Gpu {
     asked: Mutex<Option<(Instant, (u64, u64))>>,
     refused: Mutex<memory::Refused>,
     pub(crate) trail: Option<trail::Trail>,
+    pub(crate) lose: Option<lose::Lose>,
     pub(crate) nothing: Option<Nothing>,
     pub(crate) world: Mutex<Option<Arc<crate::Accel>>>,
     pub(crate) meshes_built: AtomicU64,
@@ -193,6 +195,7 @@ impl Gpu {
             asked: Mutex::new(None),
             refused: Default::default(),
             trail: None,
+            lose: lose::Lose::asked(),
             nothing: None,
             dev,
         };

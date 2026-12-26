@@ -23,7 +23,7 @@ impl App {
              saved.\n\n{}",
             help.unwrap_or_else(|| format!("{e:#}"))
         );
-        alert::show("The editor starts again", &text);
+        alert::show("The editor starts again", &crash::full(&text));
         again::start(Some(game), &words)
     }
     pub(super) fn words(&self) -> Vec<&'static str> {

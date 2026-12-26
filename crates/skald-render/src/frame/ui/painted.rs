@@ -6,7 +6,7 @@ use super::{
 use crate::{View, frame::picture::Picture};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Cmd, Image, ImageDesc, Pipe, PipeDesc, Pipelines, vk};
+use skald_gpu::{Cmd, Image, ImageDesc, Menus, Pipe, PipeDesc, Pipelines, vk};
 use std::{
     hash::{DefaultHasher, Hash, Hasher},
     sync::Mutex,
@@ -33,7 +33,7 @@ pub struct Painted {
 }
 impl Painted {
     pub fn new(pl: &mut Pipelines, used: bool) -> Self {
-        let d = PipeDesc::compute("ui_painted.slang", "lay_over");
+        let d = PipeDesc::compute("ui_painted.slang", Menus::PAINTED);
         Self { pipe: if used { pl.add(d) } else { pl.later(d) }, board: Mutex::new(None) }
     }
     pub fn draw(&self, cmd: &Cmd, pl: &Pipelines, v: &View, font: Font, on: &Picture, size: [u32; 2]) -> Result<()> {
