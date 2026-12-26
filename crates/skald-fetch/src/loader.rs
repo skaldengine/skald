@@ -114,7 +114,7 @@ impl Loader<'_> {
         };
         let slot = Slot::of(&locked)?;
         let _held = self.store.hold(&slot.folder, self.watch)?;
-        let dir = self.store.settle(&staged, &slot)?;
+        let dir = self.store.settle(&staged, &slot, self.watch)?;
         Ok((dir, locked))
     }
     fn get(&self, work: &Path, net: &Net, address: &str, at: &At, zip: &Path) -> Result<(Commit, From)> {
@@ -158,7 +158,7 @@ impl Loader<'_> {
         Ok(())
     }
     fn finish(&self, ready: Result<()>, staged: &Path, slot: &Slot) -> Result<PathBuf> {
-        let end = ready.and_then(|()| self.store.settle(staged, slot));
+        let end = ready.and_then(|()| self.store.settle(staged, slot, self.watch));
         if end.is_err() {
             disk::remove(staged).ok();
         }
