@@ -138,6 +138,7 @@ impl Resources {
                 break;
             }
         }
+        s.arrived += copies.len() as u64;
         self.trim(n);
         Ok(copies)
     }

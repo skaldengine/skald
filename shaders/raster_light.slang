@@ -5,6 +5,7 @@
 #include "haze.slang"
 #include "material_pixel.slang"
 #include "sky.slang"
+#include "sun_shadow.slang"
 #include "surface_light.slang"
 
 float sun_open(Scene f, float3 p) { return 1 - indoor_at(f, p); }
@@ -26,8 +27,9 @@ float3 lit(Scene f, GOut o, float3 p, int2 px) {
     s.sss = o.material.z;
     s.special = o.material.w;
     s.diff = ambient_at(f, p, s.n);
-    s.sun = sun_open(f, p);
     float3 e = o.emissive.rgb, g = oct_dec(o.normal.zw * 2 - 1);
+    bool shown = dot(s.n, f.sun_dir) > 0 || s.special > .01 || s.sss > 0;
+    s.sun = shown ? sun_shadow(f, p, g, float2(px)) : 0;
     bool skin = is_kind(s.special, K_SKIN), only_lamps = skin || is_kind(s.special, K_HAIR);
     s.spec = only_lamps ? float3(0) : mirrored(f, p, reflect(-s.v, s.n), s.rough);
     if (is_kind(s.special, K_FUR)) return fur(f, s, normalize(e * 2 - 1));
