@@ -110,6 +110,7 @@ impl Draft {
         let f = forms::find(&set.form);
         let (at, turn, scale) = place(base, h, f.rises);
         let new = make(cx, f, &set, at, turn, scale);
+        cx.ed.library.again();
         match new {
             Ok(id) => cx.ed.select.only(id),
             Err(e) => cx.ed.toasts.add(crate::toast::Tone::Bad, format!("{e:#}")),

@@ -31,6 +31,7 @@ fn ahead(cx: &mut Cx, kind: &str) {
         values["pos"] = round(at + Vec3::Y * lift, 100.0);
         add(cx, ThingKind::Entity, kind, values)
     });
+    cx.ed.library.again();
 }
 fn below(cx: &mut Cx, kind: &str) {
     let file = cx.ed.stage_file();
@@ -40,6 +41,7 @@ fn below(cx: &mut Cx, kind: &str) {
         objects::add_free(p, &file, parent, kind, None, shape_values(kind)?.into())
     });
     if let Some(made) = made {
+        cx.ed.library.again();
         cx.ed.select.only(made);
     }
 }

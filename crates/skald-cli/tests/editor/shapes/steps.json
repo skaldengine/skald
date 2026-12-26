@@ -40,7 +40,7 @@
   { "eval": { "code": "local e = world:find('ramp') return e and math.abs(e.pos.x - 2.4) < 0.05 and math.abs(e.pos.z + 4) < 0.05 and math.abs(e.pos.y - 0.01) < 0.006", "is": true } },
   { "check": { "element": "Collider", "kind": "section", "inside": "Inspector" } },
   { "run": "edit.none" }, { "camera": { "pos": [1.5, 3.4, 3.6], "target": [-0.8, 0.4, -4] } }, { "settle": 600 }, { "wait": 60 }, { "shot": "cache/editor/test/2_all.png" },
-  { "menu": { "element": "capsule", "kind": "row", "inside": "Hierarchy" } }, { "wait": 10 }, { "click": { "element": "3D object", "kind": "button" } }, { "wait": 10 }, { "see": "Cylinder" }, { "shot": "cache/editor/test/3_right_click.png" },
+  { "menu": { "element": "capsule", "kind": "row", "inside": "Hierarchy" } }, { "wait": 10 }, { "click": { "element": "3D object", "kind": "button" } }, { "wait": 60 }, { "see": "Cylinder" }, { "shot": "cache/editor/test/3_right_click.png" },
   { "click": { "element": "Sphere", "kind": "button" } }, { "wait": 20 }, { "check": { "element": "sphere", "kind": "row", "inside": "Hierarchy", "on": true } },
   { "key": "Ctrl+S" }, { "wait": 10 },
   { "file": { "path": "scenes/start.toml", "has": ["name = \"plane\"", "name = \"cube_2\"", "name = \"sphere\"", "name = \"cylinder\"", "name = \"capsule\"", "name = \"capsule/sphere\"", "name = \"ramp\"", "model = \"block_plane\"", "model = \"block_box\"", "model = \"block_sphere\"", "model = \"block_cylinder\"", "model = \"block_capsule\"", "model = \"block_ramp\""], "lacks": ["[[entity]]"] } },
