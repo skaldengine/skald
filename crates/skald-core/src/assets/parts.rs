@@ -7,7 +7,7 @@ use crate::{
 use std::path::PathBuf;
 
 impl Assets {
-    pub(super) fn learn_components(&mut self) {
+    pub fn learn_components(&mut self) {
         let packs = self.packs.dirs().map(|d| d.join("components"));
         let dirs: Vec<PathBuf> = packs.chain([self.game.join("scripts/components")]).collect();
         let files = dirs.into_iter().flat_map(files::list);

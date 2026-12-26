@@ -17,6 +17,7 @@ use std::{
 
 impl Editor {
     pub fn before_play(&mut self, w: &World) {
+        self.log.forget_scripts();
         self.sync.text = Some(Box::new(w.scene.clone()));
     }
     pub fn enter_play(&mut self, w: &World) {

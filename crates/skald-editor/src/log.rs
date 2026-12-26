@@ -97,6 +97,12 @@ impl Log {
         }
         self.lines.push_back(l);
     }
+    pub fn forget_scripts(&mut self) {
+        self.pump();
+        self.lines.retain(|l| l.who != Origin::Script);
+        let of = |level| self.lines.iter().filter(|l| l.level == level).map(|l| l.times as usize).sum();
+        (self.errors, self.warnings, self.infos) = (of(Level::Error), of(Level::Warn), of(Level::Info));
+    }
     pub fn clear(&mut self) {
         self.lines.clear();
         (self.errors, self.warnings, self.infos) = (0, 0, 0);
@@ -109,5 +115,26 @@ impl From<log::Level> for Level {
             log::Level::Warn => Level::Warn,
             _ => Level::Info,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_game_begins_without_the_messages_of_scripts() {
+        let mut log = Log::default();
+        for (level, text) in [
+            (Level::Error, "[script] coin: a nil value"),
+            (Level::Error, "The model 'rock' is missing"),
+            (Level::Error, "The model 'rock' is missing"),
+            (Level::Info, "[script] hello"),
+        ] {
+            log.push(Line { level, text: text.into(), at: SystemTime::now(), times: 1, who: Origin::of(text) });
+        }
+        assert_eq!((log.errors, log.infos, log.lines.len()), (3, 1, 3));
+        log.forget_scripts();
+        assert_eq!((log.errors, log.infos, log.lines.len()), (2, 0, 1));
     }
 }
