@@ -5,12 +5,6 @@ local now = _now
 local fault = _fault or function() end
 local ticks, draws, fresh = {}, {}, {}
 local busy, stale = false, false
-local fault, said = _fault or function() end, _objects.note
-
-local function note(e)
-    fault(e)
-    return said(e)
-end
 
 local function silence(c)
     local l = c._
