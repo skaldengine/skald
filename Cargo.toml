@@ -78,6 +78,7 @@ unicode-bidi = "0.3"
 unicode-linebreak = "0.1"
 unicode-script = "0.5"
 mlua = { version = "0.12", features = ["luau", "vendored", "serde"] }
+corosensei = "0.3"
 rapier2d = "0.36"
 rapier3d = { version = "0.36", features = ["parallel", "debug-render"] }
 spade = "2.15"
@@ -86,6 +87,7 @@ symphonia = { version = "0.6", default-features = false, features = ["ogg", "vor
 unsafe-libopus = "0.2"
 ogg = "0.9"
 rtrb = "0.4"
+web-time = "1.1"
 gilrs = "0.11"
 log = { version = "0.4", features = ["std"] }
 naga = { version = "31.0.1", features = ["wgsl-in"] }

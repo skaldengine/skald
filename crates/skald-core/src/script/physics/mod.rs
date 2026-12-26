@@ -20,7 +20,7 @@ use crate::{
 use glam::Vec3;
 use mlua::{Lua, LuaSerdeExt, Table, UserDataMethods, Value};
 use serde::Deserialize;
-use things::{JointU, VehicleU, VolumeU};
+pub(super) use things::{JointU, VehicleU, VolumeU};
 
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -155,10 +155,7 @@ pub(super) fn world<U, M: UserDataMethods<U>>(m: &mut M) {
     m.add_method("cloth", |lua, _, t: Table| cloth::hang(lua, &t));
     m.add_method("slash", |lua, _, (a, b, r): (V3, V3, Option<f32>)| {
         let r = r.unwrap_or(0.03);
-        with(lua, |w| {
-            let thin = w.cloths.list.values_mut().filter(|c| !c.weave.desc.solid);
-            (w.phys.cut_ropes(a.0, b.0, r), thin.map(|c| c.slash(a.0, b.0, r)).sum::<usize>())
-        })
+        with(lua, |w| w.slash(a.0, b.0, r))
     });
     m.add_method("blast", |lua, _, t: Table| {
         let b: Blast = lua.from_value(Value::Table(t))?;

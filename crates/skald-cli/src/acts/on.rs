@@ -1,5 +1,8 @@
-use super::checked;
-use anyhow::{Result, bail, ensure};
+use super::{
+    checked,
+    measure::{falls, measured},
+};
+use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 use skald_core::{
     assets::Folder,
@@ -28,7 +31,21 @@ pub fn act(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, ar
     if action.group() == "edit" {
         only_own_steps(p, action, &args)?;
     }
+    let unmeasured = match p.models_to_measure(name, &args)? {
+        all if all.is_empty() => None,
+        all => measured(folder, &all).map(|sizes| p.sizes = sizes).err(),
+    };
+    if let Some((scene, all)) = p.objects_to_ground(name, &args)? {
+        ensure!(
+            !p.is_dirty(),
+            "the editor has changes that are in no file yet, and what is below an object is measured in the files. \
+             Save them first"
+        );
+        let down = falls(folder, &scene, &all).with_context(|| format!("the scene '{scene}' cannot be measured"))?;
+        args.0.insert("with".into(), Value::Object(down));
+    }
     let mut answer = p.act(name, &args)?;
+    answer.warnings.extend(unmeasured.map(|e| format!("the models cannot be measured: {e:#}")));
     if action.group() == "component" {
         answer.warnings.extend(found.failed);
     }
@@ -48,7 +65,7 @@ pub fn on_files(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &st
 }
 pub fn told(name: &str, answer: Answer) -> Result<Value> {
     let (action, count) = (find(ALL, name)?, answer.changed.len());
-    let says_nothing = action.effect == Effect::Reads || action.group() == "edit";
+    let says_nothing = action.effect != Effect::Changes || action.group() == "edit";
     let mut out = serde_json::to_value(answer)?;
     if says_nothing && count == 0 {
         out.as_object_mut().into_iter().for_each(|o| drop(o.remove("changed")));

@@ -4,6 +4,9 @@ use anyhow::{Result, ensure};
 use skald_core::files::Workspace;
 
 pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Result<()> {
+    if matches!(cmd, Cmd::Play(_) | Cmd::Dev { .. } | Cmd::Test { .. } | Cmd::Playtest(_) | Cmd::Build(_)) {
+        tools::upgrade::hint(root, game).iter().for_each(|h| log::warn!("{h}"));
+    }
     match cmd {
         Cmd::Import(o) => import::run(root, game, &o),
         Cmd::Motions(o) => tools::motions::run(root, game, &o),
@@ -99,7 +102,7 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             print!("{}", tools::recipe::save(root, game, &topic.unwrap_or_default())?);
             Ok(())
         }
-        Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) | Cmd::Blender(_) => Ok(()),
+        Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) | Cmd::Blender(_) | Cmd::Vscode(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(root, game, &o),
         Cmd::Lips { name } => tools::lips(root, game, &name),
         Cmd::Mcp => mcp::serve(root, game),

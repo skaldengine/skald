@@ -1,6 +1,8 @@
-use anyhow::Result;
+use crate::{boot, tools::package};
+use anyhow::{Context, Result};
 use serde_json::{Value, json};
-use skald_start::{KINDS, NewGame};
+use skald_core::files::{self, Workspace};
+use skald_start::{KINDS, Kind, NewGame};
 use std::{
     ffi::OsStr,
     path::{Path, PathBuf},
@@ -11,6 +13,7 @@ pub fn create(home: &Path, at: &Path, name: &str, kind: &str) -> Result<()> {
     let new = NewGame::at(at, name)?;
     println!("Creating {} ({}) …", new.dir.display(), kind.name);
     new.create(kind)?;
+    load(home, &new.dir, &|text| println!("{text}"), package::fetch_for)?;
     let exe = std::env::current_exe()?;
     let long = full(&exe, std::env::var_os("PATH").as_deref(), std::env::var_os("MSYSTEM").is_some());
     println!("Done: {}\n{}", kind.about, new.next_steps(&kind.scene, long.as_deref().unwrap_or("skald")));
@@ -24,8 +27,37 @@ pub fn create(home: &Path, at: &Path, name: &str, kind: &str) -> Result<()> {
     }
     Ok(())
 }
+fn needs(game: &str) -> Result<Vec<String>> {
+    let game: toml::Table = toml::from_str(game)?;
+    let packages = game.get("packages").and_then(|p| p.as_table());
+    Ok(packages.map_or(vec![], |all| all.keys().cloned().collect()))
+}
+fn alone(kind: &Kind) -> bool {
+    let game = kind.files.iter().find(|f| f.0 == "game.toml").and_then(|f| std::str::from_utf8(f.1).ok());
+    game.is_some_and(|text| needs(text).is_ok_and(|n| n.is_empty()))
+}
+pub fn complete(dir: &Path, say: &dyn Fn(&str)) -> Result<()> {
+    load(&boot::home()?, dir, say, package::fetch_for)
+}
+fn load(home: &Path, dir: &Path, say: &dyn Fn(&str), fetch: impl FnOnce(&Workspace, &str) -> Result<()>) -> Result<()> {
+    let needs = needs(&files::read_to_string(dir.join("game.toml"))?)?.join(", ");
+    if needs.is_empty() {
+        return Ok(());
+    }
+    say(&format!("Loading what it needs: {needs} …"));
+    let (root, name) = Workspace::of(home, dir);
+    fetch(&root, &name).with_context(|| {
+        let kinds: Vec<_> = KINDS.iter().filter(|k| alone(k)).map(|k| k.name).collect();
+        format!(
+            "The game is in {}, but it cannot start yet: it needs {needs}, which could not be loaded. With a \
+             connection to the internet, run 'skald package fetch' in that folder. These kinds need no connection: {}",
+            dir.display(),
+            kinds.join(", ")
+        )
+    })
+}
 pub fn kinds() -> Value {
-    let one = |k: &skald_start::Kind| json!({"name": k.name, "title": k.title, "about": k.about});
+    let one = |k: &Kind| json!({"name": k.name, "title": k.title, "about": k.about});
     json!({"default": skald_start::DEFAULT, "kinds": KINDS.iter().map(one).collect::<Vec<_>>()})
 }
 pub fn list() -> String {
@@ -63,7 +95,7 @@ fn path_note(exe: &Path, call: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use skald_core::{anim::Rig, assets::Assets, files::Workspace};
+    use skald_core::{anim::Rig, assets::Assets};
 
     #[test]
     fn every_kind_can_be_created() {
@@ -84,6 +116,26 @@ mod tests {
         }
         assert!(create(home, &at, "empty", "empty").is_err());
         std::fs::remove_dir_all(at).ok();
+    }
+    #[test]
+    fn a_game_that_needs_packages_loads_them_or_says_how() {
+        let d = std::env::temp_dir().join(format!("skald-needs-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let game = |text: &str| std::fs::write(d.join("game.toml"), text).unwrap();
+        game("title = \"T\"");
+        load(&d, &d, &|_| {}, |_, _| panic!("it needs nothing")).unwrap();
+        game("title = \"T\"\n[packages]\nplatformer = \"0.1\"\n");
+        let mut asked = false;
+        load(&d, &d, &|_| {}, |root, name| {
+            asked = root.game(name).join("game.toml").is_file();
+            Ok(())
+        })
+        .unwrap();
+        assert!(asked);
+        let e = format!("{:#}", load(&d, &d, &|_| {}, |_, _| anyhow::bail!("no network")).unwrap_err());
+        assert!(e.contains("it needs platformer") && e.contains("skald package fetch"), "{e}");
+        assert!(e.contains("empty") && e.ends_with("no network"), "{e}");
+        std::fs::remove_dir_all(d).ok();
     }
     #[test]
     fn the_list_of_kinds_is_json() {

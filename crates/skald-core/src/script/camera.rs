@@ -12,7 +12,7 @@ use skald_render::Camera;
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("cam", CamU(0, true))
 }
-struct CamU(usize, bool);
+pub(super) struct CamU(usize, bool);
 
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]

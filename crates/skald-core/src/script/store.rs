@@ -18,7 +18,7 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("_store", t)
 }
 pub(super) fn wake(lua: &Lua) -> R<()> {
-    code::chunk(lua, "skald/store.luau", LIVE).exec()
+    code::run(lua, "skald/store.luau", LIVE)
 }
 fn get(lua: &Lua, k: String) -> R<Value> {
     let plain =
@@ -71,6 +71,9 @@ pub(super) fn turn(lua: &Lua) -> R<()> {
 }
 impl Script {
     pub fn settle(&self) -> Result<()> {
+        if self.asleep {
+            return Ok(());
+        }
         let _call = self.watch.call();
         settle(&self.lua).map_err(clean)
     }

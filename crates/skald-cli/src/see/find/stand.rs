@@ -64,7 +64,7 @@ fn group(g: &Ground, all: &[usize], probes: &[Vec<Vec3>]) -> Option<Finding> {
 fn slack(b: &Body) -> f32 {
     TOUCH + b.shape.error * b.scale * 2.0
 }
-fn probes(b: &Body) -> Vec<Vec3> {
+pub fn probes(b: &Body) -> Vec<Vec3> {
     let n = b.shape.tris.len();
     let step = (n * 4 / PROBES).max(1);
     let all = (0..n * 4).step_by(step).map(|i| {

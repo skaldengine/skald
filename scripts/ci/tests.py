@@ -28,6 +28,7 @@ def main():
     ask = argparse.ArgumentParser(description="Runs the test programs of cargo test, several at the same time")
     ask.add_argument("--at-once", type=int, default=os.cpu_count(), help="how many programs")
     ask.add_argument("--threads", type=int, default=os.cpu_count(), help="how many tests at once in each program")
+    ask.add_argument("--only", nargs="+", metavar="CRATE", help="only the programs of these crates")
     ask.epilog = "The cargo test command follows after --"
     split = sys.argv.index("--")
     args, cargo = ask.parse_args(sys.argv[1:split]), sys.argv[split + 1 :]
@@ -55,11 +56,11 @@ def main():
             sys.stdout.flush()
 
     with ThreadPoolExecutor(args.at_once) as pool:
-        list(pool.map(run, programs(cargo)))
+        list(pool.map(run, [p for p in programs(cargo) if not args.only or p[1].name in args.only]))
     for seconds, which, test in sorted(slow, reverse=True)[:MOST]:
         print(f"SLOW {seconds:.1f} s `{which} {test}`")
     sys.stdout.flush()
-    docs = subprocess.run([*cargo, "--doc"]).returncode
+    docs = 0 if args.only else subprocess.run([*cargo, "--doc"]).returncode
     sys.exit(1 if bad or docs else 0)
 
 

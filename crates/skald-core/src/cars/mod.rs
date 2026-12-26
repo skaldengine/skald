@@ -13,6 +13,7 @@ mod marks;
 mod noise;
 mod note;
 mod pace;
+mod park;
 mod parts;
 mod rest;
 mod roll;
@@ -53,6 +54,7 @@ pub struct Garage {
     pub track: Option<Arc<Track>>,
     pub road: u32,
     pub cars: BTreeMap<u32, Vehicle>,
+    parked: BTreeMap<u32, Vehicle>,
     pub help: f32,
     pub marks: marks::Marks,
     pub damp: Option<Box<damp::Drier>>,
@@ -126,10 +128,10 @@ impl Garage {
 }
 impl World {
     pub fn car(&self, id: u32) -> Option<&Vehicle> {
-        self.garage.as_ref()?.cars.get(&id)
+        self.garage.as_ref()?.one(id)
     }
     pub fn car_mut(&mut self, id: u32) -> Option<&mut Vehicle> {
-        self.garage.as_mut()?.cars.get_mut(&id)
+        self.garage.as_mut()?.one_mut(id)
     }
     pub fn on_road(&self, x: f32, z: f32, from: f32) -> Option<f32> {
         let r = self.garage.as_ref()?.own_road()?;
@@ -137,9 +139,9 @@ impl World {
     }
     pub fn car_of(&self, id: u32) -> Option<u32> {
         let g = self.garage.as_ref()?;
-        if g.cars.contains_key(&id) {
+        if g.one(id).is_some() {
             return Some(id);
         }
-        g.cars.iter().find(|(_, v)| v.things().any(|t| t == id)).map(|(k, _)| *k)
+        g.cars.iter().chain(&g.parked).find(|(_, v)| v.things().any(|t| t == id)).map(|(k, _)| *k)
     }
 }

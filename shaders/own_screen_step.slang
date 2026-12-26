@@ -61,7 +61,7 @@ void screen_step(uint2 id) {
     p.view = ray_dir(f, p.uv);
     p.eye = f->cam;
     p.distance = length(p.world - f->cam);
-    p.white = pc.expo == nullptr ? 1 : 1 / max(f->exposure * pc.expo[0], 1e-9);
+    p.white = pc.expo[0] > 0 ? 1 / max(f->exposure * pc.expo[0], 1e-9) : 1;
     p.time = f->time;
     if (draws) {
         float4 d = own_draw_of(f, uint(h.x), uint(h.y), p) * pc.strength;

@@ -15,7 +15,7 @@ use anyhow::Result;
 use disk::Disk;
 use meter::Meter;
 use prefs::Prefs;
-use skald_core::{input::Input, net::Halt};
+use skald_core::{files, input::Input, net::Halt};
 use skald_gpu::Swapchain;
 use skald_render::Overlay;
 use skald_work::{Clock, Recent, part};
@@ -161,21 +161,37 @@ impl Session {
         Ok(stale)
     }
     pub fn halts(&self) -> bool {
-        self.paused && !self.e.game.is_online()
+        self.e.is_stopped() || self.paused && !self.e.game.is_online()
     }
     pub fn live(&mut self) {
         let dt = self.last.elapsed().as_secs_f32();
-        if dt >= 1.0 / 60.0 && self.error.is_none() && self.e.game.is_online() {
+        let runs = !self.paused || self.e.game.is_online();
+        if dt >= 1.0 / 60.0 && self.error.is_none() && runs {
             self.last = Instant::now();
             self.step(Input { dt: dt.min(0.05), ..Default::default() });
             self.e.backlog.append(&mut self.e.game.world.borrow_mut().stamps);
         }
     }
     pub fn step(&mut self, input: Input) {
-        if let Err(e) = self.e.tick(input) {
+        if !self.e.is_stopped() {
+            let r = self.e.play(input);
+            self.stepped(r);
+        }
+    }
+    #[cfg(feature = "dev")]
+    pub fn go_on(&mut self, go: skald_core::script::debug::Go) {
+        self.e.game.world.borrow_mut().ui.items.truncate(self.ui_len);
+        let r = self.e.go_on(go);
+        self.stepped(r);
+    }
+    fn stepped(&mut self, r: Result<()>) {
+        if let Err(e) = r {
             let m = format!("{e:#}");
             log::error!("{m}");
             self.error = Some(m);
+        }
+        if self.e.is_stopped() {
+            self.ui_len = self.e.game.world.borrow().ui.items.len();
         }
     }
     pub fn advance(&mut self, i: Input, frames: u32, eye: &Eye) -> Result<()> {
@@ -188,6 +204,9 @@ impl Session {
             self.step(i.clone());
             if let Some(e) = &self.error {
                 anyhow::bail!("{e}");
+            }
+            if self.e.is_stopped() {
+                return Ok(());
             }
             if frames - k <= 30 {
                 self.e.draw(None, eye)?;
@@ -203,6 +222,7 @@ impl Session {
     }
     pub fn store(&mut self, now: bool) {
         if now {
+            self.e.release();
             if let Err(e) = self.e.game.close_world(Halt::Stop) {
                 log::error!("{e:#}");
             }
@@ -228,12 +248,12 @@ impl Session {
         self.kept.keep(&self.e.a.desk.settings, p, now);
     }
     pub fn load_store(p: &std::path::Path) -> serde_json::Map<String, serde_json::Value> {
-        let read = std::fs::read(p).and_then(|b| Ok(serde_json::from_slice(&b)?));
+        let read = files::user::read(p).and_then(|b| Ok(serde_json::from_slice(&b)?));
         read.unwrap_or_else(|e| {
             if e.kind() != std::io::ErrorKind::NotFound {
                 let aside = p.with_extension("damaged");
                 log::warn!("{} cannot be read and is kept as {}: {e}", p.display(), aside.display());
-                std::fs::rename(p, aside).ok();
+                files::user::rename(p, aside).ok();
             }
             Default::default()
         })
