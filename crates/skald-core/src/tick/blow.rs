@@ -13,6 +13,8 @@ pub struct SmashDesc {
 }
 const RUNS: (f32, f32) = (1.0, 40.0);
 const AHEAD: f32 = 1.5;
+const HELD: f32 = 0.4;
+const RUN_UP: f32 = 0.5;
 const HEIGHTS: [f32; 3] = [0.3, 0.55, 0.8];
 const EDGE: [f32; 3] = [1.0, 0.6, 0.2];
 
@@ -46,7 +48,12 @@ impl World {
             let Some(c) = e.char.as_ref().filter(|c| c.desc.smash.run > 0.0 && c.mount.is_none() && e.stands()) else {
                 continue;
             };
-            let v = ((e.pos - e.prev.w_axis.truncate()) / dt).with_y(0.0);
+            let held = (HELD..HELD + dt).contains(&c.stance.stuck);
+            let v = if held {
+                c.wish().with_y(0.0).clamp_length_max(c.grip() * RUN_UP)
+            } else {
+                ((e.pos - e.prev.w_axis.truncate()) / dt).with_y(0.0)
+            };
             if !(RUNS.0..RUNS.1).contains(&v.length()) {
                 continue;
             }
@@ -54,10 +61,11 @@ impl World {
             let (r, momentum) = (d.radius * s, d.weight * s.powi(3) * d.smash.run);
             let spot = |h: &f32| e.pos + Vec3::Y * (d.height * h).max(d.step + d.radius) * s;
             let able = |id: u32| id != e.id && self.is_brittle(id);
-            let hit = |h: &f32| self.phys.strike(spot(h), v * dt * AHEAD, r, able);
-            let Some(Hit { entity, pos: at, normal, .. }) = HEIGHTS.iter().find_map(hit) else { continue };
-            let into = v.dot(normal).abs();
-            if into >= RUNS.0 {
+            let hit = |h: &f32| {
+                let Hit { entity, pos, normal, .. } = self.phys.strike(spot(h), v * dt * AHEAD, r, able)?;
+                Some((entity, pos, v.dot(normal).abs())).filter(|h| h.2 >= RUNS.0)
+            };
+            if let Some((entity, at, into)) = HEIGHTS.iter().find_map(hit) {
                 let impulse = v.normalize() * into * momentum;
                 rams.push((entity, Smash { at, impulse, radius: 0.0, speed: 0.0, felt: None }));
             }

@@ -505,7 +505,7 @@ run = 0.5               # share of its momentum that goes into what it runs into
 | `blow` | 0 | From `e:attack` to `e:attack_end` the blade, or the bone, hits every breakable thing it meets once, with this push in Ns |
 | `run` | 0 | Share of weight times speed that hits what stands in its way. What gives way does not hold it up |
 
-Both are for a figure of scale 1 and grow with its size like its weight. A strong man has a `blow` of about 150: jars and thin boards. An ogre of 900 kg that runs at 6 m/s with `run = 1` puts 5400 Ns into a wall and goes through it. `run` needs at least 1 m/s straight at the thing; walking along a wall does nothing.
+Both are for a figure of scale 1 and grow with its size like its weight. A strong man has a `blow` of about 150: jars and thin boards. An ogre of 900 kg that runs at 6 m/s with `run = 1` puts 5400 Ns into a wall and goes through it. `run` needs at least 1 m/s straight at the thing; walking along a wall does nothing. Whoever is held up throws itself against the obstacle again about twice a second, as fast as it gets in half a second.
 
 ### Panes
 

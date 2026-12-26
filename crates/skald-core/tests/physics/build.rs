@@ -85,3 +85,18 @@ fn the_same_blow_brings_a_bridge_down_the_same_way() {
     };
     assert!(run("bridge_a") == run("bridge_b"));
 }
+#[test]
+fn somebody_heavy_who_is_held_up_throws_himself_against_it() {
+    let wall = "[[entity]]\nname = \"wall\"\nmodel = \"wall\"\npos = [0, 0, -0.5]\n\
+                collider = { shape = \"box\", size = [2, 1, 0.15], offset = [0, 1, 0] }\n";
+    for (who, breaks) in [("man", 1.0), ("ram", 0.0)] {
+        let held = format!("[[entity]]\nname = \"held\"\ncharacter = \"{who}\"\n{wall}");
+        let mut y = Yard::new(&format!("held_{who}"), &held);
+        y.eval("held.vel = v3(0, 0, -0.5)");
+        y.run(2.0);
+        assert_eq!(y.num("world:find('wall').broken and 0 or 1"), 1.0, "{who} only leaned against the wall");
+        y.eval("held.vel = v3(0, 0, -6)");
+        y.run(2.0);
+        assert_eq!(y.num("world:find('wall').broken and 0 or 1"), breaks, "{who} stood at the wall");
+    }
+}
