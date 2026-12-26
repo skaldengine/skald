@@ -36,6 +36,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | see one thing without what stands in front of it | `skald look --only boss` |
 | see a movement | `skald strip --auto --code "…" --at hero`, or `skald strip 0.1,0.2,0.3 --code "world:find('hero'):play('slash')" --at hero` |
 | change objects of a scene (`[[object]]`) | `skald object`, `skald object set car/lamp light.power=90`, `skald component list light`, `skald edit undo` |
+| move, rename or delete a file with everything that names it | `skald file uses models/rock.skraw`, `skald file move models/rock.skraw models/stone.skraw --dry` |
 | let floating objects stand on what is below them | `skald object ground crate barrel` |
 | edit a scene from the command line, older form | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |

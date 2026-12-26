@@ -130,8 +130,7 @@ impl Project {
     }
     pub(in crate::project) fn declare_again(&mut self, file: &str) {
         let Some(name) = file.strip_prefix(FOLDER).and_then(|f| f.strip_suffix(".luau")) else { return };
-        let text = self.text(file).filter(|_| self.has(file));
-        let made = text.and_then(|text| declared(name, Owner::Game, file, &text).ok());
+        let made = self.now(file).and_then(|text| declared(name, Owner::Game, file, &text).ok());
         let mut all = Components::engine();
         let others = self.components.iter().filter(|c| c.from != Owner::Engine && c.file != file).cloned();
         others.chain(made).for_each(|c| drop(all.add(c)));

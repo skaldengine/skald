@@ -180,8 +180,8 @@ impl Hand {
         self.number("Pos", 2, "1.4");
         self.done(STREET, "pos = [0, 1.4, 0]");
         self.0.push(json!({ "panel": "library" }));
-        self.0.push(json!({ "click": { "element": "Prefabs", "kind": "row", "inside": "Library" } }));
-        let tile = json!({ "element": "police", "kind": "tile", "inside": "Library" });
+        self.0.push(json!({ "click": { "element": "Prefabs", "kind": "row", "inside": "Files" } }));
+        let tile = json!({ "element": "police", "kind": "tile", "inside": "Files" });
         self.0.push(json!({ "drag": { "from": tile, "to": { "view": [0.5, 0.6] } } }));
         self.name("patrol");
         self.done(STREET, "patrol");
