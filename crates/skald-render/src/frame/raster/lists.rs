@@ -5,6 +5,8 @@ use skald_gpu::{Buffer, Cmd, FRAMES, Gpu, gpu_location_readback};
 pub(super) const NODES: u32 = 1 << 17;
 pub(super) const CLUSTERS: u32 = 1 << 18;
 pub(super) const SOLID: u32 = CLUSTERS / 8 * 5;
+pub(super) const FEW: u32 = 1 << 17;
+pub(super) const Q_FEW: u64 = 42;
 pub(super) const PAGES: u32 = 1 << 18;
 pub(super) const ANSWERS: u32 = 1 << 15;
 pub(super) const COUNTERS: u32 = 64;
@@ -25,7 +27,7 @@ impl Lists {
         let back = |_| gpu.buffer("raster answers", size, gpu_location_readback());
         Ok(Self {
             work: gpu.gpu_buffer("raster work", WORDS as u64 * 4)?,
-            visible: gpu.gpu_buffer("raster visible", CLUSTERS as u64 * 8)?,
+            visible: gpu.gpu_buffer("raster visible", (CLUSTERS + FEW) as u64 * 8)?,
             orders: gpu.gpu_buffer("raster orders", ORDERS * QUEUE)?,
             back: (0..FRAMES).map(back).collect::<Result<_>>()?,
             fresh: true,
@@ -61,20 +63,21 @@ fn place(n: u64) -> usize {
 pub(super) fn counts(counters: &[u32]) -> Counts {
     let q = |k: u64| counters[k as usize];
     let part = |n: u32, of: u32| n as f32 / of as f32;
-    let (solid, cut) = (q(Q_SOLID) + q(Q_SOLID + 1), q(Q_CUT) + q(Q_CUT + 1));
+    let [solid, cut, few] = [Q_SOLID, Q_CUT, Q_FEW].map(|k| q(k) + q(k + 1));
     let nodes = (0..16).map(|k| q(Q_NODES + k)).chain([q(Q_LATE_NODES), q(Q_LATE_THINGS)]).max();
     let clusters = [q(Q_CLUSTERS), q(Q_CLUSTERS + 1), q(Q_RETRY)].into_iter().max();
     let load = [
         part(solid, SOLID),
         part(cut, CLUSTERS - SOLID),
+        part(few, FEW),
         part(nodes.unwrap_or(0), NODES),
         part(clusters.unwrap_or(0), CLUSTERS),
     ];
     Counts {
-        clusters: solid + cut,
+        clusters: solid + cut + few,
         tris: q(Q_TRIS),
         load: load.into_iter().fold(0.0, f32::max),
-        copies: 0,
+        copies: q(Q_ROWS),
         leaving: q(Q_LEAVING),
         cards: 0,
     }

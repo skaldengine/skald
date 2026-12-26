@@ -39,6 +39,9 @@ pub struct Bed {
     pub version: u64,
 }
 impl Bed {
+    pub(super) fn slots(&self) -> &[u32] {
+        &self.slots
+    }
     fn measure(&mut self, sizes: &[f32]) {
         self.balls = self.seeds.chunks(BLOCK).map(|s| ball(s, sizes)).collect();
         self.most = self.seeds.chunks(BLOCK).map(largest).collect();
@@ -79,6 +82,13 @@ impl Soil {
     }
     pub fn count(&self) -> usize {
         self.beds.values().map(|b| b.seeds.len()).sum()
+    }
+    pub(super) fn is_there(&self, slot: u32) -> bool {
+        !self.open.contains_key(&slot)
+    }
+    #[cfg(test)]
+    pub(super) fn arrived(&mut self) {
+        self.open.clear();
     }
     pub fn blocks(&self) -> usize {
         self.top as usize - self.free.len()

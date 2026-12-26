@@ -51,7 +51,7 @@ function Clip:start()
     local e = self.object
     self.home = self.home or e.local_pos
     if self.on == nil then
-        self.on = not (self.wait or self.use ~= "" or self.near > 0 or self.needs ~= nil)
+        self.on = not (self.wait or self.use ~= "" or self.near > 0 or self.needs and #self.needs > 0)
     end
     if self.use ~= "" then
         local use = e:get("use") or e:add("use", { text = self.use })
@@ -118,10 +118,10 @@ function Clip:act()
     end
 end
 function Clip:tick(dt)
-    if self.needs then
+    if self.needs and #self.needs > 0 then
         self.on = signals.ready(self)
     elseif self.near > 0 then
-        local _, far = who.near(self.object.pos)
+        local _, far = who.near(turns.home(self.object, self.home))
         self.on = far < self.near + (if self.on then 0.4 else 0)
     end
     if self.figure then return self:act() end

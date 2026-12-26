@@ -5,7 +5,7 @@ use super::{
     pyramid::Pyramid,
     sieve::*,
 };
-use crate::fields::FieldSet;
+use crate::fields::{FieldSet, Low};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Attach, Buffer, Cmd, Gpu, Pipe, PipeDesc, Pipelines, vk};
@@ -28,6 +28,7 @@ pub struct Task {
     pub rows: [u32; 2],
     pub depth: u32,
     pub fields: FieldSet,
+    pub low: Low,
     pub far: Far,
 }
 

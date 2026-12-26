@@ -1,6 +1,6 @@
 use super::{lamps, lists, plan, shade, sky, smooth};
 use crate::{
-    frame::sieve::{Q_CUT, Q_LEAVING, Q_NODES, Q_PAGES, Q_SOLID, Q_TRIS, QUEUE},
+    frame::sieve::{Q_CUT, Q_LEAVING, Q_NODES, Q_PAGES, Q_RETRY, Q_ROWS, Q_SOLID, Q_TRIS, QUEUE},
     gpu_layout::read::{Cell, Code},
 };
 use anyhow::Result;
@@ -9,7 +9,8 @@ use skald_draw::{Go, Pass};
 use skald_gpu::{Bind, Bound, Buffer, Image, Line, Tape, vk};
 use std::collections::HashSet;
 
-const VALUES: Values = Values { phase: 7, level: 7, pyramid_size: [64, 32], pyramid_mips: 7 };
+const VALUES: Values =
+    Values { phase: 7, level: 7, pyramid_size: [64, 32], pyramid_mips: 7, first_row: 7, most_rows: 7 };
 const FRAME: u64 = 1 << 40;
 
 pub fn text(file: &str) -> Result<String> {
@@ -49,6 +50,8 @@ fn both_sides_divide_the_memory_alike() {
         ("NODES", lists::NODES),
         ("CLUSTERS", lists::CLUSTERS),
         ("SOLID", lists::SOLID),
+        ("FEW", lists::FEW),
+        ("Q_FEW", lists::Q_FEW as u32),
         ("PAGES", lists::PAGES),
         ("ANSWERS", lists::ANSWERS),
         ("COUNTERS", lists::COUNTERS),
@@ -92,11 +95,12 @@ fn the_shaders_have_the_groups_of_the_description() {
 fn what_is_counted_becomes_what_is_shown() {
     let mut c = [0; lists::COUNTERS as usize];
     let set = [(Q_SOLID, 100), (Q_SOLID + 1, 20), (Q_CUT, 3), (Q_CUT + 1, 4), (Q_TRIS, 9000), (Q_LEAVING, 5)];
+    let set = set.into_iter().chain([(lists::Q_FEW, 30), (lists::Q_FEW + 1, 2), (Q_ROWS, 700)]);
     for (q, n) in set {
         c[q as usize] = n;
     }
     let seen = lists::counts(&c);
-    assert_eq!((seen.clusters, seen.tris, seen.leaving, seen.copies), (127, 9000, 5, 0));
+    assert_eq!((seen.clusters, seen.tris, seen.leaving, seen.copies), (159, 9000, 5, 700));
     assert!(seen.load < 0.01);
     c[Q_NODES as usize + 3] = lists::NODES * 2;
     assert_eq!(lists::counts(&c).load, 2.0);
@@ -119,7 +123,8 @@ impl Stage {
     }
     fn run(&self, pass: &Pass, jobs: &[(Go, Values)]) -> Vec<String> {
         let ([work, visible, orders], [ids, depth, pyramid]) = (&self.buffers, &self.images);
-        let buffers = [Bind::from(FRAME), work.into(), visible.into(), orders.into()];
+        let buffers =
+            [Bind::from(FRAME), work.into(), visible.into(), orders.into(), FRAME.into(), FRAME.into(), FRAME.into()];
         self.tape.run(pass, &Bound { buffers: &buffers, images: &[ids, depth, pyramid] }, jobs);
         let work = |l: Line| if let Line::Work(w) = l { Some(w) } else { None };
         self.tape.end().into_iter().filter_map(work).collect()
@@ -128,19 +133,20 @@ impl Stage {
 #[test]
 fn a_tree_is_followed_as_far_as_it_reaches() {
     let (first, second) = (plan::first().unwrap(), plan::second().unwrap());
-    let runs = |depth: u32| {
+    let runs = |depth: u32, blocks: u32| {
         let s = Stage::new();
-        let a = s.run(&first, &plan::first_jobs(100, depth, false, VALUES)).len();
+        let a = s.run(&first, &plan::first_jobs(100, blocks, depth, false, VALUES)).len();
         (a, s.run(&second, &plan::second_jobs(depth, VALUES)).len())
     };
-    let (none, three) = (runs(0), runs(3));
+    let (none, three) = (runs(0, 0), runs(3, 0));
     assert_eq!((three.0 - none.0, three.1 - none.1), (6, 6));
-    assert_eq!(runs(40), runs(7));
+    assert_eq!(runs(40, 0), runs(7, 0));
+    assert_eq!((runs(3, 5).0 - three.0, runs(3, 5).1), (1, three.1), "grass is chosen in one step");
 }
 #[test]
 fn every_counted_step_has_an_order_of_its_own() {
     for (pass, jobs) in [
-        (plan::first().unwrap(), plan::first_jobs(1, 7, false, VALUES)),
+        (plan::first().unwrap(), plan::first_jobs(1, 1, 7, false, VALUES)),
         (plan::second().unwrap(), plan::second_jobs(7, VALUES)),
     ] {
         let mut ready = HashSet::new();
@@ -152,7 +158,9 @@ fn every_counted_step_has_an_order_of_its_own() {
             }
             if step.name() == "make_order" {
                 let Go::Over(points) = jobs[at].0 else { panic!("make_order is told how many") };
-                ready.extend((0..points[0]).map(|k| (jobs[at].1.level + k) as u64));
+                let level = jobs[at].1.level as u64;
+                let few = |q: u64| if level == Q_SOLID && q >= Q_RETRY { q - Q_RETRY + lists::Q_FEW } else { q };
+                ready.extend((0..points[0]).map(|k| few(level + k as u64)));
             }
             at += step.jobs();
         }

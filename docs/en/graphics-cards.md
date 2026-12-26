@@ -76,7 +76,7 @@ The `state` of a feature is one of these:
 | Warning | What it means for you |
 |---|---|
 | `No graphics card in this computer can run Skald. It needs Vulkan 1.3: …` | Install the current driver first. If the warning stays, the card is too old. The lines after it say what each card lacks, for example `… lacks Vulkan 1.3` |
-| `… draws 3D games in a simple way, without shadows, reflections, grass, water and effects, because it lacks …` | The game runs, but looks [much plainer](#optional-features). The current driver may bring what is missing |
+| `… draws 3D games in a simple way, without reflections, forests, water and effects, because it lacks …` | The game runs, but looks [much plainer](#optional-features). The current driver may bring what is missing |
 | `… runs 2D games only, because for 3D it lacks …: update the graphics driver, and if that does not help, …` | A [2D game](2d.md) works, a 3D scene ends with a message |
 | `SKALD_AS is set, so this is …: remove that variable to use the real card` | The numbers are those of an [old card](#play-an-old-card), not of yours |
 | `… has N MB of graphics memory, large scenes want 6 GB or more. Textures will be coarser` | The game runs. Try the preset `low` or `medium` |
@@ -196,7 +196,7 @@ The lists are in `crates/skald-gpu/src/device/demands.rs`. `missing_for_2d` in `
 
 ## Optional features
 
-3D games show everything with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. Without either of them Skald draws them in a [simple way](architecture.md#drawing-without-mesh-shaders) that is still being built: no shadows, reflections, grass, water and effects. No real older card has tried it yet. [2D games](2d.md) need neither, only Vulkan 1.3, which drivers offer from GTX 900 and RX 400 on, and a handful of common features that `missing_for_2d` names if one is absent. So far 2D has only run on a new card with the features for 3D switched off. Nobody has tried it on an older card or on the chip in an older Intel processor, such as HD 620. For those chips Vulkan 1.3 also takes a recent driver from Intel. A [report](#a-report-from-somebody-elses-computer) from such a computer helps.
+3D games show everything with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. Without either of them Skald draws them in a [simple way](architecture.md#drawing-without-mesh-shaders) that is still being built: no reflections, water and effects, no forests. No real older card has tried it yet. [2D games](2d.md) need neither, only Vulkan 1.3, which drivers offer from GTX 900 and RX 400 on, and a handful of common features that `missing_for_2d` names if one is absent. So far 2D has only run on a new card with the features for 3D switched off. Nobody has tried it on an older card or on the chip in an older Intel processor, such as HD 620. For those chips Vulkan 1.3 also takes a recent driver from Intel. A [report](#a-report-from-somebody-elses-computer) from such a computer helps.
 
 Everything in this table is a bonus. Skald uses it where the card has it, and does without where it does not.
 
