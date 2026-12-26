@@ -8,6 +8,7 @@ mod search;
 use super::{actions, nodes, row as plain};
 use crate::{
     editor::Cx,
+    make::shapes,
     named::Named,
     theme::{self, ROW, icons, widgets},
 };
@@ -92,7 +93,7 @@ impl Tree {
         if r.clicked() {
             cx.ed.select.clear();
         }
-        r.context_menu(|ui| actions(ui, cx, &["make.empty", "edit.paste", "edit.all", "edit.show"]));
+        r.context_menu(|ui| actions(ui, cx, &["make.empty", shapes::TOP, "edit.paste", "edit.all", "edit.show"]));
         if let Some(row::Act::Put(held, aim)) = row::dropped(ui, rest, |_, _| Some(Aim::End)) {
             aim::put(cx, held, aim, ui.input(|i| i.modifiers.alt));
         }

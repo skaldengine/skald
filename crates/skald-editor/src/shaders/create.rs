@@ -7,10 +7,11 @@ use crate::{
     toast::Tone,
 };
 use egui::{RichText, ScrollArea, Ui};
+use skald_edit::begin::{Wish, begin, shader};
 use skald_start::shaders::{READY, about};
 
 pub const ACTIONS: &[Action] = &[
-    Action::new("shader.new", "New shader …", "", |cx| ask(cx, ("", BLANK[0].2)))
+    Action::new("shader.new", "New shader …", "", |cx| ask(cx, ("", "surface")))
         .icon(icons::GRAPHICS_CARD)
         .menu("Create"),
     Action::new("shader.nodes", "New shader with nodes …", "", |cx| ask(cx, ("", NODES)))
@@ -22,20 +23,20 @@ pub type Start = (&'static str, &'static str);
 
 const NODES: &str = "nodes";
 const BLANK: [(&str, &str, &str); 6] = [
-    ("Surface of a thing", icons::PALETTE, include_str!("blank/surface.slang")),
-    ("Decal", icons::STICKER, include_str!("blank/decal.slang")),
-    ("Water", icons::WAVES, include_str!("blank/water.slang")),
-    ("Particles", icons::SPARKLE, include_str!("blank/particles.slang")),
-    ("The whole picture", icons::FRAME_CORNERS, include_str!("blank/picture.slang")),
-    ("The light", icons::SUN, include_str!("blank/light.slang")),
+    ("Surface of a thing", icons::PALETTE, "surface"),
+    ("Decal", icons::STICKER, "decal"),
+    ("Water", icons::WAVES, "water"),
+    ("Particles", icons::SPARKLE, "particles"),
+    ("The whole picture", icons::FRAME_CORNERS, "picture"),
+    ("The light", icons::SUN, "light"),
 ];
 
 pub fn menu(ui: &mut Ui, cx: &mut Cx) {
     let r = ui.menu_button(theme::icon(icons::PLUS), |ui| {
         ui.set_min_width(230.0);
-        for (title, icon, text) in BLANK {
+        for (title, icon, kind) in BLANK {
             if ui.button(format!("{icon}   {title}")).clicked() {
-                ask(cx, ("", text));
+                ask(cx, ("", kind));
                 ui.close();
             }
         }
@@ -64,9 +65,9 @@ fn ask(cx: &mut Cx, start: Start) {
     cx.ed.prompt = Some(Prompt::new("New shader", hint, start.0, make));
 }
 fn make(cx: &mut Cx, name: &str) {
-    let Some(name) = plain(name) else {
-        let t = "The name of a shader may only have letters from a to z, digits and _. Choose another one";
-        return cx.ed.toasts.add(Tone::Bad, t);
+    let name = match shader::name(name) {
+        Ok(name) => name,
+        Err(e) => return cx.ed.toasts.add(Tone::Bad, format!("{e:#}")),
     };
     let file = format!("shaders/{name}.slang");
     if cx.ed.docs.p.has(&file) {
@@ -74,47 +75,35 @@ fn make(cx: &mut Cx, name: &str) {
         cx.ed.open_shader(&file, None);
         return;
     }
-    let (old, text) = cx.ed.shaders.start;
-    let from_nodes = text == NODES;
-    let text = renamed(if text.is_empty() { BLANK[0].2 } else { text }, old, &name);
-    let done = cx.ed.edit(&format!("New shader {name}"), |p| {
-        if from_nodes {
-            return nodes::create(p, &name);
+    let (old, start) = cx.ed.shaders.start;
+    let done = cx.ed.edit(&format!("New shader {name}"), |p| match (old, start) {
+        ("", NODES) => nodes::create(p, &name),
+        ("", kind) => {
+            let like = Some(kind).filter(|k| !k.is_empty());
+            begin(p, "shader", &name, &Wish { like, scene: None }).map(drop)
         }
-        p.create(&file)?;
-        p.set_text(&file, &text)
+        _ => {
+            p.create(&file)?;
+            p.set_text(&file, &shader::named(start, old, &name))
+        }
     });
     if done.is_some() {
         cx.ed.open_shader(&file, None);
     }
 }
-fn plain(name: &str) -> Option<String> {
-    let n = name.trim().trim_start_matches("shaders/").trim_end_matches(".slang");
-    let n = n.to_lowercase().replace([' ', '-', '.'], "_");
-    let fine = !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-    fine.then_some(n)
-}
-fn renamed(text: &str, old: &str, new: &str) -> String {
-    let text = text.replace("\r\n", "\n");
-    if old.is_empty() {
-        return text.replace("NAME", new);
-    }
-    let text = text.replace(&format!("shader = \"{old}\""), &format!("shader = \"{new}\""));
-    text.replace(&format!("screen(\"{old}\""), &format!("screen(\"{new}\""))
-}
-
 #[test]
 fn a_new_shader_answers_to_its_name() {
-    assert_eq!(plain(" Old Ice.slang ").as_deref(), Some("old_ice"));
-    assert_eq!((plain("höhle"), plain(" ")), (None, None));
-    for (title, _, t) in BLANK {
-        let t = renamed(t, "", "old_ice");
+    assert_eq!(shader::name(" Old Ice.slang ").unwrap(), "old_ice");
+    assert!(shader::name("höhle").is_err() && shader::name(" ").is_err());
+    assert_eq!(BLANK.map(|b| b.2), shader::BLANK.map(|b| b.0));
+    for (title, _, kind) in BLANK {
+        let t = shader::named(shader::text(kind).unwrap(), "", "old_ice");
         assert!(!t.contains("NAME") && t.contains("struct Values {"), "{title}");
         let used = skald_start::shaders::usage(&t);
         assert_eq!(used.len(), 1, "{title}");
         assert_eq!(used[0].1["shader"].as_str(), Some("old_ice"), "{title}");
     }
     let life = READY.iter().find(|r| r.0 == "life").unwrap().1;
-    let t = renamed(life, "life", "moss");
+    let t = shader::named(life, "life", "moss");
     assert!(t.contains("shader = \"moss\"") && t.contains("name = \"life\"") && t.contains("Grid life;"));
 }

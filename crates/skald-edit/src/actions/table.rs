@@ -1,11 +1,11 @@
 use super::{
-    Action, Arg, Effect, Kind, arrange, component, files, history, known, object, others, prefab, scene, screen,
+    Action, Arg, Effect, Kind, arrange, component, data, files, history, known, object, others, prefab, scene, screen,
 };
-use crate::git;
 use Effect::{Changes, Reads, Runs};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
 const WHAT: Arg = Arg::must("what", Kind::Address, ADDRESS);
+const EACH: Arg = Arg::must("what", Kind::Several, ADDRESS);
 pub(super) const SOME: Arg = Arg::must("what", Kind::Addresses, ADDRESS);
 const WITH: Arg = Arg::may("with", Kind::Pairs, "Keys and their values");
 
@@ -47,11 +47,12 @@ pub static ALL: &[Action] = &[
         effect: Changes,
         run: Some(object::add),
     },
+    object::SHAPE,
     Action {
         name: "object.set",
         help: "Change values of one or more objects",
         args: &[
-            WHAT,
+            EACH,
             Arg::may("key", Kind::Text, "For example pos, light.power or active"),
             Arg::may("value", Kind::Any, "The new value, also *2 or +0.5"),
             WITH,
@@ -62,7 +63,7 @@ pub static ALL: &[Action] = &[
     Action {
         name: "object.unset",
         help: "Take a key away, so that its default or the value of the prefab counts again",
-        args: &[WHAT, Arg::must("key", Kind::Text, "For example light.power")],
+        args: &[EACH, Arg::must("key", Kind::Text, "For example light.power")],
         effect: Changes,
         run: Some(object::unset),
     },
@@ -266,13 +267,13 @@ pub static ALL: &[Action] = &[
         effect: Changes,
         run: Some(scene::split),
     },
-    Action {
-        name: "scene.list",
-        help: "List the files of a scene",
-        args: &[Arg::may("name", Kind::Text, "The scene")],
-        effect: Reads,
-        run: Some(scene::list),
-    },
+    scene::LIST,
+    data::GET,
+    data::SET,
+    data::UNSET,
+    data::ADD,
+    data::WRITE,
+    data::NEW,
     screen::LIST,
     screen::NEW,
     screen::SCRIPT,
@@ -285,11 +286,11 @@ pub static ALL: &[Action] = &[
     files::COPY,
     files::DELETE,
     files::FOLDER,
-    git::STATE,
-    git::CHANGES,
-    git::HISTORY,
-    git::KEEP,
-    git::BACK,
-    git::START,
-    git::WHO,
+    crate::git::STATE,
+    crate::git::CHANGES,
+    crate::git::HISTORY,
+    crate::git::KEEP,
+    crate::git::BACK,
+    crate::git::START,
+    crate::git::WHO,
 ];

@@ -3,6 +3,7 @@ use super::{
     objects::{pick, street},
 };
 use skald_edit::json;
+use skald_editor::egui::PointerButton;
 
 const SCENE: &str =
     "[[object]]\nname = \"cart\"\nmodel = \"crate\"\n\n[[object]]\nname = \"post\"\nmodel = \"crate\"\n";
@@ -60,4 +61,44 @@ fn wheels_joints_and_effects_find_the_chosen_objects() {
         let steers = p.object_values(&all, at).get("wheel.steer").is_some_and(|v| v == json!(true));
         assert_eq!(steers, steer, "{wheel}");
     }
+}
+
+#[test]
+fn every_simple_shape_comes_from_the_menu_and_goes_with_undo() {
+    let (_place, mut h) = street("shapes", &[(FILE, SCENE)]);
+    let shapes = [
+        ("cube", "block_box", "box"),
+        ("sphere", "block_sphere", "sphere"),
+        ("cylinder", "block_cylinder", "cylinder"),
+        ("capsule", "block_capsule", "capsule"),
+        ("plane", "block_plane", "box"),
+        ("ramp", "block_ramp", "hull"),
+    ];
+    for (name, model, collider) in shapes {
+        run(&mut h, &format!("make.{name}"));
+        let p = &h.shell.ed.docs.p;
+        let (all, i) = p.object_at(h.shell.ed.select.primary().unwrap()).expect(name);
+        let values = p.object_values(&all, i);
+        assert_eq!(all.name(i), name);
+        assert_eq!(values.get("model.name"), Some(json!(model)));
+        assert_eq!(values.get("collider.shape"), Some(json!(collider)));
+        assert!(p.game().join(format!("models/{model}.skraw")).exists(), "{model}");
+    }
+    assert!(h.shell.ed.docs.p.text("materials.toml").unwrap().contains("[block]"));
+    let text = run(&mut h, "make.cube");
+    assert!(text.contains("name = \"cube_2\""), "{text}");
+    (0..7).for_each(|_| h.key("Ctrl+Z"));
+    assert_eq!(h.shell.ed.docs.p.text(FILE).unwrap(), SCENE);
+}
+
+#[test]
+fn a_right_click_on_an_object_puts_a_shape_below_it() {
+    let (_place, mut h) = street("shape_below", &[(FILE, SCENE)]);
+    h.click_at(h.at("cart"), PointerButton::Secondary);
+    h.click("3D object");
+    h.click("Sphere");
+    let text = h.shell.ed.docs.p.text(FILE).unwrap();
+    assert!(text.contains("name = \"cart/sphere\"") && text.contains("model = \"block_sphere\""), "{text}");
+    h.key("Ctrl+Z");
+    assert_eq!(h.shell.ed.docs.p.text(FILE).unwrap(), SCENE);
 }

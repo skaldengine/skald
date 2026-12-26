@@ -1,4 +1,6 @@
-use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together, views::Views};
+use super::{
+    Opts, quality::SCALE, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together, views::Views,
+};
 use crate::{
     boot,
     dev::{By, Dev},
@@ -19,7 +21,6 @@ use skald_editor::{
     toast::Tone,
 };
 use skald_gpu::{Gpu, LOAD, Swapchain};
-use skald_render::PRESETS;
 use std::{
     path::PathBuf,
     sync::Arc,
@@ -40,6 +41,7 @@ pub struct Desk {
     pub(super) parked: Option<Game>,
     pub(super) together: Option<Together>,
     pub(super) missed: bool,
+    pub(super) quality: Option<&'static str>,
     pub(super) steps: u32,
     pub(super) rewind: Rewind,
     pub(super) studio: Studio,
@@ -86,6 +88,7 @@ impl Desk {
             parked: None,
             together: None,
             missed: false,
+            quality: None,
             steps: 0,
             rewind: Rewind::default(),
             studio: Studio::default(),
@@ -139,6 +142,7 @@ impl Desk {
                 }
             }
         }
+        self.draw_as_chosen();
         let Some(s) = &mut self.game else {
             if self.job.is_none() && self.dev.touched() {
                 self.shell.ed.play.error = None;
@@ -179,17 +183,8 @@ impl Desk {
         ed.catch_up();
         ed.look.enter(&ed.docs.scene, &e.game.world.borrow());
         let mut s = Session::new(e);
-        (s.auto_scale, s.paused) = (false, true);
-        s.e.r.quality.scale = 0.75;
-        if s.e.gpu.limits.is_small() {
-            log::info!(
-                "This card is part of the processor and has little memory: the editor draws at the quality {}",
-                PRESETS[0]
-            );
-            if let Err(e) = s.e.wear(PRESETS[0], &[]) {
-                log::warn!("The editor keeps its usual quality: {e:#}");
-            }
-        }
+        (s.auto_scale, s.paused, s.unsigned) = (false, true, true);
+        s.e.r.quality.scale = SCALE;
         self.game = Some(Box::new(s));
         self.views.stir(90);
     }

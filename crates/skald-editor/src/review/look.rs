@@ -10,7 +10,7 @@ use crate::{
     toast::Tone,
 };
 use anyhow::Result;
-use egui::{Align2, Area, Context, Frame, Id, Margin, Order, RichText, Role, Stroke, Ui, vec2};
+use egui::{Align2, Area, Context, Frame, Id, Margin, Order, Pos2, RichText, Role, Stroke, Ui, vec2};
 use glam::Vec3;
 use skald_edit::Seen;
 
@@ -86,10 +86,14 @@ impl Editor {
             self.show_as_if(None);
         }
     }
+    pub(crate) fn shows_as_if(&self) -> bool {
+        self.review.look.as_ref().is_some_and(|l| l.after)
+    }
     pub(crate) fn stop_looking(&mut self) {
-        if self.review.look.take().is_some_and(|l| l.after) {
+        if self.shows_as_if() {
             self.show_as_if(None);
         }
+        self.review.look = None;
     }
     pub fn to_look_at(&mut self) -> Option<Vec<Proposal>> {
         let (held, revision) = (self.docs.p.is_open(), self.docs.p.revision());
@@ -130,7 +134,7 @@ pub(super) fn button(ui: &mut Ui, name: &str) -> bool {
 pub(super) fn bar(ctx: &Context, cx: &mut Cx) -> bool {
     let Some(l) = &cx.ed.review.look else { return false };
     let (all, title, after) = (l.all.clone(), l.title.clone(), l.after);
-    above(ctx, "preview of a proposal", |ui| {
+    above(ctx, below_tools(ctx, cx), "preview of a proposal", |ui| {
         ui.label(RichText::new(icons::EYE).size(16.0).color(theme::AGENT));
         ui.label(theme::strong(title));
         ui.add_space(6.0);
@@ -159,9 +163,15 @@ pub(super) fn bar(ctx: &Context, cx: &mut Cx) -> bool {
     });
     true
 }
-pub(super) fn above(ctx: &Context, id: &str, inside: impl FnOnce(&mut Ui)) {
+pub(super) fn below_tools(ctx: &Context, cx: &Cx) -> Pos2 {
+    let (look, all) = (&cx.ed.look, ctx.content_rect());
+    let is_seen = look.at == Some(0) && all.contains_rect(look.rect) && look.rect.width() > 1.0;
+    let down = if cx.ed.docs.inside.is_some() { 84.0 } else { 46.0 };
+    if is_seen { look.rect.center_top() + vec2(0.0, down) } else { all.center_top() + vec2(0.0, 113.0) }
+}
+pub(super) fn above(ctx: &Context, at: Pos2, id: &str, inside: impl FnOnce(&mut Ui)) {
     let area = Area::new(Id::unique(id)).order(Order::Foreground);
-    area.anchor(Align2::CENTER_TOP, vec2(0.0, 84.0)).show(ctx, |ui| {
+    area.pivot(Align2::CENTER_TOP).fixed_pos(at).show(ctx, |ui| {
         let look = Frame::new().fill(theme::POPUP).corner_radius(8).stroke(Stroke::new(1.0, theme::AGENT));
         look.inner_margin(Margin::symmetric(12, 8)).shadow(ui.visuals().window_shadow).show(ui, |ui| {
             ui.horizontal(inside);

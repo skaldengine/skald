@@ -124,6 +124,15 @@ impl Settings {
         }
         Ok(())
     }
+    pub fn begin_with(&mut self, preset: &str) {
+        self.saved.preset = preset.into();
+        self.drop_values(|o| !o.presets.is_empty());
+    }
+    pub fn with_preset(&self, preset: &str) -> Self {
+        let mut s = self.clone();
+        s.begin_with(preset);
+        s
+    }
     fn drop_values(&mut self, which: impl Fn(&Opt) -> bool) {
         let c = self.catalog.clone();
         self.saved.values.retain(|k, _| c.get(k).is_some_and(|o| !which(o)));

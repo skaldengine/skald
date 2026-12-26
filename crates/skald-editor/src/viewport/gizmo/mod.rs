@@ -78,7 +78,8 @@ pub fn world(cx: &Cx, i: Item) -> Option<Pose> {
 }
 pub fn frame(cx: &Cx, p: &Proj) -> Option<Frame> {
     let l = &cx.ed.look;
-    if !matches!(l.tool, Tool::Move | Tool::Rotate | Tool::Scale | Tool::Rect | Tool::All) {
+    let is_tool = matches!(l.tool, Tool::Move | Tool::Rotate | Tool::Scale | Tool::Rect | Tool::All);
+    if !is_tool || cx.ed.shows_as_if() {
         return None;
     }
     let (docs, sel) = (&cx.ed.docs.p, &cx.ed.select);

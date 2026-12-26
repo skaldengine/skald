@@ -6,7 +6,7 @@ local open = 0
 
 function start()
     camera.yaw, camera.pitch, camera.dist = hero.yaw, 6, 3.2
-    torch:attach(hero, "hand", v3(0, 0, -0.02))
+    torch:attach(hero, "hand_r", v3(0, 0, -0.02))
 end
 
 local function walk(dt)

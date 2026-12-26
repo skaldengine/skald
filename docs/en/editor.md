@@ -101,7 +101,7 @@ Not everybody wants such a list. The buttons at the top of *Review*, also in *Se
 
 With *Ask first* a card says what would change, with the old and the new value. *Accept* does it, *Reject* drops it, and the cross in front of a value leaves out only this one.
 
-The eye on a card shows the scene as it would be, before anything has happened. The eye beside the name of a task does so for everything that waits in it. A bar above the scene switches between *Before* and *After*, and has *Accept* and *Reject*. The cross ends the preview, and the card still waits. If you change something yourself meanwhile, the preview takes it along; while you drag, it goes back to *Before*. It ends when you play or open another scene. *Compare before and after a proposal* in Ctrl+K does the same, and takes a key of your own under *Settings*. Whole files that are moved, copied or deleted cannot be looked at this way.
+The eye on a card shows the scene as it would be, before anything has happened. The eye beside the name of a task does so for everything that waits in it. A bar above the scene switches between *Before* and *After*, and has *Accept* and *Reject*. Handles and symbols are there in *Before* only. The cross ends the preview, and the card still waits. If you change something yourself meanwhile, the preview takes it along; while you drag, it goes back to *Before*. It ends when you play or open another scene. *Compare before and after a proposal* in Ctrl+K does the same, and takes a key of your own under *Settings*. Whole files that are moved, copied or deleted cannot be looked at this way.
 
 In the hierarchy an object somebody asks about has an empty violet ring. The cards wait in `cache/editor/<game>/proposals/`, also while the editor is closed. If you change something meanwhile and a card no longer fits, it stays there and says why. Whoever switches the review off while something waits is asked whether it is applied or dropped.
 
@@ -174,7 +174,7 @@ The panel *Find* looks through the lines of all scenes, prefabs, scripts, dialog
 
 The menu above the picture switches between the finished picture, light only, base colour, normals, roughness, occlusion, distance and clusters.
 
-The menu *Object* begins with *Empty object* and *Empty child*, under *New file* are scripts, materials, quests and everything else that is a file of its own. The rest makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. *Shaders of the game* adds a [`[[screen]]` or `[[compute]]`](shaders.md#the-whole-picture) with a shader from `shaders/` that the scene does not use yet; it stands at the top of the hierarchy, with a field for each of its values. Signs in the picture stand for what has no model, a click on one selects it.
+The menu *Object* begins with *Empty object* and *Empty child*, under *New file* are scripts, materials, quests and everything else that is a file of its own. *3D object* puts a [simple shape](#simple-shapes) into the scene. The rest makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. *Shaders of the game* adds a [`[[screen]]` or `[[compute]]`](shaders.md#the-whole-picture) with a shader from `shaders/` that the scene does not use yet; it stands at the top of the hierarchy, with a field for each of its values. Signs in the picture stand for what has no model, a click on one selects it.
 
 Ropes, cloth, wheels and volumes follow every change while you edit. During play, wind and other volumes and the values of vehicles can be changed too, the rest counts from the next start.
 
@@ -224,6 +224,7 @@ A scene made of objects shows them as a tree, each below its parent. Scenes in t
 | Do | With |
 |---|---|
 | make an empty object, an empty child | Ctrl+Shift+N, Alt+Shift+N |
+| put a cube, a sphere, a ramp into the scene, or below an object | *Object* › *3D object*, or a right click on free space or on the object |
 | put the selection below a new object | Ctrl+Shift+G or Ctrl+G |
 | paste below the selected object | Ctrl+Shift+V |
 | give it another parent | drag it onto the parent. It stays where it stands, with Alt it keeps its numbers instead |
@@ -333,7 +334,7 @@ A right click on the name of a field copies its value or everything set in that 
 
 **Brush** (B) spreads models over whatever lies below it, terrain or things. Drag models into its box from *Files*, or press B with something selected. Shift erases, Ctrl + wheel changes the radius. With other models the distance follows their width, then it is yours to change. A stroke is one step for undo. It writes rows into a `[[place]]` in the group `Painted`, with the columns `model x y z yaw pitch roll scale variation`. The eraser takes only the models of the brush, or everything painted if the brush is empty.
 
-**Blocks** (the wall in the row of tools, N with the keys of *Skald until 0.2*) are for the first rough version of a place: drag the floor plan, let go, move for the height, click. A line becomes a wall. Box, ramp, stairs, cylinder, cone, walls with a door or a window, arch. Ramps and stairs rise the way you drag. They are ordinary models, one metre large and sized with `scale`, with a grid of one metre as material `block`. The editor writes a form to `models/block_….skraw` when you first use it.
+**Blocks** (the wall in the row of tools, N with the keys of *Skald until 0.2*) are for the first rough version of a place: drag the floor plan, let go, move for the height, click. A line becomes a wall. Box, ramp, stairs, cylinder, sphere, cone, walls with a door or a window, arch. Ramps and stairs rise the way you drag. They are ordinary models, one metre large and sized with `scale`, with a grid of one metre as material `block`. The editor writes a form to `models/block_….skraw` when you first use it.
 
 **Landscape** (menu *Tools*, L with the keys of *Skald until 0.2*) shapes the land of a scene: raise and dig, even out, smooth, paint one of its grounds, make plants thicker or thinner, all of them or one kind. Shift does the opposite, Ctrl + wheel changes the radius, holding still goes on raising. A net shows the new form while you drag. The land is computed again when you let go, and the stroke is one step for undo. It becomes lines `x z radius amount` in a layer `strokes` at the end of `lands/<name>.toml`, or in the last one if that does the same. See [Strokes](land.md#strokes).
 
@@ -342,6 +343,23 @@ A right click on the name of a field copies its value or everything set in that 
 **Prefabs** (menu *Edit → Make a prefab*) are groups that stand in several places. The inspector lists the parts of the selected copy. Click one, or click a second time in the picture. *Only this copy* writes the difference into this `[[prefab]]` as `set.<part>.<key>`, *All copies* changes the file of the prefab, and every copy in every scene follows. The arrow behind a changed value brings back what the prefab says. The eye leaves a part out of this copy. A part that is itself a prefab opens in the same way, as deep as they are nested.
 
 To build on the prefab itself, open it where it stands: P, a double click on a copy, or *Open a copy in the scene* in its menu in *Files*. The picture stays the whole scene, but the hierarchy shows only the parts, and every tool works on them: move, copy, delete, drag in new ones, brush, blocks, lights, ropes. All of it goes into the file of the prefab, and every copy follows. Numbers and the grid count from the zero point of the prefab, along its axes. The line above the picture says how many copies change, and warns if this one says something else itself. Escape leads back out, one level at a time, as does a double click beside it. What you copy inside and paste outside, or the other way round, stays where it was in the world.
+
+### Simple shapes
+
+*Object* › *3D object* puts a **Cube**, **Sphere**, **Cylinder**, **Capsule**, **Plane** or **Ramp** where the camera looks: on what is there, otherwise on height 0. A right click on free space in the hierarchy has the same list, a right click on an object puts the shape below that object.
+
+| Shape | Size with `scale = 1` | Collider |
+|---|---|---|
+| Cube | 1 × 1 × 1 m | `box` |
+| Sphere | 1 m across | `sphere` |
+| Cylinder | 1 m across, 1 m high | `cylinder` |
+| Capsule | 1 m across, 2 m high | `capsule` |
+| Plane | 10 × 10 m, 10 cm thick, its surface at the zero point | `box` |
+| Ramp | 1 × 1 × 1 m, rises away from you (−z) | `hull` |
+
+They need no download and are ordinary objects with a model and a collider. All but the plane have their zero point at the foot, so `pos` says where they stand. Size them with `scale`, also differently along each axis: the grid of the material stays one metre large and does not stretch. Colliders follow, except that `sphere`, `cylinder` and `capsule` stay round: they take the larger side, so give an egg or an oval pillar the collider `hull`. Drag another material onto a shape to change how it looks, change `block` in `materials.toml` to change all of them. What should fall or roll also needs a *Body*, see [physics](physics.md#loose-bodies). From the command line: `skald object shape cube pos=0;0;4 scale=2;1;3`.
+
+The forms and their material are those of *Blocks*, so both fit together.
 
 ## Light
 
@@ -559,7 +577,7 @@ A running game keeps its keys and options until the next start.
 
 A double click on a file in `screens/` opens the window *Screens*, *Create → New screen …* makes a new one. On the left are the blocks of the [screen](screens.md), in the middle its picture, on the right the keys of the chosen block. The picture is made by the same code that draws it in the game, with the sample values of `[preview]`. It needs neither a running scene nor a graphics card.
 
-1. Choose the size at the top: a computer, a small laptop, a phone or two numbers of your own. The sun switches to a bright background. The wheel zooms, the right mouse button moves the picture, the button with the corners shows all of it again.
+1. Choose the size at the top: a computer, a small laptop, a phone or two numbers of your own. The sun switches to a bright background. A small menu is shown from near, the button with the corners changes between that and the whole screen. The wheel zooms, the right mouse button moves the picture. On a small monitor the last button gives the window all the room, `Shift+Space` does the same.
 2. A click in the picture chooses a block, so does a click in the list. *Screen*, the first row of the list, holds what counts for the whole screen: where it stands, whether it takes the keys, whether the game waits.
 3. *Block* adds one: into the chosen block if it can hold others, otherwise behind it. A button with a text counts as full: take its text away to put an icon and words into it.
 4. Drag a block to another place. In a row, a column or a grid a line shows where it will stand. In a stack it stands where you let go, and the outermost block moves the whole screen. Drag the right edge, the lower edge or the corner to give it a size. Escape lets go without a change.
@@ -697,7 +715,11 @@ The menu at the top right of *Game* sets the size of its picture: free, as large
 
 The keyboard beside it says who gets the keys while you play. Off, the game gets every key except those of *Play* and Shift+F1. On, combinations with Ctrl or Alt stay with the editor.
 
-A view that nobody sees costs nothing. With both beside each other every picture is drawn twice. With the graphics preset *low*, and on a card in the processor with less than 6 GB of memory, the view you work in runs and the other one gets two pictures a second. A card in the processor with less than 6 GB also draws both at the quality *low*, as the game itself does there; `skald settings graphics.preset high` shows another one until the project is opened again. On such a computer the previews of models and materials also give their memory back when the game starts. Both views share the pictures of a 2D game, so each is loaded once. While you edit, *Game* is drawn anew when the scene changes, not when you only fly.
+A view that nobody sees costs nothing. With both beside each other every picture is drawn twice. With the graphics preset *low*, and on a card in the processor with less than 6 GB of memory, the view you work in runs and the other one gets two pictures a second. On such a computer the previews of models and materials also give their memory back when the game starts. Both views share the pictures of a 2D game, so each is loaded once. While you edit, *Game* is drawn anew when the scene changes, not when you only fly.
+
+### Quality
+
+On a small graphics card, one in the processor with less than 6 GB of memory, the editor and Play begin with the quality *low*, and say so once. *Settings* (Ctrl+,) → *Quality of the pictures* changes it for all games of this folder, also while the game runs, and what you choose there stays. *By the card* is the usual way: *low* on a small card, elsewhere what the game begins with. This is only about the editor: a finished game [chooses for itself](settings.md#quality) at its first start.
 
 ### Going back in time
 
@@ -857,6 +879,7 @@ The same key can do different things in different windows: Ctrl+Shift+F aligns w
 | `check` | state of an element: `element` with `kind`, `inside`, `nth` as below, then `value`, `on`, `open`, `enabled`, `by`, `was`, or `gone` if it must not be there |
 | `tree` | all elements as text, compared with `file`. `inside` takes only one panel or group |
 | `file` | a file of the game on the disk: `path`, then `is` (the file it must be equal to), `has`, `lacks` (lists of texts) or `gone` |
+| `broken` | the game does not load, and this text is in the message. Without this step such a game ends the run. Not with `--no-gpu` |
 | `rest` | nobody touches anything for this many seconds: how often is the editor drawn? Only with `--no-gpu` |
 | `cost` | draw this many frames one after another: `costs` then says for each of its steps the milliseconds in the mean and at most. `interface` and `processor` are times of the processor, `waiting` is its wait for the card, `card` and what follows are times of the card. Only with a card |
 
@@ -883,7 +906,7 @@ What a panel paints itself needs a name, otherwise neither a test nor a screen r
 
 ### Without a graphics card
 
-`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`, `drawn` counts how often the picture of the scene would have been drawn anew. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes the commands for [objects](cli.md#skald-object-component-prefab-edit-git-editor) and [files](cli.md#skald-file) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
+`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`, `drawn` counts how often the picture of the scene would have been drawn anew. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes the commands for [objects](cli.md#skald-object-component-prefab-data-edit-git-editor) and [files](cli.md#skald-file) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
 
 ### A test of the editor
 

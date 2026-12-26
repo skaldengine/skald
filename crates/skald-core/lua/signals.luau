@@ -73,7 +73,11 @@ function S.ready(c)
     for _, name in c.needs do
         local on, known = S.is_on(name, c.object)
         if not known and not c._.checked then
-            error(`needs names '{name}', but no object and no signal is called that`, 0)
+            error(
+                `needs names '{name}', but no object and no signal is called that. `
+                    .. `A script makes a signal with signal("{name}", false) and gives it with signal("{name}", true)`,
+                0
+            )
         end
         if on then n += 1 end
     end

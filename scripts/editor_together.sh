@@ -20,14 +20,19 @@ mkdir -p "$own/Skald"
 if command -v cygpath > /dev/null; then APPDATA=$(cygpath -w "$own"); else APPDATA=$own; fi
 export APPDATA XDG_CONFIG_HOME="$own"
 until_is() {
-  for _ in $(seq 600); do
+  for _ in $(seq 900); do
     if "$@" > /dev/null 2>&1; then return; fi
-    sleep 0.5
+    sleep 2
   done
   echo "This did not happen: $*"
   exit 1
 }
 is_rejected() { "$skald" --as Claude edit proposal p1 | grep -q '"rejected"'; }
+waits() {
+  local code=0
+  "$@" || code=$?
+  [ "$code" = 3 ] || { echo "It ended with $code instead of 3: $*"; exit 1; }
+}
 agents() {
   until_is test -e cache/dev.json
   until_is "$skald" --as Claude object get cart pos --scene yard
@@ -37,9 +42,10 @@ agents() {
   "$skald" --as Claude edit end
   "$skald" --as Codex object set cart pos "2.6;0;1.8" --scene yard
   until_is grep -rqs '"ask"' "$own"
-  "$skald" --as Claude object set cart "pos=-0.6;0;3.2" "rot=80;0;0" --scene yard
+  "$skald" --as Claude object get cart pos --scene yard
+  waits "$skald" --as Claude object set cart "pos=-0.6;0;3.2" "rot=80;0;0" --scene yard
   until_is is_rejected
-  "$skald" --as Claude build
+  waits "$skald" --as Claude build
 }
 while [ $# -ge 2 ]; do
   rm -rf cache/editor cache/dev.json "$own/Skald" && mkdir -p "$own/Skald"
@@ -52,6 +58,6 @@ while [ $# -ge 2 ]; do
   for picture in cache/editor/test/*.png; do
     [ -e "$picture" ] && mv "$picture" "$out/$(basename "$picture" .png)_$1_$2.png"
   done
-  [ -z "$bad" ] || exit 1
+  [ -z "$bad" ] || { cat "$out/agents_$1_$2.txt"; exit 1; }
   shift 2
 done

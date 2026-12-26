@@ -1,3 +1,4 @@
 title = "TITLE"
+format = 2                  # the scenes are made of objects: skald docs objects
 start = "start"             # scenes/start.toml
 height = "terrain.hgt"      # height map for the ground and for feet, belongs to the model terrain

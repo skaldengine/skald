@@ -87,6 +87,7 @@ pub enum Step {
     File(OnDisk),
     Rest(f32),
     Cost(u32),
+    Broken(String),
 }
 fn twelve() -> u32 {
     12
@@ -170,6 +171,11 @@ impl dyn Hands + '_ {
             Step::Check(c) => self.check(&c),
             Step::Tree(t) => self.tree(&t),
             Step::File(f) => self.on_disk(&f),
+            Step::Broken(why) => {
+                let told = self.open()?.ed.play.error.clone().unwrap_or("nothing went wrong".into());
+                ensure!(told.contains(&why), "the game was expected not to load because of '{why}', but: {told}");
+                Ok(())
+            }
             Step::Rest(seconds) => {
                 let r = self.rest(seconds)?;
                 self.hand().notes.rests.push(r);

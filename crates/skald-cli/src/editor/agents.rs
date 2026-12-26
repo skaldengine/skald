@@ -44,7 +44,7 @@ pub(super) fn list(ed: &mut Editor, r: &Request, args: &Args) -> Value {
     json!({"happened": ed.review.news.since(since), "rev": ed.review.news.rev()})
 }
 pub(super) fn selected(ed: &Editor, action: &Action, mut args: Args) -> Result<Args> {
-    for arg in action.args.iter().filter(|a| matches!(a.kind, Kind::Address | Kind::Addresses)) {
+    for arg in action.args.iter().filter(|a| matches!(a.kind, Kind::Address | Kind::Several | Kind::Addresses)) {
         let is_word = |v: &Value| v.as_str() == Some("selected");
         let words = match args.get(arg.name) {
             Some(Value::Array(all)) if all.iter().any(is_word) => all.clone(),
@@ -64,7 +64,7 @@ pub(super) fn selected(ed: &Editor, action: &Action, mut args: Args) -> Result<A
             words.into_iter().flat_map(|w| if is_word(&w) { names.clone() } else { vec![w] }).collect();
         let value = match (&all[..], arg.kind) {
             ([one], _) => one.clone(),
-            (_, Kind::Addresses) => Value::Array(all),
+            (_, Kind::Several | Kind::Addresses) => Value::Array(all),
             _ => bail!("{} things are selected and '{}' takes one. Name it", all.len(), arg.name),
         };
         args.0.insert(arg.name.into(), value);

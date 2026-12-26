@@ -110,9 +110,7 @@ impl Table {
     }
     fn obey(&mut self) {
         let Some(dev) = &mut self.dev else { return };
-        if obey(dev, &mut self.shell.ed, Some(&*self.game.world)) {
-            self.views.stir(60);
-        }
+        self.views.stir(obey(dev, &mut self.shell.ed, Some(&*self.game.world)));
         dev.refuse("needs an editor with a graphics card, this one runs with --no-gpu");
     }
     fn follow(&mut self) -> bool {

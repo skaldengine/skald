@@ -35,6 +35,7 @@ pub struct Play {
     pub mode: Mode,
     pub start: Start,
     pub captured: bool,
+    pub by_agent: bool,
     pub time: f32,
     pub error: Option<String>,
     pub changes: changes::Changes,

@@ -149,6 +149,16 @@ pub fn ahead(cx: &Cx) -> Vec3 {
     let (o, d) = p.ray(p.rect.center());
     facing(cx).map_or(o + d * 6.0, |h| h.pos)
 }
+pub fn floor(cx: &Cx) -> (Vec3, bool) {
+    if let Some(hit) = facing(cx) {
+        return (hit.pos, true);
+    }
+    let p = cx.ed.look.proj();
+    let (o, d) = p.ray(p.rect.center());
+    let far = -o.y / d.y;
+    let far = if far.is_finite() && far > 0.0 && far < 60.0 { far } else { 6.0 };
+    (o + d * far, false)
+}
 pub(super) fn facing(cx: &Cx) -> Option<surface::Hit> {
     let p = cx.ed.look.proj();
     let (o, d) = p.ray(p.rect.center());

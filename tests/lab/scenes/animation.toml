@@ -26,43 +26,43 @@ pos = [3.2, 1.9, 8.6]
 target = [0, 1.1, 3.0]
 fov = 48
 
-[[entity]]
+[[object]]
 name = "terrain"
 model = "terrain"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "mountains"
 rt = false
 
-[[entity]]
+[[object]]
 name = "yard"
 model = "animation_square"
 pos = [0, 0.14, 0]
 collider = { shape = "box", size = [9.85, 0.3, 9.85], offset = [0, -0.302, 0] }
-[[entity]]
+[[object]]
 name = "ramp"
 model = "animation_ramp"
 pos = [-6.2, 0.14, -4.4]
 collider = { shape = "mesh" }
 
-[[entity]]
+[[object]]
 name = "hero"
 character = "animation_hero"
 pos = [0, 0.14, 4.5]
 
-[[entity]]
+[[object]]
 name = "post1"
 model = "animation_stake"
 pos = [2.6, 0.14, -3.2]
 rot = [12, 1.5, 0]
 collider = { shape = "cylinder", size = [0.1, 0.9], offset = [0, 0.9, 0] }
-[[entity]]
+[[object]]
 name = "post2"
 model = "animation_stake"
 pos = [5.4, 0.14, -4.6]
 rot = [-25, -1, 1]
 collider = { shape = "cylinder", size = [0.1, 0.9], offset = [0, 0.9, 0] }
-[[entity]]
+[[object]]
 name = "post3"
 model = "animation_stake"
 pos = [5.9, 0.14, -0.9]
@@ -70,39 +70,39 @@ rot = [70, 0.5, -1.5]
 collider = { shape = "cylinder", size = [0.1, 0.9], offset = [0, 0.9, 0] }
 
 # ---------------- Frame of the yard
-[[entity]]
+[[object]]
 model = "column"
 pos = [-8.6, 0.12, -10.9]
 rot = [15, 0, 0]
 collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
-[[entity]]
+[[object]]
 model = "column"
 pos = [-3.2, 0.10, -11.0]
 rot = [80, 0.5, 0]
 collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
-[[entity]]
+[[object]]
 model = "column_broken"
 pos = [2.6, 0.08, -10.9]
 rot = [140, 0, 1]
 collider = { shape = "cylinder", size = [0.42, 0.8], offset = [0, 0.8, 0] }
-[[entity]]
+[[object]]
 model = "column"
 pos = [8.4, 0.05, -10.8]
 rot = [200, -0.5, 0.5]
 collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
-[[entity]]
+[[object]]
 model = "menhir1"
 pos = [-11.6, 0, 3.4]
 rot = [95, 3, -2]
 ground = true
 collider = { shape = "box", size = [0.42, 1.45, 0.3], offset = [0, 1.45, 0] }
-[[entity]]
+[[object]]
 model = "menhir2"
 pos = [11.8, 0, -4.4]
 rot = [60, -3, 1]
 ground = true
 collider = { shape = "box", size = [0.6, 1.05, 0.3], offset = [0, 1.05, 0] }
-[[entity]]
+[[object]]
 model = "menhir0"
 pos = [12.2, 0, 1.8]
 rot = [110, 2, 3]

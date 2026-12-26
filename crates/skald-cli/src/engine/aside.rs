@@ -113,10 +113,12 @@ impl Engine {
     }
     pub(super) fn render(
         &mut self,
-        views: Vec<View>,
+        mut views: Vec<View>,
         swap: Option<&Swapchain>,
         top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
+        let out = crate::crash::left_out();
+        views.iter_mut().for_each(|v| v.leave_out(&out));
         let (size, since, sent) = (self.size, self.aside.since.take(), self.aside.sent.clone());
         let tell = move || {
             if let (Some(f), Some(t)) = (sent, since) {

@@ -17,6 +17,7 @@ mod pace;
 mod perform;
 mod permit;
 mod play;
+mod quality;
 mod rewind;
 mod script;
 mod shades;
