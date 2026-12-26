@@ -137,6 +137,8 @@ impl Project {
         let outer = self.is_open();
         self.begin(label);
         let r = f(self);
+        let spared = self.spare_packages();
+        let r = r.and_then(|v| spared.map(|_| v));
         match (&r, outer) {
             (Err(_), false) => self.cancel(),
             _ => self.commit(),

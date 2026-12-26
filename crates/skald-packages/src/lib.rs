@@ -129,6 +129,23 @@ impl Packages {
         let found = self.dirs().find(|d| files::exists(d.join(rel)));
         found.map(|d| files::within(d, rel)).transpose()
     }
+    pub fn brings(&self, rel: &str) -> Option<PathBuf> {
+        let own = files::within(&self.game, rel).ok()?;
+        if files::exists(&own) || own.is_dir() { None } else { self.packed(rel).ok()? }
+    }
+    pub fn is_example(&self, scene: &str) -> bool {
+        scene.contains('/') && self.brings(&format!("scenes/{scene}.toml")).is_some()
+    }
+    pub fn examples(&self) -> Vec<String> {
+        let toml = |p: &PathBuf| p.extension().is_some_and(|x| x == "toml");
+        let of = |p: &Package| {
+            let all = p.list("scenes").into_iter().filter(toml);
+            all.filter_map(|f| Some(format!("{}/{}", p.info.name, f.file_stem()?.to_str()?))).collect::<Vec<_>>()
+        };
+        let mut all: Vec<String> = self.list.iter().flat_map(of).filter(|s| self.is_example(s)).collect();
+        all.sort();
+        all
+    }
     pub fn raw(&self, rel: &str) -> Option<PathBuf> {
         files::check_name(rel).ok()?;
         let packs = self.dirs().filter(|_| !is_hidden(Path::new(rel)));

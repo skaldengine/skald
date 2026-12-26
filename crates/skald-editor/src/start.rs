@@ -8,6 +8,7 @@ use crate::{
 };
 use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
 use skald_core::files::Workspace;
+use skald_packages::Packages;
 use std::{
     collections::HashMap,
     path::PathBuf,
@@ -56,7 +57,7 @@ impl Panel for Start {
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         if self.game != cx.ed.game || self.read.is_none_or(|t| t.elapsed() > Duration::from_secs(3)) {
-            self.look(&cx.ed.root, &cx.ed.game);
+            self.look(&cx.ed.root, &cx.ed.game, &cx.ed.docs.p.packs);
         }
         ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             let wide = (ui.available_width() - 48.0).min(1180.0);
@@ -87,25 +88,28 @@ fn head_line(ui: &mut Ui, t: &str) {
     ui.add_space(6.0);
 }
 impl Start {
-    fn look(&mut self, root: &Workspace, game: &str) {
+    fn look(&mut self, root: &Workspace, game: &str, packs: &Packages) {
         let dir = root.game(game);
         let toml = |f: &str| std::fs::read_to_string(dir.join(f)).ok().and_then(|t| t.parse::<toml::Table>().ok());
         let title = toml("game.toml").and_then(|t| Some(t.get("title")?.as_str()?.to_string()));
         let shots = shots(&toml("pictures.toml").unwrap_or_default());
         let own = root.join("cache/editor").join(game).join("scenes");
         let files = std::fs::read_dir(dir.join("scenes")).into_iter().flatten().flatten().map(|f| f.path());
+        let read = |p: PathBuf, name: String| {
+            let text = std::fs::read_to_string(&p).unwrap_or_default();
+            let about = text.lines().next().and_then(|l| l.strip_prefix('#')).unwrap_or_default();
+            let shot = shots.get(&name).map(|s| dir.join("pictures").join(format!("{s}.png")));
+            let picture = [Some(own.join(format!("{name}.png"))), shot].into_iter().flatten().find(|p| p.is_file());
+            Scene { about: about.trim().into(), picture, written: pictures::written(&p), name }
+        };
         let mut all: Vec<Scene> = files
             .filter(|p| p.extension().is_some_and(|e| e == "toml"))
-            .filter_map(|p| {
-                let name = p.file_stem()?.to_str()?.to_string();
-                let text = std::fs::read_to_string(&p).unwrap_or_default();
-                let about = text.lines().next().and_then(|l| l.strip_prefix('#')).unwrap_or_default();
-                let shot = shots.get(&name).map(|s| dir.join("pictures").join(format!("{s}.png")));
-                let picture = [Some(own.join(format!("{name}.png"))), shot].into_iter().flatten().find(|p| p.is_file());
-                Some(Scene { about: about.trim().into(), picture, written: pictures::written(&p), name })
-            })
+            .filter_map(|p| Some((p.file_stem()?.to_str()?.to_string(), p)))
+            .map(|(name, p)| read(p, name))
             .collect();
         all.sort_by_key(|s| std::cmp::Reverse(s.written));
+        let brought = packs.examples().into_iter();
+        all.extend(brought.filter_map(|n| Some(read(packs.brings(&format!("scenes/{n}.toml"))?, n))));
         *self =
             Self { title: title.unwrap_or(game.into()), scenes: all, read: Some(Instant::now()), game: game.into() };
     }

@@ -270,6 +270,8 @@ Scenes, scripts, materials and prefabs are used by their name: a door names the 
 
 A window asks for the new name and lists every place that names the old one, with file and line. Places where the name certainly means this thing are ticked. In a script the same word can mean something else: look at the line beside it, and tick what shall change. A name with a folder moves the file, `ui/hud` makes `scripts/hud.luau` into `scripts/ui/hud.luau`.
 
+The example scenes of [packages](packages.md) can be opened and played, but not changed, renamed or deleted here. A copy belongs to the game.
+
 *Delete* asks what stands in for the thing where it is named. Without a replacement the places stay as they are, and the console and `skald check` report them.
 
 Deleted files go to `cache/editor/<game>/trash/`, into a folder per deletion with the same paths inside. Nothing empties it, delete it by hand when you need the space.
