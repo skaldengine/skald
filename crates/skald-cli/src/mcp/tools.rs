@@ -5,6 +5,7 @@ use crate::{
     commands::{Arg, COMMANDS, Command, Kind},
     dev, tools,
 };
+use anyhow::ensure;
 use serde_json::{Map, Value, json};
 use skald_core::{assets::Folder, files::Workspace};
 use std::path::Path;
@@ -138,10 +139,12 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Map<String, Value>) 
         }
         "recipe" => tools::recipe::recipe(&root.home, text("topic")).map(Value::String),
         "check" => tools::check(root, game, args.get("all") == Some(&json!(true))).and_then(|mut e| {
-            if e.is_empty() {
+            let is_fine = e.is_empty();
+            if is_fine {
                 e.push("Everything is fine".into());
             }
             e.extend(tools::hints(root, game)?);
+            ensure!(is_fine, "{}", e.join("\n"));
             Ok(json!(e.join("\n")))
         }),
         "test" => tools::test(root, game, tools::TestOpts { bot: text("bot"), ..Default::default() }, |_| ())

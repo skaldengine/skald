@@ -79,6 +79,9 @@ fn play(a: &Assets, scene: &str, seat: &mut Seat, played: &mut Vec<String>) -> R
         }));
     }
     let mut wrong = places(a, &g, scene)?;
+    let harmless = g.script.json("return require('skald/ai/blows').told()")?;
+    let harmless = harmless.as_array().into_iter().flatten().filter_map(|t| t.as_str());
+    wrong.extend(harmless.map(|t| format!("Scene '{scene}': {t}")));
     wrong.extend(g.script.faults().into_iter().map(|f| format!("Scene '{scene}': {f}")));
     Ok(wrong)
 }

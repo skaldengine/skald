@@ -99,6 +99,10 @@ fn components_of_engine_and_game_are_one_list() {
     assert_eq!(short, json!([{"name": "driver", "from": "game", "help": own[0].help, "keys": "speed, lamps"}]));
     let wrong = says(&mut p, "component.list", json!({"name": "ligt"}));
     assert_eq!(wrong, "there is no component 'ligt', did you mean 'light'?");
+    let player = says(&mut p, "component.list", json!({"name": "player"}));
+    assert!(player.contains("an object with a character") && player.contains("skald/player"), "{player}");
+    let several = says(&mut p, "object.set", json!({"what": ["taxi", "bin"], "key": "pos", "value": [0, 0, 0]}));
+    assert!(several.contains("what has to be one text") && several.contains("tag:coin"), "{several}");
 }
 
 #[test]

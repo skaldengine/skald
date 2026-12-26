@@ -39,6 +39,18 @@ fn a_copy_leaves_the_heading_of_its_section_behind() {
 }
 
 #[test]
+fn copies_count_on_and_leave_one_empty_line_between_them() {
+    let one = |name: &str| format!("[[object]]\nname = \"{name}\"\n");
+    let (place, mut p) = game("counted", &[("scenes/s.toml", &one("coin1"))]);
+    p.open_scene("s").unwrap();
+    trip(&place, &mut p, "object.add", json!({"name": "door"}));
+    let made = trip(&place, &mut p, "object.copy", json!({"what": "coin1", "count": 2, "step": [2, 0, 0]}));
+    assert_eq!(made.more["paths"], json!(["coin2", "coin3"]));
+    let now = p.text("scenes/s.toml").unwrap();
+    assert!(!now.contains("\n\n\n") && now.matches("\n\n[[object]]").count() == 3, "{now}");
+}
+
+#[test]
 fn a_group_leaves_everything_where_it_is() {
     let (place, mut p) = game("group", &[("scenes/s.toml", HALL)]);
     p.open_scene("s").unwrap();

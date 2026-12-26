@@ -1,3 +1,4 @@
+local blows = require("skald/ai/blows")
 local mind = require("skald/ai/mind")
 local squad = require("skald/ai/squad")
 local parts = require("skald/ai/parts")
@@ -22,6 +23,7 @@ function M.change(options, more, drop)
 end
 
 function M.base(e, o, kind, senses, options)
+    blows.look(e, o.attacks)
     if o.help then table.insert(options, parts.fetch_help({ at = o.help })) end
     if o.reports then table.insert(options, parts.report()) end
     M.change(options, o.options, o.drop)
