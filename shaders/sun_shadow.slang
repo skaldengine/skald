@@ -83,6 +83,32 @@ float in_cascade(Scene f, View<Shades> maps, Cascade c, float3 p, float3 n, floa
     return maps.soft != 0 ? growing_edge(f, s, c.range, c.texel, px) : even_edge(s);
 }
 
+float sun_in_air(Scene f, float3 p, float wide) {
+    float open = 1 - indoor_at(f, p), d = length(p - f.cam);
+    if (!given(f.shades)) return open;
+    View<Shades> maps = view(f.shades);
+    for (uint k = 0; k < maps.count; k++) {
+        Cascade c = maps.maps[k];
+        float4 q = float4(p, 1);
+        float2 uv = float2(dot(c.across, q), dot(c.down, q));
+        if (d >= c.reach || any(uv <= 0) || any(uv >= 1)) continue;
+        MapSpot s;
+        s.size = float(maps.size);
+        s.at = uv * s.size;
+        s.z = dot(c.near, q) + c.texel / c.range;
+        s.tilt = 0;
+        s.still = c.still;
+        s.moving = all(uv >= c.busy.xy) && all(uv <= c.busy.zw) ? c.moving : NONE;
+        float away = min(wide * .25 / c.texel, 32), sum = 0;
+        for (uint i = 0; i < 4; i++) {
+            float2 at = floor(s.at + (float2(i & 1, i >> 1) * 2 - 1) * away + .5);
+            sum += dot(step(closest_to_sun(s, at), float4(s.z)), float4(.0625));
+        }
+        return sum;
+    }
+    return open;
+}
+
 float sun_shadow(Scene f, float3 p, float3 n, float2 px) {
     float open = 1 - indoor_at(f, p);
     if (!given(f.shades)) return open;

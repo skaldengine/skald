@@ -6,8 +6,8 @@ struct Over {
     float4 color: SV_Target0;
     float4 mask: SV_Target1;
 };
-Over over(Frame* f, float4 c) {
-    float l = lum(c.rgb) * f->exposure * 2;
+Over over(Scene f, float4 c) {
+    float l = lum(c.rgb) * f.exposure * 2;
     float a = min(max(c.a, l / (1 + l)), .9);
     Over o;
     o.color = c;

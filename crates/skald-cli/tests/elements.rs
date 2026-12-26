@@ -215,6 +215,12 @@ fn frames_at_rest_are_counted() {
     }
 }
 #[test]
+fn the_picture_follows_as_long_as_something_is_dragged() {
+    let said = Project::cellar("drawn").run("drawn.json", &[]);
+    let v: serde_json::Value = serde_json::from_str(&said).unwrap();
+    assert!(v["drawn"].as_u64().unwrap() > 600, "{said}");
+}
+#[test]
 fn everything_that_can_be_clicked_has_a_name() {
     let all = files(&steps("")).into_iter().filter(|p| p.extension().is_some_and(|x| x == "txt"));
     for p in all {

@@ -51,6 +51,12 @@ The models of `tests/lab` are not in the repository, so its bots cannot play fro
 - `[left_out]` names further scenes or bots with the reason, `[known]` bots that fail at the moment. They play, but do not turn the run red. When one passes again, the run says so.
 - Every program gets a folder of its own for what numba compiles. With a common one they read each other's half-written files.
 
+### How fast the machines of GitHub are
+
+Two machines of the same name differ a lot. On 26 December 2026 two of them compiled the same commits side by side, and one needed about 1.4 times as long for `rapier3d`, `read-fonts`, `skald-cli` and `skald-editor`, which were set up the same on both. So one run before and one after a change prove nothing. Compare steps that the change does not touch, and take their ratio off first.
+
+This is how one idea fell: `[profile.fast]` takes over from `release` that a few crates (`skald-sound`, `skald-nav`, `skald-body`, `skald-sim`, `skald-land`, `skald-net`, `skald-files`, `skald-asset`) are compiled without small steps. Compiling them with `incremental = true` and 256 parts looked a quarter faster, 613 s became 463 s after a large merge. The ratio of the machines explains it, so the profile stayed as it is.
+
 ## Building and publishing
 
 | Program | |
@@ -61,6 +67,7 @@ The models of `tests/lab` are not in the repository, so its bots cannot play fro
 | `python scripts/pack_engine.py [OUT]` | Packs the engine for people who build games. `--zip`, `--servers=FOLDER`, `--no-build`, `--draft` (a test, contains folders of this computer) |
 | `docker build -f scripts/server/Dockerfile --output player .` | Compiles `skald-server` for Linux, also on Windows. `--platform linux/arm64` for ARM |
 | `python scripts/licences.py` | Licence texts of all Rust crates |
+| `python scripts/web/meadow.py BUILT OLD NEW` | Makes the next state of the repository `skaldengine/play`: BUILT is a page of `skald build --web`, OLD a checkout, NEW the folder to write. Adds keys and licences and prints what changes. A branch named `ci-web-meadow…` does all of it and plays the page with `tests/web/online.py`, after the one that is online. It publishes nothing |
 | `python scripts/next_release.py [LIST] [--check]` | Puts texts that were written ahead into README, documentation and website |
 | `python scripts/site.py [--serve [PORT]]` | Builds the website into `site/dist`. `--media DIR`, `--out DIR` |
 

@@ -40,6 +40,9 @@ impl Stars {
         }
         Ok(())
     }
+    pub fn list(&self) -> Option<(&Buffer, u32)> {
+        self.list.as_ref().map(|(b, n)| (b, *n))
+    }
     pub fn record(&self, cmd: &Cmd, x: &Ctx) {
         let Some((b, n)) = &self.list else { return };
         cmd.render(&[Attach { img: &x.t.hdr[x.cur], clear: None }], None, |c| {

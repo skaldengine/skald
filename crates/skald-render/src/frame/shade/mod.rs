@@ -5,6 +5,7 @@ mod lamps;
 mod lists;
 mod memory;
 mod plan;
+mod roof;
 #[cfg(test)]
 mod tests;
 
@@ -21,6 +22,7 @@ use gpu::{CascadeGpu, ShadesGpu, SightGpu, Work};
 use lamps::{IMAGES, LampMapGpu, LampShadows};
 use lists::{Lists, NODES, SIGHTS, rougher};
 use memory::{Memory, Seen};
+use roof::Roofs;
 use skald_gpu::{Bind, Bound, Buffer, Cmd, Gpu, Image, ImageDesc, Pipelines, Steps, vk};
 use skald_work::part;
 
@@ -47,6 +49,7 @@ pub struct Shadows {
     turn: u64,
     eye: Vec3,
     work: Work,
+    pub(super) roofs: Roofs,
 }
 impl Shadows {
     pub fn new(gpu: &Gpu, Made(steps): Made) -> Result<Self> {
@@ -63,6 +66,7 @@ impl Shadows {
             turn: START,
             eye: Vec3::ZERO,
             work: Work::default(),
+            roofs: Roofs::default(),
         })
     }
     pub fn steps(pl: &mut Pipelines) -> Result<Made> {
@@ -249,8 +253,9 @@ impl Shadows {
     }
 
     pub(super) fn record(&mut self, cmd: &mut Cmd, x: &Ctx, asks: &Buffer, depth: u32, now: u64) -> Result<bool> {
+        let covered = self.roofs.record(cmd, x, &self.steps, (asks, depth))?;
         let w = std::mem::take(&mut self.work);
-        let Some(first) = w.slots.first() else { return Ok(false) };
+        let Some(first) = w.slots.first() else { return Ok(covered) };
         let map = |k: usize| self.maps[w.slots.get(k).copied().unwrap_or(*first)].as_ref();
         let maps: Vec<&Image> = (0..SIGHTS).map(map).collect::<Option<_>>().context("a shadow map is missing")?;
         let count = w.seeds.len().min(NODES as usize) as u32;
@@ -266,7 +271,7 @@ impl Shadows {
             asks.into(),
         ];
         cmd.scope("shadows", |cmd| {
-            let jobs = plan::jobs(count, depth, w.sights.len());
+            let jobs = plan::jobs(count, depth, w.sights.len(), covered);
             self.steps.record(cmd, x.pl, &Bound { buffers, images: &maps }, &jobs);
         });
         self.lists.copy_back(cmd, now, w.slots);

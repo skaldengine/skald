@@ -12,12 +12,12 @@ struct AirAt {
     float mie;
     float3 ext;
 };
-AirAt air_at(Air* a, float h) {
+AirAt air_at(AirView a, float h) {
     AirAt s;
-    float m = exp(-h / 1.2) * a->haze;
+    float m = exp(-h / 1.2) * a.haze;
     s.ray = float3(5.802, 13.558, 33.1) * 1e-3 * exp(-h / 8);
     s.mie = 3.996e-3 * m;
-    s.ext = s.ray + 8.396e-3 * m + float3(.650, 1.881, .085) * 1e-3 * max(0, 1 - abs(h - 25) / 15) * a->ozone;
+    s.ext = s.ray + 8.396e-3 * m + float3(.650, 1.881, .085) * 1e-3 * max(0, 1 - abs(h - 25) / 15) * a.ozone;
     return s;
 }
 float phase_ray(float c) { return 3 / (16 * PI) * (1 + c * c); }
@@ -48,22 +48,22 @@ void trans_from(float2 uv, out float r, out float c) {
     float lo = TOP_R - r, hi = rho + H, d = lo + uv.x * (hi - lo);
     c = d == 0 ? 1 : clamp((H * H - rho * rho - d * d) / (2 * r * d), -1, 1);
 }
-float3 light_through(Air* a, float r, float c) {
+float3 light_through(AirView a, float r, float c) {
     float horizon = -sqrt(max(1 - sq(GROUND_R / r), 0));
-    float3 t = T2[a->trans].SampleLevel(S_LINEAR, trans_uv(r, max(c, horizon + 1e-4)), 0).rgb;
+    float3 t = map(a.trans).SampleLevel(S_LINEAR, trans_uv(r, max(c, horizon + 1e-4)), 0).rgb;
     return t * smoothstep(-.0055, .0055, c - horizon);
 }
-float3 multi_at(Air* a, float r, float c) {
+float3 multi_at(AirView a, float r, float c) {
     float2 uv = float2(c * .5 + .5, (r - GROUND_R) / (TOP_R - GROUND_R));
-    return T2[a->multi].SampleLevel(S_LINEAR, (.5 + saturate(uv) * (MULTI_SIZE - 1)) / MULTI_SIZE, 0).rgb;
+    return map(a.multi).SampleLevel(S_LINEAR, (.5 + saturate(uv) * (MULTI_SIZE - 1)) / MULTI_SIZE, 0).rgb;
 }
-float3 glow_at(Air* a, AirAt s, float r, float3 up, float3 d, float3 to, float3 light, float seen) {
+float3 glow_at(AirView a, AirAt s, float r, float3 up, float3 d, float3 to, float3 light, float seen) {
     float c = dot(d, to), h = dot(up, to);
     return light * (light_through(a, r, h) * seen * (s.ray * phase_ray(c) + s.mie * phase_mie(c))
                        + multi_at(a, r, h) * (s.ray + s.mie));
 }
 
-float eye_r(Frame* f) { return GROUND_R + max(f->air->altitude + f->cam.y, 5) * 1e-3; }
+float eye_r(Scene f) { return GROUND_R + max(air(f).altitude + f.cam.y, 5) * 1e-3; }
 
 float2 view_uv(float3 d) {
     float l = asin(clamp(d.y, -1, 1));
@@ -76,9 +76,9 @@ float3 view_dir(float2 uv) {
     float l = sign(v) * sq(v * 2) * PI * .5, a = (uv.x - .5) * 2 * PI;
     return float3(cos(l) * cos(a), sin(l), cos(l) * sin(a));
 }
-float3 sky_air(Frame* f, float3 d) { return T2[f->air->view].SampleLevel(S_REPEAT, view_uv(d), 0).rgb; }
-float3 key_at(Frame* f, float y) {
-    if ((f->air->on & AIR_SKY) == 0) return f->sun_color;
-    float r = GROUND_R + max(f->air->altitude + y, 5) * 1e-3;
-    return f->air->key_light * light_through(f->air, r, f->air->key_y);
+float3 sky_air(Scene f, float3 d) { return map(air(f).view).SampleLevel(S_REPEAT, view_uv(d), 0).rgb; }
+float3 key_at(Scene f, float y) {
+    if ((air(f).on & AIR_SKY) == 0) return f.sun_color;
+    float r = GROUND_R + max(air(f).altitude + y, 5) * 1e-3;
+    return air(f).key_light * light_through(air(f), r, air(f).key_y);
 }

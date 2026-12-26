@@ -15,8 +15,8 @@ pub struct Fog {
     left: Option<Image>,
 }
 impl Fog {
-    pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
-        let size = SIZES[Level::High as usize];
+    pub fn new(gpu: &Gpu, pl: &mut Pipelines, rays: bool) -> Result<Self> {
+        let size = if rays { SIZES[Level::High as usize] } else { [1; 3] };
         Ok(Self {
             light: pl.compute("composite.slang", "fog_light"),
             sum: pl.compute("composite.slang", "fog_sum"),
