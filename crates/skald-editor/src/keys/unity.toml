@@ -59,3 +59,6 @@ title = "Unity"
 
 [keys.scene]
 "edit.like_view" = "Ctrl+Shift+F"
+
+[keys.scripts]
+"debug.mark" = "F9"

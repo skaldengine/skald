@@ -1,11 +1,18 @@
 use super::{
     desk::{Desk, live},
+    halt::follow,
     rewind::Rewind,
     sound,
 };
 use crate::{engine::Engine, see::hero::by_name, session::Session};
 use anyhow::Result;
-use skald_core::{assets::Assets, input::Input, script::Game, tick::Stage, world::World};
+use skald_core::{
+    assets::Assets,
+    input::Input,
+    script::{Game, debug::Go},
+    tick::Stage,
+    world::World,
+};
 use skald_editor::{
     Cx, Editor,
     play::{Mode, Start},
@@ -121,13 +128,14 @@ impl Desk {
             own.and_then(|_| self.round(w))
         } else {
             let own = own.and_then(|_| know(s, &scene));
+            self.shell.ed.arm();
             own.and_then(|_| begun(&self.shell.ed, &s.e.a, from)).and_then(|g| {
                 self.parked = Some(s.e.exchange(g)?);
                 Ok(())
             })
         };
         if !self.tell(r) {
-            return;
+            return self.shell.ed.disarm();
         }
         let s = self.game.as_mut().unwrap();
         if !self.mute && s.e.audio.is_none() {
@@ -146,6 +154,9 @@ impl Desk {
         }
     }
     pub(super) fn pause(&mut self, on: bool) {
+        if !on && self.is_stopped() {
+            return self.go(Go::On);
+        }
         paused(&mut self.shell.ed, on);
     }
     pub(super) fn stop(&mut self) {
@@ -156,6 +167,7 @@ impl Desk {
             _ => Ok(()),
         };
         self.shell.ed.together.round = None;
+        self.shell.ed.disarm();
         (s.error, s.paused) = (None, true);
         s.e.audio = None;
         self.tell(r);
@@ -247,7 +259,7 @@ pub(super) fn frame(
     let step = *steps > 0;
     *steps = steps.saturating_sub(1);
     let input = if step { Input { dt: 1.0 / 60.0, ..Default::default() } } else { keys };
-    let input = rewind.step(s, ed, input, step)?;
+    let input = if s.e.is_stopped() { input } else { rewind.step(s, ed, input, step)? };
     s.paused = ed.play.winding.is_some() || (ed.play.mode == Mode::Paused && !step);
     if let Some((n, _)) = s.note.take() {
         ed.toasts.add(Tone::Agent, n);
@@ -261,6 +273,7 @@ pub(super) fn frame(
         s.play(input);
         false
     };
+    follow(ed);
     let p = &mut ed.play;
     p.time = s.e.game.world.borrow().time as f32;
     p.captured &= s.error.is_none();

@@ -19,6 +19,7 @@ pub const LISTS: &[&[Action]] = &[
     crate::viewport::align::ACTIONS,
     play::ACTIONS,
     crate::together::ACTIONS,
+    crate::debug::ACTIONS,
     WINDOW,
     crate::shell::windows::ACTIONS,
     tour::ACTIONS,

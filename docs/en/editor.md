@@ -261,6 +261,8 @@ A mistake in writing is marked in red a moment after you stop typing. What the g
 
 What is not saved yet has a dot. The script of the open scene plays as you see it here. `data()` sees unsaved text as well. What it fetches with `require` is read from the disk, so save first, a message at the start of playing says which ones are meant. A running game takes over a saved script at once.
 
+Click left of a line number, and the game stops there while it plays: with the values of all variables, line by line if you like. [Stopping a script](debugging.md#in-the-editor) shows how.
+
 For longer work the arrow at the top right opens the file in your own text editor: Visual Studio Code if it is installed, otherwise the program your system uses for such files. The row *Text editor* in *Edit* › *Settings and shortcuts* takes another one. Both can be open, what is saved there appears here.
 
 ## Console

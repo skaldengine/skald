@@ -243,6 +243,20 @@ panel "Settings"
   button "Usual keys of Delete the saves from playing here" hidden
   row "Look at the next player" = "F9" hidden
   button "Usual keys of Look at the next player" hidden
+  row "Run to the next line" = "F10" hidden
+  button "Usual keys of Run to the next line" hidden
+  row "Go into the function" = "F11" hidden
+  button "Usual keys of Go into the function" hidden
+  row "Run until the function ends" = "Shift+F11" hidden
+  button "Usual keys of Run until the function ends" hidden
+  row "Stop at the next line of a script" hidden
+  button "Usual keys of Stop at the next line of a script" hidden
+  row "Set or remove a breakpoint" = "Scripts: F9" hidden
+  button "Usual keys of Set or remove a breakpoint" hidden
+  row "Remove all breakpoints" hidden
+  button "Usual keys of Remove all breakpoints" hidden
+  row "Stop where a script goes wrong" hidden
+  button "Usual keys of Stop where a script goes wrong" hidden
   row "Default layout" hidden
   button "Usual keys of Default layout" hidden
   row "Settings and shortcuts" = "Ctrl+Comma" hidden
