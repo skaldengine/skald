@@ -1,4 +1,4 @@
-use crate::{act, game, street, trip, value};
+use crate::{act, fails, game, street, trip, value};
 use serde_json::{Value, json};
 
 fn after(name: &str, scene: &str, all: &[(&str, &str, Value)]) -> String {
@@ -84,4 +84,33 @@ fn changes_are_named_one_by_one() {
     let answer = act(&mut p, "object.move", json!({"what": "bus", "before": "taxi"}));
     let told: Vec<(&str, &str)> = answer.changed.iter().map(|c| (c.object.as_str(), c.key.as_str())).collect();
     assert_eq!(told, [("bus", "order")]);
+}
+
+#[test]
+fn a_row_varies_and_the_same_seed_repeats_it() {
+    let row = "[[object]]\nname = \"tree\"\nmodel = \"fir\"\nrot = [90, 0, 0]\n\n[[object]]\nname = \"bush\"\n\
+               model = \"bush\"\nscale = [1, 2, 1]\n\n[[object]]\nname = \"leaf\"\nrot = 10\nmodel = \"leaf\"\n";
+    let vary = |with: Value| {
+        let (place, mut p) = game("vary", &[("scenes/s.toml", row)]);
+        let mut args = json!({"what": ["tree", "bush", "leaf"], "scene": "s"});
+        args.as_object_mut().unwrap().extend(with.as_object().unwrap().clone());
+        trip(&place, &mut p, "object.vary", args);
+        let all = [("tree", "rot"), ("bush", "rot"), ("leaf", "rot"), ("tree", "scale"), ("bush", "scale")];
+        all.map(|(what, key)| value(&mut p, what, key))
+    };
+    let one = vary(json!({"turn": 20, "scale": 0.2}));
+    assert_eq!(one, vary(json!({"turn": 20, "scale": 0.2})));
+    assert_ne!(one, vary(json!({"turn": 20, "scale": 0.2, "seed": 1})));
+    let yaw = one[0][0].as_f64().unwrap();
+    assert!((70.0..=110.0).contains(&yaw) && yaw != 90.0 && one[0][1] == json!(0), "{one:?}");
+    assert!((-10.0..=30.0).contains(&one[2].as_f64().unwrap()), "{one:?}");
+    assert!((0.8..=1.2).contains(&one[3].as_f64().unwrap()), "{one:?}");
+    let [x, y] = [0, 1].map(|i| one[4][i].as_f64().unwrap());
+    assert!((y - 2.0 * x).abs() < 0.01, "{one:?}");
+    let still = vary(json!({"turn": 20}));
+    assert_eq!((&still[0], &still[4]), (&one[0], &json!([1, 2, 1])));
+    let (_place, mut p) = game("vary_no", &[("scenes/s.toml", row)]);
+    assert!(fails(&mut p, "object.vary", json!({"what": "tree", "scene": "s"})).contains("say what may differ"));
+    let large = json!({"what": "tree", "scale": 1, "scene": "s"});
+    assert!(fails(&mut p, "object.vary", large).contains("below 1"));
 }

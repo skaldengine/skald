@@ -14,6 +14,7 @@ mod link;
 mod merge;
 mod named;
 mod objects;
+mod others;
 mod parts;
 mod prefab;
 mod query;
@@ -28,8 +29,10 @@ pub use divide::{LONG, Split};
 pub use driver::{Merged, merge_texts};
 pub use history::Changes;
 pub use named::{Named, Use, Uses};
-pub(crate) use objects::{Aim, Moved, New, Twins};
-pub use objects::{ObjectValues, Objects, WorldPlace};
+pub(crate) use objects::{Aim, Chance, Moved, New, Order, Twins};
+pub use objects::{ObjectValues, Objects, Standing, WorldPlace};
+pub(crate) use others::PIECES;
+pub use others::{Set, View};
 pub use query::{Info, Sort};
 pub(crate) use review::between;
 pub use review::{Foreign, KeyChange};
@@ -57,6 +60,7 @@ pub struct Project {
     index: index::Index,
     held: objects::Held,
     pub components: Components,
+    pub sizes: BTreeMap<String, [[f64; 3]; 2]>,
 }
 
 impl Project {
@@ -73,6 +77,7 @@ impl Project {
             index: Default::default(),
             held: Default::default(),
             components: Components::engine(),
+            sizes: BTreeMap::new(),
         }
     }
     pub fn game(&self) -> &Path {

@@ -593,6 +593,7 @@ skald land section -400,0 600,120         # a cut through it
 skald land flat 60 40                     # where a place of this size fits
 skald land sketch "river from the north, village on the plateau"   # writes a land file, lands/sketch.toml
 skald land sketch "hills, a lake in the south" --land lakeside --scene   # and a scene to walk in
+skald land add river -200,40 0,10 200,-30 width=8   # one more river, in a land that is there
 ```
 | Command | Options | |
 |---|---|---|
@@ -601,9 +602,16 @@ skald land sketch "hills, a lake in the south" --land lakeside --scene   # and a
 | `at X Z` | | One place |
 | `section FROM TO` | | `rows` with metres, height and water, and a picture |
 | `flat W D` | `--limit` (6) | `places`, best first |
+| `add KIND X,Z …` | `KEY=VALUE`, `--name`, `--land`, `--scene`, `--dry` | One `river`, `lake`, `peak`, `plateau`, `valley`, `cliff`, `road` or `path` more: `changed` with the line it wrote, `land` and `name`. A lake, peak or plateau has one place, the others two or more along their way. A road takes its width and its ground from the one before. `skald edit undo` takes it back while the editor or the dev mode runs |
 | `sketch SENTENCE` | `--size` (2048 m), `--seed` (1), `--replace`, `--scene` | What it wrote, and which words it did not understand |
 
 Without a land it says `this game has no land yet. Try: skald land sketch …`, with several `which land? Name one with --land: …`.
+
+### `skald moves`, `cutscene`
+
+`skald moves rename STATE NAME` renames a state of a [movement graph](moves.md#states) in its file in `moves/`, with `start` and every way that leads to it. If several files have this state, `--file` says which one. Scripts that contain the name stay as they are, the answer lists their lines.
+
+`skald cutscene key NAME` writes the view of the last `skald look` into [`cutscenes/<NAME>.toml`](cutscenes.md#shots-chosen-by-looking). Both know `--dry`, which only says what would change, and can be taken back with `skald edit undo` while the editor or the dev mode runs.
 
 ### `skald sim`
 
@@ -805,7 +813,7 @@ Change a scene made of objects one by one, without touching comments, order or f
 
 | Group | Commands |
 |---|---|
-| `skald object` | `list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy`, `group`, `delete`, `keep` |
+| `skald object` | `list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy`, `align`, `spread`, `ground`, `vary`, `group`, `delete`, `keep` |
 | `skald component` | `list`, `add`, `remove`, `new` |
 | `skald prefab` | `make`, `variant`, `changes`, `apply`, `revert`, `unpack` |
 | `skald edit` | `undo`, `redo`. Without one of these words it opens the [editor](#skald-edit) |
@@ -816,6 +824,10 @@ Change a scene made of objects one by one, without touching comments, order or f
 skald object list "car/*"
 skald object set car/lamp light.power=90 pos=1;0;2
 skald object move flag --to taxi --dry
+skald object align wall crate barrel z --to low    # flush at the back, the first one stays
+skald object spread crate barrel vase x --gap 0.2  # equal gaps, by the real sizes of the models
+skald object ground crate barrel vase              # set down onto what is below, a pile stays a pile
+skald object vary tag:tree --turn 180 --scale 0.2  # no two look the same
 skald component list light
 skald edit undo
 skald git keep "The lamps are warmer"
@@ -824,7 +836,7 @@ skald git back last --file scenes/start.toml
 
 What is needed stands by its place, everything else is `--name value` or `--name=value`, in any order. A yes/no option alone means yes. `KEY=VALUE` may be repeated. A value is written as in a scene file, a list of numbers also as `1;2;3`, and `+0.5` or `*2` counts from the value of now. After `--` nothing is an option any more. In most shells `*`, `;` and spaces need quotes. Every command that changes something knows `--dry`, and `--scene` names a scene other than the start scene.
 
-If the editor or `skald dev` runs for this game, the command goes there: it counts for the scene that is shown and `skald edit undo` takes it back. Changes that somebody made to the files by hand are not taken back that way. Without either the command writes into the files directly and nobody remembers the step. `object keep` needs the running game, since it writes down where something is now.
+If the editor or `skald dev` runs for this game, the command goes there: it counts for the scene that is shown and `skald edit undo` takes it back. Changes that somebody made to the files by hand are not taken back that way. Without either the command writes into the files directly and nobody remembers the step. `object keep` needs the running game, since it writes down where something is now. `object align`, `spread` and `ground` measure the models and the scene as they are in the files, so they need nothing that runs.
 
 The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. `skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
 
@@ -896,6 +908,7 @@ Further options, which the table above leaves out:
 | | |
 |---|---|
 | `look --without LIST` | Draws without these [shortcuts](performance.md#shortcuts) of the renderer, or without `all`, to see whether one of them is to blame for a mistake in the picture |
+| `look --only LIST` | Draws only these entities with everything below them, such as `--only well,bucket`. The ground stays, and lamps go on shining: of them only shadow and reflection are left. Without `--at` or `--cam` it frames the first of them. Afterwards everything is back |
 | `describe --picture` | Also draws the picture it talks about, `cache/dev/describe.png` |
 | `inspect --hero NAME` | The character the scene is about. Default: `hero`, `player` or whom the camera follows |
 | `inspect --reach a,b` | Also report these things if the hero cannot walk there |
