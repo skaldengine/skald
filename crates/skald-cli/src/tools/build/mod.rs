@@ -11,6 +11,9 @@ mod split;
 mod system;
 mod texts;
 mod trim;
+mod web;
+
+pub use web::play;
 
 use super::check;
 use crate::boot;
@@ -68,13 +71,22 @@ pub struct Opts {
     #[arg(
         long,
         value_name = "FILE",
-        requires = "server",
-        help = "With --server: this program instead of the one that comes with Skald, for example one you compiled yourself"
+        help = "With --server: this program instead of the one that comes with Skald, for example one you compiled yourself. With --web: the folder of a player for browsers"
     )]
     program: Option<PathBuf>,
+    #[arg(
+        long,
+        conflicts_with_all = ["server", "patch", "split", "max_size", "textures"],
+        help = "Build a page that plays the game in a browser, only for 2D games. Goes to dist/<title> web, and as one file to dist/<title> web.zip"
+    )]
+    web: bool,
 }
 
 pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
+    ensure!(o.web || o.server.is_some() || o.program.is_none(), "--program belongs to --server or to --web");
+    if o.web {
+        return web::build(root, game, o.out, o.program.as_deref());
+    }
     let t = Instant::now();
     ensure!(
         o.server.is_none() || files::exists(root.game(game).join("net.toml")),

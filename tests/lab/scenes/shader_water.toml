@@ -1,0 +1,47 @@
+# Water with shaders of the game: a river of lava that ends in one drawn like a cartoon. How to write one:
+# skald docs shaders. The ground is that of effects.toml.
+height = "effects.hgt"
+
+[env]
+sun_angle = 292
+sun_height = 24
+sun_color = [1.0, 0.82, 0.62]
+sun_strength = 5.0
+moon = false
+aurora = 0
+sky = 0.9
+clouds = 0.4
+zenith = [0.07, 0.15, 0.32]
+horizon = [0.42, 0.44, 0.48]
+fog = 0.003
+fog_height = 9
+exposure = 1.1
+wind = 0.8
+snow_cover = 0
+snowfall = 0
+
+[camera]
+pos = [7.5, 3.6, 14.5]
+target = [-1.5, -0.6, 1]
+fov = 56
+
+[[entity]]
+name = "ground"
+model = "effects_land"
+
+[[water]]
+name = "lava"
+path = [[-95, -0.55, -1, 7], [-60, -0.58, -1.8, 7], [-40, -0.6, -2.5, 7], [-20, -0.62, -0.7, 7], [-1, -0.65, 3, 7]]
+flow = 0.5
+waves = 0
+clear = 0.05
+color = [0.02, 0.012, 0.01]
+shader = "lava"
+values = { size = 1.4 }
+
+[[water]]
+name = "cartoon"
+path = [[-1, -0.65, 3, 7], [18, -0.68, 5.7, 7], [35, -0.7, 5.6, 7], [60, -0.75, 1.5, 7], [95, -0.8, -2.6, 7]]
+flow = 0.8
+waves = 0.3
+shader = "toon_water"

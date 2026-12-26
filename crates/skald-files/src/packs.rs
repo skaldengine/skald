@@ -1,5 +1,5 @@
 use crate::{
-    Entry, Stream,
+    Entry, Stream, ends_before,
     layer::{File, Layer},
     manifest::{Manifest, PackId, own_pack},
     missing,
@@ -155,9 +155,7 @@ impl Packs {
     }
     pub fn read_range(&self, n: &str, offset: u64, len: usize) -> io::Result<Vec<u8>> {
         let f = self.find(n)?;
-        if offset.checked_add(len as u64).is_none_or(|e| e > f.size) {
-            return Err(Error::new(ErrorKind::UnexpectedEof, format!("{n} has only {} bytes", f.size)));
-        }
+        ends_before(&n, f.size, offset, len)?;
         let mut b = vec![0; len];
         self.range(f, offset, &mut b)?;
         Ok(b)

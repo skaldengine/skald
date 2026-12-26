@@ -20,8 +20,8 @@ class Sh:
         else:
             inp.default_value = v
 
-    def n(s, typ, props=None, out=0, **inputs):
-        x = s.N.new("ShaderNode" + typ)
+    def n(s, sort, props=None, out=0, **inputs):
+        x = s.N.new("ShaderNode" + sort)
         for k, v in (props or {}).items():
             setattr(x, k, v)
         for k, v in inputs.items():

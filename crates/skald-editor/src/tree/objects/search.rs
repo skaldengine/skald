@@ -67,14 +67,13 @@ fn fits(ed: &Editor, all: &Objects, i: usize, filter: &Filter) -> bool {
     })
 }
 fn state(ed: &Editor, all: &Objects, i: usize, item: Option<Item>, values: &ObjectValues, word: &str) -> bool {
-    let set = |set: &std::collections::HashSet<skald_edit::ThingId>| item.is_some_and(|i| set.contains(&i.thing));
     match word {
         "copy" => all.prefab(i).is_some() && !all.is_root(i),
         "changed" => ed.docs.p.differs(all, i) || all.is_added(i),
         "off" => !values.is_active(),
         "selected" => item.is_some_and(|i| ed.select.has(i)),
-        "hidden" => set(&ed.select.hidden),
-        "locked" => set(&ed.select.locked),
+        "hidden" => item.is_some_and(|i| ed.select.is_hidden(i)),
+        "locked" => item.is_some_and(|i| ed.select.is_locked(i)),
         "agent" => item.is_some_and(|i| ed.review.has(i.thing)),
         _ => false,
     }

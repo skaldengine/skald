@@ -10,8 +10,8 @@ what = sys.argv[-1]
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
 
-def soup(ob):
-    me = ob.data
+def soup(above):
+    me = above.data
     me.calc_loop_triangles()
     nt = len(me.loop_triangles)
     nl = len(me.loops)
@@ -62,7 +62,7 @@ def outward(d):
     if vol < 0:
         d["tri"] = t[:, ::-1]
         d["no"] = -d["no"]
-        print("  umgedreht")
+        print("  flipped")
     return d
 
 
@@ -78,9 +78,9 @@ def cols(n, ao=1.0, snow=0.0, var=0.5, mask=0.0):
     return np.stack([np.broadcast_to(np.asarray(x, np.float32), (n,)) for x in (ao, snow, var, mask)], 1)
 
 
-def parts_of(ob, conv, world=True):
-    d = outward(soup(ob))
-    M = np.array(ob.matrix_world) if world else np.eye(4)
+def parts_of(above, conv, world=True):
+    d = outward(soup(above))
+    M = np.array(above.matrix_world) if world else np.eye(4)
     R = np.linalg.inv(M[:3, :3]).T
     o = []
     for i, m in enumerate(d["mats"] or ["Snow"]):
@@ -204,11 +204,11 @@ if what == "sword":
     finish("sword", sum([parts_of(o, conv_sword) for o in bpy.data.collections["SWORD"].objects], []))
 elif what == "logs":
 
-    def rad(o):
+    def wheel(o):
         return float(np.percentile(np.hypot(*soup(o)["co"][::97, 1:].T), 90))
 
     def grp(c):
-        return sum([parts_of(o, conv_log(rad(o))) for o in bpy.data.collections[c].objects], [])
+        return sum([parts_of(o, conv_log(wheel(o))) for o in bpy.data.collections[c].objects], [])
 
     finish("campfire", grp("CAMPFIRE"))
     finish("woodpile", grp("WOODPILE"))

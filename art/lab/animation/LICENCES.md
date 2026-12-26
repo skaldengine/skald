@@ -1,6 +1,6 @@
 # Sources of the recorded motion
 
-Everything here may be used and passed on in a free or commercial game. The packed libraries `held.skmo`, `gang.skmo` and `lauf.skmo` in `tests/lab/motions` carry the origin of every single motion (`skald motions held/*` prints it). None of the original files are in the repository or in a finished game.
+Everything here may be used and passed on in a free or commercial game. The packed libraries `held.skmo`, `gang.skmo` and `lauf.skmo` in `tests/lab/motions` carry the origin of every single motion (`skald motions hero/*` prints it). None of the original files are in the repository or in a finished game.
 
 | Source | Used for | Licence | Where |
 |---|---|---|---|
@@ -17,4 +17,4 @@ The CMU database (mocap.cs.cmu.edu) was only used to test the importer. Nothing 
 
 ## Changes
 
-Cut, carried over to another skeleton, straightened, closed into loops, speed adjusted, foot contacts found, mirrored while playing. The recipes are `held.toml`, `gang.toml` and `lauf.toml`.
+Cut, carried over to another skeleton, straightened, closed into loops, speed adjusted, foot contacts found, mirrored while playing. The recipes are `hero.toml`, `gait.toml` and `run.toml`.

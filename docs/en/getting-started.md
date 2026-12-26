@@ -264,7 +264,7 @@ skald model list                               # all kinds: barrel, crate, hut, 
 skald model new box --like crate --wear 0.7
 skald material new wall --like brick
 skald sound new step --like steps
-skald effect new cold_cut --like slash_sword
+skald effect new cold_blast --like explosion
 ```
 
 The first writes `models/box.skraw`, a prefab with its collider and the lines for its materials, so that `prefab = "box"` works in a scene at once. See [models](models.md), [materials](materials.md), [making sounds](making-sounds.md) and [effects](effects.md).

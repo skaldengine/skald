@@ -45,11 +45,11 @@ def swap(path, pairs, add=""):
 
 
 def prepare(t, blind):
-    """Frische Kopie der Laborwelt, nur mit der Szene `start`"""
+    """A fresh copy of the laboratory with only the scene `start`"""
     if os.path.exists(GAME):
         shutil.rmtree(GAME)
     lab = os.path.join(ROOT, "tests", "lab")
-    keep = shutil.ignore_patterns("augen_*", "pictures")
+    keep = shutil.ignore_patterns("eyes_*", "pictures")
     for d in ("models", "textures", "characters", "anims"):
         shutil.copytree(os.path.join(lab, d), os.path.join(GAME, d), ignore=keep)
     for d in ("scenes/start.toml", "scripts/start.luau", "materials.toml", "game.toml", "terrain.hgt", "pictures.toml"):
@@ -87,7 +87,7 @@ def skald(*args):
 
 
 def problems(t, first=()):
-    """Was noch nicht stimmt. Leer = gelöst. `first`: Befehl, der vorher noch läuft"""
+    """What is still wrong. Empty = solved. `first`: a command that runs before"""
     out = []
     if t.get("compare"):
         r = raw("compare")
@@ -133,7 +133,7 @@ def problems(t, first=()):
 
 
 def seen(thing, side):
-    """Zeile von `describe` zu einem Ding: von einer Seite oder, ohne Seite, aus der Kamera des Spiels"""
+    """The row of `describe` about a thing: from a side or, without a side, from the camera of the game"""
     view = ["--at", thing, "--side", side] if side else []
     rows = skald("describe", "--only", "visible", "--full", "--budget", "9000", *view)["visible"]
     return next((r for r in rows if r["id"] == thing), {})
@@ -168,7 +168,7 @@ def run(agent, only):
 
 
 def verify(only):
-    """Prüft die Aufgaben selbst: vorher nicht gelöst, mit der Musterlösung gelöst"""
+    """Checks the tasks themselves: not solved before, solved with the model solution"""
     bad = 0
     for t in tasks().values():
         if only and t["id"] not in only:

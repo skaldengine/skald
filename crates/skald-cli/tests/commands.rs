@@ -2,28 +2,30 @@
 mod agents;
 
 use serde_json::{Value, json};
+use skald_start::Once;
 use std::{
     collections::BTreeMap,
     fs::{self, File},
     path::{Path, PathBuf},
     process::{Child, Command},
+    sync::Arc,
     time::{Duration, Instant},
 };
 
 const PATIENCE: Duration = Duration::from_secs(120);
 
-struct Project(PathBuf);
+struct Project(PathBuf, Arc<Once>);
 impl Project {
     fn new(name: &str) -> Self {
         let top = std::env::temp_dir().join(format!("skald-commands-{}-{name}", std::process::id()));
         fs::remove_dir_all(&top).ok();
         let dir = top.join("cellar");
         fs::create_dir_all(&dir).unwrap();
-        Self(dir)
+        Self(dir, Once::shared())
     }
     fn cellar(name: &str) -> Self {
         let p = Self::new(name);
-        skald_start::assets(&p.0, skald_start::kind("empty").unwrap()).unwrap();
+        p.1.assets(&p.0, skald_start::kind("empty").unwrap()).unwrap();
         copy(&here().join("tests/elements/game"), &p.0);
         fs::write(p.0.join("game.toml"), p.read("game.toml") + "load = \"scene\"\n").unwrap();
         p

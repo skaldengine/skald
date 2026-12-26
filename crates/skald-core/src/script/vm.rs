@@ -120,7 +120,10 @@ impl Script {
     }
     pub(super) fn awake(&self) -> Result<()> {
         if self.asleep {
-            bail!("The script is stopped, so nothing else can run in it. Let it go on first: skald debug continue");
+            bail!(
+                "The script is stopped, so nothing else can run in it. \
+                 Let it go on first: F6 in the editor, otherwise skald debug go"
+            );
         }
         Ok(())
     }

@@ -26,12 +26,12 @@ pub fn place(
     cmd: &Cmd,
     res: &mut Resources,
     things: &[Instance],
-    (eye, turn): (&Eye, Turn),
+    (eye, turn, round): (&Eye, Turn, f32),
     hairy: &BTreeSet<u32>,
     n: u64,
 ) -> Result<Skins> {
     part!("figures");
-    let mut all = wants(res, things, eye, n);
+    let mut all = wants(res, things, (eye, round), n);
     for w in &mut all {
         let k = &mut res.skinned[w.s as usize];
         k.level = match turn {
@@ -56,7 +56,7 @@ fn close(off: f32) -> f32 {
     if off > 0.0012 { off.min(0.005) } else { 0.0 }
 }
 
-fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
+fn wants(res: &Resources, things: &[Instance], (eye, round): (&Eye, f32), n: u64) -> Vec<Want> {
     let cam = eye.pos;
     let mut fine = 0;
     let mut who: Vec<_> = gather(things.len(), 1024, |r, out| {
@@ -70,7 +70,7 @@ fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
         let m = &res.meshes[k.mesh as usize];
         let size = (m.radius + m.center.length()) * scale * 1.3;
         let d = pos.distance(cam);
-        let seen = eye.frustum[..4].iter().all(|p| Vec3::from_slice(p).dot(pos) + p[3] > -size);
+        let seen = d < round || eye.frustum[..4].iter().all(|p| Vec3::from_slice(p).dot(pos) + p[3] > -size);
         let have = k.near.is_some() || k.fresh || new == 0;
         let near = d < 11.0 * scale.max(0.6) && fine < 6 && have;
         new += (near && k.near.is_none()) as usize;

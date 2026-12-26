@@ -115,7 +115,7 @@ pub const EDIT: &[Action] = &[
             return objects::select_all(cx.ed);
         }
         let l = cx.ed.docs.list();
-        let all = l.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !cx.ed.select.locked.contains(&i.id));
+        let all = l.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !cx.ed.select.is_locked(i.id));
         let all: Vec<Item> = all.map(|i| i.id.into()).collect();
         cx.ed.select.set(all);
     })
@@ -129,8 +129,8 @@ pub const EDIT: &[Action] = &[
     })
     .when(|cx| some(cx) || cx.ed.docs.inside.is_some()),
     edit("edit.hide", "Hide in the editor", "H", icons::EYE_SLASH, |cx| {
-        let t = cx.ed.select.things();
-        let all = t.iter().all(|t| cx.ed.select.hidden.contains(t));
+        let t = cx.ed.select.switches();
+        let all = t.is_subset(&cx.ed.select.hidden);
         t.into_iter().for_each(|t| flip(&mut cx.ed.select.hidden, t, !all));
     })
     .when(some),
@@ -142,7 +142,7 @@ pub const EDIT: &[Action] = &[
             Kind::Thing(_) => !keep.contains(&i.id),
             _ => false,
         };
-        let mut rest: HashSet<ThingId> = cx.ed.docs.list().iter().filter(other).map(|i| i.id).collect();
+        let mut rest: HashSet<Item> = cx.ed.docs.list().iter().filter(other).map(|i| i.id.into()).collect();
         if ours {
             rest.extend(objects::others(cx.ed));
         }
@@ -151,8 +151,8 @@ pub const EDIT: &[Action] = &[
     .when(some),
     edit("edit.show", "Show everything again", "Ctrl+H", icons::EYE, |cx| cx.ed.select.hidden.clear()),
     edit("edit.lock", "Lock against clicks", "Ctrl+L", icons::LOCK_SIMPLE, |cx| {
-        let t = cx.ed.select.things();
-        let all = t.iter().all(|t| cx.ed.select.locked.contains(t));
+        let t = cx.ed.select.switches();
+        let all = t.is_subset(&cx.ed.select.locked);
         t.into_iter().for_each(|t| flip(&mut cx.ed.select.locked, t, !all));
     })
     .when(some),
@@ -160,7 +160,7 @@ pub const EDIT: &[Action] = &[
 fn on_objects(ed: &Editor) -> bool {
     ed.select.primary().is_some_and(|i| objects::is_object(&ed.docs.p, i))
 }
-fn flip(s: &mut HashSet<ThingId>, t: ThingId, on: bool) {
+fn flip(s: &mut HashSet<Item>, t: Item, on: bool) {
     if on {
         s.insert(t)
     } else {
@@ -201,6 +201,9 @@ impl Editor {
                 self.toasts.add(Tone::Bad, format!("{e:#}. What is not saved is still open here"));
             }
         }
+        if self.docs.p.is_trial() && self.docs.p.is_dirty() {
+            self.toasts.add(Tone::Info, "The game runs: scripts are saved, the scene can be saved after stopping");
+        }
         self.projects.versions.again();
         let r = self.docs.keep_now();
         self.kept(r);
@@ -208,6 +211,7 @@ impl Editor {
     pub fn back_up(&mut self) {
         let r = self.docs.keep(self.prefs.autosave);
         self.kept(r);
+        self.write_changes();
     }
     fn kept(&mut self, r: Result<()>) {
         if let Err(e) = r {

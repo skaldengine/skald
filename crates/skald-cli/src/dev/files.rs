@@ -72,6 +72,7 @@ impl Files {
                 && !matches!(e.kind, notify::EventKind::Access(_))
             {
                 e.paths.into_iter().for_each(|p| drop(tx.send(p)));
+                skald_editor::wake::now();
             }
         })?;
         w.watch(&game, RecursiveMode::Recursive)

@@ -72,7 +72,8 @@ fn note(all: &mut Vec<Left>, new: Vec<Hit>, by: &Author) {
 impl Project {
     pub fn undo_of(&mut self, by: &Author, over: Over) -> Result<Turned> {
         self.close();
-        let Some(i) = self.history.done.iter().rposition(|s| self.is_of(s, by)) else { return Ok(Turned::Nothing) };
+        let last = self.history.done.iter().rposition(|s| self.is_of(s, by));
+        let Some(i) = last.filter(|i| *i >= self.history.floor) else { return Ok(Turned::Nothing) };
         let was = self.history.done[i..].to_vec();
         let label = was[0].label.clone();
         let mut left = vec![];
@@ -140,7 +141,8 @@ impl Project {
         }
     }
     pub fn own(&self, by: &Author, forward: bool) -> Vec<String> {
-        let all = if forward { &self.history.undone } else { &self.history.done };
+        let h = &self.history;
+        let all = if forward { &h.undone[..] } else { &h.done[h.floor..] };
         all.iter().rev().filter(|s| self.is_of(s, by)).map(|s| s.label.clone()).collect()
     }
     pub fn nothing_of(&self, forward: bool) -> String {

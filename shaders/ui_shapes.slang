@@ -25,19 +25,28 @@ struct UiFrame {
     float4 clip;
 };
 struct Push {
-    Item* items;
-    UiFrame* frames;
-    Frame* f;
+    Ref<Item> items;
+    Ref<UiFrame> frames;
+    Ref<Frame> f;
     float2 size;
     uint font;
     uint depth;
 };
 
+#ifdef WEB
+[[vk::binding(0, 2)]] Texture2D<float4> FONT;
+[[vk::binding(0, 3)]] Texture2D<float4> SHEET;
+#define SHEET_OF(i) SHEET
+#else
+#define FONT T2[pc.font]
+#define SHEET_OF(i) T2[NonUniformResourceIndex(i.sheet)]
+#endif
+
 float4 over(float4 a, float4 b) { return a + b * (1 - a.a); }
 
 float4 letter(Item i, float2 q) {
     float2 uv = lerp(i.uv.xy, i.uv.zw, q);
-    float d = T2[NonUniformResourceIndex(i.sheet)].SampleLevel(S_LINEAR, uv, 0).r + i.param;
+    float d = SHEET_OF(i).SampleLevel(S_LINEAR, uv, 0).r + i.param;
     float w = max(fwidth(d), 1e-4) * .7;
     float a = smoothstep(.5 - w, .5 + w, d) * i.color.a;
     float4 c = float4(i.color.rgb * a, a);
@@ -56,7 +65,7 @@ float rounded(float2 q, float2 size, float r) {
 
 float4 picture(Item i, float2 q) {
     float2 uv = lerp(i.uv.xy, i.uv.zw, q / i.rect.zw);
-    float4 c = T2[NonUniformResourceIndex(i.sheet)].Sample(S_LINEAR, uv) * i.color;
+    float4 c = SHEET_OF(i).Sample(S_LINEAR, uv) * i.color;
     float d = rounded(q, i.rect.zw, i.radius), w = max(fwidth(d), 1e-4) * .7;
     float a = c.a * (1 - smoothstep(-w, w, d));
     return float4(c.rgb * a, a);

@@ -20,16 +20,15 @@ impl Project {
         let f = self.files[file].clone();
         let base = f.disk.as_ref().map(|d| d.blocks.clone()).unwrap_or_default();
         self.number(&base, &mut theirs.blocks);
-        if same(&base, &f.blocks) {
-            self.files.insert(file.into(), File { blocks: theirs.blocks.clone(), disk: Some(theirs) });
-            return;
-        }
-        let (out, conflicts) = joined(file, &base, f.blocks, &theirs.blocks);
-        for c in conflicts {
+        let (f, conflicts) = weave(file, f, theirs);
+        self.add_conflicts(conflicts);
+        self.files.insert(file.into(), f);
+    }
+    pub(super) fn add_conflicts(&mut self, new: Vec<Conflict>) {
+        for c in new {
             self.conflicts.retain(|x| x.thing != c.thing);
             self.conflicts.push(c);
         }
-        self.files.insert(file.into(), File { blocks: out, disk: Some(theirs) });
     }
     pub(super) fn number(&mut self, base: &Blocks, new: &mut Blocks) {
         let mut open: HashMap<String, Vec<usize>> = HashMap::new();
@@ -70,6 +69,14 @@ impl Project {
             };
         }
     }
+}
+pub(super) fn weave(file: &str, f: File, theirs: Disk) -> (File, Vec<Conflict>) {
+    let base = f.disk.map(|d| d.blocks).unwrap_or_default();
+    if same(&base, &f.blocks) {
+        return (File { blocks: theirs.blocks.clone(), disk: Some(theirs) }, vec![]);
+    }
+    let (blocks, conflicts) = joined(file, &base, f.blocks, &theirs.blocks);
+    (File { blocks, disk: Some(theirs) }, conflicts)
 }
 pub(super) fn joined(file: &str, base: &Blocks, mine: Blocks, theirs: &Blocks) -> (Blocks, Vec<Conflict>) {
     let mut m = Merge { file, out: mine, conflicts: vec![] };
@@ -139,7 +146,7 @@ impl Merge<'_> {
 fn by_id(b: &Blocks) -> BTreeMap<ThingId, &Arc<Block>> {
     b.iter().filter(|b| b.is_thing()).map(|b| (b.id, b)).collect()
 }
-fn alike(a: &Block, b: &Block) -> bool {
+pub(super) fn alike(a: &Block, b: &Block) -> bool {
     a.same(b) || a.to_text().trim_matches('\n') == b.to_text().trim_matches('\n')
 }
 pub(super) fn keys(mine: &Block, old: &Block, theirs: &Block) -> (Block, Vec<String>) {

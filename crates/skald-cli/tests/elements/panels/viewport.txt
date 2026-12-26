@@ -3,6 +3,8 @@ bar "Scene"
   tab "start" = "saved" on
   button "Scene" on
   button "Close"
+  button "Game"
+  button "Close"
 panel "Scene"
   picture "Scene"
   button "Hand"

@@ -28,7 +28,7 @@ const SOUNDS: [&str; 6] = ["spring", "click", "door", "coin", "point", "win"];
 fn rename(from: &Path, to: &Path) -> Result<()> {
     std::fs::create_dir_all(to)?;
     for f in std::fs::read_dir(from)?.flatten() {
-        let new = to.join(format!("modi_{}", f.file_name().to_string_lossy()));
+        let new = to.join(format!("modes_{}", f.file_name().to_string_lossy()));
         std::fs::remove_file(&new).ok();
         std::fs::rename(f.path(), new)?;
     }
@@ -36,11 +36,11 @@ fn rename(from: &Path, to: &Path) -> Result<()> {
 }
 fn main() -> Result<()> {
     let to = std::env::args().nth(1).context("lab <folder of the game>")?;
-    let (to, tmp) = (Path::new(&to), Path::new("cache/modi_new"));
+    let (to, tmp) = (Path::new(&to), Path::new("cache/modes_new"));
     models::write(&tmp.join("models"), &MODELS)?;
     for f in std::fs::read_dir(tmp.join("models"))?.flatten() {
         let mut m = RawMesh::load(&f.path())?;
-        m.materials.iter_mut().for_each(|n| *n = format!("modi_{n}"));
+        m.materials.iter_mut().for_each(|n| *n = format!("modes_{n}"));
         m.save(&f.path())?;
     }
     textures::write(&tmp.join("textures"), &TEXTURES)?;

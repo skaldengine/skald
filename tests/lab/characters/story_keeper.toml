@@ -1,6 +1,6 @@
 model = "story_keeper"
 anims = "story_people"
-idle = "frieren"
+idle = "freeze"
 radius = 0.32
 height = 1.8
 weight = 85

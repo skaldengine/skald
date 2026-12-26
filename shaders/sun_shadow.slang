@@ -1,0 +1,98 @@
+#pragma once
+#include "common.slang"
+#include "math.slang"
+#include "rooms.slang"
+
+static const float SHADOW_SEARCH = 25;
+static const float SHADOW_WIDEST = 9;
+
+struct MapSpot {
+    float2 at;
+    float z;
+    float2 tilt;
+    float size;
+    uint still;
+    uint moving;
+};
+
+float4 closest_to_sun(MapSpot s, float2 at) {
+    float4 z = shadow_map(s.still).GatherRed(S_POINT, at / s.size);
+    if (s.moving != NONE) z = max(z, shadow_map(s.moving).GatherRed(S_POINT, at / s.size));
+    return z;
+}
+float4 reaches(MapSpot s, float2 from, float4 closer) {
+    float2 a = from - s.at;
+    float4 z = s.z + s.tilt.x * (a.x + float4(-.5, .5, .5, -.5)) + s.tilt.y * (a.y + float4(.5, .5, -.5, -.5));
+    return step(closer, z);
+}
+
+float4 even_weights(float f) {
+    float g = 1 - f;
+    return float4(g * g * g, 4 - 3 * f * f * (2 - f), 4 - 3 * g * g * (2 - g), f * f * f) / 6;
+}
+float four_texels(MapSpot s, float2 at, float2 x, float2 y) {
+    float4 l = reaches(s, at, closest_to_sun(s, at));
+    return y.x * (l.w * x.x + l.z * x.y) + y.y * (l.x * x.x + l.y * x.y);
+}
+float even_edge(MapSpot s) {
+    float2 a = floor(s.at - .5), f = s.at - .5 - a, b = a + 2;
+    float4 x = even_weights(f.x), y = even_weights(f.y);
+    return four_texels(s, a, x.xy, y.xy) + four_texels(s, float2(b.x, a.y), x.zw, y.xy)
+        + four_texels(s, float2(a.x, b.y), x.xy, y.zw) + four_texels(s, b, x.zw, y.zw);
+}
+
+float2 around_spot(uint k, float count, float turn) {
+    float a = float(k) * 2.39996323 + turn;
+    return float2(cos(a), sin(a)) * sqrt((float(k) + .5) / count);
+}
+float one_texel(MapSpot s, float2 at) {
+    float2 base = floor(at - .5), f = at - .5 - base;
+    return four_texels(s, base + 1, float2(1 - f.x, f.x), float2(1 - f.y, f.y));
+}
+float growing_edge(Scene f, MapSpot s, float metres, float texel, float2 px) {
+    float2 at_px = px + 5.588238 * float(f.number % 8);
+    float turn = frac(52.9829189 * frac(dot(at_px, float2(.06711056, .00583715)))) * 2 * PI;
+    float wide = clamp(f.sun_radius * SHADOW_SEARCH / texel, 1.5, SHADOW_WIDEST), n = 0, sum = 0;
+    for (uint k = 0; k < 6; k++) {
+        float2 at = floor(s.at + around_spot(k, 6, turn) * wide + .5);
+        float4 z = closest_to_sun(s, at), hides = 1 - reaches(s, at, z);
+        n += dot(hides, float4(1));
+        sum += dot(hides, z);
+    }
+    if (n <= 0) return 1;
+    if (n >= 24) return 0;
+    float soft = clamp((sum / n - s.z) * metres * f.sun_radius / texel, 1.2, SHADOW_WIDEST), open = 0;
+    for (uint k = 0; k < 10; k++) open += one_texel(s, s.at + around_spot(k, 10, turn) * soft);
+    return open / 10;
+}
+
+float in_cascade(Scene f, View<Shades> maps, Cascade c, float3 p, float3 n, float2 px) {
+    float whole = float(maps.size) * c.texel, up = max(dot(n, c.near.xyz) * c.range, .2);
+    float4 q = float4(p + n * c.texel, 1);
+    float2 uv = float2(dot(c.across, q), dot(c.down, q));
+    if (any(uv <= 0) || any(uv >= 1)) return 1;
+    MapSpot s;
+    s.size = float(maps.size);
+    s.at = uv * s.size;
+    s.z = dot(c.near, q) + c.texel / c.range;
+    s.tilt = -float2(dot(n, c.across.xyz), dot(n, c.down.xyz)) * whole / up * c.texel / c.range;
+    s.still = c.still;
+    s.moving = all(uv >= c.busy.xy) && all(uv <= c.busy.zw) ? c.moving : NONE;
+    return maps.soft != 0 ? growing_edge(f, s, c.range, c.texel, px) : even_edge(s);
+}
+
+float sun_shadow(Scene f, float3 p, float3 n, float2 px) {
+    float open = 1 - indoor_at(f, p);
+    if (!given(f.shades)) return open;
+    View<Shades> maps = view(f.shades);
+    if (dot(n, f.sun_dir) < 0) n = -n;
+    float d = length(p - f.cam);
+    for (uint k = 0; k < maps.count; k++) {
+        Cascade c = maps.maps[k];
+        if (d >= c.reach) continue;
+        float sun = in_cascade(f, maps, c, p, n, px), edge = saturate((c.reach - d) / (c.reach * .12));
+        if (edge >= 1) return sun;
+        return lerp(k + 1 < maps.count ? in_cascade(f, maps, maps.maps[k + 1], p, n, px) : open, sun, edge);
+    }
+    return open;
+}

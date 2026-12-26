@@ -77,7 +77,7 @@ enum Cmd {
     )]
     Break(tools::breaks::Opts),
     #[command(about = "Play the game as players see it")]
-    Play(Win),
+    Play(win::Play),
     #[command(about = "Develop: every saved file appears in the running game at once")]
     Dev {
         #[command(flatten)]
@@ -203,7 +203,7 @@ enum Cmd {
     Material(tools::material::Cmd),
     #[command(
         subcommand,
-        about = "Effects in stock: slashes, hits, spells, explosions, … Write one into the game in another color or size"
+        about = "Effects in stock: explosions, fire, water, dust, … Write one into the game in another color or size"
     )]
     Effect(tools::effect::Cmd),
     #[command(

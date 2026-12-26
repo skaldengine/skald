@@ -2,7 +2,7 @@
 # is the simulation sims/simulation.toml, this file only holds the valley around it. Docs: skald docs simulation
 height = "simulation_land.hgt"
 sim = "simulation"
-preload = ["simulation_fluegel"]
+preload = ["simulation_wing"]
 
 [env]
 fog = 0.00035
@@ -41,7 +41,7 @@ name = "land"
 model = "simulation_land"
 [[entity]]
 name = "far"
-model = "simulation_ferne"
+model = "simulation_distance"
 rt = false
 
 [[water]]
@@ -68,23 +68,23 @@ ground = true
 wind = true
 columns = "model x y z yaw scale"
 rows = """
-simulation_linde_0 36.7 0 -47.2 0 0.72
-simulation_linde_1 30.1 0 -31.5 77 0.77
-simulation_linde_0 18.3 0 -20.7 154 0.82
-simulation_linde_1 -17.6 0 -21.9 231 0.87
-simulation_linde_0 -29.3 0 -30.4 308 0.72
-simulation_linde_1 -37.2 0 -43.6 25 0.77
-simulation_linde_0 -36.7 0 -62.8 102 0.82
-simulation_linde_1 -31.3 0 -76.9 179 0.87
-simulation_linde_0 -19.5 0 -88.7 256 0.72
-simulation_linde_1 18.8 0 -87.5 333 0.77
-simulation_linde_0 30.1 0 -78.5 50 0.82
-simulation_linde_1 37.6 0 -65.1 127 0.87
+simulation_linden_0 36.7 0 -47.2 0 0.72
+simulation_linden_1 30.1 0 -31.5 77 0.77
+simulation_linden_0 18.3 0 -20.7 154 0.82
+simulation_linden_1 -17.6 0 -21.9 231 0.87
+simulation_linden_0 -29.3 0 -30.4 308 0.72
+simulation_linden_1 -37.2 0 -43.6 25 0.77
+simulation_linden_0 -36.7 0 -62.8 102 0.82
+simulation_linden_1 -31.3 0 -76.9 179 0.87
+simulation_linden_0 -19.5 0 -88.7 256 0.72
+simulation_linden_1 18.8 0 -87.5 333 0.77
+simulation_linden_0 30.1 0 -78.5 50 0.82
+simulation_linden_1 37.6 0 -65.1 127 0.87
 """
 
 # ---------------- Trees: they make room where the town builds and come back when it leaves
 [[scatter]]              # gardens behind the houses
-models = ["simulation_obst_0", "simulation_obst_1", "simulation_linde_1", "simulation_busch"]
+models = ["simulation_fruit_0", "simulation_fruit_1", "simulation_linden_1", "simulation_shrub"]
 count = 5200
 seed = 3
 center = [0, -55]
@@ -94,7 +94,7 @@ height = [1.6, 90]
 wind = true
 far = 900
 [[scatter]]              # poplars along the river
-models = ["simulation_pappel", "simulation_pappel", "simulation_busch", "simulation_linde_1"]
+models = ["simulation_poplar", "simulation_poplar", "simulation_shrub", "simulation_linden_1"]
 count = 420
 seed = 5
 along = [[-880, 185], [-640, 163], [-420, 165], [420, 250], [640, 205], [880, 205]]
@@ -104,7 +104,7 @@ clump = 0.35
 height = [1.2, 9]
 wind = true
 [[scatter]]              # woods on the hills
-models = ["simulation_linde_0", "simulation_linde_1", "simulation_linde_0", "simulation_pappel"]
+models = ["simulation_linden_0", "simulation_linden_1", "simulation_linden_0", "simulation_poplar"]
 count = 5200
 seed = 6
 center = [0, 0]

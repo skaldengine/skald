@@ -1,4 +1,4 @@
-use super::{Lists, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, things};
+use super::{Lists, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things};
 use crate::{Renderer, View};
 use anyhow::{Context, Result};
 use skald_gpu::Cmd;
@@ -29,7 +29,7 @@ impl Renderer {
         self.reset_next = 0;
         let lod = self.quality.lod * self.res.stream.rough();
         let eye = Eye::new(&v.cam, t, lod, self.n, if self.reference == 2 { 64 } else { 8 });
-        let fade = if self.is_split() { 0.0 } else { self.quality.fade };
+        let fade = if self.is_shared() { 0.0 } else { self.quality.fade };
         self.levels.step(&eye, v.dt, fade, reset == 1, &self.stats);
         self.res.stream(cmd, now, self.levels.turn)?;
         let full = self.passes.rays.is_some();
@@ -57,7 +57,8 @@ impl Renderer {
             Some(r) => r.hair.begin(&mut self.pipelines, &self.res, things, &eye, self.quality.hair)?,
             None => Default::default(),
         };
-        let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn), &hairy, self.n)?;
+        let round = self.passes.raster.as_ref().map_or(0.0, |r| r.shadows.figures());
+        let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn, round), &hairy, self.n)?;
         let rich = self.res.is_rich(things, v);
         let mut grids = self.passes.compute.plan(&self.gpu, v)?;
         let whole = [&t.hdr[cur], &t.full.ldr].map(|i| [i.w(), i.h()]);
@@ -112,7 +113,17 @@ impl Renderer {
         }
         self.passes.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;
+        let shades = match &mut self.passes.raster {
+            Some(r) => {
+                let (arrived, fresh) = (self.res.stream.arrived(), reset == 1);
+                let stage =
+                    shade::Stage { meshes: &self.res.meshes, arrived, things, table: inst, eye: eye.pos, fresh };
+                r.shadows.aim(&self.gpu, cmd, &v.env, &stage, (self.live, now))?
+            }
+            None => 0,
+        };
         let mut data = self.data(cmd, v, &eye, table, reset);
+        data.shades = shades;
         let seen = match rays.clear.is_empty() {
             true => Default::default(),
             false => glass::scan(&self.res, things, inst, &skins, &eye, &self.fields.near.balls),

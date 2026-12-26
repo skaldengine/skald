@@ -1,7 +1,7 @@
 #include "flat_types.slang"
 
 struct Push {
-    Flat* f;
+    Ref<Flat> f;
     uint emit, far, dst, level;
     uint3 out_rw;
     uint last;
@@ -11,7 +11,31 @@ struct Push {
     uint src_rw, dst_rw;
     float2 dst_size;
 };
-[[vk::push_constant]] Push pc;
+PASS(Push);
+
+#ifdef WEB
+[[vk::binding(4, 2)]] Texture2D<float4> EMIT;
+[[vk::binding(5, 2)]] Texture2D<float4> FAR;
+[[vk::binding(6, 2)]] [format("rgba16f")] WTexture2D<float4> DST;
+[[vk::binding(7, 2)]] [format("rgba16f")] WTexture2D<float4> OUT_FRONT;
+[[vk::binding(8, 2)]] [format("rgba16f")] WTexture2D<float4> OUT_SIDE;
+[[vk::binding(9, 2)]] [format("rgba16f")] WTexture2D<float4> OUT_UP;
+[[vk::binding(7, 2)]] Texture2D<float4> GLOW_FRONT;
+[[vk::binding(8, 2)]] Texture2D<float4> GLOW_SIDE;
+[[vk::binding(9, 2)]] Texture2D<float4> GLOW_UP;
+#define FINER(p) EMIT.Load(int3(p, 0))
+#else
+#define EMIT T2[pc.emit]
+#define FAR T2[pc.far]
+#define DST RW[pc.dst_rw]
+#define OUT_FRONT RW[pc.out_rw.x]
+#define OUT_SIDE RW[pc.out_rw.y]
+#define OUT_UP RW[pc.out_rw.z]
+#define GLOW_FRONT T2[pc.out_rw.x]
+#define GLOW_SIDE T2[pc.out_rw.y]
+#define GLOW_UP T2[pc.out_rw.z]
+#define FINER(p) rw_load(pc.src_rw, p)
+#endif
 
 static const float BASE = 1.5;
 
@@ -19,16 +43,16 @@ static const float BASE = 1.5;
 void pack(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
     float2 uv = (id.xy + .5) / pc.size;
-    float hard = T2[pc.f->mask].SampleLevel(S_LINEAR, uv + pc.f->slide, 0).x;
-    float3 c = T2[pc.far].SampleLevel(S_LINEAR, uv, 0).rgb;
-    RW[pc.dst_rw][id.xy] = float4(min(c, 30), hard > .5 ? 1 : 0);
+    float hard = HARD_OF(FLAT).SampleLevel(S_LINEAR, uv + FLAT.slide, 0).x;
+    float3 c = FAR.SampleLevel(S_LINEAR, uv, 0).rgb;
+    DST.Store(id.xy, float4(min(c, 30), hard > .5 ? 1 : 0));
 }
 [shader("compute")] [numthreads(8, 8, 1)]
 void shrink(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.dst_size)) return;
     float4 c = 0;
-    for (uint i = 0; i < 4; i++) c += rw_load(pc.src_rw, min(id.xy * 2 + uint2(i & 1, i >> 1), uint2(pc.size) - 1));
-    RW[pc.dst_rw][id.xy] = c / 4;
+    for (uint i = 0; i < 4; i++) c += FINER(min(id.xy * 2 + uint2(i & 1, i >> 1), uint2(pc.size) - 1));
+    DST.Store(id.xy, c / 4);
 }
 
 float2 way(uint d, uint n) {
@@ -41,7 +65,7 @@ float4 march(float2 from, float2 dir, float len, uint mip) {
     for (int i = 0; i < 64 && t < len; i++, t += step) {
         float2 p = from + dir * (t + step * .5);
         if (any(p < 0) || any(p >= pc.size)) break;
-        float4 e = T2[pc.emit].SampleLevel(S_LINEAR, p / pc.size, mip);
+        float4 e = EMIT.SampleLevel(S_LINEAR, p / pc.size, mip);
         float through = e.a >= .99 ? 0 : pow(1 - e.a, step);
         float3 light = e.rgb * lerp(step / pc.per * 2.5, 1, e.a);
         o.rgb += o.a * light;
@@ -69,12 +93,12 @@ void cascade(uint3 id: SV_DispatchThreadID) {
         for (uint i = 0; i < 4; i++) {
             uint e = d * 4 + i;
             float2 at = (float2(e % side2, e / side2) * grid2 + q) / float2(pc.dst_size);
-            far += T2[pc.far].SampleLevel(S_LINEAR, at, 0);
+            far += FAR.SampleLevel(S_LINEAR, at, 0);
         }
         o.rgb += o.a * far.rgb / 4;
         if (n < pc.near) open *= far.a / 4;
     }
-    RW[pc.dst_rw][id.xy] = float4(o.rgb, open);
+    DST.Store(id.xy, float4(o.rgb, open));
 }
 
 struct Sum {
@@ -86,14 +110,14 @@ Sum gather(float2 p) {
     s.l0 = s.lx = s.ly = 0;
     for (uint d = 0; d < 4; d++) {
         float2 dir = way(d, 4), q = clamp(p, .5, grid - .5);
-        float4 c = T2[pc.far].SampleLevel(S_LINEAR, (float2(d & 1, d >> 1) * grid + q) / pc.dst_size, 0);
+        float4 c = FAR.SampleLevel(S_LINEAR, (float2(d & 1, d >> 1) * grid + q) / pc.dst_size, 0);
         s.l0 += c / 4;
         s.lx += float4(c.rgb * dir.x, 0) / 4;
         s.ly -= float4(c.rgb * dir.y, 0) / 4;
     }
     return s;
 }
-bool is_hard(float2 p) { return T2[pc.f->mask].SampleLevel(S_LINEAR, p / pc.size + pc.f->slide, 0).x > .5; }
+bool is_hard(float2 p) { return HARD_OF(FLAT).SampleLevel(S_LINEAR, p / pc.size + FLAT.slide, 0).x > .5; }
 
 [shader("compute")] [numthreads(8, 8, 1)]
 void collect(uint3 id: SV_DispatchThreadID) {
@@ -103,7 +127,7 @@ void collect(uint3 id: SV_DispatchThreadID) {
     if (!is_hard(p)) {
         s = gather(p);
     } else {
-        float n = 0, reach = max(pc.f->soak * pc.per, 1.5);
+        float n = 0, reach = max(FLAT.soak * pc.per, 1.5);
         s.l0 = s.lx = s.ly = 0;
         for (int i = 0; i < 20; i++) {
             float a = i * 2.399963, r = sqrt((i + .5) / 20);
@@ -120,9 +144,9 @@ void collect(uint3 id: SV_DispatchThreadID) {
         s.l0 *= k; s.lx *= k; s.ly *= k;
         s.l0.a = min(s.l0.a, 1);
     }
-    RW[pc.out_rw.x][id.xy] = s.l0;
-    RW[pc.out_rw.y][id.xy] = s.lx;
-    RW[pc.out_rw.z][id.xy] = s.ly;
+    OUT_FRONT.Store(id.xy, s.l0);
+    OUT_SIDE.Store(id.xy, s.lx);
+    OUT_UP.Store(id.xy, s.ly);
 }
 
 struct V { float4 pos: SV_Position; [[vk::location(0)]] float2 uv: UV; };
@@ -130,7 +154,7 @@ struct V { float4 pos: SV_Position; [[vk::location(0)]] float2 uv: UV; };
 V add_vs(uint vi: SV_VertexID) {
     float2 q = float2(vi == 1 ? 3 : -1, vi == 2 ? 3 : -1);
     V o;
-    o.pos = float4(q, 0, 1);
+    o.pos = PLACED(float4(q, 0, 1));
     o.uv = q * .5 + .5;
     return o;
 }
@@ -142,10 +166,10 @@ struct L {
 [shader("fragment")]
 L add_fs(V v) {
     L o;
-    float2 uv = v.uv - pc.f->slide;
-    float4 c = T2[pc.out_rw.x].SampleLevel(S_LINEAR, uv, 0);
+    float2 uv = v.uv - FLAT.slide;
+    float4 c = GLOW_FRONT.SampleLevel(S_LINEAR, uv, 0);
     o.l0 = float4(c.rgb * PI, 0);
-    o.lx = float4(T2[pc.out_rw.y].SampleLevel(S_LINEAR, uv, 0).rgb * PI, c.a);
-    o.ly = float4(T2[pc.out_rw.z].SampleLevel(S_LINEAR, uv, 0).rgb * PI, 0);
+    o.lx = float4(GLOW_SIDE.SampleLevel(S_LINEAR, uv, 0).rgb * PI, c.a);
+    o.ly = float4(GLOW_UP.SampleLevel(S_LINEAR, uv, 0).rgb * PI, 0);
     return o;
 }
