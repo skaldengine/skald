@@ -367,7 +367,7 @@ These shaders write `#define RASTER` before their first `#include`. In files tha
 
 The choice of clusters is that of the picture, with one difference: the error of a level of detail is measured in texels of the map, not in pixels. All maps go through one pass, a cluster remembers in four bits which map it is for. It asks for missing pages like the picture does and before it, so `reset` of the picture is left out in such a frame. When a map takes more triangles than its card has time for, `keep_to_the_budget` makes its levels coarser.
 
-Weak cards smooth each shadow over four by four texels. Others look for what throws the shadow and make the edge wider with its distance, by the size of the sun.
+Weak cards smooth each shadow over six by six texels, so that an edge that runs almost along the texels shows no steps. They read the corners and the middle first, and the rest only where those disagree. Others look for what throws the shadow and make the edge wider with its distance, by the size of the sun.
 
 ### Lamps without rays
 
