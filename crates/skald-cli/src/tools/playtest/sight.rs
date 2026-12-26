@@ -1,4 +1,5 @@
 use super::plan::Plan;
+use crate::see::hero::by_name;
 use glam::{Vec2, Vec3};
 use skald_core::{
     script::Script,
@@ -107,7 +108,7 @@ pub fn hero(w: &World, plan: &Plan) -> Option<u32> {
     if let Some(n) = &plan.hero {
         return w.find(n).filter(is);
     }
-    let known = ["hero", "held", "player", "wanderer"].iter().find_map(|n| w.find(n).filter(is));
+    let known = by_name(&["wanderer"], |n| w.find(n).filter(is));
     let dir = (w.cam.target - w.cam.pos).normalize_or(Vec3::NEG_Z);
     let off = |e: &&Entity| (e.pos + Vec3::Y - w.cam.pos).cross(dir).length();
     let chars = w.entities.iter().filter(|e| e.char.is_some() && e.visible);

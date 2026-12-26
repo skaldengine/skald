@@ -1,0 +1,1 @@
+cutscenes/end.toml:3: the main figure is called 'hero' now, before it was 'held'. A game that somebody saved before does not know the new name: rename it in scripts/migrate.luau, see skald docs saving
