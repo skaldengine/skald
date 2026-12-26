@@ -85,7 +85,8 @@ impl Screens {
             return Ok(());
         }
         let after = at == ScreenAt::After;
-        let img = if after { &x.t.full.ldr } else { &x.t.hdr[x.cur] };
+        let ldr = &x.t.full.ldr;
+        let (img, to) = if after { (&**ldr, ldr.compute()) } else { (&x.t.hdr[x.cur], &x.t.hdr[x.cur]) };
         let [w, h] = [img.w(), img.h()];
         let was = &mut self.was[after as usize];
         let draws = mine().any(|s| s.1.picture.is_none());
@@ -106,7 +107,7 @@ impl Screens {
             visible,
             things: list,
             image: img.tex,
-            dest: img.rw[0],
+            dest: to.rw[0],
             depth: depth.tex,
             normals: g.normal,
             motion: t.motion.tex,
@@ -148,8 +149,11 @@ impl Screens {
             cmd.scope_as(&title("screen", &s.name), |cmd| {
                 for turn in 0..turns {
                     cmd.blit(img, was);
-                    cmd.sampled(&[was]).storage(&[img]);
+                    cmd.sampled(&[was]).storage(&[to]);
                     cmd.dispatch_px(x.pl.get(pipe), &Push { image: was.tex, turn, ..all }, w, h);
+                    if after {
+                        ldr.done(cmd);
+                    }
                 }
             });
         }

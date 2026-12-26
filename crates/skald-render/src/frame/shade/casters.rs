@@ -31,6 +31,7 @@ pub struct Stage<'a> {
     pub things: &'a [Instance],
     pub table: &'a [InstanceGpu],
     pub eye: Vec3,
+    pub look: Vec3,
     pub fresh: bool,
     pub lamps: &'a [LightGpu],
 }

@@ -2,6 +2,7 @@ use super::{
     Project,
     carry::{Spot, short, vec3},
     query::text,
+    structure::write_table,
 };
 use crate::{Item, ThingId, ThingKind, Value, json, text::key};
 use anyhow::{Context, Result, ensure};
@@ -25,7 +26,8 @@ impl Project {
             let to = Spot::new(-mid, [0.0; 3], 1.0);
             ids.iter().try_for_each(|id| p.carry(*id, &to))?;
             p.move_to(ids, &file, None)?;
-            p.add(&scene, ThingKind::Prefab, json!({"prefab": name, "pos": short(mid)}), before)
+            let copy = json!({"prefab": name, "pos": short(mid)});
+            p.insert(&scene, before, &write_table("prefab", true, &copy))
         })
     }
     pub fn unpack(&mut self, instance: ThingId) -> Result<Vec<ThingId>> {

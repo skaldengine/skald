@@ -104,6 +104,36 @@ fn a_new_name_takes_the_blocks_inside_along() {
     refused(to("shop/leave", "shop/head"), "already a block 'shop/head'");
 }
 #[test]
+fn a_copy_stands_behind_its_model_with_everything_in_it() {
+    let copy = |block: &str, to: &str| Change::Copy { block: block.into(), to: to.into() };
+    let t = after(&[copy("shop/head", "shop/head_2"), set("shop/head_2/title", "text", "More")]);
+    let all = ["shop", "shop/head", "shop/head/title", "shop/head_2", "shop/head_2/title", "shop/leave"];
+    assert_eq!(names(&t), all);
+    assert!(t.contains("text = \"Shop\"  # short") && t.contains("text = \"More\"  # short"), "{t}");
+    let t = after(&[copy("shop/leave", "shop/head/leave")]);
+    assert_eq!(names(&t), ["shop", "shop/head", "shop/head/title", "shop/head/leave", "shop/leave"]);
+    refused(copy("shop/leave", "shop/head"), "already a block 'shop/head'");
+    refused(copy("shop/leave", "shop/door/leave"), "there is no block 'shop/door'");
+    refused(Change::Rename { block: "shop/head".into(), to: "shop/head/title/x".into() }, "in itself");
+}
+#[test]
+fn sample_values_are_written_into_the_preview() {
+    let put = |key: &str, value: Option<Value>| Change::Preview { key: key.into(), value };
+    let t = after(&[put("coins", Some(5.into()))]);
+    assert_eq!(t, format!("{TEXT}\n[preview]\ncoins = 5\n"));
+    let more = change(FILE, &t, &[put("coins", Some(7.into())), put("poor", Some(true.into()))]).unwrap();
+    assert_eq!(more, t.replace("coins = 5\n", "coins = 7\npoor = true\n"));
+    assert_eq!(change(FILE, &more, &[put("poor", None)]).unwrap(), t.replace("coins = 5", "coins = 7"));
+    let chest = &CASES[3];
+    let rows: Value = "v = [{ id = \"ink\", title = \"Ink\", count = 2, many = true, locked = false }]"
+        .parse::<toml::Table>()
+        .unwrap()["v"]
+        .clone();
+    let new = change(chest.name, chest.toml, &[put("things", Some(rows))]).unwrap();
+    let read = read(chest.name, &new).unwrap_or_else(|e| panic!("{e}\n{new}"));
+    assert_eq!(read.preview.unwrap()["things"].as_array().unwrap().len(), 1, "{new}");
+}
+#[test]
 fn a_change_that_breaks_the_file_is_refused() {
     refused(set("shop", "w", "wide"), "line 10: w of 'shop' has to be a number");
     refused(set("shop/door", "w", 3), "there is no block 'shop/door'");

@@ -12,6 +12,8 @@ pub enum Change {
     Add { block: String, kind: Kind, after: Option<String> },
     Remove { block: String },
     Rename { block: String, to: String },
+    Copy { block: String, to: String },
+    Preview { key: String, value: Option<Value> },
     Order { block: String, after: Option<String> },
 }
 
@@ -103,12 +105,27 @@ impl Draft {
         let below = |p: &Piece| p.block.as_ref().is_some_and(|b| b.starts_with(&stem));
         self.pieces.iter().rposition(below).map_or(at, |i| i.max(at)) + 1
     }
+    fn head(&mut self, name: &str) -> usize {
+        let marks = [format!("[{name}]"), format!("[{name}."), format!("[[{name}.")];
+        let has = |p: &Piece| {
+            p.block.is_none() && p.text.lines().any(|l| marks.iter().any(|m| l.trim_start().starts_with(m.as_str())))
+        };
+        if let Some(at) = self.pieces.iter().position(has) {
+            return at;
+        }
+        let at = if name == "screen" { 1 } else { self.pieces.len() };
+        self.insert(at, vec![Piece { block: None, text: format!("[{name}]\n") }]);
+        at
+    }
     fn edit(&mut self, at: usize, path: &str, value: Option<&toml_edit::Value>) -> Done {
+        self.write(at, "screen", path, value)
+    }
+    fn write(&mut self, at: usize, head: &str, path: &str, value: Option<&toml_edit::Value>) -> Done {
         let piece = &mut self.pieces[at];
         let mut doc = piece.text.parse::<DocumentMut>().map_err(|e| format!("{e}"))?;
         let table = match piece.block {
             Some(_) => doc.get_mut("block").and_then(Item::as_array_of_tables_mut).and_then(|a| a.get_mut(0)),
-            None => doc.get_mut("screen").and_then(Item::as_table_mut),
+            None => doc.get_mut(head).and_then(Item::as_table_mut),
         };
         put(table.ok_or("this table is not written with brackets")?, &path.split('.').collect::<Vec<_>>(), value)?;
         piece.text = doc.to_string();
@@ -144,11 +161,9 @@ impl Draft {
         Ok(out)
     }
     fn place(&self, name: &str, after: Option<&str>) -> Result<usize, String> {
-        let up = name.rsplit_once('/').map(|n| n.0);
-        match (after, up) {
-            (Some(a), _) if a.rsplit_once('/').map(|n| n.0) != up => {
-                Err(format!("'{name}' and '{a}' do not stand in the same block"))
-            }
+        let own = up(name);
+        match (after, own) {
+            (Some(a), _) if up(a) != own => Err(format!("'{name}' and '{a}' do not stand in the same block")),
             (Some(a), _) => Ok(self.end(self.find(a)?)),
             (None, Some(up)) => Ok(self.find(up)? + 1),
             (None, None) => Ok(self.pieces.iter().position(|p| p.block.is_some()).unwrap_or(self.pieces.len())),
@@ -157,16 +172,12 @@ impl Draft {
     fn act(&mut self, c: &Change) -> Done {
         match c {
             Change::Screen { key, value } => {
-                let head =
-                    |p: &Piece| p.block.is_none() && p.text.lines().any(|l| l.trim_start().starts_with("[screen]"));
-                let at = match self.pieces.iter().position(head) {
-                    Some(at) => at,
-                    None => {
-                        self.insert(1, vec![Piece { block: None, text: "[screen]\n".into() }]);
-                        1
-                    }
-                };
+                let at = self.head("screen");
                 self.edit(at, key, written(value.as_ref())?.as_ref())
+            }
+            Change::Preview { key, value } => {
+                let at = self.head("preview");
+                self.write(at, "preview", key, written(value.as_ref())?.as_ref())
             }
             Change::Set { block, key, value } => {
                 if key == "name" {
@@ -176,11 +187,8 @@ impl Draft {
                 self.edit(at, key, written(value.as_ref())?.as_ref())
             }
             Change::Add { block, kind, after } => {
-                if self.find(block).is_ok() {
-                    return Err(format!("there is already a block '{block}'"));
-                }
-                let up = block.rsplit_once('/').map(|n| n.0);
-                let at = match (after, up) {
+                self.free(block)?;
+                let at = match (after, up(block)) {
                     (None, Some(up)) => self.end(self.find(up)?),
                     (after, _) => self.place(block, after.as_deref())?,
                 };
@@ -194,6 +202,7 @@ impl Draft {
             }
             Change::Remove { block } => self.take(block).map(drop),
             Change::Rename { block, to } => self.rename(block, to),
+            Change::Copy { block, to } => self.copy(block, to),
             Change::Order { block, after } => {
                 let moved = self.take(block)?;
                 let at = self.place(block, after.as_deref())?;
@@ -202,33 +211,55 @@ impl Draft {
             }
         }
     }
-    fn rename(&mut self, from: &str, to: &str) -> Done {
-        if self.find(to).is_ok() {
-            return Err(format!("there is already a block '{to}'"));
-        }
-        let up = |n: &str| n.rsplit_once('/').map(|n| n.0.to_string());
-        let own: Vec<usize> = (self.find(from)?..self.pieces.len())
-            .filter(|i| {
-                let name = self.pieces[*i].block.as_deref().unwrap_or_default();
-                name.strip_prefix(from).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-            })
-            .collect();
-        for i in own {
+    fn own(&self, name: &str) -> Vec<usize> {
+        let of = |p: &Piece| p.block.as_deref()?.strip_prefix(name).map(|r| r.is_empty() || r.starts_with('/'));
+        (0..self.pieces.len()).filter(|i| of(&self.pieces[*i]) == Some(true)).collect()
+    }
+    fn call(&mut self, some: impl IntoIterator<Item = usize>, from: &str, to: &str) -> Done {
+        for i in some {
             let old = self.pieces[i].block.clone().unwrap_or_default();
             let new = format!("{to}{}", &old[from.len()..]);
             self.edit(i, "name", Some(&toml_edit::Value::from(new.as_str())))?;
             self.pieces[i].block = Some(new);
         }
+        Ok(())
+    }
+    fn free(&self, name: &str) -> Done {
+        if self.find(name).is_ok() { Err(format!("there is already a block '{name}'")) } else { Ok(()) }
+    }
+    fn rename(&mut self, from: &str, to: &str) -> Done {
+        self.free(to)?;
+        self.find(from)?;
+        if to.strip_prefix(from).is_some_and(|rest| rest.starts_with('/')) {
+            return Err(format!("'{from}' cannot stand in itself"));
+        }
+        self.call(self.own(from), from, to)?;
         if up(from) != up(to) {
             let moved = self.take(to)?;
             let at = match up(to) {
-                Some(up) => self.end(self.find(&up)?),
+                Some(up) => self.end(self.find(up)?),
                 None => self.place(to, None)?,
             };
             self.insert(at, moved);
         }
         Ok(())
     }
+    fn copy(&mut self, from: &str, to: &str) -> Done {
+        self.free(to)?;
+        let first = self.find(from)?;
+        let new: Vec<Piece> = self.own(from).into_iter().map(|i| self.pieces[i].clone()).collect();
+        let at = match up(to) {
+            same if same == up(from) => self.end(first),
+            Some(up) => self.end(self.find(up)?),
+            None => self.place(to, None)?,
+        };
+        let n = new.len();
+        self.insert(at, new);
+        self.call(at..at + n, from, to)
+    }
+}
+fn up(name: &str) -> Option<&str> {
+    name.rsplit_once('/').map(|n| n.0)
 }
 pub fn change(file: &str, text: &str, all: &[Change]) -> Result<String, Faults> {
     let windows = text.contains("\r\n");

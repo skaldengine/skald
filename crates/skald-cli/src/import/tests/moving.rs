@@ -40,13 +40,13 @@ fn what_moves_in_the_file_moves_in_the_scene() {
     let s = SceneDesc::load(&Folder::open(&root, "probe").unwrap(), "plaza").unwrap();
     let of = |n: &str| {
         let e = s.entity.iter().find(|e| e.name == n).unwrap_or_else(|| panic!("{n} is missing"));
-        e.parts.get("clip").cloned().unwrap_or_default()
+        e.components.get("clip").cloned().unwrap_or_default()
     };
     assert_eq!(of("mill_wheel")["file"], "clips/mill");
-    assert_eq!((&of("mill_wheel")["play"], &of("mill_wheel")["use"]), (&Value::Null, &Value::Null));
-    assert_eq!((&of("mill_door")["use"], &of("mill_door")["play"]), (&json!("Open"), &json!("once")));
+    assert_eq!((&of("mill_wheel")["mode"], &of("mill_wheel")["use"]), (&Value::Null, &Value::Null));
+    assert_eq!((&of("mill_door")["use"], &of("mill_door")["mode"]), (&json!("Open"), &json!("once")));
     assert_eq!(of("mill_handle")["needs"], json!(["mill_door"]));
-    assert!(s.entity.iter().any(|e| e.parts.is_empty() && near(e.pos, Vec3::new(-6.0, 0.0, 0.0))));
+    assert!(s.entity.iter().any(|e| e.components.is_empty() && near(e.pos, Vec3::new(-6.0, 0.0, 0.0))));
 
     let read = |p: &str| std::fs::read_to_string(game.join(p)).unwrap();
     let t: toml::Table = read("clips/mill.toml").parse().unwrap();

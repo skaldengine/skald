@@ -1,4 +1,4 @@
-use super::{clouds, far, fog, lamps, lists, near, plan, rain, shade, sky, smooth, stars};
+use super::{clouds, far, fog, lamps, lists, near, plan, rain, shade, sky, smooth, stars, water};
 use crate::{
     frame::{
         portraits::drawn::{draw, shrink},
@@ -80,6 +80,8 @@ fn the_shaders_read_the_blocks_as_they_are_written() {
         (clouds::pass().unwrap(), "raster_clouds.slang", rust.cells("frame/raster/clouds.rs", "CloudValues")),
         (near::pass().unwrap(), "raster_near.slang", rust.cells("frame/raster/near.rs", "NearValues")),
         (fog::pass().unwrap(), "raster_fog.slang", rust.cells("frame/raster/fog.rs", "FogValues")),
+        (water::pass().unwrap(), "raster_water.slang", rust.cells("frame/raster/water/mod.rs", "WaterValues")),
+        (water::tile().unwrap(), "raster_waves.slang", rust.cells("frame/raster/water/mod.rs", "WaveValues")),
         (stars::pass().unwrap(), "stars.slang", vec![]),
         (far::pass().unwrap(), "raster_far_draw.slang", vec![]),
         (draw().unwrap(), "raster_shadow_lists.slang", rust.cells("frame/shade/plan.rs", "ShadowValues")),
@@ -100,7 +102,16 @@ pub fn fits(pass: &Pass, read: Vec<Cell>, values: &[Cell]) {
 }
 #[test]
 fn the_shaders_have_the_groups_of_the_description() {
-    let light = [lamps::pass(), shade::pass(), smooth::pass(), sky::pass(), clouds::pass(), fog::pass(), near::pass()];
+    let light = [
+        lamps::pass(),
+        shade::pass(),
+        smooth::pass(),
+        sky::pass(),
+        clouds::pass(),
+        fog::pass(),
+        near::pass(),
+        water::tile(),
+    ];
     let trees = [far::pass(), draw(), shrink()];
     for pass in [plan::first(), plan::second()].into_iter().chain(light).chain(trees) {
         pass.unwrap().agrees_with(|file| whole(file, &mut HashSet::new())).unwrap();

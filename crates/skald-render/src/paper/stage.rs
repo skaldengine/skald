@@ -8,6 +8,7 @@ use crate::{
 };
 use anyhow::Result;
 use glam::{Mat4, Quat, Vec3};
+use skald_gpu::Menus;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const SIZE: [u32; 2] = [640, 360];
@@ -43,12 +44,17 @@ fn materials() -> Vec<(String, MaterialDesc)> {
 
 impl Stage {
     pub fn new() -> Result<Self> {
-        Self::on(false)
+        Self::on(false, Menus::Rich)
     }
-    fn on(weak: bool) -> Result<Self> {
+    pub fn with(way: Menus) -> Result<Self> {
+        Self::on(true, way)
+    }
+    fn on(weak: bool, way: Menus) -> Result<Self> {
         static TURN: Mutex<()> = Mutex::new(());
         let turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut r = Renderer::new(&gpu(weak)?, shaders()?)?;
+        let gpu = gpu(weak, way != Menus::Rich)?;
+        gpu.draw_menus(way);
+        let mut r = Renderer::new(&gpu, shaders()?)?;
         r.res.set_materials(&materials())?;
         let mut s = Self { r, views: vec![View::default()], parts: vec![], out: SIZE, _turn: turn };
         s.look(0, Vec3::new(0.0, 2.0, 7.0));
@@ -108,7 +114,12 @@ impl Stage {
         Ok(s)
     }
     pub fn weak() -> Result<Self> {
-        let mut s = Self::on(true)?;
+        let mut s = Self::on(true, Menus::Rich)?;
+        s.scenery()?;
+        Ok(s)
+    }
+    pub fn intel() -> Result<Self> {
+        let mut s = Self::with(Menus::Plain)?;
         s.scenery()?;
         Ok(s)
     }

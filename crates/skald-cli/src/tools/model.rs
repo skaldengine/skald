@@ -1,5 +1,5 @@
 use super::material::known;
-use crate::names::name_ok;
+use crate::{form, names::name_ok};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde_json::{Value, json};
@@ -93,7 +93,7 @@ fn create(dir: &Path, n: &New) -> Result<Value> {
     let p = stock(&n.like)?;
     ensure!(
         !n.loose || p.kg > 0.0,
-        "'{}' stands fast and cannot be --loose. Leave it out, or give the entity a mass and a simple collider yourself",
+        "'{}' stands fast and cannot be --loose. Leave it out, or give it a mass and a simple collider yourself",
         p.name
     );
     let prefab = dir.join("prefabs").join(format!("{name}.toml"));
@@ -119,7 +119,9 @@ fn create(dir: &Path, n: &New) -> Result<Value> {
         let own = n.group.as_ref().map_or(m.to_string(), |g| format!("{g}_{m}"));
         if material(dir, m, &own, n)? { new.push(own) } else { kept.push(own) }
     }
-    let text = t.prefab(name, p.about, n.loose);
+    let (text, objects) = (t.prefab(name, p.about, n.loose), form::of_objects(dir));
+    let text = if objects { form::prefab(name, &text)? } else { text };
+    let word = if objects { "object" } else { "prefab" };
     if let Some(g) = &n.group {
         t.regroup(g);
     }
@@ -137,7 +139,7 @@ fn create(dir: &Path, n: &New) -> Result<Value> {
         "parts": t.parts.iter().map(|q| Thing::model(name, q)).collect::<Vec<_>>(),
         "kg": kg, "prefab": prefab, "replaced": old.is_some(),
         "materials_written": new, "materials_kept": kept,
-        "next": format!("[[prefab]] with prefab = \"{name}\" and pos = [0, 0, 0] puts it into a scene"),
+        "next": format!("[[{word}]] with prefab = \"{name}\" and pos = [0, 0, 0] puts it into a scene"),
     }))
 }
 fn again(n: &New) -> String {
@@ -235,6 +237,30 @@ mod tests {
                 assert_eq!(all.iter().filter(|e| !e.model.is_empty()).count(), t.parts.len(), "{}", p.name);
             }
         }
+    }
+    #[test]
+    fn a_game_of_objects_gets_prefabs_of_objects() {
+        let root = std::env::temp_dir().join(format!("skald_model_objects_{}", std::process::id()));
+        let root = Workspace::flat(root);
+        let dir = root.game("probe");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("game.toml"), "format = 2\ntitle = \"Probe\"\nstart = \"start\"\n").unwrap();
+        let mut scene = String::new();
+        for p in ALL {
+            for loose in [false, p.kg > 0.0] {
+                let name = format!("{}{}", p.name, if loose { "_loose" } else { "" });
+                let text = p.make(&Want::default()).unwrap().prefab(&name, p.about, loose);
+                let file = dir.join(format!("prefabs/{name}.toml"));
+                skald_edit::write(&file, &form::prefab(&name, &text).unwrap()).unwrap();
+                scene += &format!("[[object]]\nname = \"{name}{}\"\nprefab = \"{name}\"\n", scene.len());
+            }
+        }
+        skald_edit::write(&dir.join("scenes/start.toml"), &scene).unwrap();
+        let folder = skald_core::assets::Folder::open(&root, "probe").unwrap();
+        let s = skald_core::scene::SceneDesc::load(&folder, "start").unwrap();
+        let crate_ = s.entity.iter().find(|e| e.name.starts_with("crate_loose")).unwrap();
+        assert!(crate_.mass > 1.0 && crate_.collider.is_some() && crate_.model == "crate_loose");
+        std::fs::remove_dir_all(&*root).unwrap();
     }
     #[test]
     fn every_material_can_be_read() {

@@ -17,6 +17,7 @@ skald-land.workspace = true
 skald-profile.workspace = true
 skald-props.workspace = true
 skald-read.workspace = true
+skald-screen.workspace = true
 skald-start.workspace = true
 skald-tones.workspace = true
 skald-upgrade.workspace = true

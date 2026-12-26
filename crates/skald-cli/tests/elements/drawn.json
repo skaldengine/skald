@@ -1,0 +1,12 @@
+[
+  {"settle": 60},
+  {"click": {"element": "crate", "kind": "row", "inside": "Hierarchy"}},
+  {"run": "tool.move"},
+  {"wait": 100},
+  {"drag": {
+    "from": {"element": "Move along x", "kind": "mark", "inside": "Handles"},
+    "to": {"element": "Move along x", "kind": "mark", "inside": "Handles", "by": [120, 0]},
+    "keys": "Ctrl", "steps": 600
+  }},
+  {"eval": {"code": "return world:find('crate').pos.x > 0.1", "is": true}}
+]

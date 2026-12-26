@@ -1,6 +1,6 @@
 # Objects
 
-> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new` still writes games in [the older form](scene-format.md), which keeps running, and `skald upgrade --objects` turns such a game into objects when you ask for it: wait with that if you build scenes in the editor, whose picture [shows no signs for lamps and empty objects yet](editor.md#objects).
+> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new --kind empty` and `--kind puzzle` make a game of objects, the other kinds still write [the older form](scene-format.md), which keeps running: `skald upgrade --objects` turns such a game into objects when you ask for it.
 
 Everything in a scene is an object. An object has a name, a place, objects below it, and components that say what it is: a model, a lamp, a body for the physics, a camera, or a script of yours.
 
@@ -331,5 +331,7 @@ An address says which objects are meant:
 | `scene list`, `format`, `split` | The files of a scene. `format` puts children behind their parents, `split` keeps an object and everything below in one file |
 
 `changed` in the answer names every key with its old and new value, file and line. An empty `key` is a new or deleted object, `file` and `order` say that it was moved, `text` that only spaces or comments changed.
+
+With `--in pause` nine of them change the blocks of a menu instead, see [Screens as files](screens.md#commands).
 
 `skald object` lists the commands, `skald object move --help` explains one, and agents find the same under the tools `object`, `component`, `prefab` and `edit`. `skald merge-file --install` lets git merge scenes object by object, see [Command line](cli.md#skald-merge-file).

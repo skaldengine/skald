@@ -13,6 +13,7 @@ mod stars;
 #[cfg(test)]
 pub(super) mod tests;
 mod turn;
+mod water;
 
 pub use rain::{air_of, blow};
 pub use shade::Kinds;
@@ -38,6 +39,7 @@ use shade::Shade;
 use skald_gpu::{Bound, Buffer, Cmd, Gpu, Image, Pipe, Pipelines, Steps};
 use sky::SkyMap;
 use stars::Stars;
+use water::Water;
 
 pub struct Raster {
     first: Steps,
@@ -49,6 +51,7 @@ pub struct Raster {
     rain: Rain,
     near: Near,
     pub(super) far: FarTrees,
+    pub(crate) water: Water,
     pub(super) clouds: Clouds,
     pub(super) fog: Fog,
     lamps: LampGrid,
@@ -66,6 +69,7 @@ pub struct Made {
     rain: Rain,
     near: Near,
     far: FarTrees,
+    water: Water,
     clouds: Clouds,
     fog: Steps,
     lamps: LampGrid,
@@ -84,6 +88,7 @@ impl Raster {
             rain: m.rain,
             near: m.near,
             far: m.far,
+            water: m.water,
             clouds: m.clouds,
             fog: Fog::new(gpu, m.fog)?,
             lamps: m.lamps,
@@ -103,6 +108,7 @@ impl Raster {
             rain: Rain::new(pl)?,
             near: Near::new(pl)?,
             far: FarTrees::new(pl)?,
+            water: Water::new(pl)?,
             clouds: Clouds::new(pl)?,
             fog: Fog::steps(pl)?,
             lamps: LampGrid::new(pl)?,
@@ -112,7 +118,7 @@ impl Raster {
     pub fn wanted(&self, k: Kinds, air: u32) -> impl Iterator<Item = Pipe> + use<> {
         let some = |on: u32, pipes: &[Pipe]| if air & on != 0 { pipes.to_vec() } else { vec![] };
         let sky = some(AIR_CLOUDS, self.clouds.pipes()).into_iter().chain(some(AIR_SKY, self.stars.pipes()));
-        self.shade.wanted(k).chain(sky).chain(some(AIR_WEATHER, self.rain.pipes()))
+        self.shade.wanted(k).chain(sky).chain(some(AIR_WEATHER, self.rain.pipes())).chain(self.water.pipes())
     }
     pub fn wanted_far(&self) -> impl Iterator<Item = Pipe> + use<> {
         let shade = self.shade.wanted(Kinds { far: true, ..Default::default() });
@@ -177,6 +183,10 @@ impl Raster {
         if air_of(x.v) & AIR_WEATHER != 0 {
             cmd.scope("particles", |cmd| self.rain.record(cmd, x, fine.min(1.5)));
         }
+    }
+    pub(super) fn water(&mut self, gpu: &Gpu, cmd: &mut Cmd, x: &Ctx, q: &Quality) -> Result<()> {
+        let mirror = q.reflections >= Rays::Half && x.reset != 1;
+        cmd.scope("water", |cmd| self.water.record(gpu, cmd, x, mirror))
     }
     pub(super) fn near(&mut self, gpu: &Gpu, cmd: &mut Cmd, x: &Ctx) -> Result<()> {
         cmd.scope("small shadows", |cmd| self.near.record(gpu, cmd, x))

@@ -26,6 +26,8 @@
   #told { position: fixed; left: 50%; top: .8em; translate: -50%; width: max-content; max-width: min(44em, 92vw);
     box-sizing: border-box; padding: .3em 1em; font-size: .85em; background: #0c0c10e0;
     border: 1px solid #f0b45a; border-radius: 6px }
+  #licences { margin: 1em 0 0; font-size: .8em }
+  #licences a { color: #a4a4b4 }
   [hidden] { display: none !important }
 </style>
 <canvas id="canvas" tabindex="0" aria-label="{{title}}"></canvas>
@@ -42,6 +44,7 @@
     <button id="bring">Load from a file</button>
     <input id="file" type="file" accept=".json" hidden>
   </div>
+  <p id="licences"><a href="./{{player}}/licences.txt" rel="noopener" target="_blank">Licences</a></p>
 </div></div>
 <div id="told" role="alert" hidden>
   <p id="said"></p>

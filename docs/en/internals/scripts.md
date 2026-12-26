@@ -12,7 +12,14 @@ All are called from the folder of the repository. They need Python 3.11 and noth
 | `scripts/check_editor.sh [NAME …]` | Operates the editor without a window after the steps in `crates/skald-cli/tests/editor/`. Pictures land in `cache/editor/test/` |
 | `scripts/editor_yard.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs the editor with a small yard made of objects: tree, inspector, prefab, dragging, handles, objects of a script. The scene and the steps are in `crates/skald-cli/tests/editor/yard/`, the same steps run without a graphics card in `cargo test`. On GitHub: `gh workflow run pictures.yml --ref BRANCH -f editor=yard -f kinds=none` |
 | `scripts/editor_half.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs a game whose upgrade to objects stopped halfway, so that it does not load: the note with `--undo` and the button, and the game after the click. The steps are in `crates/skald-cli/tests/editor/half/` |
+| `scripts/editor_plain.sh SKALD FOLDER OUT 1366x768 1` | Plays a new 2D game in the editor as on an Intel UHD, once with each of the [four ways of menus](../graphics-cards.md#menus-in-a-simple-way) |
+| `scripts/editor_watched.sh SKALD FOLDER OUT 1366x768 1` | Plays the same game for a minute in the editor with the validation layer: once it watches the order of the steps, once the card itself checks every address and texture, both with the plain and the usual menus. Any message is a failure, except that the layer adjusts its own settings |
+| `scripts/editor_ladder.sh SKALD FOLDER OUT 1366x768 1` | Opens the real editor on a desktop that nobody sees, presses Play and lets a [stand-in](drivers.md#finding-a-crash-of-the-driver) lose the card: the message, the editor that opens again, Play in the next way of menus. Windows only |
+| `scripts/editor_finished.sh SKALD FOLDER OUT 1366x768 1` | Builds a new 2D game with `skald build`, puts it into a ZIP file with its SHA-256, unpacks it and loses the card of the finished game in several ways: what the message says, what is noted, that it runs afterwards. Windows only |
+| `scripts/hidden.py PROGRAM …` | Starts a program on a Windows desktop of its own, so that its windows appear on no screen. `scripts/lost.py` runs in it, reads the message boxes and closes them |
+| `scripts/pack_game.py dist/TITLE FILE.zip FOLDER` | Puts a finished game into a ZIP file with the licences of the engine, and refuses if a file names a folder of this computer |
 | `scripts/editor_playing.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs playing in the editor with a new 3D and a new 2D game: *Scene* and *Game* side by side, the frame, *Play changes*. The steps are in `crates/skald-cli/tests/editor/playing/`. `SKALD_AS=uhd` shows it as on a small card, the memory in use stands at the bottom right |
+| `scripts/editor_screens.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs the window *Screens* at each size and scale, with the screens in `crates/skald-screen/tests/screens/` and one that the steps in `crates/skald-cli/tests/editor/screens/all.json` build |
 | `scripts/editor_flat.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs the editor with a new 2D game: a figure with the squares for its body and lamp, a platform while it is moved, the pictures of the prefabs. The steps are in `crates/skald-cli/tests/editor/grove/`. It needs the package `platformer` |
 | `scripts/editor_together.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs the editor while two agents work in the same yard: the list to review, the button with news, a change that waits, its preview before and after, and a build that asks. The agents are commands with `--as`, the clicks are in `yard/together.json`. It keeps settings of its own in `cache/own` of the game |
 | `scripts/editor_windows.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs the windows *Versions*, *Build*, *Project settings* and *Packages* in a new game, at each size and scale. The steps are in `crates/skald-cli/tests/editor/windows/`. *Packages* also asks the public list |
@@ -50,6 +57,12 @@ The models of `tests/lab` are not in the repository, so its bots cannot play fro
 - `[left_out]` names further scenes or bots with the reason, `[known]` bots that fail at the moment. They play, but do not turn the run red. When one passes again, the run says so.
 - Every program gets a folder of its own for what numba compiles. With a common one they read each other's half-written files.
 
+### How fast the machines of GitHub are
+
+Two machines of the same name differ a lot. On 26 December 2026 two of them compiled the same commits side by side, and one needed about 1.4 times as long for `rapier3d`, `read-fonts`, `skald-cli` and `skald-editor`, which were set up the same on both. So one run before and one after a change prove nothing. Compare steps that the change does not touch, and take their ratio off first.
+
+This is how one idea fell: `[profile.fast]` takes over from `release` that a few crates (`skald-sound`, `skald-nav`, `skald-body`, `skald-sim`, `skald-land`, `skald-net`, `skald-files`, `skald-asset`) are compiled without small steps. Compiling them with `incremental = true` and 256 parts looked a quarter faster, 613 s became 463 s after a large merge. The ratio of the machines explains it, so the profile stayed as it is.
+
 ## Building and publishing
 
 | Program | |
@@ -59,8 +72,8 @@ The models of `tests/lab` are not in the repository, so its bots cannot play fro
 | `python scripts/build_times.py [CRATE …]` | Time and memory per crate, the slowest first. With names it changes a line there, builds and takes it back. `--sizes`: only sizes. `--env NAME=VALUE` tries another profile, everything after `--` goes to cargo |
 | `python scripts/pack_engine.py [OUT]` | Packs the engine for people who build games. `--zip`, `--servers=FOLDER`, `--no-build`, `--draft` (a test, contains folders of this computer) |
 | `docker build -f scripts/server/Dockerfile --output player .` | Compiles `skald-server` for Linux, also on Windows. `--platform linux/arm64` for ARM |
-| `python scripts/licences.py` | Licence texts of all Rust crates |
-| `python scripts/web/meadow.py BUILT OLD NEW` | Makes the next state of the repository `skaldengine/play`: BUILT is a page of `skald build --web`, OLD a checkout, NEW the folder to write. Adds keys and licences and prints what changes. A branch named `ci-web-meadow…` does all of it and plays the page with `tests/web/online.py`, after the one that is online. It publishes nothing |
+| `python scripts/licences.py` | Licence texts of all Rust crates. A crate without a file of its licence gets the usual text of it |
+| `python scripts/web/meadow.py BUILT OLD NEW` | Makes the next state of the repository `skaldengine/play`: BUILT is a page of `skald build --web`, OLD a checkout, NEW the folder to write. Adds the keys and prints what changes. A branch named `ci-web-meadow…` does all of it and plays the page with `tests/web/online.py`, after the one that is online. It publishes nothing |
 | `python scripts/next_release.py [LIST] [--check]` | Puts texts that were written ahead into README, documentation and website |
 | `python scripts/site.py [--serve [PORT]]` | Builds the website into `site/dist`. `--media DIR`, `--out DIR` |
 

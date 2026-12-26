@@ -2,7 +2,7 @@
 -- time: 260
 -- Bot for `skald test`: three cars drive the stage over the pass of the land. The first has to arrive, nobody may fall
 -- through the ground, and the wheels have to find the surfaces of the land.
-local race = require("skald/race")
+local race = require("@racing")
 local player = world:find("player")
 local found, still, told, late = {}, 0, false, {}
 -- The last seconds of every car, half a second apart, and who was just put back on the road
