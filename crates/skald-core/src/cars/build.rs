@@ -25,7 +25,7 @@ impl Vehicle {
 }
 impl World {
     pub fn rebuild_car(&mut self, id: u32, tunes: Vec<Tune>) -> Result<()> {
-        let v = self.garage.as_mut().and_then(|g| g.cars.get_mut(&id)).context("the car no longer exists")?;
+        let v = self.garage.as_mut().and_then(|g| g.one_mut(id)).context("the car no longer exists")?;
         v.rebuild(id, &mut self.phys, tunes)
     }
 }

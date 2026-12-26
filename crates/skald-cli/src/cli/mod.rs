@@ -96,20 +96,7 @@ enum Cmd {
         all: bool,
     },
     #[command(about = "Let the bots in bots/ play the game, no graphics card needed")]
-    Test {
-        #[arg(help = "Only this bot")]
-        bot: Option<String>,
-        #[arg(
-            long,
-            help = "At most this many at the same time. Without it as many as there are cores and free memory for"
-        )]
-        jobs: Option<usize>,
-        #[arg(
-            long,
-            help = "Keep the last 600 steps of every bot and its slow steps in cache/perf, for skald perf stutters --file"
-        )]
-        record: bool,
-    },
+    Test(trial::Opts),
     #[command(about = "Let bots fight each other and count who wins with what, no graphics card needed")]
     Balance(tools::balance::Opts),
     #[command(

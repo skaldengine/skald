@@ -1,4 +1,4 @@
-use crate::packs::{File, Packs};
+use crate::{layer::File, packs::Packs};
 use std::io::{Error, ErrorKind, Read, Result, Seek, SeekFrom};
 
 pub enum Stream<'a> {

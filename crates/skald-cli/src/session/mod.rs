@@ -18,7 +18,7 @@ use anyhow::Result;
 use disk::Disk;
 use meter::Meter;
 use prefs::Prefs;
-use skald_core::{input::Input, net::Halt};
+use skald_core::{files, input::Input, net::Halt};
 use skald_gpu::Swapchain;
 use skald_render::Overlay;
 use skald_work::{Clock, Recent, part};
@@ -240,12 +240,12 @@ impl Session {
         self.kept.keep(&self.e.a.desk.settings, p, now);
     }
     pub fn load_store(p: &std::path::Path) -> serde_json::Map<String, serde_json::Value> {
-        let read = std::fs::read(p).and_then(|b| Ok(serde_json::from_slice(&b)?));
+        let read = files::user::read(p).and_then(|b| Ok(serde_json::from_slice(&b)?));
         read.unwrap_or_else(|e| {
             if e.kind() != std::io::ErrorKind::NotFound {
                 let aside = p.with_extension("damaged");
                 log::warn!("{} cannot be read and is kept as {}: {e}", p.display(), aside.display());
-                std::fs::rename(p, aside).ok();
+                files::user::rename(p, aside).ok();
             }
             Default::default()
         })
