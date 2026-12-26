@@ -69,7 +69,7 @@ The price: a small function is not inlined into another module on its own. Write
 
 ## Compiling for a browser
 
-`skald-core` and everything below it also compile for `wasm32-unknown-unknown`. No game runs in a page yet. `scripts/web/check.sh` keeps it that way on GitHub, whenever a crate changes that `skald-core` needs. It works on Linux, loads the C++ compiler of the WASI SDK and calls
+`skald-core` and everything below it also compile for `wasm32-unknown-unknown`. A 2D game [already plays in a page](#a-2d-scene-in-a-browser), `skald build` cannot make such a page yet. `scripts/web/check.sh` keeps it that way on GitHub, whenever a crate changes that `skald-core` needs. It works on Linux, loads the C++ compiler of the WASI SDK and calls
 
 ```sh
 cargo check -p skald-core --no-default-features --target wasm32-unknown-unknown --locked
@@ -200,7 +200,16 @@ A draw that needs another picture for every call, such as the sprites of a 2D sc
 - [Effects of a game](shaders.md) are drawn as plain sprites. HDR is missing. A view that stands on its head, for two players at one table, answers with an error.
 - Where the browser cannot draw on `Rg11b10F`, the scene is `Rgba16F`.
 
-`tests/web/draw/` proves it. The program `native` plays `topdown2d` with a bot, writes what the renderer is given into a recording, draws the same pictures once with Vulkan and once with `wgpu` and compares them with the measure of `skald compare`. A page plays the recording in Chrome. It is a recording: the game itself does not run in the page yet. A branch named `ci-web-draw…` runs all of it on GitHub.
+`tests/web/draw/` proves it, and it holds the page that plays a game. The program `native` does everything that needs no browser:
+
+| Command | What it does |
+|---|---|
+| `record KIND BOT FROM COUNT EVERY FILE` | Lets a bot play a starter game and writes what the renderer is given into a recording |
+| `draw`, `vulkan`, `compare` | Draw pictures of the recording with `wgpu` and with Vulkan and compare them with the measure of `skald compare` |
+| `pack KIND NAME FILE` | Makes a starter game and puts it into one pack |
+| `play PACK SHADERS FOLDER` | Plays that pack the way the page does, with keys and then with the bot to the end, and draws it with `wgpu` |
+
+The page (`page/`) loads the pack into memory and starts the game from it: `round/` holds the game, the keys and the sound without a window. A picture takes one step of the game. The sound is mixed in the same program and handed to an audio worklet, 0.09 s ahead. It begins with the click on *Play*, because browsers forbid it earlier. When pictures come slower than 40 times a second, the page draws fewer points. Not there yet: saved games, gamepads, touch, scenes in 3D. `tests/web/watch.py` opens the page in Chrome without a window, presses keys, listens, and opens it once more without WebGPU, where it has to say what is missing. A branch named `ci-web-draw…` runs all of it on GitHub, the folder of the page is its artifact `play`.
 
 ## A frame in 2D
 
