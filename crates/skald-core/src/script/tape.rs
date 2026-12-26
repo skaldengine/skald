@@ -10,7 +10,7 @@ use serde::Deserialize;
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("tape", TapeU)
 }
-struct TapeU;
+pub(super) struct TapeU;
 
 #[derive(Deserialize)]
 #[serde(untagged)]

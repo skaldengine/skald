@@ -14,9 +14,11 @@ impl Script {
             self.bot = None;
             return Ok(());
         };
+        self.awake()?;
         let f = format!("bots/{name}.luau");
-        let v: Value = code::chunk(&self.lua, &f, &a.text(&f)?).eval().map_err(clean)?;
-        self.bot = Some(v.as_function().with_context(|| format!("{f} must return a function"))?.clone());
+        let v: Value = code::run(&self.lua, &f, &a.text(&f)?).map_err(clean)?;
+        let run = v.as_function().with_context(|| format!("{f} must return a function"))?.clone();
+        self.bot = Some(self.guarded(run).map_err(clean)?);
         Ok(())
     }
     pub fn bot_input(&self, dt: f32, acts: &Actions) -> Result<Option<Input>> {
