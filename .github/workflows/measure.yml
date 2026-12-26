@@ -13,7 +13,7 @@ jobs:
       matrix:
         include:
           - side: old
-            from: 2cf8802c5
+            from: 06437f1dc
           - side: new
             from: origin/ci-core-script
     steps:
