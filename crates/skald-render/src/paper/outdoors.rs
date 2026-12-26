@@ -1,5 +1,8 @@
-use super::stage::Stage;
-use crate::{Quality, WaterDesc, WaterSet};
+use super::{
+    scenes::{fill, flat},
+    stage::Stage,
+};
+use crate::{Brush, Frill, Quality, Run, WaterDesc, WaterSet};
 use anyhow::Result;
 use glam::Vec3;
 use std::sync::Arc;
@@ -42,5 +45,26 @@ fn the_lowest_quality_draws_no_grass_far_away() -> Result<()> {
         s.frames(3)?;
         assert_eq!(s.does("raster_fields.slang:cull_seeds"), groups, "{name}, {away} m away");
     }
+    Ok(())
+}
+#[test]
+fn what_is_left_out_is_not_drawn() -> Result<()> {
+    let mut s = Stage::weak()?;
+    fill(s.view());
+    s.view().air.gpu.stars = 1.0;
+    let all = ["stars_fs", "fall_fs", "paint_fs", "dome_part"];
+    s.frames(2)?;
+    assert_eq!(all.map(|n| s.does(n) > 0), [true; 4]);
+    for (k, f) in [Frill::Stars, Frill::Weather, Frill::Water, Frill::Clouds].into_iter().enumerate() {
+        s.view().leave_out(&[f]);
+        s.frames(2)?;
+        assert_eq!(all.map(|n| s.does(n) == 0), [0, 1, 2, 3].map(|n| n <= k), "{f:?}");
+    }
+    let run = |brush| Run { first: 0, count: 1, brush };
+    let runs = vec![run(Brush::Plain), run(Brush::Sparks), run(Brush::Multiply), run(Brush::Pool(0))];
+    s.view().flat = Some(Box::new(crate::FlatView { runs, ..flat(s.out) }));
+    s.view().leave_out(&Frill::EVERY);
+    let w = s.view().flat.as_ref().unwrap();
+    assert_eq!((w.lit, w.bounce, w.runs.len()), (false, 0.0, 2));
     Ok(())
 }
