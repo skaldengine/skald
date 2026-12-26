@@ -109,7 +109,7 @@ jobs:
           mv "$RUNNER_TEMP"/engine/skald-*.zip out/
           cd out
           sha256sum -b skald-*.zip | tee SHA256SUMS
-          unzip -p skald-*.zip '*/COMMIT.txt'
+          python -c "import glob, zipfile; z = zipfile.ZipFile(glob.glob('skald-*.zip')[0]); print(z.read(next(n for n in z.namelist() if n.endswith('/COMMIT.txt'))).decode())"
       - uses: actions/upload-artifact@v7
         with:
           name: release-windows
