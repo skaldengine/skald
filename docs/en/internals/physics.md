@@ -21,7 +21,7 @@
 - **Mass and centre of a lump are computed once after all cracks.** For each single one, a wall of a hundred stones cost five thousand computations. `phys/chips.rs`
 - **The lever of a splinter is limited**, or it spins like a top. `phys/chips.rs`
 - **A body that breaks a wall keeps the momentum the wall would have cost it.** `phys/chips.rs`
-- **A figure that wedges itself between two posts has no speed left to break them with.** Its real speed counts while it runs. When it has stood still for 0.4 s although it wants to walk, the speed it could reach in half a second counts once. `tick/blow.rs`
+- **A figure that wedges itself between two posts has no speed left to break them with.** Its real speed counts while it runs. When it has stood still for 0.4 s although it wants to walk, the speed it could reach in half a second counts once. Whether it stands still is measured over the whole step: it walks in and is pushed out again by the same amount. `tick/blow.rs`, `tick/walk/mod.rs`
 - **Panes without a back get a thickness for breaking.** Only the broken edge of it is drawn, or a ray would hit each shard twice. `crates/skald-asset/src/shatter/sheet.rs`
 - **Points of a cut are rounded, and the winding number uses the rounded ones as well.** Hair-thin triangles land on the wrong side otherwise. `crates/skald-asset/src/shatter/cut.rs`
 
