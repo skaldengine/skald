@@ -10,7 +10,7 @@ concurrency:
 env:
   CARGO_INCREMENTAL: 1
   CARGO_TERM_COLOR: never
-  ENGINE: second-game-2
+  ENGINE: second-game-3
 jobs:
   play:
     name: A small game over MCP

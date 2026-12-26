@@ -8,19 +8,21 @@ for m in coin key heart lever plate; do $S model new $m --like $m --px 512 | gre
 cat prefabs/coin.toml prefabs/lever.toml prefabs/plate.toml
 cat >> scenes/start.toml <<'T'
 
-[[place]]
+[[object]]
 prefab = "coin"
-rows = """
--1.5 0.25 0  20
-"""
+pos = [-1.5, 0.25, 0]
+rot = [160, 0, 0]
+pickup = { spin = 0 }
 [[object]]
 prefab = "key"
 pos = [-0.95, 0.2, 0]
-rot = [25, 0, 0]
+rot = [160, 0, 0]
+pickup = { spin = 0 }
 [[object]]
 prefab = "heart"
 pos = [-0.4, 0.25, 0]
-rot = [15, 0, 0]
+rot = [165, 0, 0]
+pickup = { spin = 0 }
 [[object]]
 name = "pull"
 prefab = "lever"
