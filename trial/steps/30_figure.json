@@ -7,6 +7,8 @@
   {"await": {"element": "hero", "kind": "row", "inside": "Hierarchy"}},
   {"settle": 120},
   {"wait": 20},
+  {"panel": "inspector"},
+  {"wait": 5},
   {"check": {"element": "hero", "kind": "row", "inside": "Hierarchy", "on": true}},
   {"tree": {"file": "seen/inspector_hero.txt", "inside": "Inspector"}},
   {"click": {"element": "Position", "kind": "number", "inside": "Inspector", "nth": 1}},

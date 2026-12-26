@@ -65,9 +65,8 @@
   {"wait": 10},
   {"key": "Ctrl+S"},
   {"wait": 10},
-  {"tree": {"file": "seen/inspector_coin_early.txt", "inside": "Inspector"}},
-  {"settle": 60},
-  {"wait": 60},
+  {"rest": 2},
+  {"wait": 10},
   {"tree": {"file": "seen/inspector_coin_keys.txt", "inside": "Inspector"}},
   {"file": {"path": "scripts/components/coin.luau", "has": ["self.objekt"]}}
 ]
