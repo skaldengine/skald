@@ -523,7 +523,7 @@ A double click on a file in `screens/` opens the window *Screens*, *Create → N
 
 1. Choose the size at the top: a computer, a small laptop, a phone or two numbers of your own. The sun switches to a bright background. The wheel zooms, the right mouse button moves the picture, the button with the corners shows all of it again.
 2. A click in the picture chooses a block, so does a click in the list. *Screen*, the first row of the list, holds what counts for the whole screen: where it stands, whether it takes the keys, whether the game waits.
-3. *Block* adds one: into the chosen block if it can hold others, otherwise behind it.
+3. *Block* adds one: into the chosen block if it can hold others, otherwise behind it. A button with a text counts as full: take its text away to put an icon and words into it.
 4. Drag a block to another place. In a row, a column or a grid a line shows where it will stand. In a stack it stands where you let go, and the outermost block moves the whole screen. Drag the right edge, the lower edge or the corner to give it a size. Escape lets go without a change.
 5. On the right write its words, choose its style and color, and name the function that a button runs. The braces before a choice let the script decide instead: write a name such as `{poor}`. The arrow behind a key takes the default again.
 

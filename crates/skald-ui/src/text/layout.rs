@@ -82,7 +82,7 @@ impl Kit {
             let whole = par.range.start..par.range.start + text[par.range.clone()].trim_end_matches(['\n', '\r']).len();
             let w = Widths::new(&whole, &runs);
             let align = if o.mirror && par.level.is_rtl() { 1.0 - o.align } else { o.align };
-            for line in flow::lines(&text, whole.clone(), &w, o.max, o.even) {
+            for line in flow::lines(&text, whole.clone(), &w, o.max + base.spacing, o.even) {
                 let y = l.lines.len() as f32 * step;
                 let wide = w.of(&line) - if line.is_empty() { 0.0 } else { base.spacing };
                 let mut x = -wide * align;

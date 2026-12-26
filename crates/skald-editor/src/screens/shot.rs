@@ -6,12 +6,15 @@ use super::{
     trial::{Deed, told},
 };
 use egui::{Color32, ColorImage, Context, Rect, TextureHandle, TextureOptions, pos2, vec2};
+use rayon::prelude::*;
 use skald_asset::Texture;
 use skald_core::{assets::Assets, files, text::Kit, ui::Ui};
 use skald_edit::Project;
 use skald_render::View;
 use skald_screen::{Frame, Screen, Size, Stage};
 use std::{rc::Rc, sync::Arc};
+
+const FINEST: u32 = 3;
 
 struct Letters {
     px: Vec<u8>,
@@ -152,6 +155,7 @@ impl Shot {
 pub type Seen = Option<(egui::TextureId, Rect)>;
 
 fn laid(a: &Assets, s: &Arc<Screen>, voice: &Voice, size: Size, nr: u64) -> Result<(Stage, Shown), String> {
+    voice.name_keys(a);
     let run = || {
         let stage = Stage::new(Rc::new(Sizer::new(voice.clone(), s)), size)?;
         stage.show(s, &values(s))?;
@@ -176,8 +180,9 @@ pub fn path(id: &str) -> String {
     id.split('/').map(|part| part.split(':').next().unwrap_or(part)).collect::<Vec<_>>().join("/")
 }
 fn paint(kit: &Arc<Kit>, letters: Option<&Letters>, s: &Shown, part: &Part) -> ColorImage {
+    let finer = 1080u32.div_ceil(part.whole[1].max(1)).clamp(1, FINEST);
     let mut ui = Ui::new(kit.clone());
-    ui.begin(part.whole);
+    ui.begin(part.whole.map(|v| v * finer));
     replay::play(&mut ui, &s.frame.drawn);
     let mut view = View::default();
     ui.hand_over(&mut view, [0.0, 0.0, ui.width, 1080.0], 0);
@@ -190,15 +195,33 @@ fn paint(kit: &Arc<Kit>, letters: Option<&Letters>, s: &Shown, part: &Part) -> C
     });
     let letters = letters.map(|l| Leaf { px: &l.px, offsets: &[0], size: l.size, bytes: 1 });
     let (items, frames, sheets) = (&ui.items[..], &view.frames[..], sheets.collect());
-    let paper = Paper { from: part.from, size: part.size, items, frames, sheets, letters };
+    let (from, size) = (part.from.map(|v| v * finer as i32), part.size.map(|v| v * finer));
+    let paper = Paper { from, size, items, frames, sheets, letters };
     let px = paper.over(if part.bright { [0.62, 0.66, 0.7] } else { [0.13, 0.15, 0.18] });
-    let px = px.chunks_exact(4).map(|c| Color32::from_rgb(c[0], c[1], c[2])).collect();
+    let px = shrunk(&px, size[0] as usize, finer as usize);
     ColorImage::new(part.size.map(|v| v as usize), px)
+}
+fn shrunk(px: &[u8], wide: usize, by: usize) -> Vec<Color32> {
+    let many = (by * by) as u32;
+    let block = |rows: &[u8], x: usize| {
+        let all = (0..by * by).map(|i| (i / by * wide + x * by + i % by) * 4);
+        let sum = all.fold([0u32; 3], |s, at| std::array::from_fn(|c| s[c] + u32::from(rows[at + c])));
+        let [r, g, b] = sum.map(|v| ((v + many / 2) / many) as u8);
+        Color32::from_rgb(r, g, b)
+    };
+    px.par_chunks_exact(wide * by * 4).flat_map_iter(|rows| (0..wide / by).map(move |x| block(rows, x))).collect()
 }
 pub fn place(r: [f64; 4]) -> Rect {
     Rect::from_min_size(pos2(r[0] as f32, r[1] as f32), vec2(r[2] as f32, r[3] as f32))
 }
 
+#[test]
+fn four_points_become_one_of_their_mean_color() {
+    let line = |a: u8, b: u8| [a, a, a, 255, b, b, b, 255, 8, 8, 8, 255, 8, 8, 8, 255];
+    let px = [line(0, 100), line(100, 200)].concat();
+    assert_eq!(shrunk(&px, 4, 2), [Color32::from_gray(100), Color32::from_gray(8)]);
+    assert_eq!(shrunk(&px, 4, 1).len(), 8);
+}
 #[test]
 fn an_entry_of_a_list_belongs_to_the_block_it_is_made_of() {
     assert_eq!(path("stall/things:ink/entry:2/title"), "stall/things/entry/title");

@@ -21,6 +21,19 @@ fn wraps_and_balances() {
     assert_eq!(one.count, t.len() as u32);
 }
 #[test]
+fn a_text_with_spacing_fits_into_its_own_width() {
+    let k = bare();
+    for style in ["title", "heading", "button", "caption"] {
+        let s = k.style(style).unwrap();
+        let one = k.layout("Buy bread for 2", &s, Flow::default());
+        let again = k.layout("Buy bread for 2", &s, Flow { max: one.w + 0.5, ..Default::default() });
+        assert_eq!((again.lines.len(), again.h), (1, one.h), "{style}");
+        let less = k.layout("Buy bread for 2", &s, Flow { max: one.w - 1.0, ..Default::default() });
+        assert_eq!(less.lines.len(), 2, "{style}");
+        assert!(less.lines.iter().all(|w| *w <= one.w - 1.0), "{style}");
+    }
+}
+#[test]
 fn styles_change_inside_the_text() {
     let k = bare();
     let l = k.layout("a <gold>b</gold> <klein>c</>", &k.style("").unwrap(), Flow::default());

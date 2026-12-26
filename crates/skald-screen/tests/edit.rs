@@ -125,7 +125,10 @@ fn sample_values_are_written_into_the_preview() {
     assert_eq!(more, t.replace("coins = 5\n", "coins = 7\npoor = true\n"));
     assert_eq!(change(FILE, &more, &[put("poor", None)]).unwrap(), t.replace("coins = 5", "coins = 7"));
     let chest = &CASES[3];
-    let rows: Value = "v = [{ id = \"ink\", title = \"Ink\" }]".parse::<toml::Table>().unwrap()["v"].clone();
+    let rows: Value = "v = [{ id = \"ink\", title = \"Ink\", count = 2, many = true, locked = false }]"
+        .parse::<toml::Table>()
+        .unwrap()["v"]
+        .clone();
     let new = change(chest.name, chest.toml, &[put("things", Some(rows))]).unwrap();
     let read = read(chest.name, &new).unwrap_or_else(|e| panic!("{e}\n{new}"));
     assert_eq!(read.preview.unwrap()["things"].as_array().unwrap().len(), 1, "{new}");

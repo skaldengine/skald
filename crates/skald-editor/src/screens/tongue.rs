@@ -7,6 +7,7 @@ use skald_core::{
 };
 use std::sync::Arc;
 
+const KNOWN: &str = "menu_ok";
 pub const LARGE: &[u32] = &[80, 100, 125, 150];
 
 #[derive(Clone, PartialEq, Debug, Default)]
@@ -49,10 +50,16 @@ impl Voice {
     pub fn same(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.kit, &other.kit) && Arc::ptr_eq(&self.texts, &other.texts) && self.twice == other.twice
     }
+    pub fn name_keys(&self, a: &Assets) {
+        if self.kit.key_label(KNOWN) == KNOWN.to_uppercase() {
+            let code = self.kit.language();
+            let own = code.is_empty() || pseudo::is(&code);
+            self.kit.name_keys(keys(a, if own { &a.texts.source } else { &code }));
+        }
+    }
     fn new(a: &Assets, code: &str, twice: bool) -> Result<Self> {
         let kit = Kit::load(a, a.font.clone())?;
         kit.set_language(code);
-        kit.name_keys(keys(a, if pseudo::is(code) { &a.texts.source } else { code }));
         let texts = Texts::load(a)?;
         texts.select(code, &[])?;
         Ok(Self { kit: Arc::new(kit), texts: Arc::new(texts), twice })

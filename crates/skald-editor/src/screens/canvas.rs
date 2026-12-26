@@ -92,7 +92,9 @@ fn marks(ui: &mut Ui, g: &Painter, s: &Shown, v: &Glass, area: Rect) {
         if !p.hidden && area.contains(r.center()) {
             let one = ui.interact(r.intersect(area), ui.scope_id().with(("block", i)), Sense::hover());
             one.named(egui::Role::GraphicsSymbol, &p.id);
-            if let Some(text) = &p.text {
+            let own = |c: &&skald_screen::Placed| c.up == Some(i) && c.id.is_empty() && c.text.is_some();
+            let within = || s.frame.blocks.iter().find(own)?.text.as_ref();
+            if let Some(text) = p.text.as_ref().or_else(within) {
                 one.holds(text);
             }
         }

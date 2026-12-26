@@ -66,8 +66,11 @@ pub fn beside(cx: &Cx, later: bool) -> Option<Args> {
 }
 pub fn add(cx: &mut Cx, kind: Kind) {
     let mut args = json!({ "with": { "kind": kind.name() } });
-    if let Some(b) = cx.ed.screens.picked() {
-        let inside = b.kind.holds() && b.kind != Kind::List || b.up.is_none();
+    let own = &cx.ed.screens;
+    if let (Some(b), Some(s)) = (own.picked(), &own.seen) {
+        let full =
+            b.kind == Kind::Button && b.values.contains_key("text") && s.children(s.find(&b.name)).next().is_none();
+        let inside = b.kind.holds() && b.kind != Kind::List && !full || b.up.is_none();
         args[if inside { "parent" } else { "after" }] = json!(b.name);
     }
     let answer = act(cx, "object.add", args);
