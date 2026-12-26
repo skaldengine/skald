@@ -92,6 +92,10 @@ fn a_click_in_the_picture_selects_what_is_there() {
     Project::cellar("pick").run("pick.json", &[]);
 }
 #[test]
+fn eye_lock_symbols_and_grips_have_names() {
+    Project::cellar("marks").run("marks.json", &[]);
+}
+#[test]
 fn a_game_is_kept_changed_and_brought_back() {
     Project::cellar("versions").run("versions.json", &[]);
 }
@@ -116,6 +120,14 @@ fn what_the_check_finds_leads_to_the_file() {
     let game = Project::cellar("wrong");
     std::fs::write(game.0.join("scripts/attic.luau"), "function tick(dt\nend\n").unwrap();
     game.run("wrong.json", &[]);
+}
+#[test]
+fn a_package_is_made_taken_into_the_game_and_out_again() {
+    let game = Project::cellar("packages");
+    let script = game.0.join("scripts/attic.luau");
+    let text = std::fs::read_to_string(&script).unwrap();
+    std::fs::write(script, text + "\n-- \"lanterns/post\"\n").unwrap();
+    game.run("packages.json", &[]);
 }
 #[test]
 fn everything_is_found() {

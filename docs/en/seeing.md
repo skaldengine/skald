@@ -81,7 +81,7 @@ Each finding names the thing, the measured `value`, its `limit`, what it means a
 | `density` | A texture is 8 times coarser or finer than usual in this picture |
 | `buried` | A thing without a name is completely inside another one or below the terrain. All of them share one row. |
 
-The hero is the character called `held`, `hero` or `player`, otherwise the one the camera follows. `--hero` names another.
+The hero is the character called `hero` or `player`, otherwise the one the camera follows. `--hero` names another.
 
 If something is meant to be that way, say so in the scene file, with the reason:
 

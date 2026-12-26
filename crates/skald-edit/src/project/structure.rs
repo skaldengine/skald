@@ -56,7 +56,7 @@ impl Project {
                 ensure!(b.list, "[{}] can exist only once", b.key);
                 let id = fresh(&mut p.next);
                 let name = p.free_name(&file, text(&b, "name"));
-                p.put(&file, Some(i.thing), vec![Arc::new(b.with_id(id))])?;
+                p.put(&file, Some(i.thing), vec![Arc::new(b.twin(id))])?;
                 if !name.is_empty() {
                     p.set(id, "name", json!(name))?;
                 }

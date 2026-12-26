@@ -1,6 +1,6 @@
 mod work;
 
-pub use work::{Builds, step};
+pub use work::{Builds, Said, step};
 
 use crate::{
     action::Action,
@@ -19,7 +19,7 @@ use std::{
     mem::{replace, take},
     time::Duration,
 };
-use work::{Built, Ended, PARTS, Said, TARGETS, Work, begin, show};
+use work::{Built, Ended, PARTS, TARGETS, Work, begin, show};
 
 pub const PANELS: &[&PanelInfo] = &[&PANEL];
 pub const BUTTONS: &[Button] = &[];
@@ -217,7 +217,7 @@ fn title(ui: &mut Ui, ink: egui::Color32, icon: &str, text: &str) {
     ui.add_space(12.0);
     ui.add(egui::Label::new(RichText::new(format!("{icon}  {text}")).color(ink)).wrap());
 }
-fn lines(ui: &mut Ui, cx: &mut Cx, said: &[Said]) {
+pub fn lines(ui: &mut Ui, cx: &mut Cx, said: &[Said]) {
     for s in said {
         let text = RichText::new(&s.text).size(12.0);
         match &s.place {

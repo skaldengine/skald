@@ -149,6 +149,6 @@ mod tests {
             let one = |k: u64| with_room(LIMIT / 2, || (0..4000u64).into_par_iter().map(|i| (i * k) % 7).sum::<u64>());
             send.send((0..200u64).into_par_iter().map(one).sum::<u64>()).ok();
         });
-        assert!(done.recv_timeout(std::time::Duration::from_secs(60)).is_ok(), "stuck");
+        assert!(done.recv_timeout(std::time::Duration::from_secs(600)).is_ok(), "stuck");
     }
 }

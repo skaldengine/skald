@@ -1,11 +1,13 @@
 use crate::crash;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
-use skald_core::{assets::Folder, files::Workspace, scene::SceneDesc};
-use skald_upgrade::{OBJECTS, Plan, files, plan, recover, write};
+use skald_core::{
+    assets::Folder,
+    files::{RELEASE as ENGINE, Workspace},
+    scene::SceneDesc,
+};
+use skald_upgrade::{OBJECTS, Plan, files, plan, recover, speaks_old, write};
 use std::time::{SystemTime, UNIX_EPOCH};
-
-const ENGINE: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(clap::Args)]
 pub struct Opts {
@@ -15,6 +17,12 @@ pub struct Opts {
 
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     upgrade(root, game, o, OBJECTS)
+}
+pub fn hint(root: &Workspace, game: &str) -> Option<String> {
+    speaks_old(&root.game(game)).unwrap_or(false).then(|| {
+        "Hint: this game still uses names from before Skald 0.3.0, which mean nothing any more: run skald upgrade"
+            .into()
+    })
 }
 fn upgrade(root: &Workspace, game: &str, o: &Opts, objects: bool) -> Result<Value> {
     let dir = root.game(game);
@@ -48,6 +56,9 @@ fn answer(plan: &Plan, mut more: Value) -> Value {
     more["look_at"] = json!(plan.look_at);
     more
 }
+
+#[cfg(test)]
+mod old_words;
 
 #[cfg(test)]
 mod tests {

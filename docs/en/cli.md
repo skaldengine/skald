@@ -9,7 +9,7 @@ skald [--game GAME] [--validate] COMMAND
 | Option | Default | Meaning |
 |---|---|---|
 | `--game GAME` | see below | The game: its folder, or its name. May stand before or after the command. |
-| `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer, missing barriers included. With `SKALD_STEPS=1` in the environment every step runs strictly after the one before, and if the card stops working, the message names the step. Must stand before the command. |
+| `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer, missing barriers included. Must stand before the command. |
 
 `skald --version` prints the version. `skald --help` lists the commands that work on their own, `skald docs commands` the live ones, and `skald COMMAND --help` the arguments of one of either kind.
 
@@ -48,7 +48,7 @@ None of them is needed. They count for one start of the program.
 | `SKALD_WITHOUT`, `SKALD_WITH` | Switch [optional features](graphics-cards.md#optional-features) of the card off or on, several with commas |
 | `SKALD_LOG` | `debug` writes more: the last line before a crash of the driver names the pipeline it was working on |
 | `SKALD_COLD` | `1`: start as if this graphics card had never seen the game, to measure [the first start](shipping.md#the-first-start-on-another-computer) |
-| `SKALD_STEPS` | `1`: every step of the frame waits for the one before, and the message after a crash of the card names the step |
+| `SKALD_STEPS` | `1`: every step of the frame waits for the one before, and the message after a crash of the card names the step. Also for a finished game. After such a crash the next three starts do it by themselves |
 | `SKALD_LATENCY` | `old`: the earlier rule for [low latency](upscaling.md#latency), only to compare the two |
 | `SKALD_NET` | `local`: nothing leaves this computer, for [tests of online games](networking.md#commands) |
 | `SKALD_LUA` | Folder with the Luau modules of the engine, for work on the engine: they are read from there and reloaded while running |
@@ -670,7 +670,7 @@ skald scene split                                 # divide long files
 
 ### `skald upgrade [--dry]`
 
-Brings a game of an older Skald up to this one and writes the version into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
+Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version, or `nightly`, into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
 
 The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
 
@@ -856,7 +856,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 
 | Option | Meaning |
 |---|---|
-| `--at NAME` | Frame this entity: a name, a model, or `model#number` as `describe` and `inspect` print it. `NAME:bone` frames the area around a bone, such as `held:head`. |
+| `--at NAME` | Frame this entity: a name, a model, or `model#number` as `describe` and `inspect` print it. `NAME:bone` frames the area around a bone, such as `hero:head`. |
 | `--side` | `oblique` (default), `front`, `back`, `left`, `right`, `top` or an angle in degrees |
 | `--dist` | Distance as a multiple of the size, default 1 |
 | `--cam x,y,z`, `--target x,y,z` | A free camera |
@@ -893,7 +893,7 @@ Further options, which the table above leaves out:
 |---|---|
 | `look --without LIST` | Draws without these [shortcuts](performance.md#shortcuts) of the renderer, or without `all`, to see whether one of them is to blame for a mistake in the picture |
 | `describe --picture` | Also draws the picture it talks about, `cache/dev/describe.png` |
-| `inspect --hero NAME` | The character the scene is about. Default: `held`, `hero`, `player` or whom the camera follows |
+| `inspect --hero NAME` | The character the scene is about. Default: `hero`, `player` or whom the camera follows |
 | `inspect --reach a,b` | Also report these things if the hero cannot walk there |
 | `inspect --seconds N`, `--move x;y` | Let the game run that long and look for sliding feet, with this stick, then rewind |
 | `inspect --accepted` | Also list what [`[[accept]]`](scene-format.md#accept-a-finding-that-is-meant-to-be) in the scene file allows |
