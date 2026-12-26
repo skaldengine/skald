@@ -3,9 +3,15 @@ const PATIENCE = 1500;
 const AGAIN = 5000;
 const KIND = "skald saves 1";
 const TWICE = "This game is open in another tab, and only that one keeps saved games. Close it and load this page again.";
-const FULL = "The browser has no room left, so the game is not saved. Free some space, or keep your saves as a file.";
+const FULL = "The browser has no room left, so what you play now is not saved. Free some space on this computer, or keep "
+  + "your saved games as a file. The game tries again by itself.";
+const TIGHT = "The browser has no room left for the saved games of this file. Free some space on this computer and load "
+  + "the file again. What was saved before is still there.";
+const FULL_AT_ONCE = "The browser has no room left, so the game is not saved. Free some space on this computer and load "
+  + "the page again.";
 const NONE = "This browser keeps nothing for this page, so the game is not saved. Private windows often do that.";
 
+const full = (error) => error?.name === "QuotaExceededError";
 const answer = (request) => new Promise((good, bad) => {
   request.onsuccess = () => good(request.result);
   request.onerror = () => bad(request.error);
@@ -36,7 +42,7 @@ export class Saves {
     } catch (error) {
       console.warn("The browser keeps no saved games:", error);
       saves.mine = false;
-      saves.say(NONE);
+      saves.say(full(error) ? FULL_AT_ONCE : NONE);
     }
     return saves;
   }
@@ -72,11 +78,14 @@ export class Saves {
     else this.files.delete(name);
     if (!this.mine) return;
     this.waiting.set(name, file);
+    this.go_on();
+  }
+  go_on() {
     this.work ??= Promise.resolve().then(() => this.write());
   }
   async write() {
     if (!this.asked) this.asked = navigator.storage?.persist?.().catch(() => false) ?? true;
-    while (this.waiting.size) {
+    while (this.waiting.size && !this.closed) {
       const now = this.waiting;
       this.waiting = new Map();
       try {
@@ -88,8 +97,11 @@ export class Saves {
       } catch (error) {
         console.warn("The saved game could not be written:", error);
         this.waiting = new Map([...now, ...this.waiting]);
-        this.say(error?.name === "QuotaExceededError" ? FULL : NONE);
-        await new Promise((go) => setTimeout(go, AGAIN));
+        this.say(full(error) ? FULL : NONE);
+        await new Promise((go) => {
+          this.wake = go;
+          setTimeout(go, AGAIN);
+        });
       }
     }
     this.work = null;
@@ -107,17 +119,29 @@ export class Saves {
   }
   async from_file(file) {
     const strange = () => new Error(`${file.name ?? "This file"} holds no saved games of this game.`);
-    const all = await file.text().then(JSON.parse).catch(() => { throw strange(); });
-    if (all?.kind !== KIND || all.game !== this.game || !Array.isArray(all.files)) throw strange();
+    const files = await file.text().then((all) => this.read_file(JSON.parse(all))).catch(() => { throw strange(); });
     if (!this.mine) throw new Error(this.problem ?? TWICE);
-    const files = all.files.map(([name, when, from]) => [String(name), { bytes: bytes(from), when: Number(when) }]);
     this.closed = true;
-    this.waiting.clear();
+    this.wake?.();
     await this.work;
-    const work = this.base.transaction(STORE, "readwrite", { durability: "strict" });
-    const store = work.objectStore(STORE);
-    store.clear();
-    for (const [name, one] of files) store.put(one, name);
-    await finished(work);
+    try {
+      const work = this.base.transaction(STORE, "readwrite", { durability: "strict" });
+      const store = work.objectStore(STORE);
+      store.clear();
+      for (const [name, one] of files) store.put(one, name);
+      await finished(work);
+    } catch (error) {
+      console.warn("The saved games of the file could not be written:", error);
+      this.closed = false;
+      if (this.waiting.size) this.go_on();
+      throw new Error(full(error) ? TIGHT : NONE);
+    }
+  }
+  read_file({ kind, game, files }) {
+    if (kind !== KIND || game !== this.game) throw new Error("another game");
+    return files.map(([name, when, from]) => {
+      if (typeof name !== "string" || !Number.isFinite(when)) throw new Error("a strange file");
+      return [name, { bytes: bytes(from), when }];
+    });
   }
 }

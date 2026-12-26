@@ -13,8 +13,8 @@ const unpacked = async (name, type) => {
   return new Response(body, { headers: { "Content-Type": type } });
 };
 const say = (text) => {
-  const told = part("told");
-  [told.textContent, told.hidden] = [text ?? "", !text];
+  part("said").textContent = text ?? "";
+  part("told").hidden = !text;
 };
 
 export const listed = document.documentElement.dataset.game;
@@ -26,7 +26,11 @@ export class Home {
     return new Home(packs, await Saves.open(packs.game.saves, say));
   }
   constructor(packs, saves) {
-    [this.packs, this.saves, this.scene, this.since] = [packs, saves, undefined, 0];
+    [this.packs, this.saves, this.scene, this.since, this.loading] = [packs, saves, undefined, 0, null];
+    saves.tell = () => this.show();
+  }
+  show() {
+    say(this.loading ?? this.saves.problem);
   }
   program() {
     return unpacked("program.bin", "application/wasm");
@@ -42,8 +46,9 @@ export class Home {
   ready() {
     const [note, keep, bring, file] = ["note", "keep", "bring", "file"].map(part);
     note.hidden = true;
-    part("saves").hidden = !this.saves.mine;
+    part("saves").hidden = !this.saves.mine && !this.saves.files.size;
     keep.disabled = !this.saves.files.size;
+    bring.disabled = !this.saves.mine;
     keep.onclick = () => this.saves.to_file();
     bring.onclick = () => file.click();
     file.onchange = async () => {
@@ -58,6 +63,11 @@ export class Home {
   }
   begin(skald, stage) {
     this.stage = stage;
+    part("rescue").onclick = () => {
+      stage.keep();
+      this.saves.to_file();
+      part("canvas").focus();
+    };
     this.packs.later(skald).catch((error) => { this.lost = error; });
     const keep = () => { if (document.hidden) stage.keep(); };
     document.addEventListener("visibilitychange", keep);
@@ -68,14 +78,15 @@ export class Home {
     if (scene !== this.scene) {
       [this.scene, this.since] = [scene, performance.now()];
       if (scene) this.packs.want(scene);
-      else if (this.shown) say(this.saves.problem);
-      this.shown = false;
     }
     if (scene && this.lost) throw this.lost;
-    if (this.stage.waits() && !this.shown && performance.now() - this.since > LATE) {
-      this.shown = true;
-      say("Loading …");
+    const late = scene && this.stage.waits() && performance.now() - this.since > LATE;
+    const loading = late ? this.packs.trouble(scene) ?? "Loading …" : null;
+    if (loading !== this.loading) {
+      this.loading = loading;
+      this.show();
     }
+    part("rescue").hidden = Boolean(loading) || !this.saves.problem || !this.saves.files.size;
     const slot = this.stage.wants_picture();
     if (slot !== undefined) this.stage.picture(slot, this.small(canvas));
   }

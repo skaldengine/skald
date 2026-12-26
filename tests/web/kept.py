@@ -7,7 +7,7 @@ from watch import Tab, tell
 
 UNDER = "skald/kept"
 READY = "return document.getElementById('note').hidden && !document.getElementById('play').hidden"
-TOLD = "const t = document.getElementById('told'); return t.hidden ? '' : t.textContent"
+TOLD = "const t = document.getElementById('told'); return t.hidden ? '' : document.getElementById('said').textContent"
 WRITE = "store.mark = 7 require('skald/save').write('one', { name = 'By the mill' }) return 1"
 READ = "local save = require('skald/save') local s = save.list()[1] " \
     "return `{store.mark} {s and s.name} {s and s.scene} {s and save.picture(s.slot)}`"
@@ -95,4 +95,5 @@ def main():
     sys.exit(not all(n[0] for n in watch.NOTES))
 
 
-main()
+if __name__ == "__main__":
+    main()

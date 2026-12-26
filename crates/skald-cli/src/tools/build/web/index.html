@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-game="{{game}}">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data: blob:; style-src 'unsafe-inline'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-JQ9NF5q1ZV1QX6KCi+AwniacG9Eyba/BMwkUUzmfJBE='; connect-src 'self'; img-src 'self' data: blob:; style-src 'unsafe-inline'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width">
 <meta name="description" content="{{about}}">
 <title>{{title}}</title>
@@ -19,7 +19,7 @@
   progress { width: 100%; accent-color: #f0b45a }
   button, .button { display: inline-block; margin: .8em 0 .4em; padding: .6em 2em; border: 0; border-radius: 6px;
     background: #f0b45a; color: #1a1208; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none }
-  #saves button { margin: .4em; padding: .3em .9em; background: #2a2a38; color: #dcdce4; font-size: .85em }
+  #saves button, #rescue { margin: .4em; padding: .3em .9em; background: #2a2a38; color: #dcdce4; font-size: .85em }
   button:focus-visible, .button:focus-visible { outline: 3px solid #fff; outline-offset: 2px }
   button:disabled { opacity: .45; cursor: default }
   #told { position: fixed; left: 50%; bottom: 1.5em; translate: -50%; max-width: 34em; padding: .7em 1.2em;
@@ -41,7 +41,27 @@
     <input id="file" type="file" accept=".json" hidden>
   </div>
 </div></div>
-<p id="told" role="alert" hidden></p>
+<div id="told" role="alert" hidden>
+  <p id="said"></p>
+  <button id="rescue" hidden>Save to a file</button>
+</div>
 <noscript><p>This game needs JavaScript. Allow it for this page and load the page again.</p></noscript>
+<script>
+  (function () {
+    var part = function (id) { return document.getElementById(id); };
+    var stuck = function () {
+      if (window.seen) return;
+      part("note").textContent = location.protocol === "file:"
+        ? "This page has to come from a server, a double click on the file is not enough. "
+          + "The command skald play --web shows the game on this computer."
+        : "The game could not start. Look at your connection and load the page again. If that does not help, update "
+          + "the browser, or open this page in a current Chrome or Edge on a computer.";
+      part("bar").hidden = true;
+      part("download").hidden = !part("download").getAttribute("href");
+    };
+    addEventListener("error", stuck, true);
+    if (!("noModule" in HTMLScriptElement.prototype)) stuck();
+  })();
+</script>
 <script type="module" src="./{{player}}/start.js"></script>
 </html>
