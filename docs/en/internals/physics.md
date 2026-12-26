@@ -42,6 +42,7 @@
 - **When a recording is chosen, the way and the push count more than the pose.** Who jumps from standing always has another speed in the first frame. `anim/acts/choose.rs`
 - **Shoulders and hips on a wall come from the place of the body alone.** Several steps in one frame would all see the same old pose, and on the server another one. `traverse/apply.rs`
 - **Looped recordings are compressed around the beginning.** The error grows with every round otherwise. `crates/skald-asset/src/motion/take.rs`
+- **Before its first pose a figure has its bones at rest where it stands.** They would be at the origin of the world otherwise, and a lamp hung into a hand in `start()` with them, until the first step. `tick/attach.rs`
 - **Cloth uses bundles of four threads that share no loose point**, in the order of the threads, so the pull of a seam still reaches the hem in one round. `crates/skald-body/src/cloth/quad.rs`
 - **Wind never pushes cloth faster than the wind itself**, or small steps make light cloth swing up. `crates/skald-body/src/cloth/air.rs`
 
