@@ -1,18 +1,26 @@
 use super::{count, objects};
 use crate::{editor::Editor, inside, toast::Tone};
-use skald_edit::{Item, ThingId};
+use skald_edit::{Item, ThingId, without_heading};
 use std::collections::HashSet;
 
 pub fn copy(ed: &mut Editor) -> bool {
+    take(ed, without_heading)
+}
+pub fn cut(ed: &mut Editor) {
+    if take(ed, str::trim_end) {
+        super::delete(ed);
+    }
+}
+fn take(ed: &mut Editor, part: fn(&str) -> &str) -> bool {
     if super::on_objects(ed) {
-        return objects::copy(ed);
+        return objects::copy(ed, part);
     }
     let one = |t: &ThingId| {
         let rows = ed.select.items().iter().filter(|i| i.thing == *t).map(|i| i.row).collect::<Option<Vec<_>>>();
         rows.map_or_else(|| ed.docs.p.source(*t), |r| ed.docs.p.source_rows(*t, &r))
     };
     let all: Vec<String> = ed.select.things().iter().filter_map(one).collect();
-    ed.clip = all.iter().map(|t| t.trim_end()).collect::<Vec<_>>().join("\n\n") + "\n";
+    ed.clip = all.iter().map(|t| part(t).trim_end()).collect::<Vec<_>>().join("\n\n") + "\n";
     ed.clip_at = ed.look.frame;
     ed.copied = Some(ed.clip.clone());
     ed.toasts.add(Tone::Info, format!("Copied {}", count(ed.select.len())));
