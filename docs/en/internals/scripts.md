@@ -56,8 +56,9 @@ The models of `tests/lab` are not in the repository, so its bots cannot play fro
 | `python scripts/ci/lab_measure.py FOLDER NAME … [--hull NAME …]` | Measures real models and writes them into `scripts/ci/lab_stand_ins.json`. Needed when a model that cannot be made is new or has changed |
 
 - Without a picture only the size, the bones and how thick a figure is around each bone count. A stand-in has exactly these. It is a box, so it is no use where somebody touches the real triangles: a bot whose scene has a stand-in with the collider `mesh`, or one that breaks, is left out instead of being green for the wrong reason.
-- `[characters]` names figures that move with recordings. These exist only as a download. The scenes with these figures are left out.
-- `[left_out]` names further scenes or bots with the reason, `[known]` bots that fail at the moment. They play, but do not turn the run red. When one passes again, the run says so.
+- `[characters]` names figures that move with recordings. These exist only as a download. The scenes with those in `without` are left out, because their bots look at the recordings themselves. Those in `computed` lose the line `moves`, so the engine works out how they walk, and stand still instead of playing a recorded clip. That is enough where a bot looks at rules, as in the arena.
+- `[shapes]` names models whose box is as good as their real shape, for example a car that only stands in the way.
+- `[known]` names bots that fail at the moment. They play, but do not turn the run red. When one passes again, the run says so.
 - Every program gets a folder of its own for what numba compiles. With a common one they read each other's half-written files.
 
 ### How fast the machines of GitHub are

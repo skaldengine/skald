@@ -30,6 +30,7 @@ models = { run = "art/lab/models/stock.py SKALD", after = ["surfaces_lacquer"] }
 physics = { run = "art/lab/physics/build.py" }
 simulation_land = { run = "art/lab/simulation/land.py" }
 playtest = { run = "art/lab/playtest/make.py" }
+pvp_hall = { run = "art/lab/pvp/hall.py" }
 surfaces = { run = "art/lab/surfaces/make.py" }
 surfaces_lacquer = { run = "art/lab/surfaces/lacquer.py" }
 ambient = { run = "art/lab/ambient/house.py" }
@@ -52,12 +53,11 @@ surfaces_store = { run = "art/lab/surfaces/store.py", after = ["surfaces_lacquer
 surfaces_fabric = { run = "art/lab/surfaces/fabric.py", after = ["surfaces_lacquer"] }
 
 [characters]
-without = ["animation_hero", "motion_hero", "motion_pick", "pvp_soldier"]
+without = ["animation_hero", "motion_hero", "motion_pick"]
+computed = ["pvp_soldier"]
 
-[left_out]
-pvp = "its soldiers move with recordings that only exist as a download"
-pvp_loot = "its soldiers move with recordings that only exist as a download"
-pvp_village = "its soldiers move with recordings that only exist as a download"
+[shapes]
+box = ["pvp_covered_car"]
 
 [known]
 sound = "brightness open against shut is 1.008 instead of 1.15 and more, already before the tree of objects (a2d138650)"

@@ -103,6 +103,15 @@ def lone(game, names):
             (game / f"{folder}/{name}.toml").unlink(missing_ok=True)
 
 
+def plain(game, names):
+    for name in names:
+        figure, anims = (game / f"{folder}/{name}.toml" for folder in ("characters", "anims"))
+        figure.write_text(re.sub(r"(?m)^moves = .*\n", "", figure.read_text("utf8")), "utf8")
+        text = re.sub(r"(?m)^(from|to) = .*\n", "", anims.read_text("utf8"))
+        text = re.sub(r"(?m)^motion = .*$", 'base = "stand"\nkey = [{ t = 0 }, { t = 0.6 }]', text)
+        anims.write_text(text, "utf8")
+
+
 def files_of(game, scene):
     return [game / f"scenes/{scene}.toml", *(game / f"scenes/{scene}").glob("**/*.toml")]
 
@@ -177,19 +186,21 @@ def main():
     root = args.root.resolve()
     game = root / "tests/lab"
     plan = tomllib.loads((HERE / "lab.toml").read_text("utf8"))
-    out, gone, known = plan["left_out"], plan["characters"]["without"], plan["known"]
+    known, figures = plan["known"], plan["characters"]
+    gone, boxes = figures["without"], plan["shapes"]["box"]
     stand_ins = fill(game)
     lone(game, gone)
+    plain(game, figures["computed"])
     (game / "budget.toml").unlink(missing_ok=True)
     result, ready = {}, []
     for file in sorted((game / "bots").glob("*.luau")):
         name, scene = file.stem, scene_of(file)
         if args.bots and name not in args.bots:
             continue
-        why = out.get(name) or out.get(scene)
-        if not why and (names := who(game, scene, gone)):
+        why = None
+        if names := who(game, scene, gone):
             why = f"{', '.join(names)} moves with recordings that only exist as a download"
-        if not why and (need := wrong(game, scene, stand_ins)):
+        if not why and (need := [m for m in wrong(game, scene, stand_ins) if m not in boxes]):
             why = f"needs the real shape of {', '.join(need)}"
         if why:
             result[name] = {"scene": scene, "left_out": why}
