@@ -1,10 +1,10 @@
 mod cascades;
 mod casters;
-mod gpu;
+pub(super) mod gpu;
 mod lamps;
-mod lists;
+pub(super) mod lists;
 mod memory;
-mod plan;
+pub(super) mod plan;
 mod roof;
 #[cfg(test)]
 mod tests;

@@ -1,6 +1,7 @@
 #pragma once
 #include "field_types.slang"
 #include "geometry_shared.slang"
+#include "raster_far_slots.slang"
 
 static const uint NODES = 1 << 17;
 static const uint CLUSTERS = 1 << 18;
@@ -36,6 +37,7 @@ struct Push {
     uint pyramid_mips;
     uint first_row;
     uint most_rows;
+    float far_px;
     uint pyramid;
 };
 PASS(Push);

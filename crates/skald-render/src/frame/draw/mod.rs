@@ -1,7 +1,7 @@
 mod raster;
 mod rays;
 
-use super::{Common, Ctx, Effects, Lists, Method, Passes, Task, figures, post::Taste, prepare::Ready};
+use super::{Common, Ctx, Effects, Lists, Method, Passes, Portraits, Task, figures, post::Taste, prepare::Ready};
 use crate::{Quality, Renderer, Resources, ScreenAt, View};
 use anyhow::{Context, Result};
 use skald_gpu::{Cmd, Gpu};
@@ -11,6 +11,7 @@ struct With<'a> {
     gpu: &'a Gpu,
     res: &'a mut Resources,
     fx: &'a mut Effects,
+    portraits: &'a mut Portraits,
     quality: &'a Quality,
     skins: &'a figures::Skins,
     lists: &'a Lists,
@@ -50,6 +51,7 @@ impl Renderer {
             gpu: &self.gpu,
             res: &mut self.res,
             fx: self.effects.as_mut().context("there are no particles without the 3D side")?,
+            portraits: &mut self.portraits,
             quality: &self.quality,
             skins: &r.skins,
             lists: &r.lists,
