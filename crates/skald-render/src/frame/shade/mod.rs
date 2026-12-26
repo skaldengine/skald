@@ -48,6 +48,7 @@ pub struct Shadows {
     all: [Option<Cascade>; MOST],
     rough: [f32; SUN],
     loads: Vec<f32>,
+    short: [bool; MOST],
     lamps: LampShadows,
     memory: Memory,
     turn: u64,
@@ -67,6 +68,7 @@ impl Shadows {
             all: [None; MOST],
             rough: [1.0; SUN],
             loads: vec![0.0; SUN + grade.lamps.most * IMAGES],
+            short: [false; MOST],
             lamps: LampShadows::default(),
             memory: Memory::default(),
             turn: START,
@@ -180,7 +182,8 @@ impl Shadows {
             let age = self.turn - c.drawn;
             let late = seen.waits[nr] >= LATE && age >= REST;
             let finer = arrived != c.arrived && age >= PAGES_REST;
-            (seen.gone[nr] || late || finer || age > OLD).then_some((seen.gone[nr], age, nr))
+            let must = seen.gone[nr] || self.short[nr];
+            (must || late || finer || age > OLD).then_some((must, age, nr))
         };
         (0..self.grade.reach.len()).filter_map(why).max().map(|w| w.2)
     }
@@ -192,6 +195,7 @@ impl Shadows {
         if let Some(c) = &mut self.all[nr] {
             (c.drawn, c.arrived) = (self.turn, arrived);
         }
+        self.short[nr] = false;
     }
     fn draw_moving(&mut self, nr: usize, who: &[Caster]) {
         let Some(c) = &mut self.all[nr] else { return };

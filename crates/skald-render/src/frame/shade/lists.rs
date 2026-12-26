@@ -58,11 +58,3 @@ pub fn answers(words: &[u32], who: &[(usize, f32)]) -> Vec<Answer> {
     };
     (0..).zip(who).map(answer).collect()
 }
-
-pub fn rougher(r: f32, n: u32, most: u32) -> f32 {
-    match n {
-        n if n > most => (r * 1.25).min(16.0),
-        n if n < most / 2 => (r / 1.1).max(1.0),
-        _ => r,
-    }
-}

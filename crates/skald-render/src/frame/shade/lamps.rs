@@ -58,6 +58,9 @@ pub struct Holder {
     pub rough: f32,
 }
 impl Holder {
+    pub fn draw_again(&mut self, face: usize) {
+        self.faces[face].mark = 0;
+    }
     fn marks(&self, who: &[Caster], nr: usize) -> [Mark; IMAGES] {
         let mut all = [Mark { sum: 1, moves: false }; IMAGES];
         for c in who.iter().filter(|c| c.lamps >> nr & 1 != 0) {
