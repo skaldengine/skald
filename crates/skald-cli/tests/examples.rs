@@ -28,11 +28,12 @@ impl Drop for Top {
     }
 }
 
-const FILES: [(&str, &str); 6] = [
+const FILES: [(&str, &str); 7] = [
     ("facts.toml", "[lamp]\nlit = false\n"),
     ("packages/lanterns/example/facts.toml", "[keeper]\nasked = false\n"),
     ("packages/lanterns/example/input.toml", "[[action]]\nname = \"greet\"\nkeys = [\"KeyG\"]\n"),
     ("packages/lanterns/example/dialogue/keeper.talk", "== start\nKeeper: Good evening.\n"),
+    ("packages/lanterns/example/dialogue/cast.toml", "[Keeper]\nname = \"Keeper\"\n"),
     ("packages/lanterns/example/ui.toml", "[colors]\n"),
     ("bots/files.luau", GREETS),
 ];
