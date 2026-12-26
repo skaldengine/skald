@@ -21,6 +21,10 @@ pub fn lacks(game: &Path, has: impl Fn(Thing, &str) -> bool) -> BTreeSet<String>
     let mut out = BTreeSet::new();
     for file in files::walk(game).iter().filter(|p| text(p) && own(p) && files::Workspace::is_source(game, p)) {
         let Ok(all) = files::read_to_string(file) else { continue };
+        let rel = file.strip_prefix(game).unwrap_or(file);
+        if !there.contains("cars") && drives(rel, &all) {
+            out.insert("cars".into());
+        }
         for (thing, name) in all.lines().flat_map(asked) {
             let package = match thing {
                 Thing::Module => moved::of_module(name),
@@ -31,6 +35,19 @@ pub fn lacks(game: &Path, has: impl Fn(Thing, &str) -> bool) -> BTreeSet<String>
         }
     }
     out
+}
+fn drives(file: &Path, text: &str) -> bool {
+    let of = |dir: &str| file.starts_with(dir);
+    let script = file.extension().is_some_and(|x| x == "luau");
+    let says = |line: &str| {
+        let line = line.trim_start();
+        let key = |k: &str| line.strip_prefix(k).is_some_and(|rest| rest.trim_start().starts_with("= \""));
+        match script {
+            true => line.contains("spawn(") && line.contains("car = \"") && !line.starts_with("--"),
+            false => key("car") || of("scenes") && key("track"),
+        }
+    };
+    of("cars") || of("tracks") || (script || of("scenes") || of("prefabs")) && text.lines().any(says)
 }
 fn is_own(game: &Path, effect: &str) -> bool {
     [format!("effects/{effect}.toml"), format!("shaders/{effect}.slang")].iter().any(|f| files::exists(game.join(f)))
@@ -70,6 +87,25 @@ mod tests {
         s.put("scenes/start.toml", "[[entity]]\neffect = \"portal\" # glows\n");
         assert_eq!(missing(&s), ["effects", "platformer"]);
         s.put("game.toml", "title = \"G\"\n[packages]\nplatformer = \"0.1\"\neffects = \"0.1\"\n");
+        assert!(missing(&s).is_empty());
+    }
+    #[test]
+    fn a_game_with_cars_needs_them_switched_on() {
+        for (file, text) in [
+            ("scenes/a.toml", "track = \"ring\"\n"),
+            ("scenes/a.toml", "[[entity]]\ncar = \"gt\"\n"),
+            ("scripts/a.luau", "local e = world:spawn({ car = \"gt\" })\n"),
+            ("cars/kart.toml", "preset = \"kart\"\n"),
+        ] {
+            let s = Scratch::new("lacks-cars");
+            s.put("game.toml", "title = \"G\"\n").put(file, text);
+            assert_eq!(missing(&s), ["cars"], "{file}: {text}");
+            s.put("game.toml", "title = \"G\"\n[packages]\ncars = \"0.1\"\n");
+            assert!(missing(&s).is_empty());
+        }
+        let s = Scratch::new("lacks-no-cars");
+        s.put("game.toml", "title = \"G\"\n").put("scenes/a.toml", "[[entity]]\ncart = \"a\"\n");
+        s.put("sound/a.toml", "track = \"one\"\n").put("scripts/a.luau", "local a = { car = \"gt\" }\n");
         assert!(missing(&s).is_empty());
     }
     #[test]

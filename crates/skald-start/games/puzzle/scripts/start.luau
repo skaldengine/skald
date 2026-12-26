@@ -1,5 +1,6 @@
 -- Belongs to scenes/start.toml. Stones on squares: push them onto their sockets, and lead light to the crystals.
--- The rules live on a grid (skald/grid), the things in the picture only follow it.
+-- The rules live on a grid (skald/grid), the things in the picture only follow it. How sockets, stones and crystals
+-- glow is in scripts/components.
 local grid = require("skald/grid")
 local board = require("skald/board")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
@@ -9,6 +10,7 @@ local LEVELS = data("levels").level
 local SIZE = 1.2 -- metres per square
 local BEAM = UP * 0.56 -- height of the light
 local STEP, PUSH = 0.24, 0.34 -- seconds for a square
+local GLOW = { low = 0.05, high = 2.4 } -- of a stone, outside and inside of its socket
 
 local WALL = { ["#"] = true, [">"] = true, ["<"] = true, ["^"] = true, ["v"] = true, ["o"] = true }
 local LAMPS = { [">"] = { 1, 0 }, ["<"] = { -1, 0 }, ["^"] = { 0, -1 }, ["v"] = { 0, 1 } }
@@ -64,19 +66,25 @@ local function shine()
     end
     local all = true
     for _, c in crystals do
-        c.lit = lit[c.home] == true
-        all = all and c.lit
+        local on = lit[c.home] == true
+        c.e:get("crystal").lit = on
+        all = all and on
     end
     return all
 end
 -- After every step: who has light, which socket has its stone, is it done?
 local function judge()
     local done = shine()
+    for _, s in stones do
+        s.e:get("glows").on = false
+    end
     for _, s in sockets do
         local x = stone_at(s.x, s.z)
         local on = x ~= nil and x.kind == "$"
         if on and not s.on and not first then audio:play("point", { pos = s.e.pos, vol = 0.7 }) end
         s.on = on
+        s.e:get("glows").on = on
+        if on then x.e:get("glows").on = true end
         done = done and on
     end
     first = false
@@ -111,7 +119,8 @@ local function build(n)
         if what ~= "#" then put({ model = "tile", pos = pos, rot = { c.x * 90 % 360, 0, 0 } }) end
         if what == "@" then at = { x = c.x, z = c.z } end
         if what == "_" or what == "*" then
-            table.insert(sockets, { x = c.x, z = c.z, e = put({ model = "socket", pos = pos, glow = 0.25 }) })
+            local e = put({ model = "socket", pos = pos, glows = { low = 0.25, high = 3 } })
+            table.insert(sockets, { x = c.x, z = c.z, e = e })
         end
         if LAMPS[what] then
             local dx, dz = LAMPS[what][1], LAMPS[what][2]
@@ -124,14 +133,16 @@ local function build(n)
             local e = put({ model = MODEL[what], pos = pos - low, rot = { yaw, 0, 0 } })
             if what == "o" then
                 local light = { color = { 0.25, 0.85, 1.0 }, power = 0, radius = 0.12, range = 6 }
-                local e2 = put({ model = "crystal", pos = pos + UP * 0.86, scale = 0.7, light = light })
-                table.insert(crystals, { e = e2, home = pos, lit = false })
+                local e2 = put({ model = "crystal", pos = pos + UP * 0.8, scale = 0.7, light = light, crystal = true })
+                table.insert(crystals, { e = e2, home = pos })
             elseif what ~= "#" then
+                e:add("glows", GLOW)
                 table.insert(stones, { x = c.x, z = c.z, e = e, kind = what })
             end
         end
         if what == "*" then
-            table.insert(stones, { x = c.x, z = c.z, e = put({ model = "stone", pos = pos }), kind = "$" })
+            local e = put({ model = "stone", pos = pos, glows = GLOW })
+            table.insert(stones, { x = c.x, z = c.z, e = e, kind = "$" })
         end
     end
     hero:teleport(g:pos(at.x, at.z), 180)
@@ -213,23 +224,6 @@ function tick(dt)
         if won > 2.2 then build(store.level % #LEVELS + 1) end
     elseif not walk then
         if input:pressed("undo") then undo() elseif input:pressed("again") then again() else control() end
-    end
-    -- Everything glows as it should
-    for _, s in sockets do
-        s.e.glow = damp(s.e.glow, if s.on then 3 else 0.25, 6, dt)
-    end
-    for _, s in stones do
-        local on = false
-        for _, o in sockets do
-            on = on or (o.x == s.x and o.z == s.z)
-        end
-        s.e.glow = damp(s.e.glow, if on and s.kind == "$" then 2.4 else 0.05, 6, dt)
-    end
-    for i, c in crystals do
-        c.k = damp(c.k or 0, if c.lit then 1 else 0, 5, dt)
-        c.e.glow, c.e.power = 0.08 + 2.4 * c.k, 9 * c.k
-        c.e.pos = c.home + UP * (0.80 + 0.12 * c.k + 0.03 * math.sin(time.now * 1.6 + i))
-        c.e.yaw = time.now * (12 + 40 * c.k)
     end
 end
 function draw()

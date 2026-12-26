@@ -1,6 +1,7 @@
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Format {
     R8,
+    Rg8,
     Rgba8,
     Rg16F,
     Rgba16F,
@@ -23,6 +24,7 @@ impl Format {
     pub(crate) fn cost(self) -> (u32, u32) {
         match self {
             Self::R8 => (1, 1),
+            Self::Rg8 => (2, 1),
             Self::Rgba8 => (8, 1),
             Self::Rg16F => (4, 2),
             Self::Rgba16F => (8, 2),

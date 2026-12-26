@@ -5,6 +5,7 @@ mod lamps;
 mod lists;
 mod memory;
 mod plan;
+mod roof;
 #[cfg(test)]
 mod tests;
 
@@ -14,13 +15,14 @@ use super::Ctx;
 use crate::Env;
 use anyhow::{Context, Result};
 use bytemuck::Zeroable;
-use cascades::{Cascade, Fit, Grade, MOST, NOWHERE};
+use cascades::{Cascade, Fit, Grade, MOST, NOWHERE, heart};
 use casters::{Caster, casters};
 use glam::Vec3;
 use gpu::{CascadeGpu, ShadesGpu, SightGpu, Work};
 use lamps::{IMAGES, LampMapGpu, LampShadows};
 use lists::{Lists, NODES, SIGHTS, rougher};
 use memory::{Memory, Seen};
+use roof::Roofs;
 use skald_gpu::{Bind, Bound, Buffer, Cmd, Gpu, Image, ImageDesc, Pipelines, Steps, vk};
 use skald_work::part;
 
@@ -45,8 +47,10 @@ pub struct Shadows {
     lamps: LampShadows,
     memory: Memory,
     turn: u64,
+    hearts: [Vec3; MOST],
     eye: Vec3,
     work: Work,
+    pub(super) roofs: Roofs,
 }
 impl Shadows {
     pub fn new(gpu: &Gpu, Made(steps): Made) -> Result<Self> {
@@ -61,8 +65,10 @@ impl Shadows {
             lamps: LampShadows::default(),
             memory: Memory::default(),
             turn: START,
+            hearts: [Vec3::ZERO; MOST],
             eye: Vec3::ZERO,
             work: Work::default(),
+            roofs: Roofs::default(),
         })
     }
     pub fn steps(pl: &mut Pipelines) -> Result<Made> {
@@ -92,6 +98,8 @@ impl Shadows {
         if !live || bright <= 0.0 || self.all[0].is_none() {
             self.forget_sun();
         }
+        self.hearts = [s.eye; MOST];
+        self.hearts[0] = heart(s.eye, s.look, self.grade.reach[0]);
         let anew = if bright > 0.0 { self.follow(e.sun_dir(), s.eye) } else { [false; MOST] };
         self.lamps.choose(s.lamps, s.eye, (self.grade.lamps.most, self.grade.lamps.size));
         let who = casters(s, &self.all, &self.lamps);
@@ -159,15 +167,19 @@ impl Shadows {
         let way = eye - std::mem::replace(&mut self.eye, eye);
         let way = if way.length() > 1e-3 { way } else { Vec3::ZERO };
         let off = |c: &Option<Cascade>| c.as_ref().map_or(1.0, |c| c.fit.turned(sun));
-        let lost = |c: &Option<Cascade>| c.as_ref().is_none_or(|c| !c.fit.holds(eye)) || off(c) > TURNED_FAR;
+        let hearts = self.hearts;
+        let lost = |nr: usize| {
+            let c = &self.all[nr];
+            c.as_ref().is_none_or(|c| !c.fit.holds(hearts[nr])) || off(c) > TURNED_FAR
+        };
         let used = self.grade.reach.len();
-        let mut anew: [bool; MOST] = std::array::from_fn(|nr| nr < used && lost(&self.all[nr]));
+        let mut anew: [bool; MOST] = std::array::from_fn(|nr| nr < used && lost(nr));
         if !anew.contains(&true) {
             let most = (0..used).max_by(|a, b| off(&self.all[*a]).total_cmp(&off(&self.all[*b])));
             most.into_iter().filter(|nr| off(&self.all[*nr]) > TURNED).for_each(|nr| anew[nr] = true);
         }
         for nr in (0..used).filter(|nr| anew[*nr]) {
-            let fit = Fit::new(sun, eye, way, self.grade.reach[nr], self.grade.size);
+            let fit = Fit::new(sun, hearts[nr], way, self.grade.reach[nr], self.grade.size);
             self.all[nr] = Some(Cascade { fit, drawn: self.turn, arrived: 0, busy: NOWHERE });
         }
         anew
@@ -228,12 +240,12 @@ impl Shadows {
                 down,
                 near,
                 busy: c.busy,
+                heart: self.hearts[nr].into(),
                 texel: c.fit.texel,
                 reach: c.fit.reach,
                 range: c.fit.range(),
                 still: tex(nr * 2),
                 moving: tex(nr * 2 + 1),
-                pad: [0; 3],
             }
         };
         let mut rows: Vec<_> = self.all.iter().enumerate().filter_map(|(nr, c)| Some(row((nr, c.as_ref()?)))).collect();
@@ -249,8 +261,9 @@ impl Shadows {
     }
 
     pub(super) fn record(&mut self, cmd: &mut Cmd, x: &Ctx, asks: &Buffer, depth: u32, now: u64) -> Result<bool> {
+        let covered = self.roofs.record(cmd, x, &self.steps, (asks, depth))?;
         let w = std::mem::take(&mut self.work);
-        let Some(first) = w.slots.first() else { return Ok(false) };
+        let Some(first) = w.slots.first() else { return Ok(covered) };
         let map = |k: usize| self.maps[w.slots.get(k).copied().unwrap_or(*first)].as_ref();
         let maps: Vec<&Image> = (0..SIGHTS).map(map).collect::<Option<_>>().context("a shadow map is missing")?;
         let count = w.seeds.len().min(NODES as usize) as u32;
@@ -266,7 +279,7 @@ impl Shadows {
             asks.into(),
         ];
         cmd.scope("shadows", |cmd| {
-            let jobs = plan::jobs(count, depth, w.sights.len());
+            let jobs = plan::jobs(count, depth, w.sights.len(), covered);
             self.steps.record(cmd, x.pl, &Bound { buffers, images: &maps }, &jobs);
         });
         self.lists.copy_back(cmd, now, w.slots);

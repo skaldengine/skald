@@ -1,0 +1,10 @@
+[
+  { "settle": 120 },
+  { "run": "window.reset" }, { "wait": 5 },
+  { "key": "F5" }, { "wait": 3600 }, { "see": "Playing" },
+  { "shot": "cache/editor/test/1_minute.png" },
+  { "key": "Shift+F5" }, { "wait": 10 },
+  { "run": "window.side_by_side" }, { "wait": 60 },
+  { "key": "F5" }, { "wait": 300 }, { "see": "Playing" },
+  { "shot": "cache/editor/test/2_side_by_side.png" }
+]

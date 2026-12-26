@@ -4,6 +4,7 @@ mod motion;
 use super::{
     Ctx,
     develop::{Develop, Plate},
+    picture::Picture,
 };
 use crate::{Level, Look, Quality, View};
 use anyhow::Result;
@@ -85,23 +86,28 @@ impl Post {
         }
         let glow = self.bloom(cmd, x, src, &mut plate, w.n);
         let dev = self.develop.finish(cmd, &plate);
-        cmd.sampled(&[glow, src]).storage(&[&t.ldr]);
+        let to = t.ldr.compute();
+        cmd.sampled(&[glow, src]).storage(&[to]);
         let size = [ow as f32, oh as f32];
         let (amount, near) = (w.q.sharpen * w.l.sharpness, late.bloom_up[2].tex);
-        let q = PostPush { aux: glow.tex, amount, size, look, near, dev, ..self.push(x, src, Some(&t.ldr)) };
+        let q = PostPush { aux: glow.tex, amount, size, look, near, dev, ..self.push(x, src, Some(to)) };
         if x.v.debug >= 9 {
             cmd.sampled(&[&x.t.motion, &t.taa[x.old]]);
             let q = PostPush { aux: t.taa[x.old].tex, depth: x.t.motion.tex, ..q };
             cmd.dispatch_px(x.pl.get(self.movement), &q, ow, oh);
+            t.ldr.done(cmd);
             return None;
         }
         cmd.dispatch_px(x.pl.get(self.last), &q, ow, oh);
+        t.ldr.done(cmd);
         own.last_step().then_some(look)
     }
-    pub fn display(&self, cmd: &Cmd, x: &Ctx, look: u64, ldr: &Image) {
-        cmd.storage(&[ldr]);
+    pub fn display(&self, cmd: &Cmd, x: &Ctx, look: u64, ldr: &Picture) {
+        let to = ldr.fetch(cmd);
+        cmd.storage(&[to]);
         cmd.barrier();
-        cmd.dispatch_px(x.pl.get(self.display), &PostPush { look, ..self.push(x, ldr, Some(ldr)) }, ldr.w(), ldr.h());
+        cmd.dispatch_px(x.pl.get(self.display), &PostPush { look, ..self.push(x, to, Some(to)) }, to.w(), to.h());
+        ldr.done(cmd);
     }
 
     fn bloom<'a>(&self, cmd: &mut Cmd, x: &Ctx<'a>, src: &'a Image, plate: &mut Plate, n: u64) -> &'a Image {
