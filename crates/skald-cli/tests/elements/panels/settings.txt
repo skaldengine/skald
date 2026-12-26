@@ -59,8 +59,8 @@ panel "Settings"
   button "Usual keys of Project settings"
   row "Check the game"
   button "Usual keys of Check the game"
-  row "Build the game"
-  button "Usual keys of Build the game"
+  row "Build the game" hidden
+  button "Usual keys of Build the game" hidden
   row "Show the project folder" hidden
   button "Usual keys of Show the project folder" hidden
   row "Next open scene" = "Ctrl+Tab" hidden
