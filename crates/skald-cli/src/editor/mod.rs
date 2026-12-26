@@ -6,6 +6,7 @@ mod checks;
 mod desk;
 mod draw;
 mod front;
+mod halt;
 mod hands;
 mod headless;
 mod input;

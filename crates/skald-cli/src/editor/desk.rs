@@ -7,7 +7,11 @@ use crate::{
 };
 use anyhow::Result;
 use skald_core::files::Workspace;
-use skald_core::{input::Input, script::Game, tick::Stage};
+use skald_core::{
+    input::Input,
+    script::{Game, debug::Go},
+    tick::Stage,
+};
 use skald_editor::{
     Ask, Editor, Live, Shell,
     egui::{PlatformOutput, RawInput},
@@ -69,6 +73,7 @@ impl Desk {
         let mut dev = Dev::start(root, game, By::Editor)?;
         if !fixed {
             ed.offer_lost();
+            ed.recall_breakpoints();
         }
         (dev.light, dev.still) = (true, true);
         let mut d = Self {
@@ -229,7 +234,12 @@ impl Desk {
             }
             Ask::Play(s) => self.play(s),
             Ask::Pause(p) => self.pause(p),
+            Ask::Step(_) if self.is_stopped() => {
+                self.shell.ed.debug.let_go();
+                self.go(Go::On);
+            }
             Ask::Step(n) => self.steps += n,
+            Ask::Go(go) => self.go(go),
             Ask::Rewind(t) => self.rewind(t),
             Ask::Again => {
                 self.pause(false);

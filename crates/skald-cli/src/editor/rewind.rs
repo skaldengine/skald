@@ -20,6 +20,7 @@ pub struct Rewind {
 
 impl Desk {
     pub(super) fn rewind(&mut self, t: f32) {
+        self.let_go();
         self.pause(true);
         let ed = &mut self.shell.ed;
         let (true, Some(s)) = (ed.play.on(), &mut self.game) else { return };

@@ -78,6 +78,10 @@ fn playing_leaves_the_scene_as_it_was() {
     Project::cellar("play").run("play.json", &[]);
 }
 #[test]
+fn a_click_beside_a_line_stops_the_script_there_and_shows_its_values() {
+    Project::cellar("debug").run("debug.json", &[]);
+}
+#[test]
 fn a_click_in_the_picture_selects_what_is_there() {
     Project::cellar("pick").run("pick.json", &[]);
 }

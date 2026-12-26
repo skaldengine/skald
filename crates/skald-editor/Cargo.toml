@@ -9,7 +9,7 @@ skald-files.workspace = true
 skald-gpu.workspace = true
 skald-asset = { workspace = true, features = ["cook"] }
 skald-render = { workspace = true, features = ["editor"] }
-skald-core.workspace = true
+skald-core = { workspace = true, features = ["debug"] }
 skald-drive.workspace = true
 skald-edit.workspace = true
 skald-packages.workspace = true
