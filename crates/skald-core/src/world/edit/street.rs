@@ -29,7 +29,7 @@ impl World {
             a.track(name)?
         };
         if let Some(g) = &mut self.garage {
-            g.track = Some(Arc::new(t));
+            g.track = Some(t);
         }
         let all = f.entity.iter_mut().chain(&mut f.scatter);
         all.for_each(|o| o.key = 0);

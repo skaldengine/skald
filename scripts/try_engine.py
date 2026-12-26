@@ -103,6 +103,7 @@ def main():
         known = {"skald-server-linux-x86_64": "linux", "skald-server-linux-aarch64": "linux-arm"}
         server(work, env, skald, [n for f, n in known.items() if (home.parent / "player" / f).is_file()])
         if "--no-gpu" not in sys.argv:
+            go("doctor", "--try")
             go("shot", "-o", "cache/probe.png")
             (work / "probe/cache/steps.json").write_text(json.dumps(EDITOR), "utf8")
             go("edit", "--script", "cache/steps.json", "--shot", "cache/editor.png")

@@ -146,6 +146,25 @@ fn a_package_replaces_what_the_engine_has_only_if_the_game_says_so() {
     assert_eq!(g.eval("return _parts().door").unwrap(), "lamps/parts/door");
 }
 #[test]
+fn a_module_that_moved_into_a_package_is_there_once() {
+    let more = [
+        ("game.toml", "title = \"t\"\nstart = \"lamps\"\n[packages]\nlamps = \"1\"\nempty = \"1\"\nrpg = \"0.1\"\n"),
+        ("packages/rpg/package.toml", "name = \"rpg\"\nversion = \"0.1.0\"\n"),
+        (
+            "packages/rpg/scripts/bag.luau",
+            "require(\"skald/logic\").add(\"has\", function() return 7 end) return { 7 }",
+        ),
+        ("packages/rpg/scripts/words.luau", "return { words = { has = \"@rpg/bag\" } }"),
+    ];
+    let (_, mut g) = play("package_moved", &more);
+    assert_eq!(g.eval("return require('skald/bag')[1]").unwrap(), "7");
+    assert_eq!(g.eval("return require('@skald/bag') == require('@rpg/bag')").unwrap(), "true");
+    assert_eq!(g.eval("return require('skald/logic').value('has(1)')").unwrap(), "7");
+    assert_eq!(g.eval("return type(require('skald/quests').begin)").unwrap(), "function");
+    let (_, mut g) = play("package_stayed", &[]);
+    assert_eq!(g.eval("return type(require('skald/bag').give)").unwrap(), "function");
+}
+#[test]
 fn every_word_of_the_engine_is_there_after_its_module() {
     let (_, mut g) = play("package_words_engine", &[]);
     let code = "local logic, n, wrong = require('skald/logic'), 0, {}\n\
