@@ -435,8 +435,18 @@ panel "Settings"
   button "Usual keys of New test …" hidden
   row "Stop or continue the profiler" hidden
   button "Usual keys of Stop or continue the profiler" hidden
+  row "Show the next stutter" hidden
+  button "Usual keys of Show the next stutter" hidden
   row "Compare from now on" hidden
   button "Usual keys of Compare from now on" hidden
+  row "Switch the target between 60 and 30 pictures a second" hidden
+  button "Usual keys of Switch the target between 60 and 30 pictures a second" hidden
+  row "Save the recording of the profiler …" hidden
+  button "Usual keys of Save the recording of the profiler …" hidden
+  row "Open a recording in the profiler …" hidden
+  button "Usual keys of Open a recording in the profiler …" hidden
+  row "Compare with a recording …" hidden
+  button "Usual keys of Compare with a recording …" hidden
   row "New material …" hidden
   button "Usual keys of New material …" hidden
   row "Duplicate the material …" hidden

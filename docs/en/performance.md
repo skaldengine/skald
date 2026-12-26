@@ -296,6 +296,85 @@ The first start prepares textures and models for the graphics card, which needs 
 
 When a scene fails to load in the dev mode, everything it had loaded is released. The log then says `Graphics memory after cleaning up`. If this number grows from one failure to the next, something keeps memory that it should not.
 
+## Why does my game stutter?
+
+A game stutters when one picture takes much longer than the pictures before it. The engine watches this for you. It always remembers the last 600 pictures, about ten seconds, and what happened in each of them.
+
+**1. Play** until it stutters. Start the game with `skald dev`, or press play in the [editor](editor.md#where-the-time-goes).
+
+In the editor you need no terminal: open the panel [Profiler](editor.md#where-the-time-goes) and press *Show the next stutter*. It shows the same as the commands below.
+
+**2. Ask** in a second terminal, while the game is still running:
+
+```sh
+skald perf stutters
+```
+
+```json
+{"frames": 600, "frame_ms": 16.7, "worst_1_percent_ms": 31.4, "stutter_count": 1,
+ "stutters": [{"frame": 412, "scene": "yard", "time": 8.3, "ms": 48.2, "usual_ms": 16.7, "causes": [
+   {"id": "script-search", "ms": 30.1, "at": "scripts/yard.luau:12",
+    "text": "scripts/yard.luau:12 looked through 90000 things with world:all in one frame (90 calls, 27.0 ms). …",
+    "help": "Search once, keep the result in a variable, and search again only now and then: …"}]}],
+ "always": []}
+```
+
+`text` says what was slow, `at` names the line of your script, and `help` says what to do about it. The numbers are milliseconds. A picture may take 16.7 of them for 60 pictures per second, and 33.3 for 30.
+
+**3. Change** what `help` says, play again and ask again.
+
+These are the reasons it knows:
+
+| `id` | What happened | What helps |
+|---|---|---|
+| `loading` | A model or a texture was loaded in the middle of the game | Name it under `preload` in `game.toml`, or call `world:prepare("scene")` some seconds before the next scene |
+| `shaders` | Shaders were compiled | Happens once after a change while you develop. A finished game does it before it begins |
+| `script-search` | A script looked through the whole world, with `world:all` or `world:near` | Search once and keep the result, search again every half second |
+| `script` | A script did much in one frame | Spread the work with `go()` and `wait()` |
+| `garbage` | Scripts made many tables and texts and threw them away | Make a table once and change what is in it |
+| `lamps`, `card` | The graphics card had more to do: too many shadows, too much in view | Smaller `range` of the lamps, fewer or simpler things |
+| `physics`, `animation`, `ai`, `sound`, `world` | This part of the engine had more to do | `help` says it for each |
+| `picture` | Many new things had to be prepared for the picture | Spawn them over several frames |
+| `scene-change`, `zone` | A scene or a [zone](scene-format.md#zone-parts-of-a-large-world) began | `world:prepare`, a larger `near` |
+| `waiting`, `outside` | Nothing in the game was slower: the driver, another program or the operating system | Close other programs |
+
+`always` lists what is slow in every picture. That is no stutter, but the game runs better without it: a search in every frame, many new tables in every frame, or a processor or a graphics card that cannot keep up.
+
+### One frame in detail
+
+```sh
+skald perf frame 412
+```
+
+shows everything that happened in this frame: every part of the engine with its time, the lines of the scripts, the searches, the passes of the graphics card, what was loaded, how much was drawn, the memory and the garbage of the scripts. Without a number it takes the worst one.
+
+### Before and after
+
+A recording is a file. Make one, change something, make another one, and compare them:
+
+```sh
+skald perf record --out before.json
+skald perf record --out after.json
+skald perf compare --before before.json --file after.json
+```
+
+`compare` lists `was`, `now` and `change` for the whole frame and for the parts that changed most. Without `--file` the older recording is compared with the running game. Record both on the same computer and in the same place of the game.
+
+`perf record` keeps what was played last. `--frames 600` plays that many new frames first, and so does `perf record` when nobody has played yet, as with `skald dev --headless`. Without `--out` the file is `cache/perf/<game>/recording.json`. `perf stutters` and `perf frame` read a file with `--file`, no game has to run for that.
+
+### Without a graphics card
+
+```sh
+skald test --record
+skald perf stutters --file cache/perf/mygame/test-walk.json
+```
+
+`--record` keeps the last 600 steps of every [bot](testing.md#bots) and the steps that took much longer than the others. There are no pictures in it, only scripts, physics and everything else the processor does. Bots with [several players](networking.md) are not recorded.
+
+### What it costs
+
+The engine only writes down numbers it has anyway, into memory that it uses again and again. Nothing is written to the disk until you ask. In the editor it rests while no game is played. A finished game does not record at all unless it is started with `--hitches`.
+
 ## Stutters
 
 While a game runs in a window, `play` and `dev` watch every frame. If one takes 1.6 times as long as usual and at least 6 ms longer, the last five seconds are kept:
@@ -311,7 +390,7 @@ skald perf hitches 3     # one of them with every frame and everything that ran 
  "folder": "cache/hitches/0003-klamm"}
 ```
 
-`causes` names what was slower than in the frames before: script, preparing the picture, or passes of the graphics card. Then comes what happened at the same moment on other threads: models and textures being loaded or copied to the card, pipelines being built, zones that came or left, a change of scene. That is a hint, not a proof. In the folder, `picture.png` is the picture shortly after, `skald replay load game.replay` goes back to the moment. The 20 newest are in `cache/hitches/`.
+`causes` names what was slower than in the frames before: script, preparing the picture, or passes of the graphics card. Then comes what happened at the same moment on other threads: models and textures being loaded or copied to the card, pipelines being built, zones that came or left, a change of scene. That is a hint, not a proof. In the folder, `picture.png` is the picture shortly after, `recording.json` holds the frames around it for `skald perf stutters --file`, `skald replay load game.replay` goes back to the moment. The 20 newest are in `cache/hitches/`.
 
 Commands, saved files, loading screens and resizing the window do not count. A finished game records only when it is started with `--hitches`, into `%APPDATA%/<id>/hitches/`.
 

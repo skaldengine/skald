@@ -1,112 +1,105 @@
-use super::{Frame, Profile, chart, ink};
+use super::{chart, state::Profile, tint};
 use crate::named::Named;
 use crate::theme::{self, widgets};
-use egui::{Align2, FontId, Rect, ScrollArea, Sense, Ui, pos2, vec2};
-use std::collections::HashMap;
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Row {
-    pub card: bool,
-    pub depth: u8,
-    pub name: String,
-    pub mean: f32,
-    pub longest: f32,
-}
-impl Row {
-    pub fn key(&self) -> String {
-        format!("{} {}", if self.card { "card" } else { "cpu" }, self.name)
-    }
-}
-pub fn means<'f>(frames: impl Iterator<Item = &'f Frame>) -> Vec<Row> {
-    let mut at: HashMap<(bool, &str), usize> = HashMap::new();
-    let mut rows: Vec<Row> = vec![];
-    let mut n = 0;
-    for f in frames {
-        n += 1;
-        for (card, p) in f.cpu.iter().map(|p| (false, p)).chain(f.gpu.iter().map(|p| (true, p))) {
-            let i = *at.entry((card, &p.name)).or_insert_with(|| {
-                rows.push(Row { card, depth: p.depth, name: p.name.clone(), mean: 0.0, longest: 0.0 });
-                rows.len() - 1
-            });
-            rows[i].mean += p.ms;
-            rows[i].longest = rows[i].longest.max(p.ms);
-        }
-    }
-    rows.iter_mut().for_each(|r| r.mean /= n.max(1) as f32);
-    rows
-}
+use egui::{Align2, Color32, FontId, Rect, Role, ScrollArea, Sense, Ui, pos2, vec2};
+use skald_profile::{By, Item, Kind, Lane, list};
 
 const LINE: f32 = 19.0;
-pub fn ui(ui: &mut Ui, p: &mut Profile) {
-    let mut rows = match p.pick {
-        Some(n) => means(p.frames.iter().filter(|f| f.nr == n)),
-        None => means(p.frames.iter().rev().take(60).filter(|f| p.base.is_none() || f.nr > p.since)),
-    };
-    let by = p.by_longest && p.pick.is_none();
-    rows.retain(|r| r.longest > 0.004);
-    rows.sort_by(|a, b| if by { b.longest.total_cmp(&a.longest) } else { b.mean.total_cmp(&a.mean) });
-    let top = rows.first().map_or(1.0, |r| r.mean).max(0.1);
-    let all = ui.available_width();
-    let font = |s: f32| FontId::proportional(s);
-    let (r, resp) = ui.allocate_exact_size(vec2(all, 18.0), Sense::click());
-    resp.named(egui::Role::Button, "Sort by the longest time").on(by);
-    let g = ui.painter().clone();
-    let cols =
-        [(all - 118.0, if p.base.is_some() { "change" } else { "" }), (all - 62.0, "ms"), (all - 10.0, "longest")];
-    g.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, "Part", font(11.0), theme::WEAK);
-    for (x, t) in cols {
-        let ink = if (t == "longest") == by && t != "change" { theme::BRIGHT } else { theme::WEAK };
-        g.text(pos2(r.left() + x, r.center().y), Align2::RIGHT_CENTER, t, font(11.0), ink);
-    }
-    if resp.on_hover_text("Click to sort by the longest time").clicked() {
-        p.by_longest = !p.by_longest;
-    }
-    ScrollArea::vertical().auto_shrink(false).show_rows(ui, LINE, rows.len(), |ui, seen| {
+const COLUMN: f32 = 54.0;
+const ORDER: [(By, &str, &str); 3] = [
+    (By::Own, "own", "Time of this part alone, without the parts inside it"),
+    (By::Whole, "whole", "Time of this part with everything inside it"),
+    (By::Longest, "longest", "The longest time it took in one frame"),
+];
+
+pub fn ui(ui: &mut Ui, p: &mut Profile) -> Option<String> {
+    let was = p.was.as_ref().map(|w| &w.rows[..]);
+    let items = list(&p.listed(), was, p.by);
+    head(ui, p);
+    let top = items.iter().map(|i| of(i, p.by)).fold(0.1, f32::max);
+    let mut go = None;
+    ScrollArea::vertical().auto_shrink(false).show_rows(ui, LINE, items.len(), |ui, seen| {
         ui.spacing_mut().item_spacing.y = 0.0;
-        for i in seen {
-            let q = &rows[i];
-            let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), LINE), Sense::hover());
-            resp.says(&q.name);
-            let g = ui.painter_at(r);
-            if resp.hovered() {
-                g.rect_filled(r, 0.0, theme::HOVER);
+        for i in &items[seen] {
+            if let (true, Kind::Line(at)) = (row(ui, i, p.by, top), i.kind) {
+                go = Some(at.to_string());
             }
-            let long = (q.mean / top).min(1.0) * (r.width() - 24.0);
-            let bar = Rect::from_min_size(r.min + vec2(6.0, 1.0), vec2(long, LINE - 2.0));
-            g.rect_filled(bar, 2.0, ink(&q.name).gamma_multiply(0.22));
-            let side = Rect::from_min_size(r.min + vec2(6.0, 1.0), vec2(2.0, LINE - 2.0));
-            g.rect_filled(side, 0.0, if q.card { chart::GPU } else { chart::CPU });
-            let t = widgets::cut(ui, &q.name, 11.5, theme::TEXT, r.width() - 190.0);
-            g.galley(r.left_center() + vec2(14.0, -t.size().y / 2.0), t, theme::TEXT);
-            let num = |x: f32, t: String, ink| {
-                g.text(pos2(r.left() + x, r.center().y), Align2::RIGHT_CENTER, t, font(11.5), ink);
-            };
-            num(all - 62.0, format!("{:.2}", q.mean), theme::BRIGHT);
-            num(all - 10.0, format!("{:.2}", q.longest), theme::WEAK);
-            if let Some(b) = &p.base {
-                let d = q.mean - b.get(&q.key()).copied().unwrap_or(0.0);
-                let ink = match d {
-                    d if d.abs() < 0.05 => theme::FAINT,
-                    d if d > 0.0 => theme::BAD,
-                    _ => theme::GOOD,
-                };
-                num(all - 118.0, format!("{d:+.2}"), ink);
-            }
-            let place = if q.card { "Graphics card" } else { "Processor" };
-            resp.on_hover_text(format!("{place}: {}", q.name));
         }
     });
+    go
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::profile::tests::frame;
-    #[test]
-    fn missing_parts_lower_the_mean() {
-        let f = [frame(9.0, &[("a", 0, 4.0), ("b", 1, 1.0)]), frame(9.0, &[("a", 0, 2.0)])];
-        let r = means(f.iter());
-        assert_eq!((r[0].mean, r[0].longest, r[1].mean), (3.0, 4.0, 0.5));
-        assert_eq!(r[1].key(), "cpu b");
+fn of(i: &Item, by: By) -> f32 {
+    match by {
+        By::Own => i.own,
+        By::Whole => i.whole,
+        By::Longest => i.longest,
     }
+}
+fn head(ui: &mut Ui, p: &mut Profile) {
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+    let g = ui.painter().clone();
+    let font = FontId::proportional(11.0);
+    g.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, "Part", font.clone(), theme::WEAK);
+    if p.was.is_some() {
+        let at = pos2(r.right() - 10.0 - 3.0 * COLUMN, r.center().y);
+        g.text(at, Align2::RIGHT_CENTER, "change", font.clone(), theme::WEAK);
+    }
+    for (k, (by, title, tip)) in ORDER.into_iter().enumerate() {
+        let right = r.right() - 10.0 - (2 - k) as f32 * COLUMN;
+        let cell = Rect::from_min_max(pos2(right - COLUMN + 6.0, r.top()), pos2(right, r.bottom()));
+        let resp = ui.interact(cell, ui.scope_id().with(title), Sense::click());
+        resp.named(Role::Button, &format!("Sort by {title}")).on(p.by == by);
+        let ink = if p.by == by || resp.hovered() { theme::BRIGHT } else { theme::WEAK };
+        g.text(pos2(right, r.center().y), Align2::RIGHT_CENTER, title, font.clone(), ink);
+        if resp.on_hover_text(format!("{tip}. Click to sort by it")).clicked() {
+            p.by = by;
+        }
+    }
+}
+fn change(d: f32) -> Color32 {
+    match d {
+        d if d.abs() < 0.05 => theme::FAINT,
+        d if d > 0.0 => theme::BAD,
+        _ => theme::GOOD,
+    }
+}
+fn row(ui: &mut Ui, i: &Item, by: By, top: f32) -> bool {
+    let line = matches!(i.kind, Kind::Line(_));
+    let sense = if line { Sense::click() } else { Sense::hover() };
+    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), LINE), sense);
+    let name = if line { i.path.as_str() } else { i.name };
+    let role = if line { Role::Link } else { Role::Label };
+    resp.named(role, name);
+    let g = ui.painter_at(r);
+    if resp.hovered() {
+        g.rect_filled(r, 0.0, theme::HOVER);
+    }
+    let lane = if let Kind::Part(l) = i.kind { l } else { Lane::Main };
+    let long = (of(i, by) / top).min(1.0) * (r.width() - 24.0);
+    let bar = Rect::from_min_size(r.min + vec2(6.0, 1.0), vec2(long, LINE - 2.0));
+    g.rect_filled(bar, 2.0, tint(lane, i.group, i.name).gamma_multiply(0.22));
+    let side = Rect::from_min_size(r.min + vec2(6.0, 1.0), vec2(2.0, LINE - 2.0));
+    g.rect_filled(side, 0.0, if lane == Lane::Card { chart::GPU } else { chart::CPU });
+    let (left, ink) = if line { (26.0, theme::WEAK) } else { (14.0, theme::TEXT) };
+    let columns = if i.was.is_some() { 4.0 } else { 3.0 };
+    let t = widgets::cut(ui, name, 11.5, ink, r.width() - left - 16.0 - columns * COLUMN);
+    g.galley(r.left_center() + vec2(left, -t.size().y / 2.0), t, ink);
+    let num = |k: f32, t: String, ink| {
+        let at = pos2(r.right() - 10.0 - k * COLUMN, r.center().y);
+        g.text(at, Align2::RIGHT_CENTER, t, FontId::proportional(11.5), ink);
+    };
+    for (k, (b, ..)) in ORDER.into_iter().enumerate() {
+        let ink = if b == by { theme::BRIGHT } else { theme::WEAK };
+        num((2 - k) as f32, format!("{:.2}", of(i, b)), ink);
+    }
+    if let Some(d) = i.by() {
+        num(3.0, format!("{d:+.2}"), change(d));
+    }
+    let place = match i.kind {
+        Kind::Line(at) => return resp.on_hover_text(format!("Open {at}")).clicked(),
+        Kind::Part(Lane::Card) => "Graphics card",
+        Kind::Part(_) => i.group.title(),
+    };
+    resp.on_hover_text(format!("{place}: {}", i.path));
+    false
 }

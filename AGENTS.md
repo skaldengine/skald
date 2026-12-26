@@ -58,6 +58,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | find what goes wrong when people play | `skald playtest --runs 10`, then open `cache/playtest/<game>/report.html` |
 | find what flickers in motion | `skald calm`, `skald calm --without all`, `skald docs calm` |
 | find what costs time | `skald perf` |
+| find why the game stutters, and what helps | `skald perf stutters`, `skald perf frame 120`, `skald perf record --out before.json`, `skald perf compare --before before.json` |
 | get a sound or music without a download | `skald sound list`, `skald --game mygame sound new step --like steps`, `skald sound new theme --like dark` |
 | make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land add river -200,40 200,-30`, `skald land describe`, `skald land map` |
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
@@ -121,6 +122,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-server/` | `skald host`, relay, list of open games, also as a program without window, sound and gamepad. Keep it that way: no `winit`, `cpal`, `gilrs` below it. `service/` is what a finished server for Linux brings along |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. `workspace.rs`: where the engine is and where the user works, never build such a path yourself |
 | `crates/skald-cli/src/commands/` | All live commands, one file each, listed in `mod.rs` |
+| `crates/skald-profile/`, `crates/skald-cli/src/record/` | The last 600 frames with everything that happened in them, what made one of them slow, files of recordings. The crate knows no game, `record/` fills it. A new reason is a function in `src/cause.rs` with its help in `src/help.rs` |
 | `crates/skald-props/`, `crates/skald-matter/` | Models and surfaces from rules, without the engine: `skald model`, `skald material`. A new kind is a function in `src/kinds/` and a line in `src/stock.rs`. `docs/en/models.md` |
 | `crates/skald-start/`, `crates/skald-cli/src/import/` | `skald new` (`games/<kind>/` are the text files and `kind.toml`, `src/models`, `src/textures`, `src/art` the generators) and `skald import` |
 | `crates/skald-tones/` | Sounds and music from rules, without the engine: `skald sound new`. A new kind is a function in `src/kinds/` and a line in `src/stock.rs`, pieces are in `src/song/`. `docs/en/making-sounds.md` |
