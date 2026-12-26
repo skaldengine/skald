@@ -77,6 +77,11 @@ float4 seed_ball(Copy s, Kind kind, float4 ball, float shrink) {
     return float4(c, ball.w * s.scale * max(s.girth, 1) * shrink + ((kind.flags & I_WIND) != 0 ? .25 : 0));
 }
 
+float flatness(Scene e, float radius, Copy s, float d, float far_px) {
+    float px = 2 * radius * s.scale * max(s.girth, 1) / (pixel_size(e) * max(d, e.near));
+    return saturate((far_px - px) / max(far_px * .15, .001));
+}
+
 Instance grown(Scene e, FieldView f, Copy s, Copy old, Kind kind, float shrink, float flat_, float4 tint) {
     float size = s.scale * shrink;
     MeshView m = mesh(e, kind.mesh);

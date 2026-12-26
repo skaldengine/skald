@@ -228,7 +228,7 @@ impl Fields {
             all.push(FieldGpu::of(cmd, f, at, &kinds, v));
             blocks.push(f.blocks.len() as u32);
         }
-        if let Some(f) = v.growth.as_ref().map(|g| g.field(cmd, res, v, sheet, &|k| k)).transpose()?.flatten() {
+        if let Some(f) = v.growth.as_ref().map(|g| g.field(cmd, res, v, sheet)).transpose()?.flatten() {
             all.push(f);
             blocks.push(f.block_count);
         }
