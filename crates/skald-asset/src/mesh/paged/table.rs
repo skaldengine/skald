@@ -1,7 +1,10 @@
 use super::{Blob, Figure, Grid, Model, PAGE};
-use crate::mesh::{
-    MESH_VERSION, MeshInfo, Reach,
-    rays::{RayLevel, RayPart},
+use crate::{
+    mesh::{
+        MESH_VERSION, MeshInfo, Reach,
+        rays::{RayLevel, RayPart},
+    },
+    packed,
 };
 use anyhow::{Context, Result, ensure};
 use bytemuck::{Pod, Zeroable};
@@ -158,8 +161,8 @@ impl Model {
         let (h, start) = Head::read(path)?;
         let raw = |n: &str| -> Result<Vec<u8>> {
             let Some(b) = h.blocks.get(n) else { return Ok(vec![]) };
-            let z = skald_files::read_range(path, start + b.at, b.len)?;
-            let v = zstd::bulk::decompress(&z, b.raw)?;
+            let z = skald_files::read_range(path, start.saturating_add(b.at), b.len)?;
+            let v = packed::unpack(&z, b.raw)?;
             ensure!(v.len() == b.raw, "the block '{n}' is damaged");
             Ok(v)
         };

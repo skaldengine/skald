@@ -51,6 +51,7 @@ struct Wide {
     color: [u8; 4],
 }
 const HEAD: usize = 20;
+const ROWS: usize = 256;
 
 impl Blob {
     pub fn size(&self) -> usize {
@@ -116,6 +117,8 @@ impl Blob {
         ensure!(b.len() == HEAD + n[3] + n[4] + n[2] * 3 && n[1] <= most, "a block of a model is damaged");
         let (c, rest) = b[HEAD..].split_at(n[3]);
         let (v, t) = rest.split_at(n[4]);
+        let there = n[0].div_ceil(ROWS) <= c.len() && n[1].div_ceil(ROWS) <= v.len();
+        ensure!(there, "a block of a model is damaged");
         let clusters: Vec<PageCluster> = meshopt::decode_vertex_buffer(c, n[0])?;
         let wide: Vec<Wide> = meshopt::decode_vertex_buffer(v, n[1])?;
         let corners = wide
@@ -135,5 +138,24 @@ impl Blob {
         let sum = clusters.iter().fold([0; 2], |s, c| [s[0] + c.verts(), s[1] + c.tris()]);
         ensure!(sum == [n[1], n[2]], "a block of a model is damaged");
         Ok(Self { clusters, corners, tris })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_block_has_no_more_points_than_its_data() {
+        let c = PageCluster { counts: 3 | 1 << 8, ..Default::default() };
+        let good = Blob { clusters: vec![c; 300], corners: vec![Corner::default(); 900], tris: vec![[0, 1, 2]; 300] };
+        let z = good.encode().unwrap();
+        assert!(Blob::decode(&z, usize::MAX).unwrap() == good);
+        let b = zstd::decode_all(&z[..]).unwrap();
+        for at in [0, 4] {
+            let mut b = b.clone();
+            b[at..at + 4].copy_from_slice(&u32::MAX.to_le_bytes());
+            let e = Blob::decode(&zstd::bulk::compress(&b, 3).unwrap(), usize::MAX).unwrap_err();
+            assert_eq!(e.to_string(), "a block of a model is damaged");
+        }
     }
 }

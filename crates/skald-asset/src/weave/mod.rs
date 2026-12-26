@@ -5,13 +5,13 @@ mod tests;
 
 use crate::{
     Model, RawMesh,
-    packed::{open, save},
+    packed::{list, open, save},
 };
 use anyhow::{Context, Result, ensure};
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
-use std::{io::Read, path::Path};
+use std::path::Path;
 
 pub const WEAVE_VERSION: u32 = 1;
 
@@ -123,11 +123,7 @@ impl Weave {
     pub fn load(path: &Path) -> Result<Self> {
         let (mut z, head) = open(path)?;
         let h: Head = serde_json::from_slice(&head)?;
-        let mut field = |n: usize| -> Result<Vec<u8>> {
-            let mut b = vec![0; n];
-            z.read_exact(&mut b)?;
-            Ok(b)
-        };
+        let mut field = |n: usize| list::<u8>(&mut z, n);
         let [a, b, c] = h.lens;
         let (a, b, c) = (field(a)?, field(b)?, field(c)?);
         Ok(Self {
