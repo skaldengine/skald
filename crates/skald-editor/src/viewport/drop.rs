@@ -6,12 +6,13 @@ use super::{
 };
 use crate::{
     asset::{Asset, AssetKind},
+    drag,
     editor::Cx,
     theme,
     toast::Tone,
 };
 use anyhow::Result;
-use egui::{Align2, DragAndDrop, FontId, Pos2, Response, Stroke, Ui};
+use egui::{Align2, FontId, Pos2, Response, Stroke, Ui};
 use glam::{Quat, Vec3};
 use skald_edit::{Item, ThingId, ThingKind, Value, json};
 use std::collections::HashSet;
@@ -26,7 +27,7 @@ pub struct Drop {
 }
 impl Drop {
     pub fn ui(&mut self, ui: &Ui, cx: &mut Cx, p: &Proj, r: &Response) -> bool {
-        let load = DragAndDrop::payload::<Asset>(ui.ctx());
+        let load = drag::asset(ui.ctx());
         let mouse = ui.ctx().pointer_latest_pos().filter(|m| r.rect.contains(*m));
         let (Some(asset), Some(m)) = (load, mouse) else {
             self.leave(cx);

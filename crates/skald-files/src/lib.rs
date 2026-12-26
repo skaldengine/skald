@@ -85,11 +85,19 @@ pub fn read_range(p: impl AsRef<Path>, offset: u64, len: usize) -> Result<Vec<u8
     match inside(p) {
         Some((k, n)) => k.read_range(&n, offset, len),
         None => {
+            let f = std::fs::File::open(p).map_err(named(p))?;
+            ends_before(&p.display(), f.metadata().map_err(named(p))?.len(), offset, len)?;
             let mut b = vec![0; len];
-            std::fs::File::open(p).and_then(|f| disk::read_at(&f, &mut b, offset)).map_err(named(p))?;
+            disk::read_at(&f, &mut b, offset).map_err(named(p))?;
             Ok(b)
         }
     }
+}
+fn ends_before(name: &dyn std::fmt::Display, size: u64, offset: u64, len: usize) -> Result<()> {
+    if offset.checked_add(len as u64).is_some_and(|end| end <= size) {
+        return Ok(());
+    }
+    Err(Error::new(ErrorKind::UnexpectedEof, format!("{name} has only {size} bytes")))
 }
 pub fn open(p: impl AsRef<Path>) -> Result<Stream<'static>> {
     let p = p.as_ref();

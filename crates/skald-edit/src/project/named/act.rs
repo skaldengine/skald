@@ -111,7 +111,7 @@ impl Project {
         std::iter::once(main).filter(|f| self.now(f).is_some()).chain(all).collect()
     }
 
-    fn may_move(&self, what: Named, name: &str) -> Result<()> {
+    pub(in crate::project) fn may_move(&self, what: Named, name: &str) -> Result<()> {
         let bound =
             what == Named::Script && self.now(&format!("scenes/{name}.toml")).is_some() && self.brings_script(name);
         ensure!(
@@ -120,7 +120,7 @@ impl Project {
         );
         Ok(())
     }
-    fn is_free(&mut self, what: Named, name: &str) -> Result<()> {
+    pub(super) fn is_free(&mut self, what: Named, name: &str) -> Result<()> {
         let there = match what.file(name) {
             Some(f) => self.now(&f).is_some(),
             None => self.material(name).is_ok(),

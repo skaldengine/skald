@@ -3,6 +3,7 @@ use super::{size, word};
 use anyhow::{Context, Result, bail, ensure};
 use basisu::{DecodeFlags, TargetFormat, Transcoder};
 use image::RgbaImage;
+use std::io::Read;
 
 pub const MAGIC: [u8; 12] = *b"\xABKTX 20\xBB\r\n\x1A\n";
 
@@ -12,14 +13,15 @@ pub fn read(b: &[u8]) -> Result<RgbaImage> {
     ensure!(word(b, 36)? <= 1, "it is a cube map. A material needs a flat picture");
     let Some(code) = code(word(b, 12)?) else { return basis(b, w, h) };
     let long = |at: usize| Ok::<_, anyhow::Error>(word(b, at)? as usize | (word(b, at + 4)? as usize) << 32);
-    let (from, len, full) = (long(80)?, long(88)?, long(96)?);
+    let (from, len) = (long(80)?, long(88)?);
     let data = from.checked_add(len).and_then(|to| b.get(from..to)).context("it is cut off")?;
     match word(b, 44)? {
         0 => code.unpack(w, h, data),
         2 => {
-            ensure!(full <= 1 << 30, "one of its levels claims to have {full} bytes");
-            let data = zstd::bulk::decompress(data, full).context("its Zstandard data is damaged")?;
-            code.unpack(w, h, &data)
+            let mut all = vec![];
+            let z = zstd::Decoder::new(data)?.take(code.bytes(w, h) as u64).read_to_end(&mut all);
+            z.context("its Zstandard data is damaged")?;
+            code.unpack(w, h, &all)
         }
         n => bail!("its KTX2 compression {n} is not supported. Save it with Zstandard or without"),
     }

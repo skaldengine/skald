@@ -70,6 +70,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | let a house come down | `skald break house`, `skald recipe einsturz`, `skald docs buildings` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, a server alone with `skald build --server`, then `skald pack check dist/<title>` |
+| rename, copy or delete a file or a scene, see who names it | `skald file uses model:rock`, `skald file move scene:mill barn`, `skald file delete model:rock --instead fir`, `skald scene new harbour` |
 | find, add and update a package | `skald package search racing`, `skald package add racing`, `skald package why cars`, `skald docs packages` |
 | look something up | `skald docs topics`, `skald docs scene-format`, `skald docs fog density` |
 | choose the shots of a cutscene by looking | `skald look …`, then `skald cutscene key opening --at 3` |

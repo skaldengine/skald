@@ -4,12 +4,17 @@ mod shade;
 mod sky;
 mod smooth;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 pub use shade::Kinds;
 pub use smooth::Smooth;
 
-use super::{Ctx, geometry::Task, pyramid::Pyramid};
+use super::{
+    Ctx,
+    geometry::Task,
+    pyramid::Pyramid,
+    shade::{self as shadow, Shadows},
+};
 use anyhow::Result;
 use lists::Lists;
 use plan::Values;
@@ -23,18 +28,20 @@ pub struct Raster {
     pyramid: Pyramid,
     sky: SkyMap,
     shade: Shade,
+    pub(super) shadows: Shadows,
     pub kinds: Kinds,
     pub(crate) lists: Lists,
 }
-pub struct Made(Steps, Steps, Pyramid, SkyMap, Shade);
+pub struct Made(Steps, Steps, Pyramid, SkyMap, Shade, shadow::Made);
 impl Raster {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
-        let Made(first, second, pyramid, sky, shade) = Self::steps(pl)?;
-        Ok(Self { first, second, pyramid, sky, shade, kinds: Kinds::default(), lists: Lists::new(gpu)? })
+        let Made(first, second, pyramid, sky, shade, shadows) = Self::steps(pl)?;
+        let (shadows, lists) = (Shadows::new(gpu, shadows)?, Lists::new(gpu)?);
+        Ok(Self { first, second, pyramid, sky, shade, shadows, kinds: Kinds::default(), lists })
     }
     pub fn steps(pl: &mut Pipelines) -> Result<Made> {
         let (first, second) = (Steps::new(pl, plan::first()?), Steps::new(pl, plan::second()?));
-        Ok(Made(first, second, Pyramid::new(pl), SkyMap::new(pl)?, Shade::new(pl)?))
+        Ok(Made(first, second, Pyramid::new(pl), SkyMap::new(pl)?, Shade::new(pl)?, Shadows::steps(pl)?))
     }
     pub fn wanted(&self, k: Kinds) -> impl Iterator<Item = Pipe> + use<> {
         self.shade.wanted(k)
@@ -42,17 +49,20 @@ impl Raster {
     pub(crate) fn visible(&self) -> &Buffer {
         &self.lists.visible
     }
-    pub(super) fn geometry(&mut self, cmd: &mut Cmd, x: &Ctx, task: &Task, n: u64) {
+    pub(super) fn shadows(&mut self, cmd: &mut Cmd, x: &Ctx, task: &Task, n: u64) -> Result<bool> {
+        self.lists.begin(cmd);
+        self.shadows.record(cmd, x, &self.lists.work, task.depth, n)
+    }
+    pub(super) fn geometry(&mut self, cmd: &mut Cmd, x: &Ctx, task: &Task, (n, asked): (u64, bool)) {
         let (t, hz) = (x.t, &x.t.hzb);
         let v = Values { phase: 0, level: 0, pyramid_size: [hz.w(), hz.h()], pyramid_mips: hz.mips };
-        self.lists.begin(cmd);
         let l = &self.lists;
         let bound = Bound {
             buffers: &[x.f.into(), (&l.work).into(), (&l.visible).into(), (&l.orders).into()],
             images: &[&t.vis, &t.depth[x.cur], hz],
         };
         cmd.scope("geometry", |cmd| {
-            self.first.record(cmd, x.pl, &bound, &plan::first_jobs(task.things, task.depth, v));
+            self.first.record(cmd, x.pl, &bound, &plan::first_jobs(task.things, task.depth, asked, v));
         });
         cmd.scope("recheck", |cmd| {
             cmd.barrier();
