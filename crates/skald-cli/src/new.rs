@@ -9,18 +9,19 @@ use std::{
 };
 
 pub fn create(home: &Path, at: &Path, name: &str, kind: &str) -> Result<()> {
-    make(home, at, [name, kind], package::fetch_for)
+    make(home, at, [name, kind], &skald_start::assets, package::fetch_for)
 }
 fn make(
     home: &Path,
     at: &Path,
     [name, kind]: [&str; 2],
+    assets: skald_start::Assets,
     fetch: impl FnOnce(&Workspace, &str) -> Result<()>,
 ) -> Result<()> {
     let kind = skald_start::kind(kind)?;
     let new = NewGame::at(at, name)?;
     println!("Creating {} ({}) …", new.dir.display(), kind.name);
-    new.create(kind)?;
+    new.create_with(kind, assets)?;
     load(home, &new.dir, &|text| println!("{text}"), fetch)?;
     let exe = std::env::current_exe()?;
     let long = full(&exe, std::env::var_os("PATH").as_deref(), std::env::var_os("MSYSTEM").is_some());
@@ -104,20 +105,23 @@ fn path_note(exe: &Path, call: &str) -> String {
 mod tests {
     use super::*;
     use skald_core::{anim::Rig, assets::Assets};
+    use skald_start::Once;
+    use std::collections::HashSet;
 
     #[test]
     fn every_kind_can_be_created() {
         let at = std::env::temp_dir().join(format!("skald Größe {}", std::process::id()));
         std::fs::create_dir_all(&at).unwrap();
         let home = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+        let (once, mut puppets) = (Once::default(), HashSet::new());
         for k in KINDS.iter() {
-            make(home, &at, [k.name; 2], |_, _| Ok(())).unwrap();
+            make(home, &at, [k.name; 2], &|dir, k| once.assets(dir, k), |_, _| Ok(())).unwrap();
             let dir = at.join(k.name);
             let name = format!("../{}", dir.display());
             Assets::open(&Workspace::flat(home), &name).unwrap_or_else(|e| panic!("{}: {e:#}", k.name));
             assert!(dir.join("AGENTS.md").is_file());
             let puppet = dir.join("models/wanderer.skraw");
-            if puppet.exists() {
+            if puppet.exists() && puppets.insert(std::fs::read(&puppet).unwrap()) {
                 let m = skald_asset::RawMesh::load(&puppet).unwrap().cook(&[], &[]).unwrap();
                 Rig::new(&m.info.bones).unwrap();
             }
