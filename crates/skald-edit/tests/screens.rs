@@ -1,6 +1,9 @@
 mod support;
 use serde_json::{Value, json};
-use skald_edit::{Project, actions::Answer};
+use skald_edit::{
+    Project,
+    actions::{Answer, Args},
+};
 use support::Place;
 
 const STALL: &str = r#"# The stall
@@ -176,4 +179,18 @@ fn what_a_screen_cannot_do_is_refused_and_changes_nothing() {
     fails(p, "object.move", json!({ "what": "stall", "to": "stall/buy" }), "in itself");
     fails(p, "object.delete", json!({ "what": "stall" }), "holds everything in this screen");
     fails(p, "object.rename", json!({ "what": "stall/buy", "name": "title" }), "already a block");
+}
+#[test]
+fn a_change_of_a_menu_can_be_rehearsed_and_wait_for_a_yes() {
+    let (_place, mut p) = open("screens_rehearse");
+    let gone = |what: &str| -> Args { json!({ "what": what, "in": "stall" }).into() };
+    let add = json!({ "in": "stall", "with": { "kind": "rule" } });
+    let before = [("object.add".to_string(), Args::from(add))];
+    p.rehearse(&before, "object.delete", &gone("stall/rule")).unwrap();
+    p.rehearse(&[], "object.delete", &gone("stall/buy")).unwrap();
+    assert_eq!(text(&p), STALL);
+    let error = p.rehearse(&[], "object.delete", &gone("stall/bay")).unwrap_err().to_string();
+    assert!(error.contains("did you mean 'stall/buy'"), "{error}");
+    p.act_without("object.delete", &gone("stall/buy"), &[]).unwrap();
+    assert!(!text(&p).contains("stall/buy"));
 }

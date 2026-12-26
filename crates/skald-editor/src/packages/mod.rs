@@ -1,3 +1,5 @@
+mod order;
+pub mod repair;
 mod rows;
 mod work;
 
@@ -14,8 +16,9 @@ use crate::{
     theme::{self, icons, widgets},
 };
 use egui::{Label, OpenUrl, RichText, ScrollArea, Ui};
+use order::{Order, is_address};
 use std::{mem::take, time::Duration};
-use work::{Ended, One, Order, Told, is_address};
+use work::{Ended, One, Told};
 
 pub const PANELS: &[&PanelInfo] = &[&PANEL];
 pub const BUTTONS: &[Button] = &[];

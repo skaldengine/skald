@@ -101,6 +101,8 @@ fn length(cx: &Cx, c: &Clip) -> f32 {
     c.secs(c.motion().and_then(|m| Some(cx.live.as_ref()?.a.libs.clip(m).ok()?.take.len())))
 }
 
+const NARROW: f32 = 600.0;
+
 struct Panels;
 impl Panel for Panels {
     fn margin(&self) -> i8 {
@@ -123,11 +125,20 @@ impl Panel for Panels {
             cx.ed.clips.pick = None;
         }
         let area = ui.available_rect_before_wrap();
-        let (left, rest) = area.split_left_right_at_x(area.left() + 158.0);
-        let (mid, right) = rest.split_left_right_at_x(rest.right() - (rest.width() * 0.34).clamp(230.0, 420.0));
         let line = Stroke::new(1.0, theme::LINE);
-        ui.painter().vline(left.right(), area.y_range(), line);
-        ui.painter().vline(right.left(), area.y_range(), line);
+        let [left, mid, right] = if area.width() < NARROW {
+            let (left, rest) = area.split_top_bottom_at_y(area.top() + (area.height() * 0.2).min(110.0));
+            let (mid, right) = rest.split_top_bottom_at_y(rest.bottom() - rest.height() * 0.4);
+            ui.painter().hline(area.x_range(), left.bottom(), line);
+            ui.painter().hline(area.x_range(), right.top(), line);
+            [left, mid, right]
+        } else {
+            let (left, rest) = area.split_left_right_at_x(area.left() + 158.0);
+            let (mid, right) = rest.split_left_right_at_x(rest.right() - (rest.width() * 0.34).clamp(230.0, 420.0));
+            ui.painter().vline(left.right(), area.y_range(), line);
+            ui.painter().vline(right.left(), area.y_range(), line);
+            [left, mid, right]
+        };
         let part = |ui: &mut Ui, r: Rect, f: &mut dyn FnMut(&mut Ui)| {
             ui.scope_builder(UiBuilder::new().max_rect(r), |ui| f(ui));
         };
@@ -159,7 +170,7 @@ fn list(ui: &mut Ui, cx: &mut Cx, all: &[Clip]) {
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         ui.add_space(5.0);
-        ui.set_width(148.0);
+        ui.set_width(ui.available_width() - 5.0);
         widgets::search(ui, &mut cx.ed.clips.find, "Search");
     });
     let q = cx.ed.clips.find.clone();

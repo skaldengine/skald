@@ -138,7 +138,12 @@ pub fn section_as(ui: &mut Ui, key: &str, title: &str, i: &str, open: bool, righ
     let p = ui.painter();
     p.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, caret, FontId::proportional(11.0), WEAK);
     p.text(r.left_center() + vec2(24.0, 0.0), Align2::LEFT_CENTER, i, FontId::proportional(14.0), WEAK);
-    let t = egui::WidgetText::from(strong(title).size(12.5)).into_galley(ui, None, 400.0, egui::TextStyle::Body);
+    let t = egui::WidgetText::from(strong(title).size(12.5)).into_galley(
+        ui,
+        Some(egui::TextWrapMode::Truncate),
+        (r.width() - 60.0).max(20.0),
+        egui::TextStyle::Body,
+    );
     ui.painter().galley(r.left_center() + vec2(46.0, -t.size().y / 2.0), t, BRIGHT);
     let side = r.with_min_x(r.right() - 90.0);
     let mut ui2 =

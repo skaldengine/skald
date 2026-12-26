@@ -12,6 +12,8 @@ use crate::{asset::AssetKind, editor::Cx, theme};
 use egui::{Button, DragValue, RichText, Ui, vec2};
 use skald_edit::{Item, Value, json, schema::equal};
 
+pub(super) const MIXED: f32 = 18.0;
+
 pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -> Option<Change> {
     let same = vals.iter().all(|v| equal(v, &vals[0]));
     let first = &vals[0];
@@ -110,7 +112,8 @@ fn color(ui: &mut Ui, v: &Value, same: bool, strength: bool) -> Option<Change> {
     ui.horizontal(|ui| {
         let top = c.iter().copied().fold(1.0f32, f32::max);
         let mut unit = c.map(|x| x / top);
-        let w = if strength { ui.available_width() * 0.5 } else { ui.available_width() - 4.0 };
+        let room = ui.available_width() - if same { 0.0 } else { MIXED };
+        let w = if strength { room * 0.5 } else { room - 4.0 };
         ui.spacing_mut().interact_size = vec2(w.max(30.0), 18.0);
         if egui::color_picker::color_edit_button_rgb(ui, &mut unit).changed() {
             c = unit.map(|x| x * top);
@@ -137,6 +140,7 @@ pub fn choice(ui: &mut Ui, all: &[&str], now: &str, same: bool) -> Option<Change
     let w = ui.available_width();
     egui::ComboBox::from_id_salt("choice")
         .width(w - 8.0)
+        .truncate()
         .selected_text(if same { word(now) } else { "—".into() })
         .icon(theme::widgets::caret)
         .show_ui(ui, |ui| {
@@ -158,7 +162,8 @@ fn channels(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
     let mut out = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
-        let w = (ui.available_width() / 8.0 - 2.0).max(12.0);
+        ui.spacing_mut().button_padding.x = 0.0;
+        let w = (ui.available_width() / 8.0 - 2.0).max(8.0);
         for n in 1..=8 {
             let is = on.contains(&n) && same;
             let t = RichText::new(n.to_string()).size(11.0).color(if is { theme::BRIGHT } else { theme::WEAK });

@@ -4481,6 +4481,7 @@ dependencies = [
  "skald-screen",
  "skald-start",
  "skald-tones",
+ "skald-upgrade",
  "toml",
  "winit",
 ]

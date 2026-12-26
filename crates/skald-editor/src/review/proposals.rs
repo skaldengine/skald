@@ -134,6 +134,9 @@ impl Proposals {
     pub fn fails(&mut self, nr: u32, why: String) {
         self.change(&[nr], |p| (p.due, p.why) = (false, Some(why.clone())));
     }
+    pub fn stands(&self) -> impl Iterator<Item = (u32, Stand)> {
+        self.list.iter().map(|p| (p.nr, p.stand))
+    }
     pub fn tell(&self, id: &str) -> Result<Value> {
         let hit = self.list.iter().find(|p| p.id() == id.trim());
         let p = hit.with_context(|| format!("there is no proposal '{id}', or it is too old"))?;

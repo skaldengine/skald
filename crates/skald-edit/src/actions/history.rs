@@ -1,13 +1,16 @@
 use super::{Answer, Args};
-use crate::Project;
+use crate::{
+    Project,
+    project::{Over, Turned, clash, left_alone},
+};
 use anyhow::{Result, bail, ensure};
 use serde_json::json;
 
 pub(super) fn undo(p: &mut Project, args: &Args) -> Result<Answer> {
-    walk(p, args, "undo", Project::undo)
+    walk(p, args, false)
 }
 pub(super) fn redo(p: &mut Project, args: &Args) -> Result<Answer> {
-    walk(p, args, "redo", Project::redo)
+    walk(p, args, true)
 }
 pub(super) fn begin(p: &mut Project, args: &Args) -> Result<Answer> {
     let title = args.text("title").unwrap_or_default().trim();
@@ -24,19 +27,30 @@ pub(super) fn end(p: &mut Project, _: &Args) -> Result<Answer> {
 pub(super) fn proposal(_: &mut Project, _: &Args) -> Result<Answer> {
     bail!("only the open editor keeps proposals. Start it with: skald edit")
 }
-fn walk(p: &mut Project, args: &Args, word: &str, step: fn(&mut Project) -> Option<String>) -> Result<Answer> {
+pub(super) fn list(_: &mut Project, _: &Args) -> Result<Answer> {
+    bail!("only the open editor keeps a list of what happened. Start it with: skald edit")
+}
+fn walk(p: &mut Project, args: &Args, forward: bool) -> Result<Answer> {
     let count = args.number("count").unwrap_or(1.0) as usize;
-    let texts: Vec<String> = if args.yes("dry") {
-        let (all, done) = p.steps();
-        let name = |i: usize| all[i].0.to_string();
-        match word {
-            "undo" => (0..done).rev().take(count).map(name).collect(),
-            _ => (done..all.len()).take(count).map(name).collect(),
+    let by = p.speaker().cloned().unwrap_or_default();
+    let (mut texts, mut alone) = (vec![], vec![]);
+    if args.yes("dry") {
+        texts = p.own(&by, forward);
+        texts.truncate(count);
+    }
+    while !args.yes("dry") && texts.len() < count {
+        match p.turn_of(&by, forward, over(args))? {
+            Turned::Nothing => break,
+            Turned::Done { label, left } => {
+                texts.push(label);
+                alone.extend(left);
+            }
+            Turned::Clash { left, .. } => bail!("{}", clash(&left)),
         }
-    } else {
-        std::iter::from_fn(|| step(p)).take(count).collect()
-    };
-    let trouble = p.take_trouble();
-    ensure!(!texts.is_empty(), "{}", trouble.unwrap_or_else(|| format!("there is nothing to {word}")));
-    Ok(Answer::with("text", json!(texts)))
+    }
+    ensure!(!texts.is_empty(), "{}", p.nothing_of(forward));
+    Ok(Answer { warnings: left_alone(&alone).into_iter().collect(), ..Answer::with("text", json!(texts)) })
+}
+pub fn over(args: &Args) -> Over {
+    if args.yes("over") { Over::Take } else { Over::Ask }
 }

@@ -20,6 +20,7 @@ pub use action::{Action, Effect, act, find, meant};
 pub use answer::{Answer, Change};
 pub use args::{Arg, Args, Kind};
 pub use author::{Agents, Author, Fate, Review, Who};
+pub use history::over;
 pub use screen::READY;
 pub use table::ALL;
 pub use waiting::{DELETES, Leave};

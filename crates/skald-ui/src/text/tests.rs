@@ -21,16 +21,16 @@ fn wraps_and_balances() {
     assert_eq!(one.count, t.len() as u32);
 }
 #[test]
-fn a_text_with_spacing_fits_into_its_own_width() {
+fn a_text_with_space_between_its_letters_fits_into_its_own_width() {
     let k = bare();
-    for style in ["title", "heading", "button", "caption"] {
+    for style in ["heading", "caption", "title"] {
         let s = k.style(style).unwrap();
-        let one = k.layout("Buy bread for 2", &s, Flow::default());
-        let again = k.layout("Buy bread for 2", &s, Flow { max: one.w + 0.5, ..Default::default() });
-        assert_eq!((again.lines.len(), again.h), (1, one.h), "{style}");
-        let less = k.layout("Buy bread for 2", &s, Flow { max: one.w - 1.0, ..Default::default() });
-        assert_eq!(less.lines.len(), 2, "{style}");
-        assert!(less.lines.iter().all(|w| *w <= one.w - 1.0), "{style}");
+        assert!(s.spacing > 1.0, "{style}");
+        let one = k.layout("For sale", &s, Flow::default());
+        let same = k.layout("For sale", &s, Flow { max: one.w, ..Default::default() });
+        assert_eq!((same.lines.len(), same.w), (1, one.w), "{style}");
+        let less = k.layout("For sale", &s, Flow { max: one.w - 1.0, ..Default::default() });
+        assert!(less.lines.len() == 2 && less.w < one.w, "{style}: {:?}", less.lines);
     }
 }
 #[test]

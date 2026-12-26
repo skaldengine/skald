@@ -20,6 +20,8 @@ pub struct Action<C: 'static = Project> {
 }
 
 const DRY: Arg = Arg::flag("dry", Kind::YesNo, "Only say what would change");
+const OVER: Arg =
+    Arg::flag("over", Kind::YesNo, "Also where somebody else changed the same value since you last looked");
 const SCENE: Arg = Arg::flag("scene", Kind::Text, "Scene in which the address is looked up");
 
 impl<C> Action<C> {
@@ -30,7 +32,10 @@ impl<C> Action<C> {
         let is_address = |a: &Arg| matches!(a.kind, Kind::Address | Kind::Addresses);
         let scene = self.args.iter().any(is_address).then_some(&SCENE);
         let screen = screen::knows(self.name).then_some(&screen::IN);
-        self.args.iter().chain(scene).chain(screen).chain((self.effect == Effect::Changes).then_some(&DRY))
+        let changes = self.effect == Effect::Changes;
+        let values = changes && !matches!(self.group(), "file" | "git" | "package");
+        let common = changes.then_some(&DRY).into_iter().chain(values.then_some(&OVER));
+        self.args.iter().chain(scene).chain(screen).chain(common)
     }
     pub fn check(&self, args: &Args) -> Result<()> {
         for (key, value) in &args.0 {

@@ -1,12 +1,16 @@
-use super::{desk::Desk, held};
+use super::{agents, desk::Desk, held};
 use crate::{
     acts,
     dev::{Dev, Request, running, seen},
 };
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 use serde_json::{Value, json};
 use skald_core::{assets::Folder, world::World};
-use skald_edit::actions::{ALL, Args, Effect, Who, find};
+use skald_edit::{
+    Turned,
+    actions::{Args, Effect, Who, over},
+    clash, left_alone,
+};
 use skald_editor::{Cx, Editor, library, naming, toast::Tone};
 use std::{cell::RefCell, time::Instant};
 
@@ -25,7 +29,7 @@ pub(super) fn obey(dev: &mut Dev, ed: &mut Editor, world: Option<&RefCell<World>
     let any = held::carry_on(ed) || !all.is_empty();
     for r in all {
         let t = Instant::now();
-        let answer = act(ed, world, &r);
+        let answer = agents::answer(ed, &r, |ed| act(ed, world, &r));
         r.answer(answer, t);
     }
     any
@@ -37,10 +41,18 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
     };
     let cam = ed.look.view();
     let args = seen(&r.cmd, args, || Some(([cam.pos, cam.pivot()], cam.fov)));
-    let action = find(ALL, &r.cmd)?;
+    let action = acts::find(&r.cmd)?;
+    let args = agents::selected(ed, action, args)?;
+    if acts::is_shown(&r.cmd) {
+        return agents::shows(ed, &r.cmd, &args);
+    }
     if r.cmd == "edit.proposal" {
         action.check(&args)?;
         return ed.review.proposals.tell(args.text("id").unwrap_or_default());
+    }
+    if r.cmd == "edit.list" {
+        action.check(&args)?;
+        return Ok(agents::list(ed, r, &args));
     }
     let changes = action.effect == Effect::Changes && !args.yes("dry");
     let walks = changes && action.group() == "edit";
@@ -57,15 +69,23 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
             !walks || !ed.review.ways.asks(),
             "here the human looks at every change first, so nothing needs undoing"
         );
+        agents::meanwhile(ed, &folder, r, &asked)?;
         if let Some(answer) = held::hold(ed, &folder, r, &asked)? {
             return acts::told(&r.cmd, answer);
         }
     }
-    let (was_dirty, scene, before) = (ed.docs.p.is_dirty(), ed.docs.scene.clone(), ed.docs.p.step_id());
+    let (was_dirty, scene, before) = (ed.docs.p.is_dirty(), ed.docs.scene.clone(), ed.docs.p.newest_step());
     let mut answer = ed.docs.p.signed(&r.by, |p| acts::act(p, &folder, Some(&scene), &r.cmd, &asked))?;
     if walks {
         let count = answer.more.get("text").and_then(Value::as_array).map_or(0, Vec::len);
-        naming::turn(&mut Cx { ed: &mut *ed, live: None }, r.cmd == "edit.redo", count)?;
+        for _ in 0..count {
+            let mut cx = Cx { ed: &mut *ed, live: None };
+            match naming::turn_of(&mut cx, &r.by, r.cmd == "edit.redo", over(&asked))? {
+                Turned::Nothing => break,
+                Turned::Done { left, .. } => answer.warnings.extend(left_alone(&left)),
+                Turned::Clash { left, .. } => bail!("{}", clash(&left)),
+            }
+        }
     }
     if carries {
         library::moved(&mut Cx { ed: &mut *ed, live: None }, answer.more.get("moved"));

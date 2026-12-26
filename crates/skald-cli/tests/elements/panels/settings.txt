@@ -507,6 +507,8 @@ panel "Settings"
   button "Usual keys of Agents ask before every change" hidden
   row "Changes of agents need no review" hidden
   button "Usual keys of Changes of agents need no review" hidden
+  row "Pause agents" hidden
+  button "Usual keys of Pause agents" hidden
   row "New screen …" hidden
   button "Usual keys of New screen …" hidden
   row "Build the server" hidden

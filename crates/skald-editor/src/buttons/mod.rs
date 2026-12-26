@@ -7,7 +7,7 @@ pub use target::{Target, targets};
 
 use crate::{action, actions, editor::Cx, keys::Chord};
 use anyhow::Result;
-use skald_edit::actions::{self as project, Answer, Args};
+use skald_edit::actions::{self as project, Answer, Args, Author};
 use std::collections::BTreeMap;
 
 pub struct Button {
@@ -85,6 +85,7 @@ pub fn run(cx: &mut Cx, name: &str, args: &Args) -> Result<Answer> {
         return Ok(Answer::default());
     }
     if name.starts_with("editor.") {
+        cx.ed.review.news.speaker = Author::human();
         project::act(actions::ALL, cx.ed, name, args)
     } else {
         cx.ed.docs.p.act(name, args)

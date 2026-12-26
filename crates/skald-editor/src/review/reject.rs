@@ -18,6 +18,8 @@ enum Below {
 }
 
 pub fn accept(cx: &mut Cx, picks: &[Pick], key: Option<&str>) {
+    let all = cx.ed.review.chosen(picks);
+    cx.ed.accepted(&all, key);
     cx.ed.review.accept(picks, key);
 }
 pub fn reject(cx: &mut Cx, picks: Vec<Pick>, key: Option<&str>) {
