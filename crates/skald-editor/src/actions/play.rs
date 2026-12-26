@@ -14,12 +14,11 @@ use skald_edit::{
 const MOST: u32 = 36_000;
 const TELL: &str = "'skald editor state' says how it goes, also when the game stops with an error";
 
-fn speaks(ed: &Editor) -> Option<String> {
-    let by = &ed.review.news.speaker;
-    (by.kind == Who::Agent).then(|| by.title())
+fn is_agent(ed: &Editor) -> bool {
+    ed.review.news.speaker.kind == Who::Agent
 }
 fn free(ed: &Editor) -> Result<()> {
-    let is_agent = speaks(ed).is_some();
+    let is_agent = is_agent(ed);
     ensure!(!is_agent || !run::is_busy(ed), "the human is typing or moving something. Try again in a moment");
     ensure!(
         !is_agent || !ed.play.captured || ed.play.by_agent,
@@ -42,7 +41,7 @@ pub(super) fn play(ed: &mut Editor, args: &Args) -> Result<Answer> {
         Mode::Paused => ed.ask(Ask::Pause(false)),
         Mode::Running => {}
         Mode::Edit => {
-            ed.play.by_agent = speaks(ed).is_some();
+            ed.play.by_agent = is_agent(ed);
             ed.ask(Ask::Play(if args.text("from") == Some("camera") { Start::Camera } else { Start::Scene }));
         }
     }
@@ -116,7 +115,7 @@ pub(super) fn discard(ed: &mut Editor, args: &Args) -> Result<Answer> {
 fn decides(ed: &Editor) -> Result<()> {
     ensure!(!ed.play.on(), "the game still runs. Stop it first: skald editor stop");
     ensure!(
-        speaks(ed).is_none() || !ed.review.ways.asks(),
+        !is_agent(ed) || !ed.review.ways.asks(),
         "here the human looks at every change first, so they choose in the window Play changes what stays"
     );
     ensure!(ed.has_played(), "no changes from playing wait");

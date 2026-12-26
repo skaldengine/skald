@@ -7,7 +7,7 @@ use crate::{
 use egui::{
     Align2, Color32, FontId, Rect, ScrollArea, Sense, Slider, SliderClamping, Stroke, Ui, UiBuilder, pos2, vec2,
 };
-use skald_edit::{Project, begin::BUSES as BUILT_IN};
+use skald_edit::{Project, begin::BUSES as BUILT_IN, json};
 
 mod channel;
 
