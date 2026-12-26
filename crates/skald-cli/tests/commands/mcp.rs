@@ -53,6 +53,22 @@ impl Drop for Agent {
         self.child.wait().ok();
     }
 }
+
+#[test]
+fn a_change_that_waits_is_no_error_over_mcp() {
+    let open = Project::pile("mcp_asks");
+    open.agents("review = \"ask\"\n");
+    let editor = open.editor(&json!([{"settle": 60}, {"scene": "pile"}, {"await": "Claude: End"}]));
+    let mut claude = Agent::new(&open, "Claude");
+    let answer = claude.puts(5, false).unwrap();
+    assert_eq!((&answer["review"], &answer["proposal"]), (&json!("waiting"), &json!("p1")));
+    let says = answer["warnings"][0].as_str().unwrap();
+    assert!(says.contains("nothing has happened yet") && says.contains("skald edit proposal p1"), "{says}");
+    assert!(open.read("scenes/pile.toml").contains("pos = [1, 0, 0]"));
+    open.works("--as Claude edit begin End");
+    editor.ends_well();
+}
+
 fn news(answer: &Value) -> String {
     answer["news"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")
 }

@@ -235,8 +235,9 @@ def edited(p):
     try:
         expect("the editor is open", editor.poll() is None)
         before = p.texts()
-        said = p.works("package", "add", "platformer", NEW)
-        expect("without a terminal it asks in the editor first", '"waiting"' in said and p.texts() == before, said)
+        code, said = p.ask("package", "add", "platformer", NEW)
+        asked = code == 3 and '"waiting"' in said and p.texts() == before
+        expect("without a terminal it asks in the editor first and ends with 3", asked, f"exit code {code}: {said}")
         p.env["SKALD_ASKED"] = "1"
         p.works("package", "add", "platformer", NEW)
         expect("after a yes it is added", p.texts() != before)
