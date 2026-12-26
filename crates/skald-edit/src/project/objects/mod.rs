@@ -6,6 +6,8 @@ mod differs;
 mod drop;
 mod files;
 mod find;
+mod held;
+mod item;
 mod keys;
 mod make;
 mod names;
@@ -19,12 +21,16 @@ mod spot;
 mod stage;
 mod unpack;
 mod values;
+mod view;
 
 pub(crate) use add::New;
 pub(crate) use copy::Twins;
+pub use item::WorldPlace;
 pub(crate) use outline::{Entry, Layer, Outline};
 pub(crate) use relocate::{Aim, Moved};
 pub(crate) use stage::Stage;
+pub use view::{ObjectValues, Objects};
 
+pub(in crate::project) use held::Held;
 pub(in crate::project) use outline::join;
 pub(in crate::project) use values::own_field;

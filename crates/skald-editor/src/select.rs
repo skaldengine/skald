@@ -72,6 +72,7 @@ impl Selection {
     pub fn tidy(&mut self, p: &Project) {
         let mut rows: HashMap<ThingId, HashSet<RowId>> = HashMap::new();
         let mut there = |i: &Item| match i.row {
+            _ if i.is_part() => p.exists(*i),
             None => p.exists(*i),
             Some(r) => rows.entry(i.thing).or_insert_with(|| p.rows(i.thing).into_iter().collect()).contains(&r),
         };

@@ -4,7 +4,8 @@ use crate::{
     keys::keys,
     scene::{self, Pages},
     script,
-    text::{Page, notes},
+    text::{self, Page},
+    words::{Note, Spoken, is_sound, programs, words},
 };
 use anyhow::{Context, Result, anyhow, ensure};
 use serde::Serialize;
@@ -51,8 +52,8 @@ pub fn files(game: &Path) -> Result<Files> {
                 continue;
             }
             let end = path.extension().unwrap_or_default().to_string_lossy().to_lowercase();
-            if matches!(end.as_str(), "toml" | "luau") || PROGRAMS.contains(&end.as_str()) {
-                let rel = path.strip_prefix(game)?.to_string_lossy().replace('\\', "/");
+            let rel = path.strip_prefix(game)?.to_string_lossy().replace('\\', "/");
+            if matches!(end.as_str(), "toml" | "luau") || PROGRAMS.contains(&end.as_str()) || is_sound(&rel) {
                 let bytes = std::fs::read(&path).with_context(|| format!("{} cannot be read", path.display()))?;
                 all.insert(rel, bytes);
             }
@@ -70,15 +71,30 @@ pub fn plan(files: &Files, engine: &str, objects: bool) -> Result<Plan> {
         return Ok(Plan { changes: vec![], look_at: vec![Look { file: GAME.into(), line: 1, why }] });
     }
     let convert = objects && head.format < FORMAT;
-    let mut done = if convert { everything(files)? } else { Plan::default() };
-    let mut game = Page::new(&head_text);
+    let spoken = if head.old_words { Some(words(files)?) } else { None };
+    let (now, notes) = spoken.as_ref().map_or((files, &[][..]), |s| (&s.files, &s.notes[..]));
+    let mut done = if convert { everything(now, notes)? } else { Plan::default() };
+    if !convert {
+        notes.iter().for_each(|n| done.look(&n.file, n.line, &n.why));
+    }
+    let mut game = Page::new(&open(GAME, &now[GAME])?.0);
     stamp(&mut game, engine, convert)?;
     let mut last = BTreeMap::from([(GAME.to_string(), (GAME.to_string(), game))]);
-    done.take(files, &mut last)?;
+    done.take(now, &mut last)?;
+    if let Some(spoken) = spoken {
+        done.look_at.extend(programs(files));
+        done.look_at.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
+        done.trace(files, spoken);
+    }
     Ok(done)
 }
+pub fn speaks_old(game: &Path) -> Result<bool> {
+    let files = files(game)?;
+    let head = Head::read(&open(GAME, files.get(GAME).context("no game.toml")?)?.0, "0")?;
+    Ok(head.old_words && words(&files)?.files != files)
+}
 
-fn everything(files: &Files) -> Result<Plan> {
+fn everything(files: &Files, notes: &[Note]) -> Result<Plan> {
     let mut plan = Plan::default();
     let (mut tables, mut cuts, mut codes) = (Pages::new(), Pages::new(), Pages::new());
     for (file, bytes) in files {
@@ -96,6 +112,12 @@ fn everything(files: &Files) -> Result<Plan> {
             codes.insert(file.clone(), Page::new(&open(file, bytes)?.0));
         }
     }
+    for n in notes {
+        match [&mut tables, &mut cuts, &mut codes].into_iter().find_map(|pages| pages.get_mut(&n.file)) {
+            Some(page) => page.note(n.at, &n.why),
+            None => plan.look(&n.file, n.line, &n.why),
+        }
+    }
     plan.warn(files, &tables);
     let old = tables.clone();
     let used: Vec<String> = codes.values().flat_map(|page| script::strings(&page.text)).collect();
@@ -109,7 +131,7 @@ fn everything(files: &Files) -> Result<Plan> {
             anyhow!("The upgrade of {file} went wrong, nothing was changed. Please report this with the file: {e}")
         })?;
     }
-    plan.lost(&old, &tables, notes);
+    plan.lost(&old, &tables, text::notes);
     let mut codes: BTreeMap<String, (String, Page)> =
         codes.into_iter().map(|(f, page)| (f.clone(), (script::moved(&f).unwrap_or(f), page))).collect();
     for (file, (_, page)) in &mut codes {
@@ -138,6 +160,21 @@ impl Plan {
             self.changes.push(Change { old, new, before, after });
         }
         Ok(())
+    }
+    fn trace(&mut self, files: &Files, spoken: Spoken) {
+        for c in &mut self.changes {
+            c.old = spoken.was.get(&c.old).unwrap_or(&c.old).clone();
+            c.before = files[&c.old].clone();
+        }
+        let mut more = vec![];
+        for (new, after) in spoken.files {
+            let old = spoken.was.get(&new).unwrap_or(&new).clone();
+            let same = old == new && files[&old] == after;
+            if !same && !self.changes.iter().any(|c| c.old == old) {
+                more.push(Change { before: files[&old].clone(), old, new, after });
+            }
+        }
+        self.changes.splice(0..0, more);
     }
     fn look(&mut self, file: &str, line: u32, why: impl Into<String>) {
         self.look_at.push(Look { file: file.into(), line, why: why.into() });
@@ -185,18 +222,18 @@ impl Plan {
 }
 
 #[derive(Clone, Copy)]
-struct Shape {
+pub struct Shape {
     mark: bool,
     windows: bool,
 }
-fn open(file: &str, bytes: &[u8]) -> Result<(String, Shape)> {
+pub fn open(file: &str, bytes: &[u8]) -> Result<(String, Shape)> {
     let text =
         std::str::from_utf8(bytes).ok().with_context(|| format!("{file} is no text in UTF-8, save it as UTF-8"))?;
     let windows = text.matches("\r\n").count() * 2 > text.matches('\n').count();
     let shape = Shape { mark: text.starts_with('\u{feff}'), windows };
     Ok((text.trim_start_matches('\u{feff}').replace("\r\n", "\n"), shape))
 }
-fn close(text: &str, shape: Shape) -> Vec<u8> {
+pub fn close(text: &str, shape: Shape) -> Vec<u8> {
     let text = if shape.windows { text.replace('\n', "\r\n") } else { text.into() };
     if shape.mark { format!("\u{feff}{text}").into_bytes() } else { text.into_bytes() }
 }

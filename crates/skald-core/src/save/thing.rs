@@ -129,7 +129,7 @@ impl Thing {
             fire_tint: e.fire.as_ref().map(|f| f.tint),
             paint: e.paint.clone(),
             lamp: lamp(e),
-            solid: e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on)),
+            solid: e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.wish)),
             link: Link::default(),
             follows: false,
             body: e.body.as_ref().map(|b| (b.desc.clone(), b.mass)),

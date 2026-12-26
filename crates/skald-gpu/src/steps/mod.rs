@@ -43,6 +43,13 @@ impl Steps {
         let pipes = pipe_descs(&pass).into_iter().map(|d| pl.add(d)).collect();
         Self { pass, pipes }
     }
+    pub fn later(pl: &mut Pipelines, pass: Pass) -> Self {
+        let pipes = pipe_descs(&pass).into_iter().map(|d| pl.later(d)).collect();
+        Self { pass, pipes }
+    }
+    pub fn pipes(&self) -> &[Pipe] {
+        &self.pipes
+    }
     pub fn record<V: bytemuck::NoUninit>(&self, cmd: &Cmd, pl: &Pipelines, bound: &Bound, jobs: &[(Go, V)]) {
         carry::out(cmd, &self.pass, |job| pl.get(self.pipes[job]), bound, jobs);
     }

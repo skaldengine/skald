@@ -351,7 +351,7 @@ A card without mesh shaders or without rays draws the same clusters another way,
 | `raster_choose.slang` | The same choice of clusters as in `geometry_cull.slang` and `geometry_tree.slang`, compiled with the word `RASTER`. `raster_lists.slang` gives it other lists: one buffer for all queues, counted with atomics instead of waves |
 | `raster_draw.slang` | One indirect draw for solid clusters, one for those with holes. Each copy is a cluster of 124 triangles, corners beyond its last triangle fall together into nothing |
 | `hzb.slang` | The pyramid of depths, then both steps again for what was hidden last time and is not now |
-| `raster_show.slang` | A plain colour for each pixel and its motion, until the light of this way is there |
+| `raster_shade.slang` and others | Sky, material, light and smooth edges, see [Light without rays](#light-without-rays) |
 
 What it leaves behind for the steps that follow:
 
@@ -365,6 +365,22 @@ What it leaves behind for the steps that follow:
 `surface_seen` in `raster_surface.slang` turns the number of a pixel into what `geometry_resolve.slang` works with, a `VOut` with position, normal, texture coordinates and how fast they change. `v.ids.y` is the material. For a tile of a landscape, a thing with `I_LAND`, that place holds the grounds of the tile instead. `t.motion` is `Rgba16F` here, because a browser cannot write `Rg16F`.
 
 Missing so far: grass and other copies from fields, relief, pictures of distant trees, decals, glass, hair, water, particles and effects.
+
+### Light without rays
+
+Material and light need nothing but what the [table above](#drawing-without-mesh-shaders) lists. A new kind of thing gets slots of its own in `surface_seen`, the light does not notice. There are three passes, all described with `skald-draw`:
+
+| Pass | File | What happens |
+|---|---|---|
+| `raster sky` | `raster_sky.slang` | The colours of the sky as a small map with mips, for reflections and fog |
+| `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky and fog in one step. There is no G-buffer |
+| `raster smooth` | `raster_smooth.slang` | Smooth edges and upscaling. Like `taa.slang`, with 5 neighbours instead of 9 and without the memory for thin things |
+
+`raster shade` writes the colour, the movement and `Inner::surface`: normal and roughness, for later passes. `put_motion` in `raster_pixels.slang` is the only place that knows the format of the movement.
+
+The shader of a material is large, so there are few variants, and a scene that needs only `shade_plain` never builds the others: `shade_rich` for paint, `fabric` and layers, `shade_marked` for the ground plan, `shade_land` for landscapes. If a scene has both kinds of materials, each variant leaves the pixels of the other one alone.
+
+These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: shadows of the sun, lamps, decals, remembered light, computed air, clouds, wet ground. Without a shadow, sunlight ends only at the [houses and caves](scene-format.md#indoor-houses-and-caves) of a scene.
 
 ### Characters
 

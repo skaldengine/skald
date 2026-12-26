@@ -3,7 +3,7 @@ use super::{
 };
 use crate::named::Named;
 use egui::{
-    Align2, Color32, FontId, Frame, Margin, Response, RichText, Sense, Stroke, TextEdit, Ui,
+    Align2, Color32, FontId, Frame, Key, Margin, Response, RichText, Sense, Stroke, TextEdit, Ui,
     text::{LayoutJob, TextWrapping},
     vec2,
 };
@@ -47,6 +47,12 @@ pub fn search(ui: &mut Ui, text: &mut String, hint: &str) -> bool {
     field(ui, text, hint);
     *text != before
 }
+pub fn line(ui: &mut Ui, title: &str, text: &mut String, hint: &str) -> bool {
+    let label = ui.label(RichText::new(title).size(12.0).color(WEAK)).id;
+    let field = TextEdit::singleline(text).hint_text(hint).desired_width(f32::INFINITY).margin(vec2(8.0, 5.0));
+    let field = ui.add(field).labelled_by(label);
+    field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter))
+}
 pub fn field(ui: &mut Ui, text: &mut String, hint: &str) -> Response {
     let f = Frame::new().fill(WELL).stroke(Stroke::new(1.0, LINE)).corner_radius(5);
     f.inner_margin(Margin { left: 7, right: 4, top: 1, bottom: 1 })
@@ -84,6 +90,22 @@ pub fn caret(ui: &Ui, r: egui::Rect, v: &egui::style::WidgetVisuals, _open: bool
         font,
         v.fg_stroke.color.gamma_multiply(0.7),
     );
+}
+pub fn pair(ui: &mut Ui, title: &str, below: &str, open: bool) -> Response {
+    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::click());
+    resp.named(egui::Role::Row, title).unfolds(open).holds(below);
+    if resp.hovered() || open {
+        ui.painter().rect_filled(r, 4.0, if open { RAISED } else { HOVER });
+    }
+    let caret = if open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
+    let font = FontId::proportional(11.0);
+    ui.painter().text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, caret, font, WEAK);
+    let wide = r.width() - 34.0;
+    let title = cut(ui, title, 13.0, BRIGHT, wide);
+    let below = cut(ui, below, 11.0, WEAK, wide);
+    ui.painter().galley(r.min + vec2(26.0, 3.0), title, BRIGHT);
+    ui.painter().galley(r.min + vec2(26.0, 20.0), below, WEAK);
+    resp
 }
 pub fn cut(ui: &Ui, text: &str, size: f32, color: Color32, width: f32) -> std::sync::Arc<egui::Galley> {
     let mut job = LayoutJob::simple_singleline(text.into(), FontId::proportional(size), color);

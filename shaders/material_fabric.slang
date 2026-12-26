@@ -7,8 +7,8 @@
 float3 world_slope(Work w, VOut v, float3 g) {
     float3 n = normalize(v.rest);
     g -= n * dot(g, n);
-    if (w.i->skinned == nullptr)
-        return float3(dot(w.i->m0.xyz, g), dot(w.i->m1.xyz, g), dot(w.i->m2.xyz, g)) / max(w.i->scale, 1e-4);
+    if (!given(w.i.skinned))
+        return float3(dot(w.i.m0.xyz, g), dot(w.i.m1.xyz, g), dot(w.i.m2.xyz, g)) / max(w.i.scale, 1e-4);
     float3 t = normalize(v.rest_t - n * dot(n, v.rest_t));
     return w.t * dot(g, t) + w.b * dot(g, cross(n, t) * v.tangent.w);
 }
@@ -49,7 +49,7 @@ float3 grain(float2 q, Fabric c, float foot) {
     return g * exp2(-.2 * level) * seen * (.35 + .65 * c.soft);
 }
 void weave(inout Work w, VOut v, Fabric c) {
-    float s = w.i->scale, foot = max(length(w.lx), length(w.ly)) * s / c.thread;
+    float s = w.i.scale, foot = max(length(w.lx), length(w.ly)) * s / c.thread;
     float near = c.weave == 0 ? 0 : smoothstep(.42, .16, foot);
     float far = (w.m.flags & M_PLAIN) != 0 ? 1 - near : (1 - near) * smoothstep(.25, .9, foot) * .6;
     float3 a = abs(normalize(v.rest)), p = v.local * s / c.thread;
@@ -80,7 +80,7 @@ float hang(float3 p) {
     return abs(vnoise(p * float3(9, .32, 9)) - .5) * 1.5 + abs(vnoise(p * float3(21, .7, 21) + 7) - .5) * .45;
 }
 void drape(inout Work w, VOut v, Fabric c) {
-    float s = w.i->scale, foot = max(length(w.lx), length(w.ly)) * s;
+    float s = w.i.scale, foot = max(length(w.lx), length(w.ly)) * s;
     float k = c.drape * smoothstep(.04, .014, foot) * smoothstep(.80, .40, abs(normalize(v.rest).y));
     if (k <= .01) return;
     float3 p = v.local * s;

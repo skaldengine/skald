@@ -33,6 +33,7 @@ fn lay(old: &mut Values, new: Values) {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct Block {
     pub at: At,
     pub name: Option<Path>,
@@ -45,4 +46,15 @@ impl Block {
     pub fn new(at: At) -> Self {
         Self { at, name: None, prefab: None, part: Part::default(), set: vec![], without: vec![] }
     }
+    pub fn changes_at(&self) -> Option<&At> {
+        self.set.first().map(|s| &s.1).or(self.without.first().map(|w| &w.1))
+    }
+}
+
+pub(super) struct Rows {
+    pub nr: u32,
+    pub block: Block,
+    pub columns: Option<String>,
+    pub text: String,
+    pub first: u32,
 }

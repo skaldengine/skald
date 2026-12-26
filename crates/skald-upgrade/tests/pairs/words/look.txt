@@ -1,0 +1,5 @@
+scripts/start.luau:5: if 'an' is a marker of a clip here, call it 'on': that is its name since Skald 0.3.0
+scripts/start.luau:9: if 'funke' is an effect of the engine here, call it 'sparks': that is its name since Skald 0.3.0
+scripts/start.luau:9: if 'staub' is an effect of the engine here, call it 'dust': that is its name since Skald 0.3.0
+scripts/start.luau:15: crowd.walk gets a table from elsewhere here: its keys punkte, halt, blick and ende are called points, stops, look and done now
+scripts/start.luau:18: if 'frei' is a marker of a clip here, call it 'free': that is its name since Skald 0.3.0

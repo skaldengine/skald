@@ -7,7 +7,7 @@ static bool STUCK = true;
 static bool SPARE_HIDDEN = false;
 static bool SPARE_SIDE = false;
 static bool SPARE_DRY = false;
-void spare(Frame* f) {
+void spare(Scene f) {
     SPARE_HIDDEN = saves(f, T_MATERIALS_HIDDEN);
     SPARE_SIDE = saves(f, T_MATERIALS_SIDE);
     SPARE_DRY = saves(f, T_MATERIALS_DRY);
@@ -20,8 +20,8 @@ struct Surf {
 };
 
 struct Work {
-    Frame* f;
-    Instance* i;
+    Scene f;
+    InstanceView i;
     Material m;
     float3 n, t, b;
     float3 view;
@@ -45,8 +45,8 @@ struct GOut {
     float4 emissive;
 };
 
-float relief_end(Frame* f, float height) { return min(height * f->lod_px * .5, 45); }
-float relief_fade(Frame* f, float height, float dist) {
+float relief_end(Scene f, float height) { return min(height * f.lod_px * .5, 45); }
+float relief_fade(Scene f, float height, float dist) {
     float end = relief_end(f, height);
     return smoothstep(end, end * .55, dist);
 }

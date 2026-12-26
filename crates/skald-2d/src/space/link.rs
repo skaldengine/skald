@@ -8,7 +8,7 @@ use rapier2d::prelude::*;
 pub(super) struct Link {
     pub desc: JointDesc,
     pub joint: ImpulseJointHandle,
-    ids: [u32; 2],
+    pub ids: [u32; 2],
     anchor: Option<RigidBodyHandle>,
 }
 impl Space {
