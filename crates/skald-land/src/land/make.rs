@@ -10,7 +10,7 @@ use crate::{
     image::Heights,
     line::Line,
     volume::Volume,
-    way::Way,
+    way::{Meet, Way},
 };
 use anyhow::{Context, Result};
 use glam::Vec2;
@@ -130,9 +130,9 @@ impl Land {
         let mut marks = vec![];
         let wide = |l: &&Line| l.desc.shape() > 0.0 && l.widest >= way.widest() * 0.5;
         for l in self.lines[..count].iter().filter(wide) {
-            for (s, y) in way.meets(&l.way) {
-                if !way.is_marked(&marks, s) {
-                    marks.push((s, y - l.desc.lift + lift));
+            for m in way.meets(&l.way) {
+                if !way.is_marked(&marks, m.s) {
+                    marks.push(Meet { y: m.y - l.desc.lift + lift, ..m });
                 }
             }
         }
