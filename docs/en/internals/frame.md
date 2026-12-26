@@ -82,6 +82,8 @@ These pairs compute the same thing twice. Change both or neither.
 
 ## Upscaling and shaders of the game
 
+- **The upscaler of the light way reads the small picture once for each tile of 8 × 8 pixels**, colour already converted, and shares it: 128 looks instead of 640 at half the resolution. The result is the same to the last bit, `skald perf savings upscale_group` compares both. A tile covers at most 11 pixels of the small picture as long as that is not larger than the big one, otherwise every pixel looks for itself. `raster_smooth.slang`
+- **With effects at `low` the glow leaves out its finest blur.** The last step up, from a quarter to half the size, was the most expensive one. The final step mixes both sizes itself with the same weights, and the first step down takes 4 looks instead of 13. `post_bloom.slang`, `post_final.slang`
 - **A step of the game that takes too long gets a smaller picture, at most a few times.** A picture that keeps changing its size is worse than a slow one. `frame/screens/watch.rs`
 - **Broken shaders of a game are set aside, the engine draws in their place.** Whoever names one has made no mistake. `own/prove.rs`
 - **Errors in generated text are caught before the compiler sees them**, because it would report a line nobody knows. `own/parse.rs`

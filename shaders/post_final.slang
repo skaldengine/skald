@@ -54,6 +54,7 @@ void final(uint3 id: SV_DispatchThreadID) {
     }
     Develop* d = pc.dev;
     float3 glow = T2[pc.aux].SampleLevel(S_LINEAR, uv, 0).rgb;
+    if (pc.mode == 1) glow = lerp(T2[pc.fine].SampleLevel(S_LINEAR, uv, 0).rgb, glow, pc.spread);
     c = lerp(c, glow, saturate(d->bloom * look->bloom));
     if (d->dirt_map != NONE) c += glow * T2[d->dirt_map].SampleLevel(S_LINEAR, uv, 0).x * d->dirt * .35;
     if (look->backdrop > 0) c = lerp(c, frosted(uv), look->backdrop);

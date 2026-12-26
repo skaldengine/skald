@@ -9,6 +9,17 @@ void down(uint3 id: SV_DispatchThreadID) {
     Texture2D<float4> s = T2[pc.src];
     float3 c = 0;
     float w = 0;
+    if (pc.mode == 2) {
+        for (int i = 0; i < 4; i++) {
+            float2 at = uv + (float2(i & 1, i >> 1) * 2 - 1) * t;
+            float3 q = min(s.SampleLevel(S_LINEAR, at, 0).rgb, 60 / pc.f->exposure);
+            float g = 1 / (1 + lum(q) * pc.f->exposure * .25);
+            c += q * g;
+            w += g;
+        }
+        RW[pc.dst][id.xy] = float4(c / w, 1);
+        return;
+    }
     static const float2 o[13] = { float2(0, 0), float2(-1, -1), float2(1, -1), float2(-1, 1), float2(1, 1),
         float2(-2, 0), float2(2, 0), float2(0, -2), float2(0, 2), float2(-2, -2), float2(2, -2), float2(-2, 2),
         float2(2, 2) };

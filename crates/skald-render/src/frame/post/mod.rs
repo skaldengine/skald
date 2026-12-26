@@ -32,6 +32,8 @@ pub struct PostPush {
     near: u32,
     tiles: [f32; 2],
     tile: f32,
+    fine: u32,
+    spread: f32,
 }
 
 impl PostPush {
@@ -84,13 +86,16 @@ impl Post {
             let base = PostPush { amount: w.l.motion_blur.min(1.0), ..self.push(x, src, None) };
             src = self.motion.record(cmd, x, src, &base, w.q.effects);
         }
-        let glow = self.bloom(cmd, x, src, &mut plate, w.n);
+        let light = w.q.effects <= Level::Low;
+        let glow = self.bloom(cmd, x, src, &mut plate, w.n, light);
         let dev = self.develop.finish(cmd, &plate);
         let to = t.ldr.compute();
         cmd.sampled(&[glow, src]).storage(&[to]);
         let size = [ow as f32, oh as f32];
         let (amount, near) = (w.q.sharpen * w.l.sharpness, late.bloom_up[2].tex);
+        let (mode, fine, spread) = (light as u32, late.bloom[0].tex, spread(x));
         let q = PostPush { aux: glow.tex, amount, size, look, near, dev, ..self.push(x, src, Some(to)) };
+        let q = PostPush { mode, fine, spread, ..q };
         if x.v.debug >= 9 {
             cmd.sampled(&[&x.t.motion, &t.taa[x.old]]);
             let q = PostPush { aux: t.taa[x.old].tex, depth: x.t.motion.tex, ..q };
@@ -110,23 +115,30 @@ impl Post {
         ldr.done(cmd);
     }
 
-    fn bloom<'a>(&self, cmd: &mut Cmd, x: &Ctx<'a>, src: &'a Image, plate: &mut Plate, n: u64) -> &'a Image {
+    fn bloom<'a>(
+        &self,
+        cmd: &mut Cmd,
+        x: &Ctx<'a>,
+        src: &'a Image,
+        plate: &mut Plate,
+        n: u64,
+        light: bool,
+    ) -> &'a Image {
         let t = &x.t.late;
         let mut from = src;
         for (i, b) in t.bloom.iter().enumerate() {
             cmd.sampled(&[from]).storage(&[b]);
-            let q = PostPush { mode: (i == 0) as u32, ..self.push(x, from, Some(b)) };
+            let q = PostPush { mode: if i > 0 { 0 } else { 1 + light as u32 }, ..self.push(x, from, Some(b)) };
             cmd.dispatch_px(x.pl.get(self.down), &q, b.w(), b.h());
             from = b;
         }
         cmd.sampled(&[from]);
         self.develop.expose(cmd, x, plate, t, n);
         self.develop.glare(cmd, x, plate, t);
-        let spread = x.v.env.glare.spread.clamp(0.0, 0.95);
-        for i in (0..t.bloom.len() - 1).rev() {
+        for i in (light as usize..t.bloom.len() - 1).rev() {
             let b = &t.bloom_up[i];
             cmd.sampled(&[from, &t.bloom[i]]).storage(&[b]);
-            let q = PostPush { aux: t.bloom[i].tex, amount: spread, ..self.push(x, from, Some(b)) };
+            let q = PostPush { aux: t.bloom[i].tex, amount: spread(x), ..self.push(x, from, Some(b)) };
             cmd.dispatch_px(x.pl.get(self.up), &q, b.w(), b.h());
             from = b;
         }
@@ -149,4 +161,7 @@ impl Post {
             ..Zeroable::zeroed()
         }
     }
+}
+fn spread(x: &Ctx) -> f32 {
+    x.v.env.glare.spread.clamp(0.0, 0.95)
 }

@@ -15,5 +15,7 @@ struct Push {
     uint near_;
     float2 tiles;
     float tile;
+    uint fine;
+    float spread;
 };
 PASS(Push);
