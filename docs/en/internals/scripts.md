@@ -13,6 +13,7 @@ All are called from the folder of the repository. They need Python 3.11 and noth
 | `scripts/editor_windows.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs the windows *Versions*, *Build*, *Project settings* and *Packages* in a new game, at each size and scale. The steps are in `crates/skald-cli/tests/editor/windows/`. *Packages* also asks the public list |
 | `python scripts/test_inspect.py [PROGRAM]` | `skald inspect` has to find every mistake that was put into a scene on purpose, and nothing else |
 | `python scripts/try_engine.py FOLDER_OR_ARCHIVE` | Shows that a packed engine needs nothing else: it makes, checks, plays, builds and starts a game in a fresh folder. `--no-gpu`, `--keep` |
+| `python scripts/try_packages.py FOLDER` | Windows only, with a packed engine and the public list: adds, updates, copies and removes published packages, with spaces and umlauts, with paths over 260 characters, while other programs hold files, with the editor open and in three games at once. *Full* runs it |
 | `scripts/server/try.sh FOLDER` | Installs a built server as a service and in a container, updates it, takes it away again. Changes the computer, needs sudo, systemd and docker. Only for CI |
 
 ### Blocks of code in a guide

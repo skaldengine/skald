@@ -10,6 +10,7 @@ use skald_core::files::within;
 use std::{
     fs,
     io::{ErrorKind, Write},
+    mem::take,
     path::Path,
 };
 
@@ -41,12 +42,19 @@ impl Project {
         self.files.iter().filter(|(_, f)| f.dirty() && !gone(f)).map(|(n, _)| n.clone()).collect()
     }
     pub fn save(&mut self) -> Result<Saved> {
+        self.save_as(false)
+    }
+    pub fn save_whole(&mut self) -> Result<Saved> {
+        self.save_as(true)
+    }
+    fn save_as(&mut self, whole: bool) -> Result<Saved> {
         while self.is_open() {
             self.commit();
         }
         let r = self.refresh()?;
         self.conflicts.retain(|c| self.files.get(&c.file).is_none_or(|f| f.dirty()));
         let (mut s, mut bad) = (Saved::default(), vec![]);
+        let mut before = vec![];
         let mut all = self.unsaved_files();
         all.sort_by_key(|f| self.files[f].is_gone());
         for file in all {
@@ -57,17 +65,45 @@ impl Project {
                 bad.push(format!("{file} was changed by someone else and cannot be read at the moment: {e}"));
                 continue;
             }
-            match self.put_down(&file) {
-                Ok(()) => s.files.push(file),
+            let was = if whole { self.lies_there(&file) } else { Ok((None, None)) };
+            match was.and_then(|was| self.put_down(&file).map(|_| was)) {
+                Ok(was) => {
+                    before.push(was);
+                    s.files.push(file);
+                }
                 Err(e) => bad.push(format!("{e:#}")),
             }
         }
         s.blocked = self.conflicts.clone();
+        if whole && !(bad.is_empty() && s.blocked.is_empty()) {
+            for (file, (text, disk)) in take(&mut s.files).into_iter().zip(before) {
+                if let Err(e) = self.put_back(&file, text, disk) {
+                    bad.push(format!("{e:#}"));
+                    s.files.push(file);
+                }
+            }
+        }
         if !bad.is_empty() {
             let rest = if s.files.is_empty() { "nothing".into() } else { s.files.join(", ") };
             bail!("{}. Saved: {rest}", bad.join(". "));
         }
         Ok(s)
+    }
+    fn lies_there(&self, file: &str) -> Result<(Option<String>, Option<Disk>)> {
+        let path = self.place(file);
+        let text = match fs::read_to_string(&path) {
+            Err(e) if e.kind() == ErrorKind::NotFound => None,
+            text => Some(text.with_context(|| format!("{} cannot be read", path.display()))?),
+        };
+        Ok((text, self.files.get(file).and_then(|f| f.disk.clone())))
+    }
+    fn put_back(&mut self, file: &str, text: Option<String>, disk: Option<Disk>) -> Result<()> {
+        let path = within(&self.game, file)?;
+        text.map_or_else(|| remove(&path), |t| write(&path, &t))?;
+        if let Some(f) = self.files.get_mut(file) {
+            f.disk = disk;
+        }
+        Ok(())
     }
     fn put_down(&mut self, file: &str) -> Result<()> {
         let path = within(&self.game, file)?;

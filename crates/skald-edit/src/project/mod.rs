@@ -105,7 +105,10 @@ impl Project {
             return Ok(());
         }
         let path = self.brought(file).map_or_else(|| within(&self.game, file), Ok)?;
-        let text = std::fs::read_to_string(&path).with_context(|| format!("{} is missing", path.display()))?;
+        let text = std::fs::read_to_string(&path).map_err(|e| {
+            let what = if e.kind() == std::io::ErrorKind::NotFound { "is missing" } else { "cannot be read" };
+            anyhow::Error::from(e).context(format!("{} {what}", path.display()))
+        })?;
         let f = File::read(file, &text, || fresh(&mut self.next)).with_context(|| format!("error in {file}"))?;
         self.files.insert(file.into(), f);
         Ok(())
