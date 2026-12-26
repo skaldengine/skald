@@ -215,7 +215,8 @@ impl World {
         if want > 1e-5 && got < want * 0.4 {
             c.vel *= 1.0 - 8.0 * dt;
         }
-        let stuck = foot.near && c.grounded && c.wish().length() > 0.3 && got < 0.1 * c.wish().length() * dt;
+        let far = (p - old).with_y(0.0).length();
+        let stuck = foot.near && c.grounded && c.wish().length() > 0.3 && far < 0.1 * c.wish().length() * dt;
         c.stance.stuck = if stuck { c.stance.stuck + dt } else { 0.0 };
         c.stance.climb -= dt;
         if c.stance.stuck > 0.5 {

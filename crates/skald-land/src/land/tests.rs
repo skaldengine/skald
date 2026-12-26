@@ -209,7 +209,7 @@ fn roads_that_cross_or_end_at_another_meet_at_its_height() {
     for name in ["second", "third"] {
         let marks = way(name).meets(way("first"));
         assert_eq!(marks.len(), 1, "{name}: {marks:?}");
-        let (own, y) = (way(name).at(marks[0].0).pos.y, marks[0].1);
+        let (own, y) = (way(name).at(marks[0].s).pos.y, marks[0].y);
         assert!((own - y).abs() < 0.05, "{name} is at {own}, the first road at {y}");
         let most = way(name).points().map(|p| p.grade.abs()).fold(0.0, f32::max);
         assert!(most < 0.092, "{name} climbs {most}");

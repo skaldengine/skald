@@ -100,3 +100,23 @@ fn somebody_heavy_who_is_held_up_throws_himself_against_it() {
         assert_eq!(y.num("world:find('wall').broken and 0 or 1"), breaks, "{who} stood at the wall");
     }
 }
+#[test]
+fn somebody_heavy_who_is_wedged_between_two_walls_gets_through() {
+    let wall = |name: &str, x: f32, yaw: f32| {
+        format!(
+            "[[entity]]\nname = \"{name}\"\nmodel = \"wall\"\npos = [{x}, 0, -1.2]\nrot = [{yaw}, 0, 0]\n\
+             collider = {{ shape = \"box\", size = [2, 1, 0.15], offset = [0, 1, 0] }}\n"
+        )
+    };
+    let held = "[[entity]]\nname = \"held\"\ncharacter = \"ram\"\n";
+    let mut y = Yard::new("wedged", &[held, &wall("left", -1.2, 45.0), &wall("right", 1.2, -45.0)].concat());
+    y.eval("held.vel = v3(0, 0, -0.5)");
+    y.run(5.0);
+    let broken = "(world:find('left').broken or world:find('right').broken) and 1 or 0";
+    assert_eq!(y.num(broken), 0.0);
+    let z = y.num("held.pos.z");
+    assert!((-2.2..-1.3).contains(&z), "not between the walls: {z}");
+    y.eval("held.vel = v3(0, 0, -6)");
+    y.run(3.0);
+    assert_eq!(y.num(broken), 1.0, "still wedged at {}", y.num("held.pos.z"));
+}

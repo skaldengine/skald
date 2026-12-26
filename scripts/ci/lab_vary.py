@@ -46,6 +46,15 @@ FALL = """
                 if hit then line ..= string.format(" %.2f/%.1f:%s@%.2f", y, z, hit.entity and hit.entity.name or "?", hit.dist) end
             end
         end
+        for _, y in { 0.92, 1.68, 2.45 } do
+            local at = o.pos + v3(0, y, 0)
+            local hit = world:sweep({ shape = "sphere", size = { 0.54 }, pos = at, dir = v3(-1, 0, 0), max = 0.2 })
+            if hit then
+                line ..= string.format(" [%.2f %s@%.3f %.2f,%.2f,%.2f]", y, hit.entity and hit.entity.name or "?", hit.dist, hit.normal.x, hit.normal.y, hit.normal.z)
+            end
+            for _, e in world:overlap({ shape = "sphere", size = { 0.6 }, pos = at }) do line ..= " " .. e.name end
+        end
+        line ..= string.format(" at %.5f,%.5f", o.pos.x, o.pos.z)
         print(string.format("F %.2f bridge %.3f house %.3f ogre %.2f,%.2f,%.2f v %.2f%s", time.now, b.standing,
             h.standing, o.pos.x, o.pos.y, o.pos.z, vector.magnitude(o.vel), line))
     end
