@@ -1,4 +1,4 @@
-# The first scene. Save the file and `skald dev` shows the change at once. All keys: skald docs scene-format
+# The first scene. Save the file and `skald dev` shows the change at once. What an object can have: skald docs objects
 [env]
 sun_angle = 118             # compass direction in degrees
 sun_height = 24
@@ -25,47 +25,47 @@ pos = [2.6, 2.2, 27.0]
 target = [0, 1.6, 12]
 fov = 52
 
-[[entity]]
+[[object]]
 name = "terrain"
 model = "terrain"
-[[entity]]
+[[object]]
 name = "mountains"
 model = "mountains"
 rt = false                  # only a backdrop: casts no shadow and has no reflection
 
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"      # characters/wanderer.toml
 pos = [1.2, 0, 21]
 ground = true
 
 # ---------------- Gate
-[[entity]]
+[[object]]
 name = "column_left"
 model = "column"
 pos = [-1.75, -0.05, 11.5]
 ground = true
 collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
-[[entity]]
+[[object]]
 name = "column_right"
 model = "column"
 pos = [1.75, -0.05, 11.5]
 rot = [70, 0, 0]
 ground = true
 collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
-[[entity]]
+[[object]]
 name = "lintel"
 model = "lintel"
 pos = [0, 3.50, 11.5]
 rot = [1.5, 0, 0]
 ground = true
 collider = { shape = "box", size = [2.05, 0.24, 0.42], offset = [0, 0.24, 0] }
-[[entity]]
+[[object]]
 model = "column_broken"
 pos = [-3.9, -0.05, 15.4]
 ground = true
 collider = { shape = "cylinder", size = [0.42, 0.8], offset = [0, 0.8, 0] }
-[[entity]]
+[[object]]
 model = "column_broken"
 pos = [4.6, -0.05, 14.6]
 rot = [130, 4, 0]
@@ -73,94 +73,72 @@ ground = true
 collider = { shape = "cylinder", size = [0.42, 0.8], offset = [0, 0.8, 0] }
 
 # ---------------- Stone circle
-[[entity]]
+[[object]]
 name = "pedestal"
 model = "pedestal"
 ground = true
 collider = { shape = "box", size = [0.42, 0.5, 0.42], offset = [0, 0.5, 0] }
-[[entity]]
-name = "crystal"           # floats, see scripts/start.luau
+[[object]]
+name = "crystal"
 model = "crystal"
 pos = [0, 1.85, 0]
 ground = true
 glow = 0.6
-light = { color = [0.25, 0.85, 1.0], power = 5, radius = 0.15, range = 12 }
-[[entity]]
+light = { pos = [0, 1, 0], color = [0.25, 0.85, 1.0], power = 5, radius = 0.15, range = 12 }
+crystal = { text = "Touch" }  # what it does: scripts/components/crystal.luau
+# Nine stones of three kinds, one line each
+[[place]]
 model = "menhir0"
-pos = [3.79, 0, 5.41]
-rot = [35, 0, 0]
 ground = true
 collider = { shape = "box", size = [0.5, 1.25, 0.3], offset = [0, 1.25, 0] }
-[[entity]]
+columns = "x z yaw pitch roll"
+rows = """
+3.79  5.41   35    0     0
+3.30  -5.72  150   2     -1
+-4.75 -4.58  226   5     -2.5
+"""
+[[place]]
 model = "menhir1"
-pos = [6.38, 0, 1.71]
-rot = [75, 3, -1.5]
 ground = true
 collider = { shape = "box", size = [0.42, 1.45, 0.3], offset = [0, 1.45, 0] }
-[[entity]]
+columns = "x z yaw pitch roll"
+rows = """
+6.38  1.71   75    3     -1.5
+-0.92 -6.54  188   -3    1.5
+-5.72 3.30   300   -6    3
+"""
+[[place]]
 model = "menhir2"
-pos = [6.12, 0, -2.47]
-rot = [112, -4, 2]
 ground = true
 collider = { shape = "box", size = [0.6, 1.05, 0.3], offset = [0, 1.05, 0] }
-[[entity]]
-model = "menhir0"
-pos = [3.30, 0, -5.72]
-rot = [150, 2, -1]
-ground = true
-collider = { shape = "box", size = [0.5, 1.25, 0.3], offset = [0, 1.25, 0] }
-[[entity]]
-model = "menhir1"
-pos = [-0.92, 0, -6.54]
-rot = [188, -3, 1.5]
-ground = true
-collider = { shape = "box", size = [0.42, 1.45, 0.3], offset = [0, 1.45, 0] }
-[[entity]]
-model = "menhir0"
-pos = [-4.75, 0, -4.58]
-rot = [226, 5, -2.5]
-ground = true
-collider = { shape = "box", size = [0.5, 1.25, 0.3], offset = [0, 1.25, 0] }
-[[entity]]
-model = "menhir2"
-pos = [-6.54, 0, -0.92]
-rot = [262, 2, -1]
-ground = true
-collider = { shape = "box", size = [0.6, 1.05, 0.3], offset = [0, 1.05, 0] }
-[[entity]]
-model = "menhir1"
-pos = [-5.72, 0, 3.30]
-rot = [300, -6, 3]
-ground = true
-collider = { shape = "box", size = [0.42, 1.45, 0.3], offset = [0, 1.45, 0] }
-[[entity]]
-model = "menhir2"
-pos = [-2.68, 0, 6.03]
-rot = [336, 3, -1.5]
-ground = true
-collider = { shape = "box", size = [0.6, 1.05, 0.3], offset = [0, 1.05, 0] }
+columns = "x z yaw pitch roll"
+rows = """
+6.12  -2.47  112   -4    2
+-6.54 -0.92  262   2     -1
+-2.68 6.03   336   3     -1.5
+"""
 
 # ---------------- Stairs, bridge, rocks and a floating slab: characters walk on every collider
-[[entity]]
+[[object]]
 name = "stairs"
 model = "stairs"
 pos = [6.6, 0, 17]
 ground = true
 collider = { shape = "mesh" }        # the triangles of the model, for things you walk on
-[[entity]]
+[[object]]
 name = "bridge"
 model = "bridge"
 pos = [11.02, 0, 17]
 ground = true
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 name = "lift"               # waits, floats up to the bridge, waits, comes back. Whoever stands on it rides along
 model = "slab"
 pos = [18.22, 0.08, 17]
 ground = true
 collider = { shape = "box", size = [0.95, 0.13, 0.95], offset = [0, -0.13, 0] }
-parts.mover = { path = [[0, 0, 0], [0, 2.24, 0]], secs = 3, wait = 3 }
-[[entity]]
+mover = { path = [[0, 0, 0], [0, 2.24, 0]], secs = 3, wait = 3 }
+[[object]]
 name = "heap"
 model = "rock2"
 pos = [14.0, -0.16, 21.6]
@@ -168,21 +146,21 @@ rot = [20, 0, 0]
 scale = 1.35
 ground = true
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 model = "rock0"
 pos = [13.0, -0.22, 20.9]
 rot = [140, 0, 0]
 scale = 1.1
 ground = true
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 model = "rock1"
 pos = [15.2, -0.25, 21.0]
 rot = [75, 0, 0]
 scale = 1.1
 ground = true
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 model = "rock2"
 pos = [14.1, 0.12, 20.7]
 rot = [200, 4, 3]

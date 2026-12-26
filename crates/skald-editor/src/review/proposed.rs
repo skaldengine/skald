@@ -56,11 +56,11 @@ fn card(ui: &mut Ui, cx: &mut Cx, p: &Proposal) {
     look.corner_radius(6).inner_margin(Margin::same(8)).outer_margin(Margin::symmetric(0, 2)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         head(ui, &p.label, |ui| {
-            if small(ui, icons::CHECK, &format!("Accept {}", p.id()), "Accept. It happens now") {
-                accept(cx, &[p.nr]);
-            }
             if small(ui, icons::X, &format!("Reject {}", p.id()), "Reject. Nothing happens") {
                 reject(cx, &[p.nr]);
+            }
+            if small(ui, icons::CHECK, &format!("Accept {}", p.id()), "Accept. It happens now") {
+                accept(cx, &[p.nr]);
             }
             if !p.is_outside() && small(ui, icons::CROSSHAIR, &format!("Show {}", p.id()), "Show what it is about") {
                 show(cx, p.nr);
@@ -133,7 +133,7 @@ pub fn bar(ctx: &Context, cx: &mut Cx) {
     } else {
         ("Delete", "Selects it in the scene and opens the review")
     };
-    look::above(ctx, "large deletion", |ui| {
+    look::above(ctx, look::below_tools(ctx, cx), "large deletion", |ui| {
         ui.label(RichText::new(icons::ROBOT).size(16.0).color(theme::AGENT));
         ui.label(theme::strong(format!("{} wants to: {}", p.by.title(), look::brief(&p.label))));
         ui.add_space(8.0);

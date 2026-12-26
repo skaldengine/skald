@@ -25,15 +25,13 @@ pos = [0.25, 1.68, -0.8]
 target = [0, 1.62, 0]
 fov = 35
 
-[[entity]]
+[[object]]
 name = "monk"
 character = "monk"
 
-[[light]]
+[[object]]
 pos = [0.8, 2.2, -1.2]
-color = [1.0, 0.9, 0.75]
-power = 12
-range = 6
+light = { color = [1.0, 0.9, 0.75], power = 12, range = 6 }
 ```
 
 Start it. The monk blinks, the eyes make small jumps, brows and corners of the mouth are never completely still. Nobody has written a line for that.

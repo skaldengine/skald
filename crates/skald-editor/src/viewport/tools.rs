@@ -38,11 +38,13 @@ impl Tools {
         if cx.ed.look.flat && cx.ed.look.show.solid {
             super::flat::firm(&g, cx);
         }
-        if cx.ed.look.show.outline {
+        let as_if = cx.ed.shows_as_if();
+        let icons = cx.ed.look.show.icons && !as_if;
+        if cx.ed.look.show.outline && !as_if {
             shapes::draw(&g, cx, &p);
             self.dots.ways.draw(&g, &p);
         }
-        if cx.ed.look.show.icons {
+        if icons {
             self.signs.draw(&g, cx, &p);
             let world = cx.ed.look.world();
             crate::sequence::path::draw(&g, cx, &world);
@@ -63,7 +65,12 @@ impl Tools {
         let near = r.contains_pointer() && !covered && !cx.ed.look.flying;
         let free = near && !mods.alt;
         let (flat, open) = (cx.ed.look.flat, near && self.corner.is_none());
-        if flat && self.grips.ui(ui, &g, cx, &p, mouse, open) || !flat && self.dots.ui(ui, &g, cx, &p, mouse, open) {
+        let pulled = match flat {
+            _ if as_if => false,
+            true => self.grips.ui(ui, &g, cx, &p, mouse, open),
+            false => self.dots.ui(ui, &g, cx, &p, mouse, open),
+        };
+        if pulled {
             cx.ed.select.hover = None;
             return;
         }
@@ -94,7 +101,7 @@ impl Tools {
             && !mods.alt
             && let Some(m) = r.interact_pointer_pos()
         {
-            match self.signs.find(cx, &p, m).filter(|_| cx.ed.look.show.icons) {
+            match self.signs.find(cx, &p, m).filter(|_| icons) {
                 Some(i) => cx.ed.select.click(Some(i), more),
                 None => ask(cx, if more { MORE } else { CLICK }, m, m),
             }
@@ -105,7 +112,7 @@ impl Tools {
         }
     }
     pub fn names(&self, ui: &mut Ui, cx: &Cx) {
-        if !marks::heard(ui) {
+        if !marks::heard(ui) || cx.ed.shows_as_if() {
             return;
         }
         let p = cx.ed.look.proj();
@@ -119,7 +126,7 @@ impl Tools {
         let Some(m) = mouse.filter(|m| self.last != Some(*m)) else { return };
         self.last = mouse;
         let p = cx.ed.look.proj();
-        match self.signs.find(cx, &p, m).filter(|_| cx.ed.look.show.icons) {
+        match self.signs.find(cx, &p, m).filter(|_| cx.ed.look.show.icons && !cx.ed.shows_as_if()) {
             Some(i) => cx.ed.select.hover = Some(i),
             None if cx.ed.look.pick.is_none() => ask(cx, HOVER, m, m),
             None => {}
