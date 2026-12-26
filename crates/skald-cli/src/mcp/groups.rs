@@ -1,6 +1,6 @@
 use super::tools::tool;
 use crate::{
-    acts::{self, GROUPS, help, in_group, words},
+    acts::{self, GROUPS, gate, help, in_group, words},
     tools,
 };
 use anyhow::{Context, Result};
@@ -32,6 +32,11 @@ fn group(group: &str) -> Value {
         "screen" => "Menus and displays in screens/. Their blocks are changed with the tool object and 'in'.",
         "component" => "What an object can have: model, light, body and the scripts of the game.",
         "prefab" => "Objects that stand in several places.",
+        "data" => {
+            "Every text file of the game that has no tool of its own: project settings in game.toml, keys, options, \
+             sounds, quests, moves, sprites, zones and water of a scene, scripts. 'set' writes one value and leaves \
+             the rest, 'new' begins something that already works."
+        }
         "edit" => {
             "Take back steps of the editor and of these tools, and bundle your own: 'begin' says what you are about \
              to do, 'end' that it is done. Needs a running editor or dev mode."
@@ -42,7 +47,8 @@ fn group(group: &str) -> Value {
         }
         "editor" => {
             "What the human sees in the open editor: what they have selected and did last, how your changes are \
-             treated, and showing them something. Needs the open editor."
+             treated, showing them something, and playing the game there: play, pause, step, stop, then 'changes' \
+             and 'keep'. 'commands' names the command for every button. Needs the open editor."
         }
         "moves" => "The movement graphs in moves/.",
         "cutscene" => "The cutscenes in cutscenes/.",
@@ -178,16 +184,40 @@ pub fn take(root: &Workspace, game: &str, mut args: Map<String, Value>) -> Resul
     let names = || all.iter().map(short).collect::<Vec<_>>().join(", ");
     let word = args.remove("do").with_context(|| format!("'do' is missing: {}", names()))?;
     let action = find(all, &format!("assets.{}", word.as_str().unwrap_or_default()))?;
-    tools::assets::call(root, game, action.name, &words::softened(action, args))
+    let args = words::softened(action, args);
+    if let Some(answer) = gate::held_as(root, game, &action.name.replace('.', " "), spelled(root, game, action, &args))?
+    {
+        return Ok(answer);
+    }
+    tools::assets::call(root, game, action.name, &args)
+}
+fn spelled<C>(root: &Workspace, game: &str, action: &Action<C>, args: &Args) -> Vec<String> {
+    let mut out = vec!["--game".into(), root.game(game).display().to_string()];
+    out.extend(action.name.split('.').map(String::from));
+    for arg in action.all_args() {
+        let Some(value) = args.get(arg.name).filter(|v| **v != json!(false)) else { continue };
+        out.extend(arg.flag.then(|| format!("--{}", arg.name)));
+        match value {
+            Value::Bool(_) => {}
+            Value::Array(all) => out.extend(all.iter().map(spoken)),
+            one => out.push(spoken(one)),
+        }
+    }
+    out
+}
+fn spoken(value: &Value) -> String {
+    value.as_str().map_or_else(|| value.to_string(), String::from)
 }
 pub fn call(root: &Workspace, game: &str, group: &str, mut args: Map<String, Value>) -> Result<Value> {
     let names = || in_group(group).map(short).collect::<Vec<_>>().join(", ");
     let word = args.get("do").and_then(Value::as_str).with_context(|| format!("'do' is missing: {}", names()))?;
     let name = format!("{group}.{word}");
     if group == "scene" && !in_group(group).any(|a| a.name == name && args.contains_key("name")) {
+        gate::refuse(root, game, &format!("scene {word}"))?;
         return tools::scene::call(root, game, args);
     }
     if group == "land" && !in_group(group).any(|a| a.name == name) {
+        gate::refuse(root, game, &format!("land {word}"))?;
         return tools::land::call(root, game, args);
     }
     args.remove("do");

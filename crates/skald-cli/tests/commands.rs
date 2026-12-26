@@ -4,6 +4,8 @@ mod agents;
 mod asking;
 #[path = "commands/mcp.rs"]
 mod mcp;
+#[path = "commands/playing.rs"]
+mod playing;
 
 use serde_json::{Value, json};
 use skald_start::Once;

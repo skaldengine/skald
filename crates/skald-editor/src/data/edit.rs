@@ -8,7 +8,6 @@ use crate::{
     inspector::value::typed,
     prompt::Prompt,
     theme::{icons, widgets},
-    toast::Tone,
 };
 use anyhow::{Context, Result, ensure};
 use egui::Ui;
@@ -20,16 +19,8 @@ pub fn is_list(p: &Project, id: ThingId) -> bool {
     head.starts_with("[[") && said::header(head).is_some_and(|h| list::rest(h).is_empty())
 }
 pub fn create(cx: &mut Cx, name: &str) {
-    let name = name.trim().trim_end_matches(".toml").replace('\\', "/").replace(' ', "_");
-    let good = |c: char| c.is_alphanumeric() || "_-/".contains(c);
-    if name.is_empty() || !name.chars().all(good) || name.split('/').any(str::is_empty) {
-        let e = "A file is called like characters/wolf, with letters, digits, _ and -";
-        return cx.ed.toasts.add(Tone::Bad, e);
-    }
-    let file = format!("{name}.toml");
-    if cx.ed.edit(&format!("New file {file}"), |p| p.create(&file)).is_some() {
-        cx.ed.library.again();
-        cx.ed.open_data(&file);
+    if let Some(made) = cx.ed.begin_new("file", name) {
+        cx.ed.open_data(&made.file);
     }
 }
 pub fn add(ui: &mut Ui, cx: &mut Cx, kind: &'static kinds::Kind) {
@@ -103,19 +94,7 @@ fn insert(cx: &mut Cx, key: &str, list: bool, v: Value) {
     }
 }
 pub fn put(p: &mut Project, file: &str, key: &str, list: bool, v: Value) -> Result<ThingId> {
-    ensure!(!key.is_empty(), "a table needs a name");
-    let below = list::rest(key);
-    let first = key.strip_suffix(below).unwrap_or(key).trim_end_matches('.').trim_matches('"');
-    let Some(t) = p.table(file, first).filter(|_| !below.is_empty()) else {
-        return p.add_table(file, key, list, v);
-    };
-    ensure!(p.get(t, below).is_none(), "{key} already exists");
-    let old = p.source(t).unwrap_or_default();
-    let gap = if old.ends_with('\n') { "" } else { "\n" };
-    p.set_source(t, &format!("{old}{gap}[{key}]\n"))?;
-    let all = v.as_object().into_iter().flatten();
-    all.into_iter().try_for_each(|(k, v)| p.set(t, &full(below, &quoted(k)), v.clone()))?;
-    Ok(t)
+    p.put_table(file, key, list, v)
 }
 pub fn tools(ui: &mut Ui, cx: &mut Cx, all: &[Entry], e: &Entry, i: &Info) {
     if i.key.is_empty() {

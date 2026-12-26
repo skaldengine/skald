@@ -17,6 +17,11 @@ impl Dev {
         self.held = others;
         ours
     }
+    pub fn asked_live(&mut self, names: &[&str]) -> Vec<Request> {
+        let (all, others) = std::mem::take(&mut self.held).into_iter().partition(|r| names.contains(&r.cmd.as_str()));
+        self.held = others;
+        all
+    }
     pub(super) fn others(&mut self) -> Vec<Request> {
         std::mem::take(&mut self.held)
     }

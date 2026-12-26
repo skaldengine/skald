@@ -2,7 +2,7 @@ use super::{
     Cmd, shot, trial,
     win::{open, play},
 };
-use crate::{calm, client, dev, doctor, film, import, mcp, net, place, tools, upscale};
+use crate::{calm, client, dev, doctor, film, import, net, place, tools, upscale};
 use anyhow::{Result, ensure};
 use skald_core::files::Workspace;
 
@@ -116,9 +116,8 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             print!("{}", tools::recipe::save(root, game, &topic.unwrap_or_default())?);
             Ok(())
         }
-        Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) | Cmd::Blender(_) | Cmd::Vscode(_) => Ok(()),
+        Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) | Cmd::Blender(_) | Cmd::Vscode(_) | Cmd::Mcp => Ok(()),
         Cmd::Voice(o) => tools::voice(root, game, &o),
         Cmd::Lips { name } => tools::lips(root, game, &name),
-        Cmd::Mcp => mcp::serve(root, game),
     }
 }

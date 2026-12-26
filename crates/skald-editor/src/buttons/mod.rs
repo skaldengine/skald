@@ -175,10 +175,11 @@ mod tests {
         }
     }
     #[test]
-    fn commands_of_the_editor_only_read_and_show() {
+    fn commands_of_the_editor_change_no_file_but_what_was_played() {
         for a in actions::ALL {
             assert!(a.name.starts_with("editor.") && !a.help.is_empty(), "{}", a.name);
-            assert!(matches!(a.effect, Effect::Reads | Effect::Shows), "{}", a.name);
+            let chooses = ["editor.keep", "editor.discard"].contains(&a.name);
+            assert_eq!(a.effect == Effect::Changes, chooses, "{}", a.name);
             assert!(a.all_args().all(|x| !x.help.is_empty()), "{}", a.name);
             assert!(project::ALL.iter().all(|p| p.name != a.name), "{}", a.name);
         }

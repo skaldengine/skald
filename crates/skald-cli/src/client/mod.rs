@@ -13,7 +13,7 @@ use anyhow::{Context, Result};
 use serde_json::Value;
 use skald_core::files::Workspace;
 
-const WAITS: i32 = 3;
+pub const WAITS: i32 = 3;
 
 pub fn say(answer: &Value) {
     println!("{}", pretty(answer));

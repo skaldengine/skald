@@ -4,11 +4,23 @@
 
 Whatever changes a project is a command. A button, a key, a menu entry, `skald …` in a terminal and an agent over MCP all call the same one. So everything a human can do an agent can do as well, everything can be taken back, and every step has a name on it.
 
+## Nothing is missing by accident
+
+Three tests in `crates/skald-cli/src/acts/gaps.rs` compare the editor, the command line and MCP. They read all three from the code and fail when one of them lacks something without a reason.
+
+| What is new | Where it is written down |
+|---|---|
+| An entry of a menu, a key, a tool of the editor, a window | `crates/skald-editor/src/actions/ways.rs`: the command that does the same, or that it only shows something, or why it stays with the human |
+| A command of the command line | nothing, if its first word is in a topic of `crates/skald-cli/src/mcp/lines.rs`. Otherwise there, as a topic or with a reason |
+| A command the editor has no button for | `crates/skald-cli/src/acts/gaps.rs`: the window that does it, or why none does |
+
+`skald editor commands` prints the same table for everybody: every button with its command.
+
 ## Four tables
 
 | Table | Where | Runs on | Groups |
 |---|---|---|---|
-| Project | `crates/skald-edit/src/actions/table.rs` | the files, without a window or a graphics card | `object` `component` `prefab` `scene` `screen` `edit` `file` `git`, later `package` |
+| Project | `crates/skald-edit/src/actions/table.rs` | the files, without a window or a graphics card | `object` `component` `prefab` `data` `scene` `screen` `edit` `file` `git`, later `package` |
 | Editor | `crates/skald-editor/src/actions/mod.rs` | the open editor | `editor` |
 | World | `crates/skald-cli/src/commands/` | the running game | `look` `press` `query` `eval` … |
 | Tools | `crates/skald-cli/src/tools/` | a process of its own | `check` `test` `build` `docs` … |
@@ -62,10 +74,33 @@ It answers only while the editor is open.
 | `editor show WHAT` | Selects objects and moves the view to them |
 | `editor open PLACE` | Opens a file of the game in the window made for it, also at a line: `scripts/start.luau:12`. A scene becomes the open one |
 | `editor windows` | What the windows show, as [elements](#elements). Not built yet |
+| `editor commands` | Every entry of a menu, every key and every window with the command that does the same. `--find align` shows only some. Works without the open editor, too |
+| `editor run ID` | Presses a button that only shows something: `view.top`, `prefab.open`, `window.console`. A button that changes something is refused, and the answer names its command |
+| `editor play` | Plays the open scene, or goes on after a pause. `--from camera` puts the hero where the view is |
+| `editor pause`, `editor step`, `editor stop` | Hold the game, let it go on by `--frames` or `--seconds`, end it |
+| `editor changes` | What was changed while the game ran, numbered, with old and new value |
+| `editor keep`, `editor discard` | Take that over, all of it or `editor keep 1,3`, or drop it. One step of the history |
 
 `selected` is an address wherever an address is allowed, as long as the editor is open: `skald object get selected`. An object with this name is `/selected`.
 
+The game belongs to whoever started it. While the human plays, `play`, `pause`, `step` and `stop` of an agent are refused, and when an agent plays, the mouse stays with the human. `skald pause`, `resume` and `step` do the same as these commands while the editor is open. Where the human looks at every change first, they also choose what stays after playing, so `keep` and `discard` are refused there.
+
 An agent never disturbs somebody who types or drags. Then `editor select`, `show` and `open` only leave a note, *Claude wants to show you: campfire*, and the answer says so with `noted`. `actions/run.rs` in the editor holds these commands. A new one needs a line in `actions/mod.rs` with `run`, and the command line and MCP offer it by themselves.
+
+### The group `data`
+
+Objects, files and landscapes have commands of their own. Everything else that stands in a text file of the game is `data`: the settings of the project in `game.toml`, keys, options, sounds, quests, facts, sprites, tiles, and in a scene its camera, light, water, mist, zones and joints.
+
+| Command | |
+|---|---|
+| `data get FILE KEY` | The whole file, a table or one value. Of several `[[action]]` one is meant by its name or its number: `action.jump.keys`, `step.0` |
+| `data set FILE KEY VALUE` | Writes one value and leaves order and comments as they are. Several at once: `camera.fov=40 env.fog=0.01`. A table that is missing is made |
+| `data unset FILE KEY` | Takes a value, a table or one of several out |
+| `data add FILE KEY` | A new table: `data add scenes/start.toml mist "pos=0;1;0"`, `data add quests/mill.toml step id=second`. `--list` makes the first of several |
+| `data write FILE TEXT` | The whole text of a file, for scripts, shaders, conversations and menus |
+| `data new KIND NAME` | Begins something that already works, with the same text as *New …* in the editor: a `script`, `part`, `bot`, `talk`, `quest`, `fact`, `moves`, `anims`, `sprite`, `tiles`, `shader`, `action`, `option`, `bus` or `file` |
+
+A value that `game.toml` does not know or that has the wrong type changes nothing. In other files `skald check` finds it. The code is in `crates/skald-edit/src/actions/data/` and `project/tables.rs`, the first texts in `crates/skald-edit/src/begin/`, which the buttons of the editor use as well.
 
 ### The group `file`
 
