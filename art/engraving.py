@@ -2,10 +2,10 @@ import bpy, os, numpy as np, struct, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = ROOT + "/cache/art/textures/engraving_"
-im = bpy.data.images.load(ROOT + "/cache/art/blade_engraving.exr")
-W, H = im.size
+inside = bpy.data.images.load(ROOT + "/cache/art/blade_engraving.exr")
+W, H = inside.size
 a = np.empty(W * H * 4, np.float32)
-im.pixels.foreach_get(a)
+inside.pixels.foreach_get(a)
 a = a.reshape(H, W, 4)
 t = (np.arange(512) + 0.5) / 512 * H - 0.5
 i = t.astype(int).clip(0, H - 2)
@@ -46,4 +46,4 @@ n /= np.linalg.norm(n, axis=-1)[..., None]
 png("norm", n * 0.5 + 0.5)
 png("orm", np.stack([1 - dark * 0.7, 0.16 + 0.4 * dark, 1 - dark * 0.9], -1))
 png("height", h[..., None])
-print("Gravur", a.shape)
+print("Engraving", a.shape)

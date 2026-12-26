@@ -1,5 +1,6 @@
 mod ahead;
 mod aside;
+mod beside;
 mod detail;
 mod img;
 mod land;
@@ -17,6 +18,8 @@ mod supply;
 mod thrift;
 
 pub use ahead::Ahead;
+#[cfg(feature = "dev")]
+pub use beside::Beside;
 pub use img::Img;
 pub use load::Loaded;
 pub use picture::Eye;
@@ -73,6 +76,7 @@ pub struct Engine {
     fresh: bool,
     snapping: Option<String>,
     pub flat: aside::Shown,
+    pub second: beside::Second,
     land: Option<land::Ground>,
     #[cfg(feature = "dev")]
     held: Option<skald_core::script::debug::Held>,
@@ -118,6 +122,7 @@ impl Engine {
             fresh: false,
             snapping: None,
             flat: None,
+            second: Default::default(),
             land: None,
             #[cfg(feature = "dev")]
             held: None,

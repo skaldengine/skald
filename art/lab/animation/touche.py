@@ -1,7 +1,7 @@
 import glob, os, sys
 import numpy as np
 
-EIN, AUS = sys.argv[1:3]
+INTO, OFF = sys.argv[1:3]
 JOINTS = [("COG", None), ("spine_00", 0), ("spine_01", 1), ("spine_02", 2), ("spine_03", 3), ("sternum", 4),
           ("neck", 5), ("head", 6)]
 for s in "lr":
@@ -98,9 +98,9 @@ def write(path, pos, rot, offset, rate):
 
 
 def main():
-    os.makedirs(AUS, exist_ok=True)
+    os.makedirs(OFF, exist_ok=True)
     groups = {}
-    for f in sorted(glob.glob(os.path.join(EIN, "*.CSV"))):
+    for f in sorted(glob.glob(os.path.join(INTO, "*.CSV"))):
         groups.setdefault(os.path.basename(f)[len("mf_crz_swd_static_"):].split(".")[0], []).append(f)
     for name, files in groups.items():
         p, r = read(files)
@@ -123,7 +123,7 @@ def main():
         first = np.array([w[i] if UP[i] is None else w[UP[i]].T @ w[i] for i in range(len(w))])
         leg = sum(np.linalg.norm(offset[NAMES.index(n)]) for n in ("l_knee", "l_ankle"))
         pos = np.concatenate([[[0, leg + 6.0, 0]], root])
-        write(os.path.join(AUS, f"sword_{name}.bvh"), pos, np.concatenate([first[None], local]), offset, 30.0)
+        write(os.path.join(OFF, f"sword_{name}.bvh"), pos, np.concatenate([first[None], local]), offset, 30.0)
         spread = np.median(np.linalg.norm(d, axis=1))
         print(f"sword_{name}.bvh: {len(root)} frames, hands {spread:.0f} cm apart, grip r {rod['r'].round(1)} l "
               f"{rod['l'].round(1)}, head {np.median(at[:, 7, 1]):.0f} cm")

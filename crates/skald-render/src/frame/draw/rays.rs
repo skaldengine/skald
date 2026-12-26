@@ -22,7 +22,7 @@ impl RayPasses {
             p.lamps.record(cmd, x.pl, w.n);
             self.indirect.record(cmd, x, w.n);
         })?;
-        figures::settle(w.res, w.skins, x.v.part.is_some_and(|p| p.more));
+        figures::settle(w.res, w.skins, w.more);
         self.geometry.record(cmd, x, w.task, w.now);
         cmd.join()?;
         self.hair.record(cmd, w.gpu, x, g)?;

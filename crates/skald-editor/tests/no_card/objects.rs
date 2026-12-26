@@ -32,7 +32,7 @@ pub(super) fn street(name: &str, files: &[(&str, &str)]) -> (Place, Hand) {
     ed.docs.open("street").unwrap();
     (place, Hand::with(ed))
 }
-fn pick(h: &mut Hand, path: &str) -> Item {
+pub(super) fn pick(h: &mut Hand, path: &str) -> Item {
     let p = &h.shell.ed.docs.p;
     let all = p.objects("scenes/street.toml").unwrap();
     let item = p.object_item(&all, all.at(path).unwrap()).unwrap();
@@ -40,7 +40,7 @@ fn pick(h: &mut Hand, path: &str) -> Item {
     h.frames(4);
     item
 }
-fn panel(h: &Hand, name: &str) -> Elements {
+pub(super) fn panel(h: &Hand, name: &str) -> Elements {
     h.shell.elements().part(name)
 }
 fn plain(name: &str) -> String {

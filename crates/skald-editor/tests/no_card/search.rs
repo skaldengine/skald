@@ -68,7 +68,7 @@ fn the_search_finds_things_settings_and_the_manual() {
     let mut h = Hand::new();
     h.key("Ctrl+K");
     h.write("light");
-    h.picture("suche_light");
+    h.picture("search_light");
     let kinds: Vec<Found> = h.shell.ed.palette.as_ref().unwrap().hits().iter().map(|x| x.kind).collect();
     for k in [Found::Command, Found::Thing, Found::Setting, Found::Manual] {
         assert!(kinds.contains(&k), "no hits of the kind {k:?}");
@@ -109,7 +109,7 @@ fn many_things_change_together_and_reckon() {
     h.click_at(h.at("Position") + vec2(200.0, 0.0), PointerButton::Primary);
     h.write("+0.25");
     h.key("Enter");
-    h.picture("mehrere");
+    h.picture("several");
     assert_eq!(sum(&h), old.map(|v| v + 0.25));
 }
 #[test]
@@ -134,7 +134,7 @@ fn a_text_is_found_in_all_files() {
     assert_eq!(h.shell.ed.select.items(), [it]);
     h.shell.ed.find_in("find", "crystal.yaw");
     wait(&mut h, "crystal.yaw = time.now * 24");
-    h.picture("textsuche");
+    h.picture("text_search");
     assert!(h.sees("scripts/editor.luau"));
 }
 #[test]
@@ -142,7 +142,7 @@ fn contact_with_the_ground_has_real_fields() {
     let mut h = Hand::new();
     h.shell.ed.find_in("environment", "contact.");
     h.frames(8);
-    h.picture("kontakt");
+    h.picture("contact");
     assert!(h.sees("Contact with the ground") && !h.sees("{"));
 }
 #[test]
@@ -167,7 +167,7 @@ fn a_command_can_be_written_with_its_values() {
     assert!(h.named("pedestal").is_none() && h.named("pedestal_2").is_some());
     h.key("Ctrl+K");
     h.write("edit undo --count 2");
-    h.picture("suche_befehl");
+    h.picture("search_command");
     h.key("Enter");
     assert!(h.shell.ed.palette.is_none());
     assert!(h.named("pedestal").is_some() && h.named("pedestal_2").is_none());
@@ -201,7 +201,7 @@ fn the_console_puts_equal_messages_together() {
     h.frames(4);
     assert_eq!(h.shell.find_texts("The river has no source").len(), 1);
     assert!(h.sees("×2"));
-    h.picture("konsole");
+    h.picture("console");
 }
 #[test]
 fn the_example_of_a_package_is_shown_but_not_changed() {

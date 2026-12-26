@@ -83,6 +83,7 @@ pub struct History {
     pub(super) depth: u32,
     pub(super) label: String,
     pub(super) before: BTreeMap<String, Option<Blocks>>,
+    floor: usize,
     pub news: Changes,
     trouble: Option<String>,
 }
@@ -189,6 +190,9 @@ impl Project {
     fn ready(&mut self, back: bool) -> Option<()> {
         self.history.depth = 0;
         self.finish(false);
+        if back && self.history.done.len() <= self.history.floor {
+            return None;
+        }
         let step = if back { self.history.done.last() } else { self.history.undone.last() }?;
         if step.shifts.iter().any(|s| matches!(s, Shift::Carry { .. }))
             && let Err(e) = self.save_first()
@@ -209,6 +213,26 @@ impl Project {
         self.declared_again(&s);
         self.history.undone.push(s);
         self.history.undone.last().map(|s| s.label.clone())
+    }
+    pub(super) fn set_floor(&mut self) -> Vec<Step> {
+        self.history.floor = self.history.done.len();
+        std::mem::take(&mut self.history.undone)
+    }
+    pub(super) fn go_back(&mut self, files: BTreeMap<String, File>) {
+        self.history.depth = 0;
+        self.history.before = self.files.iter().map(|(n, f)| (n.clone(), Some(f.blocks.clone()))).collect();
+        for name in files.keys() {
+            self.history.before.entry(name.clone()).or_insert(None);
+        }
+        self.files = files;
+        for d in self.diffs() {
+            self.history.news.add(&d.file, &d.old, &d.new);
+        }
+        self.history.done.truncate(std::mem::take(&mut self.history.floor));
+        self.revision += 1;
+    }
+    pub(super) fn set_undone(&mut self, undone: Vec<Step>) {
+        self.history.undone = undone;
     }
     pub fn redo(&mut self) -> Option<String> {
         self.ready(false)?;

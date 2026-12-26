@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_woodpile --like woodpile --seed 2 --wear 0.4 --group vorrat
-# Split firewood stacked between two posts
-[[entity]]
-name = "vorrat_woodpile"
-model = "vorrat_woodpile"
-collider = { shape = "box", size = [1, 0.534, 0.25], offset = [0, 0.534, 0], material = "wood" }

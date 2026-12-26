@@ -3,7 +3,7 @@ use super::{
     file::{Disk, Form},
     fresh,
 };
-use crate::ThingId;
+use crate::{ThingId, text::is_toml};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 use skald_core::files::within;
@@ -38,8 +38,7 @@ impl Project {
         !self.unsaved_files().is_empty()
     }
     pub fn unsaved_files(&self) -> Vec<String> {
-        let gone = |f: &super::file::File| f.disk.is_none() && f.is_blank();
-        self.files.iter().filter(|(_, f)| f.dirty() && !gone(f)).map(|(n, _)| n.clone()).collect()
+        self.files.iter().filter(|(_, f)| f.is_unsaved()).map(|(n, _)| n.clone()).collect()
     }
     pub fn save(&mut self) -> Result<Saved> {
         self.save_as(false)
@@ -57,6 +56,9 @@ impl Project {
         let mut before = vec![];
         let mut all = self.unsaved_files();
         all.sort_by_key(|f| self.files[f].is_gone());
+        if self.is_trial() {
+            all.retain(|f| !is_toml(f));
+        }
         for file in all {
             if self.conflicts.iter().any(|c| c.file == file) {
                 continue;

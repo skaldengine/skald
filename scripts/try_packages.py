@@ -172,10 +172,15 @@ def owned(p):
     longest = max(len(str(f)) - 4 for f in mine.rglob("*"))
     say(f"         the longest path of the copy has {longest} characters")
     text = mine / "README.md"
+    published = text.read_bytes()
     text.write_text("mine\n", "utf8")
     p.works("package", "list")
-    p.refuses("package", "own", "effects", "--back", "--yes", says="would lose your changes")
+    p.refuses("package", "own", "effects", "--back", says="would lose your changes")
     expect("the changed copy is still there", text.read_text("utf8") == "mine\n")
+    text.write_bytes(published)
+    p.works("package", "own", "effects", "--back")
+    expect("the unchanged copy is gone", not mine.exists())
+    p.works("check")
 
 
 def locked(p):

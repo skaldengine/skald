@@ -3,8 +3,8 @@ import bpy
 import numpy as np
 from lib import beads, merge, mesh_obj, resample, rope, sdf_mesh, spline, sstep, tube
 
-from .stoffe import foil_mat
-from .werkstatt import CM, C, add, blur
+from .cloths import foil_mat
+from .workshop import CM, C, add, blur
 
 poly = np.array([(6.2, 0), (1.3, 3.35), (-1.7, 3.35), (-3.7, 1.95), (-3.7, -1.95), (-1.7, -3.35), (1.3, -3.35)], float)
 e = np.roll(poly, -1, 0) - poly
@@ -47,8 +47,8 @@ def block(gold):
     s = -Lp
     gr = np.hypot((GX - GC[0]) / 1.42, GY / 1.06)
     Z2 = ztop(s)
-    bez = 1.72 - 0.12 * sstep(1.0, 0.9, gr)
-    Z2 = np.where(gr < 1.22, np.maximum(Z2, bez * sstep(1.24, 1.16, gr) + Z2 * (1 - sstep(1.24, 1.16, gr))), Z2)
+    bezier = 1.72 - 0.12 * sstep(1.0, 0.9, gr)
+    Z2 = np.where(gr < 1.22, np.maximum(Z2, bezier * sstep(1.24, 1.16, gr) + Z2 * (1 - sstep(1.24, 1.16, gr))), Z2)
     Z2 = np.where(gr < 1.02, Z2 - 1.0 * sstep(1.01, 0.97, gr), Z2)
     Z2 += 0.035 * np.cos(np.arctan2(GY, GX - GC[0]) * 36) * sstep(1.05, 1.1, gr) * sstep(1.2, 1.15, gr)
     F3 = np.empty((len(ax[0]), len(ax[1]), len(ax[2])), np.float32)
@@ -73,7 +73,7 @@ def block(gold):
     add("GuardBlock", (v, f), gold, cav=np.where(en > 0, 0, cav), enam=np.maximum(en, band))
 
 
-def zierrand(gold):
+def ornamentrim(gold):
     parts = []
     for sg in (1, -1):
         q = inset(0.80)
@@ -113,7 +113,7 @@ def zierrand(gold):
     add("GuardTrim", merge(parts), gold)
 
 
-def stein(stoff):
+def stone(textile):
     for sg in (1, -1):
         n = 12
         pts = []
@@ -135,7 +135,7 @@ def stein(stoff):
         bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.00012, segments=1, affect="EDGES")
         me = bpy.data.meshes.new("Gem")
         bm.to_mesh(me)
-        me.materials.append(stoff)
+        me.materials.append(textile)
         C.objects.link(bpy.data.objects.new("Gem", me))
         a = np.linspace(0, 2 * np.pi, 48, endpoint=False)
         cv = np.vstack(
@@ -150,7 +150,7 @@ def stein(stoff):
         )
 
 
-def ausduennen():
+def thinout():
     gb = bpy.data.objects["GuardBlock"]
     dm = gb.modifiers.new("d", "DECIMATE")
     dm.ratio = 0.38

@@ -10,7 +10,7 @@ pub fn picture(wide: bool) -> vk::Format {
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Want {
     pub out: [u32; 2],
-    size: [u32; 2],
+    pub size: [u32; 2],
     half: bool,
     pub wide: bool,
 }
@@ -19,6 +19,9 @@ impl Want {
         let edge = if w.fit.pixel { 2.0 } else { 0.0 };
         let size = w.fit.size.map(|s| (((s * w.fit.texels).round() + edge) as u32).clamp(8, 8192));
         Self { out, size, half: !w.fit.pixel, wide }
+    }
+    pub fn light(&self) -> [u32; 2] {
+        if self.half { self.size.map(|s| s.div_ceil(2)) } else { self.size }
     }
 }
 pub struct Targets {
@@ -49,13 +52,24 @@ pub struct Halo {
     pub levels: u32,
 }
 const HIGH: u32 = 270;
-impl Halo {
-    fn new(gpu: &Gpu, size: [u32; 2]) -> Result<Self> {
+pub struct Cells {
+    pub size: [u32; 2],
+    pub wide: [u32; 2],
+    pub mips: u32,
+    pub levels: u32,
+}
+impl Cells {
+    pub fn new(size: [u32; 2]) -> Self {
         let k = size[1].div_ceil(HIGH).max(1);
         let s = size.map(|s| s.div_ceil(k));
         let levels = 6;
         let wide = s.map(|v| (0..levels).map(|n| v.div_ceil(1 << n) * (2 << n)).max().unwrap());
-        let mips = levels.min(s[0].min(s[1]).ilog2() + 1);
+        Self { size: s, wide, mips: levels.min(s[0].min(s[1]).ilog2() + 1), levels }
+    }
+}
+impl Halo {
+    fn new(gpu: &Gpu, size: [u32; 2]) -> Result<Self> {
+        let Cells { size: s, wide, mips, levels } = Cells::new(size);
         let d = |n: &'static str, s: [u32; 2]| ImageDesc::d2(n, F16, s[0], s[1]);
         let out = || gpu.image(&d("flat glow light", s).storage());
         Ok(Self {
@@ -67,13 +81,13 @@ impl Halo {
         })
     }
 }
-const GLOW: u32 = 5;
+pub const GLOW: u32 = 5;
 
 impl Targets {
     pub fn new(gpu: &Gpu, want: Want) -> Result<Self> {
         let size = want.size;
         let color = |n: &str, s: [u32; 2]| gpu.image(&ImageDesc::d2(n, F16, s[0], s[1]).color());
-        let small = if want.half { size.map(|s| s.div_ceil(2)) } else { size };
+        let small = want.light();
         let step = |n: &str, i: u32| {
             let s = size.map(|s| (s >> (i + 1)).max(1));
             gpu.image(&ImageDesc::d2(n, F16, s[0], s[1]).storage())

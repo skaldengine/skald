@@ -1,0 +1,44 @@
+[[scatter]]
+models = ["climbing_namaqualand_boulder_02"]
+count = 16
+seed = 8
+center = [2, 10]
+radius = [17, 50]
+scale = [0.7, 1.9]
+sink = 0.3
+align = 0.4
+tilt = 20
+spacing = 5
+collide = 0.7
+height = [-1.5, 20]
+avoid = [[14.5, 17, 7], [14, 27, 6]]
+
+[[scatter]]
+models = ["climbing_island_tree_02"]
+count = 34
+seed = 41
+center = [0, 10]
+radius = [24, 84]
+scale = [0.8, 1.5]
+spacing = 6.5
+clump = 0.55
+align = 0
+tilt = 4
+sink = 0.1
+max_slope = 34
+height = [0.3, 30]
+wind = true
+collide = 0.35
+
+[[scatter]]
+models = ["climbing_tree_stump_01"]
+count = 5
+seed = 77
+center = [-4, 24]
+radius = [5, 15]
+scale = [0.8, 1.2]
+spacing = 5
+align = 0.5
+height = [-0.1, 4]
+path = [[0.4, 32], [0, 24], [0.4, 19]]
+path_width = 2

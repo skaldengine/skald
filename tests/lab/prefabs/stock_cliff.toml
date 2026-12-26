@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new stock_cliff --like cliff --seed 5 --wear 0.6 --size 14,6,5 --group stock
+# Rock face for the foot of a slope
+[[entity]]
+name = "stock_cliff"
+model = "stock_cliff"
+collider = { shape = "mesh", material = "stone" }

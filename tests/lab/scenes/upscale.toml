@@ -1,0 +1,201 @@
+# Upscaling and generated frames: everything that is hard for them in one yard. Thin bars in front of a running
+# hero, a turning wind wheel on a lattice tower, ropes and pennants, grass in the wind, a mirror of water, fire.
+preload = ["wanderer"]
+[env]
+sun_angle = 62
+sun_height = 21
+sun_color = [1.0, 0.74, 0.48]
+sun_strength = 9.0
+sun_size = 1.2
+moon = false
+sky = 0.95
+clouds = 0.5
+aurora = 0.0
+zenith = [0.060, 0.150, 0.360]
+horizon = [0.46, 0.43, 0.46]
+fog = 0.0035
+fog_height = 12
+exposure = 1.0
+contrast = 1.12
+vignette = 0.3
+wind = 1.3
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [-3, 1.5, 13.4]
+target = [-4, 1.3, 4]
+fov = 46
+
+[[entity]]
+name = "terrain"
+model = "terrain"
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [-7.5, 0, 6.6]
+ground = true
+
+# ---------------- Iron fence with a gate
+[[entity]]
+model = "upscale_fence"
+pos = [-8.8, -0.03, 9]
+rot = [0.4, 0, 0.3]
+ground = true
+tags = ["fence"]
+collider = { shape = "box", size = [1.5, 0.8, 0.05], offset = [0, 0.8, 0] }
+[[entity]]
+model = "upscale_fence"
+pos = [-5.8, -0.02, 9.02]
+rot = [-0.6, 0.8, -0.2]
+ground = true
+tags = ["fence"]
+collider = { shape = "box", size = [1.5, 0.8, 0.05], offset = [0, 0.8, 0] }
+[[entity]]
+model = "upscale_fence"
+pos = [-2.8, -0.02, 9]
+rot = [0.3, -1.2, 0.4]
+ground = true
+tags = ["fence"]
+collider = { shape = "box", size = [1.5, 0.8, 0.05], offset = [0, 0.8, 0] }
+[[entity]]
+model = "upscale_fence"
+pos = [3.2, -0.03, 9]
+rot = [0.5, 1.6, -0.5]
+ground = true
+tags = ["fence"]
+collider = { shape = "box", size = [1.5, 0.8, 0.05], offset = [0, 0.8, 0] }
+[[entity]]
+model = "upscale_fence"
+pos = [6.2, -0.05, 9.03]
+rot = [-0.8, -0.6, 0.6]
+ground = true
+tags = ["fence"]
+collider = { shape = "box", size = [1.5, 0.8, 0.05], offset = [0, 0.8, 0] }
+[[entity]]
+name = "gate"                         # stands open
+model = "upscale_fence"
+pos = [-1.7, -0.02, 7.62]
+rot = [84, 0, 1.5]
+scale = [0.86, 0.92, 1]
+ground = true
+
+# ---------------- Wind wheel, turned by the script
+[[entity]]
+name = "tower"
+model = "upscale_tower"
+pos = [5.6, -0.05, -0.6]
+rot = [12, 0, 0.5]
+ground = true
+collider = { shape = "cylinder", size = [0.7, 2.5], offset = [0, 2.5, 0] }
+[[entity]]
+name = "wheel"
+model = "upscale_wheel"
+pos = [5.6, 4.95, -0.28]
+ground = true
+
+# ---------------- Ropes with pennants
+[[entity]]
+name = "line"
+model = "upscale_line"
+pos = [4.6, 0, 3.4]
+rot = [-9, 0, 0]
+ground = true
+wind = true
+
+# ---------------- Pool
+[[entity]]
+name = "pool"
+model = "upscale_pool"
+pos = [-5.4, 0, 2.6]
+rot = [0, 0, 0]
+ground = true
+collider = { shape = "mesh" }
+[[water]]
+name = "pool"
+pos = [-5.4, 0.43, 2.6]
+size = [6.1, 3.1]
+waves = 0.12
+clear = 1.6
+foam = 0.0
+
+# ---------------- Fire basket. Its light and sparks belong to it
+[[entity]]
+name = "brazier"
+model = "upscale_brazier"
+pos = [2.3, 0, 7.4]
+rot = [20, 0, 0]
+ground = true
+collider = { shape = "cylinder", size = [0.38, 0.5], offset = [0, 0.5, 0] }
+fire = { pos = [0, 0.86, 0], scale = 0.42, power = 9 }
+
+# ---------------- Old stones and nature around it
+[[entity]]
+model = "column_broken"
+pos = [-9.4, -0.05, 6.4]
+rot = [40, 2, 1]
+ground = true
+collider = { shape = "cylinder", size = [0.42, 0.8], offset = [0, 0.8, 0] }
+[[entity]]
+model = "column"
+pos = [-1.0, -0.08, -1.6]
+rot = [110, 1.2, -0.8]
+ground = true
+collider = { shape = "cylinder", size = [0.42, 1.8], offset = [0, 1.8, 0] }
+[[entity]]
+model = "menhir1"
+pos = [9.6, -0.1, 1.2]
+rot = [250, 4, -3]
+ground = true
+collider = { shape = "box", size = [0.42, 1.45, 0.3], offset = [0, 1.45, 0] }
+[[scatter]]
+models = ["meadow0", "meadow1", "meadow0"]
+count = 2600
+seed = 31
+radius = [0, 30]
+center = [0, 5]
+avoid = [[-7.4, 2.6, 1.9], [-5.4, 2.6, 1.9], [-3.4, 2.6, 1.9], [2.3, 7.4, 0.5]]
+scale = [0.8, 1.5]
+spacing = 0.62
+clump = 0.3
+align = 0.9
+path = [[0, 2], [0, 9], [1.3, 14], [-0.6, 21], [-2.2, 28]]
+path_width = 1.2
+max_slope = 34
+wind = true
+rt = false
+[[scatter]]
+models = ["rock0", "rock1", "rock2"]
+count = 60
+seed = 12
+radius = [10.5, 60]
+scale = [0.25, 1.7]
+sink = 0.22
+align = 0.6
+tilt = 14
+path = [[0, 9], [1.3, 14], [-0.6, 21], [-2.2, 28]]
+path_width = 3.0
+spacing = 1.6
+clump = 0.4
+collide = 0.75
+[[scatter]]
+models = ["tree0", "tree1", "tree0"]
+count = 260
+seed = 19
+radius = [15, 110]
+scale = [0.75, 1.5]
+sink = 0.1
+align = 0.0
+tilt = 3
+path = [[0, 9], [1.3, 14], [-0.6, 21], [-2.2, 28], [-0.3, 48]]
+path_width = 6.0
+spacing = 3.4
+clump = 0.7
+max_slope = 38
+wind = true
+collide = 0.3

@@ -183,7 +183,7 @@ fn text(ui: &mut Ui, cx: &mut Cx, i: &Info) {
     let id = ui.scope_id().with(("source", i.id));
     let mut t: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| now.clone());
     let r = ui.add(TextEdit::multiline(&mut t).code_editor().desired_width(f32::INFINITY).desired_rows(4));
-    if r.has_focus() {
+    if crate::shell::focus::hold(&r) {
         ui.data_mut(|d| d.insert_temp(id, t));
         return;
     }

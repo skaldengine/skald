@@ -155,7 +155,7 @@ version = "1.2.0"
 about = "Street lamps that light up in the evening"
 licence = "MIT"
 [needs]
-skald = "0.2"
+skald = "0.3"
 weather_tools = "2"
 ```
 
@@ -166,13 +166,13 @@ weather_tools = "2"
 | `format` | `2` for a new package. Without it the file has the first format, which goes on working. The differences: what `skald` under `[needs]` means, and that a package has to say that it [uses the network](#a-package-that-uses-the-network) |
 | `about`, `licence`, `authors` | What it is for in one sentence, under which terms others may use it, who made it |
 | `title`, `tags`, `home` | The name for people, words to search for, the address of its page, for `skald package search` and `show` |
-| `native` | Reserved for parts of the engine that a package switches on. Skald 0.2.2 has none of them, so every entry is an error |
+| `native` | Reserved for parts of the engine that a package switches on. Skald has none of them yet, so every entry is an error |
 | `uses` | `["network"]` if the package [uses the network](#a-package-that-uses-the-network). There is no other word yet |
 | `[needs]` | Other packages, and the engine as `skald` |
 
 `name` and `version` are required. Other keys are errors.
 
-With `format = 2`, `skald = "0.2"` means the version of Skald itself, the number that `skald --version` prints. In a file without `format` it means the interface for packages, which is `0.1` in Skald 0.2.2.
+With `format = 2`, `skald = "0.3"` means the version of Skald itself, the number that `skald --version` prints. In a file without `format` it means the interface for packages, which is still `0.1`.
 
 A game or package asks for a version with one to three numbers: `"1.2"` accepts 1.2.0, 1.2.7 and 1.9, but not 1.1 or 2.0. While the first number is 0, the second one counts as the first.
 
@@ -497,7 +497,7 @@ Then write into `README.md` what there is and which options it takes, and into `
 - What is in `packages.lock` stays as long as it suits. A new package changes others only if there is no other way, `skald package update` takes the newest that suit.
 - The newest version for this Skald is taken, not the newest of all, and `newer` in the answer names the newer one: `racing 2.0.0 exists, but needs Skald 0.4`. If two do not go together, an older one of them is tried. If that does not help either, the message names both.
 - What a package needs comes from the same list as the package. If it is to come from another one, `[packages]` of the game says so. Nothing is ever taken from the list of Skald because a private list does not have it.
-- A version that was made for an older Skald and that nobody has tried with this one is taken only with `--untested`. In the lock it stays, with a warning.
+- A version that was made for an older Skald and that nobody has tried with this one is taken only with `--untested`. A package with `skald = "0.2"` is such a one in Skald 0.3, until its entry in the list says `works = ["0.3"]`. In the lock it stays, with a warning.
 - A withdrawn version is never chosen anew. A game that has it in the lock keeps it, with a warning. A blocked one is refused there as well, unless `game.toml` has `allow_blocked = ["racing 1.1.0"]` at the top.
 
 ## A list of your own

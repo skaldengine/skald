@@ -1,0 +1,195 @@
+# The village once more, for 32 people without teams: everybody comes with a machete, looks for something better in the
+# houses and barns, and a circle brings them together. Whoever is left wins. N in scene pvp_village starts it
+like = "depot"
+title = "Last one in the village"
+mode = "survivor"
+teams = []
+size = 32
+score = 0
+time = 0                       # the circle ends it
+warmup = 0
+freeze = 6
+ending = 14
+ground = true                  # all heights here count from the landscape
+zone = []
+
+[loadouts]
+bare = { title = "Bare hands, nearly", weapons = ["machete"], abilities = [] }
+
+[bounds]
+area = [-424, 124, -232, 366]
+seconds = 8
+damage = 30
+
+# ---------------- The circle: 60 s to look around, then closer and closer, about seven minutes in all
+[[ring]]
+wait = 75
+close = 45
+radius = 80
+damage = 2
+[[ring]]
+wait = 45
+close = 35
+radius = 45
+damage = 4
+[[ring]]
+wait = 35
+close = 30
+radius = 22
+damage = 7
+[[ring]]
+wait = 30
+close = 25
+radius = 9
+damage = 12
+[[ring]]
+wait = 20
+close = 25
+radius = 0
+damage = 20
+
+# ---------------- What there is to find
+[bag]
+room = 6
+places = 2
+armour = 100
+
+[items.smg]
+kind = "weapon"
+with = 1                       # one box of its ammunition beside it
+odds = 3
+[items.shotgun]
+kind = "weapon"
+with = 1
+odds = 3
+[items.rifle]
+kind = "weapon"
+with = 1
+odds = 2
+[items.pistol]
+kind = "weapon"
+with = 1
+odds = 4
+[items.small_rounds]
+title = "Small rounds"
+kind = "ammo"
+fits = ["smg", "pistol"]
+model = "pvp_ammo_box"
+n = 32
+stack = 96
+odds = 5
+[items.shells]
+title = "Shells"
+kind = "ammo"
+fits = ["shotgun"]
+model = "pvp_cardboard_box"
+scale = 0.45
+n = 8
+stack = 24
+odds = 3
+[items.long_rounds]
+title = "Long rounds"
+kind = "ammo"
+fits = ["rifle"]
+model = "pvp_ammo_box"
+scale = 0.8
+n = 5
+stack = 20
+odds = 2
+[items.bandage]
+title = "Bandage"
+kind = "heal"
+model = "pvp_utility_box"
+scale = 0.5
+icon = "patch"
+amount = 25
+most = 75                      # the rest of the health takes a medical kit
+secs = 2.5
+stack = 4
+odds = 5
+[items.medkit]
+title = "Medical kit"
+kind = "heal"
+model = "pvp_utility_box"
+amount = 100
+secs = 6
+stack = 1
+odds = 1.5
+[items.plate]
+title = "Armour plate"
+kind = "armour"
+model = "pvp_militarybox"
+scale = 0.5
+amount = 50
+secs = 3.5
+stack = 2
+odds = 3
+[items.backpack]
+title = "Large backpack"
+kind = "room"
+model = "pvp_tool_chest"
+scale = 0.6
+amount = 4
+odds = 1
+
+# Around the three places there is most of it, a gun for sure near each of them
+[[loot]]
+pos = [-281, 0, 262]
+radius = 22
+n = 14
+[[loot]]
+pos = [-281, 0, 262]
+radius = 16
+n = 4
+of = ["smg", "shotgun", "rifle", "pistol"]
+[[loot]]
+pos = [-328, 0, 242]
+radius = 24
+n = 18
+[[loot]]
+pos = [-328, 0, 242]
+radius = 18
+n = 5
+of = ["smg", "shotgun", "rifle", "pistol"]
+[[loot]]
+pos = [-385, 0, 241]
+radius = 22
+n = 14
+[[loot]]
+pos = [-385, 0, 241]
+radius = 16
+n = 4
+of = ["smg", "shotgun", "rifle", "pistol"]
+# The rest is spread along the road and over the meadows
+[[loot]]
+pos = [-262, 0, 160]
+radius = 26
+n = 12
+[[loot]]
+pos = [-266, 0, 330]
+radius = 26
+n = 12
+[[loot]]
+pos = [-300, 0, 245]
+radius = 70
+n = 30
+
+# ---------------- Everybody somewhere in one of these fields, as far from the others as possible
+[[spawn]]
+pos = [-265, 0, 150]
+radius = 24
+[[spawn]]
+pos = [-268, 0, 205]
+radius = 24
+[[spawn]]
+pos = [-268, 0, 335]
+radius = 24
+[[spawn]]
+pos = [-281, 0, 285]
+radius = 24
+[[spawn]]
+pos = [-328, 0, 242]
+radius = 30
+[[spawn]]
+pos = [-385, 0, 241]
+radius = 28

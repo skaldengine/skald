@@ -1,8 +1,0 @@
-# A blade of the squad in the scene koepfe_trupp. They wait for each other, and half of them have to stand
-like = "koepfe_raeuber"
-[tactics]
-flankers = 1
-together = true             # nobody strikes before one of them is at the side
-morale = 0.5                # three of six left: back to the rally point
-rally = [0, 0, -12]
-regroup = 25

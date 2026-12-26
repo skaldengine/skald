@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_railing --like railing --seed 1 --wear 0.4 --group vorrat
-# Steel railing with a toe board
-[[entity]]
-name = "vorrat_railing"
-model = "vorrat_railing"
-collider = { shape = "box", size = [1.5, 0.55, 0.04], offset = [0, 0.55, 0], material = "metal" }
