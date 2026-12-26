@@ -28,9 +28,9 @@ pub use carry::Spot;
 pub use disk::{Conflict, Refresh, Saved, write};
 pub use divide::{LONG, Split};
 pub use driver::{Merged, merge_texts};
-pub use files::{Guess, Place, Plan, SHELVES, Shelf};
+pub use files::{Guess, Place, Plan, SHELVES, Shelf, What};
 pub use history::Changes;
-pub use named::{Named, Use, Uses};
+pub use named::{Named, Use, Uses, scene_texts};
 pub(crate) use objects::{Aim, Chance, Moved, New, Order, Twins};
 pub use objects::{ObjectValues, Objects, Standing, WorldPlace};
 pub(crate) use others::PIECES;
@@ -62,8 +62,8 @@ pub struct Project {
     index: index::Index,
     held: objects::Held,
     pub components: Components,
-    pub trash: PathBuf,
     pub sizes: BTreeMap<String, [[f64; 3]; 2]>,
+    pub trash: PathBuf,
 }
 
 impl Project {
@@ -80,8 +80,8 @@ impl Project {
             index: Default::default(),
             held: Default::default(),
             components: Components::engine(),
-            trash: game.as_ref().join("cache/trash"),
             sizes: BTreeMap::new(),
+            trash: game.as_ref().join("cache/trash"),
         }
     }
     pub fn game(&self) -> &Path {
