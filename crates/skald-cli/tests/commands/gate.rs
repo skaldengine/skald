@@ -15,7 +15,7 @@ fn source(p: &Project) -> BTreeMap<PathBuf, Vec<u8>> {
     };
     let all = files(&p.0).into_iter().map(|f| (f.strip_prefix(&p.0).unwrap().to_path_buf(), f));
     let all = all.filter(|(name, _)| !is_made(name) && !name.to_string_lossy().ends_with(".d.luau"));
-    all.map(|(name, f)| (name, fs::read(f).unwrap())).collect()
+    all.filter_map(|(name, f)| Some((name, fs::read(f).ok()?))).collect()
 }
 
 #[test]
