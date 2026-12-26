@@ -15,7 +15,7 @@ static MARKS: Mutex<VecDeque<Mark>> = Mutex::new(VecDeque::new());
 
 pub fn mark(kind: &'static str, what: impl Into<String>, begin: Instant, bytes: u64) {
     let end = Instant::now();
-    skald_work::lanes::note_since(kind, begin);
+    skald_work::lanes::note_last(kind, end - begin);
     let m = Mark { end, ms: (end - begin).as_secs_f32() * 1000.0, kind, what: what.into(), bytes };
     let mut v = MARKS.lock();
     if v.len() == KEEP {

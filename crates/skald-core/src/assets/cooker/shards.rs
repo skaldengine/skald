@@ -5,7 +5,8 @@ use skald_asset::{
     MESH_VERSION, MeshInfo, Model, RawMesh,
     shatter::{BreakDesc, SHATTER_VERSION, Shards},
 };
-use std::{path::PathBuf, time::Instant};
+use skald_work::Instant;
+use std::path::PathBuf;
 
 pub(in crate::assets) fn whole(name: &str) -> Option<&str> {
     name.split_once('#').map(|n| n.0)

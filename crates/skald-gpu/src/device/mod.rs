@@ -40,10 +40,12 @@ pub(crate) use rest::Rest;
 pub use rest::{Hold, nap};
 pub(crate) use side::Side;
 pub use survey::{CardInfo, cards};
+pub use trail::watch_steps;
 pub use usage::Use;
 pub(crate) use usage::{building, shaders};
 pub use words::missing_words;
 
+use crate::pipeline::Nothing;
 use anyhow::{Context, Result};
 use ash::{ext, khr, vk};
 use bindless::{Bindless, Room, Slots};
@@ -98,6 +100,7 @@ pub struct Gpu {
     asked: Mutex<Option<(Instant, (u64, u64))>>,
     refused: Mutex<memory::Refused>,
     pub(crate) trail: Option<trail::Trail>,
+    pub(crate) nothing: Option<Nothing>,
     pub(crate) world: Mutex<Option<Arc<crate::Accel>>>,
     pub(crate) meshes_built: AtomicU64,
     pub(crate) world_at: AtomicU64,
@@ -182,13 +185,15 @@ impl Gpu {
             asked: Mutex::new(None),
             refused: Default::default(),
             trail: None,
+            nothing: None,
             dev,
         };
         for _ in 0..FRAMES {
             let f = FrameData::new(&gpu)?;
             gpu.frames.push(Mutex::new(f));
         }
-        if validation && std::env::var_os("SKALD_STEPS").is_some() {
+        gpu.lay_nothing()?;
+        if trail::wanted() {
             gpu.lay_trail()?;
         }
         Ok(Arc::new(gpu))
