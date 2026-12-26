@@ -131,7 +131,7 @@ enum Cmd {
     #[command(about = "Merge two versions of a scene object by object, for git: skald merge-file --install")]
     MergeFile(tools::merge::Opts),
     #[command(
-        about = "Look at the landscapes in lands/, or start one from a sentence: describe, map, at, section, flat, sketch"
+        about = "Look at the landscapes in lands/, or start one from a sentence: describe, map, at, section, flat, sketch. Add one river or hill: skald land add"
     )]
     Land(tools::land::Opts),
     #[command(

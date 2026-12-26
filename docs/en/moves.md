@@ -105,6 +105,8 @@ More keys of a state:
 
 When a script changes the resting pose with `e:base("guard")` and a state has the same name, the character also enters this state. Conditions can lead on from there.
 
+`skald moves rename guard alert` renames a state together with `start` and every way that leads to it, and lists the lines of scripts that contain the old name.
+
 ## Motion matching
 
 | `[match.<name>]` | Default | |
