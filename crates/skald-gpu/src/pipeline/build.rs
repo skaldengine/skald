@@ -1,4 +1,4 @@
-use super::{Blend, Kind, PipeDesc, Rays, care::Making, cold, make::Maker};
+use super::{Blend, Kind, PipeDesc, Rays, care::Making, cold, make::Maker, pushed::places};
 use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use std::{collections::HashMap, time::Instant};
@@ -24,6 +24,7 @@ impl Maker {
             let mut mods = vec![];
             let mut names = vec![];
             let mut long = 0;
+            let mut addresses = 0;
             if matches!(d.kind, Kind::Rays { .. }) && self.gpu.rays.is_none() {
                 for (e, s) in &d.entries {
                     code(e, *s)?;
@@ -37,6 +38,7 @@ impl Maker {
                     cold::stamp(&mut code, nr);
                 }
                 long += code.len();
+                addresses |= places(&code);
                 mods.push(dev.create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&code), None)?);
                 names.push(std::ffi::CString::new(*e)?);
             }
@@ -58,7 +60,9 @@ impl Maker {
                 Kind::Rays { depth } => {
                     let r = self.link_rays(&stages, *depth);
                     mods.into_iter().for_each(|m| dev.destroy_shader_module(m, None));
-                    return Ok(Built::Rays(r.with_context(|| format!("{} [{}]", d.file, d.name))?));
+                    let r = r.with_context(|| format!("{} [{}]", d.file, d.name))?;
+                    self.gpu.know_places(r.raw, addresses);
+                    return Ok(Built::Rays(r));
                 }
                 Kind::Compute => dev.create_compute_pipelines(
                     self.cache.raw,
@@ -89,6 +93,7 @@ impl Maker {
                 d.file,
                 d.name
             );
+            self.gpu.know_places(made, addresses);
             Ok(Built::Plain(made))
         }
     }

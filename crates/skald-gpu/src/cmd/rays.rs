@@ -5,7 +5,7 @@ use ash::vk;
 impl Cmd {
     pub fn trace<P: bytemuck::NoUninit>(&self, r: &Rays, p: &P, w: u32, h: u32) {
         let Some(rt) = &self.gpu.rays else { return };
-        self.push(bytemuck::bytes_of(p));
+        self.push(r.raw, bytemuck::bytes_of(p));
         let none = vk::StridedDeviceAddressRegionKHR::default();
         unsafe {
             self.gpu.dev.cmd_bind_pipeline(self.raw, vk::PipelineBindPoint::RAY_TRACING_KHR, r.raw);
