@@ -11,6 +11,7 @@ mod value;
 mod voice;
 
 pub use heap::Heap;
+pub(super) use heap::Plain;
 pub(super) use sim::fields as sim_fields;
 pub(super) use value::EntNet;
 

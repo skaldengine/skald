@@ -9,7 +9,7 @@ use std::{
 };
 
 const ENOUGH: u32 = 3;
-const PER_STEP: Duration = Duration::from_millis(1);
+const PER_STEP: Duration = Duration::from_micros(250);
 
 type Spot = (&'static str, usize);
 static KNOWN: LazyLock<Mutex<HashSet<Spot>>> = LazyLock::new(Default::default);

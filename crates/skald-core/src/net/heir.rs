@@ -68,6 +68,7 @@ impl Net {
         let mut door = Host::new(House {
             game: wish.game,
             version: wish.version,
+            packs: wish.packs,
             players: d.players,
             watchers: d.players..self.rules.seats(),
             per_address: d.per_address,

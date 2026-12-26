@@ -3,7 +3,7 @@ use super::{
     access::{V3, attempt, with},
     beast, character,
     error::{bad, err},
-    flat_puppet, flat_thing, lamp, mind, physics, traverse,
+    flat_puppet, flat_thing, lamp, mind, physics, quick, traverse,
 };
 use crate::{
     scene::{LightDesc, bits, quat_deg},
@@ -27,7 +27,7 @@ impl FromLua for Ent {
 }
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.set_app_data(Handles(lua.create_table()?));
-    Ok(())
+    quick::register(lua)
 }
 pub(super) fn handle(lua: &Lua, id: u32) -> R<Value> {
     let t = lua.app_data_ref::<Handles>().unwrap().0.clone();
@@ -37,6 +37,7 @@ pub(super) fn handle(lua: &Lua, id: u32) -> R<Value> {
     }
     let u = lua.create_userdata(Ent(id))?;
     t.raw_set(id, &u)?;
+    quick::remember(lua, &u, id);
     Ok(Value::UserData(u))
 }
 
@@ -216,10 +217,10 @@ fn lean(e: &Entity) -> V3 {
 fn tint(e: &Entity) -> V3 {
     V3(e.fire.as_ref().map_or(Vec3::ONE, |f| f.tint.into()))
 }
-fn yaw(e: &Entity) -> f32 {
+pub(super) fn yaw(e: &Entity) -> f32 {
     e.char.as_ref().map_or_else(|| e.rot.to_euler(EulerRot::YXZ).0.to_degrees(), |c| c.yaw)
 }
-fn set_yaw(e: &mut Entity, v: f32) {
+pub(super) fn set_yaw(e: &mut Entity, v: f32) {
     if let Some(c) = &mut e.char {
         c.yaw = v;
     } else {

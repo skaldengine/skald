@@ -123,8 +123,12 @@ pub static ALL: &[Action] = &[
     },
     Action {
         name: "component.list",
-        help: "List the components with their keys, defaults and help",
-        args: &[Arg::flag("from", Kind::Text, "engine, game, package or the name of a package")],
+        help: "List the components, or show one with its keys, defaults and help",
+        args: &[
+            Arg::may("name", Kind::Text, "Only this one, with everything about it"),
+            Arg::flag("from", Kind::Text, "engine, game, package or the name of a package"),
+            Arg::flag("full", Kind::YesNo, "Everything about all of them"),
+        ],
         effect: Reads,
         run: Some(known::list),
     },

@@ -36,6 +36,8 @@ pub struct GameInfo {
     #[serde(default)]
     pub allow_blocked: Vec<Allowed>,
     #[serde(default)]
+    pub replaces: BTreeMap<String, String>,
+    #[serde(default)]
     pub build: BuildInfo,
 }
 impl GameInfo {
