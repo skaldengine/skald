@@ -51,6 +51,7 @@ pub struct Shell {
     pub fixed: bool,
     stored: Instant,
     last: String,
+    wide: f32,
     leaving: Option<Instant>,
     texts: texts::Texts,
     tree: Option<egui::accesskit::TreeUpdate>,
@@ -59,7 +60,7 @@ pub struct Shell {
 impl Shell {
     pub fn new(ed: Editor, fixed: bool) -> Self {
         let (stored, last, texts, tree) = (Instant::now(), String::new(), Default::default(), None);
-        let mut s = Self { ed, wins: vec![], fixed, stored, last, leaving: None, texts, tree };
+        let mut s = Self { ed, wins: vec![], fixed, stored, last, wide: 0.0, leaving: None, texts, tree };
         s.wins = s.load_layout();
         s
     }
@@ -110,6 +111,7 @@ impl Shell {
                 crate::import::step(ui.ctx(), &mut cx);
                 crate::sound::stock::step(ui.ctx(), &mut cx);
                 crate::projects::menu::ui(ui.ctx(), &mut cx);
+                crate::review::bar(ui.ctx(), &mut cx);
                 crate::question::ui(ui.ctx(), &mut cx);
                 cx.ed.toasts.ui(ui.ctx());
             }
@@ -184,6 +186,9 @@ impl Shell {
     pub fn find_texts(&self, t: &str) -> Vec<egui::Rect> {
         self.texts.all(t)
     }
+    pub fn cut_off(&self) -> Vec<(String, egui::Rect)> {
+        self.wins.first().map(|w| self.texts.cut_off(&w.ctx)).unwrap_or_default()
+    }
     pub fn elements(&self) -> Elements {
         self.wins.first().map(|w| Elements::read(&w.ctx, self.tree.as_ref())).unwrap_or_default()
     }
@@ -252,6 +257,7 @@ impl Cx<'_> {
             || self.ed.sound.stock.open()
             || self.ed.projects.open();
         let typing = ctx.egui_wants_keyboard_input() || self.ed.look.flying || asking;
+        self.ed.review.news.typing = typing;
         if let Some(t) = self.ed.copied.take() {
             ctx.copy_text(t);
         }

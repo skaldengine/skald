@@ -17,12 +17,11 @@ const MAKER: u32 = 6;
 
 impl Cooker {
     pub(super) fn track_file(&self, model: &str) -> Option<PathBuf> {
-        let p = files::within(&self.game, &format!("tracks/{}.toml", model.strip_prefix(PREFIX)?)).ok()?;
-        p.is_file().then_some(p)
+        self.packs.raw(&format!("tracks/{}.toml", model.strip_prefix(PREFIX)?)).filter(|p| p.is_file())
     }
     pub(super) fn track_key(&self, track: &Path) -> String {
         let ground = self.track_desc(track).ok().and_then(|d| self.track_ground(&d));
-        let all = [Some(self.game.join("surfaces.toml")), ground].into_iter().flatten().filter_map(|p| stamp(&p));
+        let all = [self.packs.raw("surfaces.toml"), ground].into_iter().flatten().filter_map(|p| stamp(&p));
         format!("-t{MAKER}-{}{}", all.collect::<Vec<_>>().join("-"), self.open_key(track))
     }
     fn open_text(&self, track: &Path) -> Option<Arc<str>> {
@@ -62,7 +61,7 @@ impl Cooker {
     }
     pub(super) fn raw_track(&self, file: &Path) -> Result<RawMesh> {
         let d = self.track_desc(file)?;
-        let own = files::read_to_string(self.game.join("surfaces.toml")).unwrap_or_default();
+        let own = self.packs.raw("surfaces.toml").and_then(|p| files::read_to_string(p).ok()).unwrap_or_default();
         let all = Surfaces::parse(&own).context("surfaces.toml")?;
         let (road, h) = self.road(&d, &all).with_context(|| file.display().to_string())?;
         let best = line::best(&road, 1.25);

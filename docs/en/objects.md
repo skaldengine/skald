@@ -190,18 +190,7 @@ The keys are read without the game running. Their values have to be fixed ones: 
 
 ### Completion in your editor
 
-`skald types` writes `types/skald.d.luau` with every name of the engine and every component of the game, and `skald dev` keeps it up to date from then on. In VS Code install the extension *Luau Language Server* and put this into `.vscode/settings.json`:
-
-```json
-{ "luau-lsp.platform.type": "standard", "luau-lsp.types.definitionFiles": ["types/skald.d.luau"] }
-```
-
-The editor knows what `self` is when the function says it. Both forms do the same in the game:
-
-```lua
-function Driver:tick(dt)
-function Driver.tick(self: Driver, dt: number)
-```
+Your editor can list the fields of a component after `self.` and after `car:get("driver").`, with the comments behind them as an explanation. [Completion in your editor](completion.md) says how to switch it on.
 
 ## Objects in scripts
 

@@ -1,13 +1,21 @@
+use super::package;
 use crate::crash;
 use anyhow::Result;
 use serde_json::{Value, json};
-use skald_core::files::{RELEASE as ENGINE, Workspace};
-use skald_upgrade::{Back, Look, Plan, files, plan, recover, speaks_old, write};
+use skald_core::{
+    effects::Library,
+    files::{RELEASE as ENGINE, Workspace},
+    script::all_std,
+};
+use skald_packages::lacks::{Thing, lacks};
+use skald_upgrade::{Back, Look, Plan, files, plan, recover, write};
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
+
+const BACK: &str = "An earlier upgrade had not finished. It was taken back first";
 
 mod loads;
 mod undo;
@@ -18,22 +26,50 @@ pub struct Opts {
     dry: bool,
     #[arg(long, help = "Also turn scenes, prefabs and scripts into objects, the new form of a game")]
     objects: bool,
-    #[arg(long, conflicts_with = "objects", help = "Take the last upgrade back, if nothing was changed since")]
+    #[arg(long, help = "Also add the packages that have what the game uses and the engine no longer brings")]
+    packages: bool,
+    #[arg(long, conflicts_with_all = ["objects", "packages"], help = "Take the last upgrade back")]
     undo: bool,
 }
 
 pub fn hint(root: &Workspace, game: &str) -> Option<String> {
-    if skald_upgrade::unfinished(&root.game(game)) {
-        return Some(
-            "Hint: an upgrade of this game was interrupted, so only some of its files are new: \
-             run skald upgrade --undo, it puts the old files back"
-                .into(),
-        );
+    skald_upgrade::hint(&root.game(game)).map(|told| format!("Hint: {told}"))
+}
+pub fn all(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
+    if o.undo {
+        return run(root, game, o);
     }
-    speaks_old(&root.game(game)).unwrap_or(false).then(|| {
-        "Hint: this game still uses names from before Skald 0.3.0, which mean nothing any more: run skald upgrade"
-            .into()
-    })
+    let back = if o.dry { None } else { recover(&root.game(game))? };
+    let (mut missing, mut added) = (missing(&root.game(game)), vec![]);
+    if !missing.is_empty() && !o.dry && (o.packages || wants(&missing)?) {
+        package::add_to(root, game, &missing)?;
+        added = std::mem::take(&mut missing);
+    }
+    let mut value = run(root, game, o)?;
+    if let Some(back) = back {
+        value["note"] = json!(taken_back(BACK, &back));
+    }
+    if !added.is_empty() {
+        value["added"] = json!(added);
+    }
+    if !missing.is_empty() {
+        value["to_add"] = json!(format!("skald package add {}", missing.join(" ")));
+        value["missing"] = json!(missing);
+    }
+    Ok(value)
+}
+pub(super) fn missing(game: &Path) -> Vec<String> {
+    let effects = Library::plain();
+    let has = |thing, name: &str| match thing {
+        Thing::Module => all_std().any(|(module, _)| *module == name),
+        Thing::Effect => effects.find(name).is_some(),
+    };
+    lacks(game, has).into_iter().collect()
+}
+fn wants(missing: &[String]) -> Result<bool> {
+    let (are, them) = if missing.len() == 1 { ("is a package", "it") } else { ("are packages", "them") };
+    let question = format!("This game uses {}, which {are} now. Add {them}?", missing.join(" and "));
+    Ok(package::is_asked() && package::says_yes(&question)?)
 }
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     let dir = root.game(game);
@@ -61,8 +97,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
         more["old_files"] = json!(keep);
     }
     if let Some(back) = back {
-        let first = "An earlier upgrade had not finished. It was taken back first";
-        more["note"] = json!(taken_back(first, &back));
+        more["note"] = json!(taken_back(BACK, &back));
     }
     Ok(answer(&plan, look_at.into_inner(), more))
 }

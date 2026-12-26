@@ -1,7 +1,7 @@
 {
   "name": "skald",
   "displayName": "Skald",
-  "description": "Stop the scripts of a Skald game at a line, look at their values and go on step by step.",
+  "description": "Completes the scripts of a Skald game, stops them at a line and shows their values.",
   "version": "0.0.0",
   "publisher": "skaldengine",
   "license": "SEE LICENSE IN https://github.com/skaldengine/skald/blob/main/LICENSE",
@@ -12,6 +12,7 @@
   "activationEvents": ["onDebugResolve:skald", "onDebugDynamicConfigurations:skald", "workspaceContains:**/game.toml"],
   "contributes": {
     "languages": [{ "id": "luau", "aliases": ["Luau"], "extensions": [".luau"] }],
+    "commands": [{ "command": "skald.completion", "title": "Set up completion for this game", "category": "Skald" }],
     "breakpoints": [{ "language": "luau" }, { "language": "lua" }],
     "configuration": {
       "title": "Skald",

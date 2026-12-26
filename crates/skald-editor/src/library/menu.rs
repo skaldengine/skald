@@ -1,12 +1,12 @@
-use super::{Entry, cards::Card, deed};
+use super::{Entry, cards::Card, deed, packs};
 use crate::{
     asset::{Asset, AssetKind},
     editor::{Ask, Cx},
-    theme::icons,
+    theme::{self, icons},
     toast::Tone,
     viewport,
 };
-use egui::Ui;
+use egui::{RichText, Ui};
 use skald_edit::Named;
 
 pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card) {
@@ -20,8 +20,21 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card) {
     } else if row(ui, true, icons::ARROW_SQUARE_IN, "Open") {
         deed::open(cx, c);
     }
+    if let Some(pack) = c.pack() {
+        ui.separator();
+        let text = format!("From the package {pack}, read only");
+        ui.label(RichText::new(text).size(11.5).color(theme::FAINT));
+    }
     let Some(path) = c.path.as_deref() else { return };
-    ui.separator();
+    if !c.fixed() {
+        ui.separator();
+        own(ui, cx, path);
+    }
+    if row(ui, true, icons::COPY, "Copy the path") {
+        ui.ctx().copy_text(path.into());
+    }
+}
+fn own(ui: &mut Ui, cx: &mut Cx, path: &str) {
     if let Some((what, name)) = Named::of_file(path) {
         crate::naming::menu(ui, cx, what, name);
         ui.separator();
@@ -34,12 +47,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card) {
             deed::delete_these(cx, vec![path.into()]);
         }
     }
-    if row(ui, true, icons::COPY, "Copy the path") {
-        ui.ctx().copy_text(path.into());
-    }
 }
 fn several(ui: &mut Ui, cx: &mut Cx, picked: Vec<String>) {
-    let on = deed::free(cx);
+    let on = deed::chosen(cx);
     if row(ui, on, icons::FOLDER_OPEN, "Move to a folder …") {
         deed::relocate(cx);
     }
@@ -55,7 +65,7 @@ fn row(ui: &mut Ui, on: bool, icon: &str, text: &str) -> bool {
     hit
 }
 fn shows_values(path: &str) -> bool {
-    path.ends_with(".toml") && !path.starts_with("scenes/") && !path.starts_with("prefabs/")
+    path.ends_with(".toml") && !["scenes/", "prefabs/"].iter().any(|d| path.starts_with(d)) && !packs::holds(path)
 }
 pub fn run(cx: &mut Cx, a: &Asset) {
     match a.kind {
@@ -86,7 +96,8 @@ fn thing(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
     if main.is_some_and(|(i, t)| row(ui, on, i, t)) {
         run(cx, &e.asset);
     }
-    if k == AssetKind::Material && row(ui, true, icons::PALETTE, "Change it") {
+    let packed = e.pack.is_some();
+    if k == AssetKind::Material && !packed && row(ui, true, icons::PALETTE, "Change it") {
         cx.ed.open_material(&e.asset.name);
     }
     if k == AssetKind::Effect {
@@ -101,7 +112,7 @@ fn thing(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
     if moves && row(ui, true, icons::SLIDERS_HORIZONTAL, "Show it in motion") {
         cx.ed.open_figure(&format!("sprites/{}.toml", e.asset.name), "", "");
     }
-    if k == AssetKind::Prefab && row(ui, !cx.ed.play.on(), icons::SIGN_IN, "Open a copy in the scene") {
+    if k == AssetKind::Prefab && !packed && row(ui, !cx.ed.play.on(), icons::SIGN_IN, "Open a copy in the scene") {
         crate::inside::find(cx, &e.asset);
     }
     if row(ui, true, icons::SELECTION_ALL, "Select everything that uses it") {
@@ -128,7 +139,7 @@ fn thing(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
     {
         cx.ed.open_data(p);
     }
-    let text = e.file.extension().is_some_and(|x| x == "toml") && (e.own || k != AssetKind::Effect);
+    let text = e.file.extension().is_some_and(|x| x == "toml") && (e.own || packed || k != AssetKind::Effect);
     if text && row(ui, true, icons::FILE_TEXT, "Open the text") {
         let line = if k == AssetKind::Material { line_of(&e.file, &e.asset.name) } else { 1 };
         cx.ed.open_file(&format!("{}:{line}", e.file.display()));

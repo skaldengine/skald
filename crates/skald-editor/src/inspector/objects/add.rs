@@ -9,7 +9,7 @@ use crate::{
     editor::Cx,
     edits::objects::run,
     fuzzy,
-    inspector::{form::Change, names},
+    inspector::{cell::many, form::Change, names},
     named::Named,
     prompt::Prompt,
     theme::{self, icons, widgets},
@@ -183,6 +183,7 @@ fn ask(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, mut draft: Draft) -> Option<Draf
             title: &line.field.title,
             help: line.field.help,
             own: true,
+            many: many(line.field.hint, &now),
             ..Default::default()
         };
         let mut change = None;

@@ -28,6 +28,7 @@ skald-core.workspace = true
 skald-drive.workspace = true
 skald-land.workspace = true
 skald-packages.workspace = true
+skald-profile.workspace = true
 skald-fetch = { workspace = true, optional = true }
 skald-sim.workspace = true
 skald-start = { workspace = true, optional = true }

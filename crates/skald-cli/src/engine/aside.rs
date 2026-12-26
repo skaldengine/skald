@@ -22,6 +22,7 @@ pub struct Aside {
     drawn: Arc<Mutex<Option<Drawn>>>,
     pub parts: Vec<Part>,
     pub spent: [f32; 3],
+    pub things: u32,
     stale: bool,
     begun: Option<Instant>,
     usual: f32,
@@ -127,6 +128,7 @@ impl Engine {
             let all = w.panes.rects();
             (w.spare.clone(), if views.len() == all.len() { all } else { w.panes.layout.rects(views.len()) })
         };
+        self.aside.things = views.iter().map(|v| v.instances.len() as u32).sum();
         let mut s = Shots { views, rects };
         let window = self.aside.window.take().filter(|_| top.is_none());
         let Some(window) = window else {

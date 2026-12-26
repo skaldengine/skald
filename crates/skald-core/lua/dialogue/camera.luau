@@ -15,7 +15,7 @@ function C.head(e, bone)
     local b = heads[e] or bone or "head"
     if b then
         local ok, p = pcall(function() return e:bone(b) end)
-        if ok then
+        if ok and p ~= v3() then
             seen[e.id] = p + UP * 0.06 * e.scale
             return seen[e.id]
         end

@@ -19,4 +19,4 @@ A component may do anything in `disable`, also switch off or move another object
 
 ## The types for the editor
 
-`skald types` runs `add_fields` and `add_methods` of every kind with a recorder in place of `mlua` (`script/types/members.rs`), so a new function is in the file by itself. `lua/types/members.txt` holds better words for single ones. Several forms of a function are several lines: written as one type with `&`, the editor answers that it is too complex.
+`skald types` runs `add_fields` and `add_methods` of every kind with a recorder in place of `mlua` (`script/types/members.rs`), so a new function is in the file by itself. `lua/types/members/` holds better words and the help, a test asks for both, see [Completion of scripts](completion.md). Several forms of a function are several lines: written as one type with `&`, the editor answers that it is too complex.

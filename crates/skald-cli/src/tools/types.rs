@@ -1,44 +1,68 @@
+use super::docs::DOCS;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use skald_core::{
     assets::Folder,
     files::Workspace,
-    script::{aliases, types},
+    script::{aliases, modules, plugin, types},
 };
 use std::{fs, path::Path};
 
 const FILE: &str = "types/skald.d.luau";
+const PLACE: &str = "cache/types";
+const PLUGIN: &str = "cache/types/plugin.luau";
+const STAMP: &str = "cache/types/version.txt";
 const ALIASES: &str = ".luaurc";
 
 pub fn run(root: &Workspace, game: &str) -> Result<Value> {
     let a = Folder::open(root, game)?;
-    let changed = write(&a)?;
+    let changed = library(&a)? | write(&a)?;
     Ok(json!({
         "file": a.game.join(FILE),
         "changed": changed,
-        "next": format!(
-            "In VS Code install the extension 'Luau Language Server' and add to .vscode/settings.json: \
-             \"luau-lsp.platform.type\": \"standard\", \"luau-lsp.types.definitionFiles\": [\"{FILE}\"]. \
-             'skald dev' keeps the file up to date from now on"
-        ),
+        "next": "VS Code: run 'skald vscode' once, open the folder of the game and say yes when it asks about completion. \
+                 Another editor: give its language server luau-lsp these settings. 'skald dev' keeps the files up to \
+                 date from now on",
+        "settings": {
+            "luau-lsp.platform.type": "standard",
+            "luau-lsp.sourcemap.enabled": false,
+            "luau-lsp.types.definitionFiles": { "@skald": FILE },
+            "luau-lsp.plugins.enabled": true,
+            "luau-lsp.plugins.paths": [PLUGIN],
+            "luau-lsp.ignoreGlobs": ["cache/**"],
+        },
     }))
 }
 pub fn renew(a: &Folder) -> Result<bool> {
-    if a.game.join(FILE).is_file() { write(a) } else { Ok(false) }
+    if !a.game.join(FILE).is_file() {
+        return Ok(false);
+    }
+    let old = fs::read_to_string(a.game.join(STAMP)).is_ok_and(|v| v == env!("CARGO_PKG_VERSION"));
+    let new = !old && library(a)?;
+    Ok(write(a)? | new)
+}
+fn library(a: &Folder) -> Result<bool> {
+    let pages: Vec<&str> = DOCS.iter().map(|d| d.1).collect();
+    let mut new = false;
+    for (file, text) in modules(&pages) {
+        new |= put(&a.game.join(PLACE).join(file), &text)?;
+    }
+    Ok(new | put(&a.game.join(STAMP), env!("CARGO_PKG_VERSION"))?)
 }
 fn write(a: &Folder) -> Result<bool> {
-    let new = put(&a.game.join(FILE), &types(&a.packs)?)?;
+    let new = put(&a.game.join(FILE), &types(&a.packs)?)? | put(&a.game.join(PLUGIN), &plugin(&a.packs))?;
     let at = a.game.join(ALIASES);
-    let known = fs::read_to_string(&at).ok();
-    let own = known.as_ref().is_none_or(|t| is_ours(t));
-    let more = !a.packs.list.is_empty() || known.is_some();
-    Ok(new | (own && more && put(&at, &aliases(&a.packs))?))
+    let all = aliases(&a.packs);
+    let own = fs::read_to_string(&at).map_or(true, |known| is_ours(&known, &all));
+    Ok(new | (own && put(&at, &all)?))
 }
-fn is_ours(text: &str) -> bool {
-    let all: Option<serde_json::Map<String, Value>> = serde_json::from_str(text).ok();
-    all.is_some_and(|m| m.keys().all(|k| k == "aliases"))
+fn is_ours(known: &str, new: &str) -> bool {
+    let read = |text: &str| serde_json::from_str::<serde_json::Map<String, Value>>(text).ok();
+    let (Some(known), Some(new)) = (read(known), read(new)) else { return false };
+    known.iter().all(|(key, value)| key == "aliases" || new.get(key) == Some(value))
 }
 fn put(at: &Path, text: &str) -> Result<bool> {
+    let text = text.replace("\r\n", "\n");
     if fs::read_to_string(at).is_ok_and(|old| old.replace("\r\n", "\n") == text) {
         return Ok(false);
     }
@@ -71,7 +95,28 @@ mod tests {
         assert!(renew(&a).unwrap());
         let text = fs::read_to_string(dir.join(FILE)).unwrap();
         assert!(text.contains("export type Lamp = {") && text.contains("    power: number,"));
-        assert!(!dir.join(ALIASES).exists());
+        let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap();
+        assert!(read(PLUGIN).contains("[\"scripts/components/lamp.luau\"] = \"Lamp\""));
+        let menu = read("cache/types/skald/menu/init.luau");
+        assert!(menu.contains(" --- ") && menu.lines().count() > 20);
+        assert!(!Workspace::is_source(&dir, &dir.join(PLUGIN)));
+        fs::remove_file(dir.join(STAMP)).unwrap();
+        fs::remove_file(dir.join("cache/types/skald/menu/init.luau")).unwrap();
+        assert!(renew(&a).unwrap() && !renew(&a).unwrap());
+        assert_eq!(read("cache/types/skald/menu/init.luau"), menu);
         fs::remove_dir_all(dir).ok();
+    }
+    #[test]
+    fn settings_of_somebody_stay_as_they_are() {
+        let new = "{ \"aliases\": { \"skald\": \"./cache/types/skald\" }, \"languageMode\": \"nonstrict\" }";
+        for (known, ours) in [
+            ("{ \"aliases\": {} }", true),
+            (new, true),
+            ("{ \"languageMode\": \"strict\" }", false),
+            ("{ \"aliases\": {}, \"globals\": [] }", false),
+            ("not json", false),
+        ] {
+            assert_eq!(is_ours(known, new), ours, "{known}");
+        }
     }
 }

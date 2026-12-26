@@ -80,11 +80,11 @@ impl Kit {
         l.step = step;
         for par in &info.paragraphs {
             let whole = par.range.start..par.range.start + text[par.range.clone()].trim_end_matches(['\n', '\r']).len();
-            let w = Widths::new(&whole, &runs);
+            let w = Widths::new(&whole, &runs, base.spacing);
             let align = if o.mirror && par.level.is_rtl() { 1.0 - o.align } else { o.align };
             for line in flow::lines(&text, whole.clone(), &w, o.max, o.even) {
                 let y = l.lines.len() as f32 * step;
-                let wide = w.of(&line) - if line.is_empty() { 0.0 } else { base.spacing };
+                let wide = w.of(&line);
                 let mut x = -wide * align;
                 for t in flow::visual(&info, par, line, &runs) {
                     let (gx, gy) = (x + t.off[0], y - t.off[1]);

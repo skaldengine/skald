@@ -13,7 +13,7 @@ fn upgraded(name: &str, objects: bool, changed: &[&str]) -> [String; 2] {
     std::fs::write(dir.join("scenes/start.toml"), SCENE).unwrap();
     let (root, game) = Workspace::of(&dir, &dir);
     let texts = || ["game.toml", "scenes/start.toml"].map(|f| std::fs::read_to_string(dir.join(f)).unwrap());
-    let dry = run(&root, &game, &Opts { dry: true, objects, undo: false }).unwrap();
+    let dry = run(&root, &game, &Opts { dry: true, objects, ..Default::default() }).unwrap();
     assert_eq!(dry["changed"], json!(changed));
     assert_eq!(texts(), [HEAD, SCENE]);
     let told = run(&root, &game, &Opts { objects, ..Default::default() }).unwrap();
@@ -82,7 +82,7 @@ impl Drop for Place {
 fn an_upgrade_is_taken_back_with_one_command() {
     let place = Place::new("undo", &[("scripts/parts/drum.luau", "local Drum = {}\nreturn Drum\n")]);
     let (root, game) = Workspace::of(&place.0, &place.0);
-    let undo = |dry| run(&root, &game, &Opts { dry, undo: true, objects: false });
+    let undo = |dry| run(&root, &game, &Opts { dry, undo: true, ..Default::default() });
     assert!(undo(false).unwrap_err().to_string().contains("no upgrade of this game"));
     let before = files(&place.0).unwrap();
     run(&root, &game, &Opts::default()).unwrap();

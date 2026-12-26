@@ -127,7 +127,8 @@ fn chosen(ui: &mut Ui, p: &mut Vec<Stop>, k: usize) -> bool {
     let mut gone = false;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 3.0;
-        let w = ui.available_width() - 24.0;
+        ui.spacing_mut().button_padding.x = 3.0;
+        let w = ui.available_width() - 26.0;
         let s = &mut p[k];
         let top = s[1].max(s[2]).max(s[3]).max(1.0);
         let mut c = [s[1] / top, s[2] / top, s[3] / top];

@@ -6,9 +6,10 @@ use unicode_linebreak::{BreakOpportunity, linebreaks};
 pub struct Widths {
     from: usize,
     sum: Vec<f32>,
+    spacing: f32,
 }
 impl Widths {
-    pub fn new(range: &Range<usize>, runs: &[Run]) -> Self {
+    pub fn new(range: &Range<usize>, runs: &[Run], spacing: f32) -> Self {
         let mut sum = vec![0.0; range.len() + 1];
         for l in runs.iter().flat_map(|r| &r.letters).filter(|l| range.contains(&l.byte)) {
             sum[l.byte - range.start + 1] += l.adv;
@@ -16,10 +17,11 @@ impl Widths {
         for i in 1..sum.len() {
             sum[i] += sum[i - 1];
         }
-        Self { from: range.start, sum }
+        Self { from: range.start, sum, spacing }
     }
     pub fn of(&self, r: &Range<usize>) -> f32 {
-        self.sum[r.end - self.from] - self.sum[r.start - self.from]
+        let last = if r.is_empty() { 0.0 } else { self.spacing };
+        self.sum[r.end - self.from] - self.sum[r.start - self.from] - last
     }
 }
 

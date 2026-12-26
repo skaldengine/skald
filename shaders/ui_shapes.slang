@@ -44,10 +44,15 @@ struct Push {
 
 float4 over(float4 a, float4 b) { return a + b * (1 - a.a); }
 
+float pixel(float2 p) { return max((length(ddx(p)) + length(ddy(p))) * .5, 1e-4); }
+float letter_edge(Item i, float2 q) {
+    return clamp(pixel(q * i.rect.zw) * i.radius * .7, 1e-4, max(.5 - i.edge - i.param, .05));
+}
+
 float4 letter(Item i, float2 q) {
     float2 uv = lerp(i.uv.xy, i.uv.zw, q);
     float d = SHEET_OF(i).SampleLevel(S_LINEAR, uv, 0).r + i.param;
-    float w = max(fwidth(d), 1e-4) * .7;
+    float w = letter_edge(i, q);
     float a = smoothstep(.5 - w, .5 + w, d) * i.color.a;
     float4 c = float4(i.color.rgb * a, a);
     if (i.edge > 0) {
@@ -66,7 +71,7 @@ float rounded(float2 q, float2 size, float r) {
 float4 picture(Item i, float2 q) {
     float2 uv = lerp(i.uv.xy, i.uv.zw, q / i.rect.zw);
     float4 c = SHEET_OF(i).Sample(S_LINEAR, uv) * i.color;
-    float d = rounded(q, i.rect.zw, i.radius), w = max(fwidth(d), 1e-4) * .7;
+    float d = rounded(q, i.rect.zw, i.radius), w = pixel(q) * .7;
     float a = c.a * (1 - smoothstep(-w, w, d));
     return float4(c.rgb * a, a);
 }
@@ -74,14 +79,14 @@ float4 picture(Item i, float2 q) {
 float4 stroke(Item i, float2 q) {
     float2 a = i.uv.xy, b = i.uv.zw - a, p = q - a;
     float t = saturate(dot(p, b) / max(dot(b, b), 1e-6));
-    float d = length(p - b * t) - i.param, w = max(fwidth(d), 1e-4) * .7;
+    float d = length(p - b * t) - i.param, w = pixel(q) * .7;
     float4 c = lerp(i.color, i.color2, t);
     float k = c.a * (1 - smoothstep(-w, max(i.soft, w), d));
     return float4(c.rgb * k, k);
 }
 
 float4 box(Item i, float2 q) {
-    float d = rounded(q, i.rect.zw, i.radius), w = max(fwidth(d), 1e-4) * .7;
+    float d = rounded(q, i.rect.zw, i.radius), w = pixel(q) * .7;
     float a = 1 - smoothstep(-w, max(i.soft, w), d);
     float inner = 1 - smoothstep(-w, w, d + i.edge);
     float4 c = i.color;

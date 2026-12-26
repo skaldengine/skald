@@ -154,21 +154,7 @@ pub(super) fn keys(mine: &Block, old: &Block, theirs: &Block) -> (Block, Vec<Str
     if mine.is_plain() {
         return (out, vec!["the text".into()]);
     }
-    let none = Value::Null;
-    let of = |b: &Block, k: &str| b.values().get(k).cloned().unwrap_or(none.clone());
-    let all: BTreeSet<&String> =
-        [old, theirs].iter().filter_map(|b| b.values().as_object()).flat_map(|o| o.keys()).collect();
-    for k in all {
-        let (m, o, t) = (of(mine, k), of(old, k), of(theirs, k));
-        if equal(&o, &t) || equal(&m, &t) {
-            continue;
-        }
-        let path = Path::parse(&key(k));
-        let done = equal(&m, &o) && path.is_ok_and(|p| out.set(&p, Some(&t).filter(|t| !t.is_null())).is_ok());
-        if !done {
-            bad.push(k.clone());
-        }
-    }
+    blend(&mut out, "", [mine.values(), old.values(), theirs.values()], &mut bad);
     if let (Some(m), Some(o), Some(t)) = (mine.rows(), old.rows(), theirs.rows()) {
         let (r, clash) = rows(m, o, t);
         out.set_rows(r);
@@ -189,6 +175,24 @@ pub(super) fn keys(mine: &Block, old: &Block, theirs: &Block) -> (Block, Vec<Str
         out = rows_of(&b, &out);
     }
     (out, bad)
+}
+fn blend(out: &mut Block, path: &str, sides: [&Value; 3], bad: &mut Vec<String>) {
+    let all: BTreeSet<&String> = sides[1..].iter().filter_map(|v| v.as_object()).flat_map(|o| o.keys()).collect();
+    for k in all {
+        let [m, o, t] = sides.map(|v| v.get(k).unwrap_or(&Value::Null));
+        if equal(o, t) || equal(m, t) {
+            continue;
+        }
+        let to = if path.is_empty() { key(k) } else { format!("{path}.{}", key(k)) };
+        if [m, o, t].iter().all(|v| v.is_object()) {
+            blend(out, &to, [m, o, t], bad);
+            continue;
+        }
+        let set = |out: &mut Block| out.set(&Path::parse(&to)?, Some(t).filter(|t| !t.is_null()));
+        if !equal(m, o) || set(out).is_err() {
+            bad.push(to);
+        }
+    }
 }
 fn carried(on: &Block, old: &Block, new: &Block) -> Option<Block> {
     fn walk(b: &mut Block, path: &str, old: &Value, new: &Value) -> Option<()> {

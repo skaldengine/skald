@@ -10,8 +10,8 @@ use crate::{
     theme::{self, icons, widgets},
 };
 use egui::{
-    Align2, Color32, FontId, Frame, Margin, RichText, ScrollArea, Sense, TextFormat, Ui, UiBuilder, text::LayoutJob,
-    vec2,
+    Align2, Color32, FontId, Frame, Margin, Rect, RichText, ScrollArea, Sense, TextFormat, Ui, UiBuilder,
+    text::LayoutJob, vec2,
 };
 use pick::Want;
 use serde_json::{Value, json};
@@ -39,6 +39,7 @@ const LEVELS: [(Level, &str, &str); 3] = [
     (Level::Info, "info", icons::INFO),
 ];
 const HIGH: f32 = 19.0;
+const NARROW: f32 = 460.0;
 
 impl Panel for Console {
     fn margin(&self) -> i8 {
@@ -64,8 +65,8 @@ impl Panel for Console {
         let foot = all.with_min_y(all.bottom() - 31.0);
         ui.scope_builder(UiBuilder::new().max_rect(foot), |ui| self.input.ui(ui, cx));
         let body = UiBuilder::new().max_rect(all.with_max_y(foot.top()));
-        let mut open = None;
-        let lines = &cx.ed.log.lines;
+        let (mut open, mut fix) = (None, None);
+        let (lines, packages) = (&cx.ed.log.lines, &cx.ed.projects.packages);
         let hits = &self.hits;
         if hits.is_empty() {
             let more = "Errors in scripts and scenes appear here";
@@ -77,22 +78,35 @@ impl Panel for Console {
             let area = ScrollArea::vertical().auto_shrink(false).stick_to_bottom(true);
             area.show_rows(ui, HIGH, hits.len(), |ui, range| {
                 for i in range {
-                    open = row(ui, &lines[hits[i].0], hits[i].1, i % 2 == 1).or(open.take());
+                    let l = &lines[hits[i].0];
+                    let (line, clicked) = row(ui, l, hits[i].1, i % 2 == 1);
+                    open = clicked.or(open.take());
+                    let repair = packages.repair(&l.text).filter(|_| !packages.is_busy());
+                    let side = line.shrink2(vec2(6.0, 0.0));
+                    fix = repair.filter(|r| r.in_row(ui, side, i)).or(fix.take());
                 }
             });
         });
-        if let Some(at) = open {
+        if let Some(repair) = fix {
+            repair.press(cx);
+        } else if let Some(at) = open {
             crate::code::go(cx, &at);
         }
     }
 }
 impl Console {
     fn head(&mut self, ui: &mut Ui, cx: &mut Cx) {
-        ui.horizontal(|ui| {
-            ui.scope(|ui| {
-                ui.set_width((ui.available_width() - 330.0).clamp(80.0, 420.0));
-                widgets::search(ui, &mut self.want.search, "Search the messages");
-            });
+        let narrow = ui.available_width() < NARROW;
+        if narrow {
+            widgets::search(ui, &mut self.want.search, "Search the messages");
+        }
+        ui.horizontal_wrapped(|ui| {
+            if !narrow {
+                ui.scope(|ui| {
+                    ui.set_width((ui.available_width() - 330.0).clamp(80.0, 420.0));
+                    widgets::search(ui, &mut self.want.search, "Search the messages");
+                });
+            }
             let l = &cx.ed.log;
             for ((level, name, icon), n) in LEVELS.into_iter().zip([l.errors, l.warnings, l.infos]) {
                 self.count(ui, level, name, icon, n);
@@ -159,7 +173,7 @@ pub fn watch(cx: &mut Cx) {
         cx.ed.bring(&["console"]);
     }
 }
-fn row(ui: &mut Ui, l: &Line, times: u32, odd: bool) -> Option<String> {
+fn row(ui: &mut Ui, l: &Line, times: u32, odd: bool) -> (Rect, Option<String>) {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     let (icon, ink, level) = match l.level {
         Level::Error => (icons::X_CIRCLE, theme::BAD, "error"),
@@ -179,11 +193,15 @@ fn row(ui: &mut Ui, l: &Line, times: u32, odd: bool) -> Option<String> {
     let time = format!("{:02}:{:02}:{:02}", s / 3600 % 24, s / 60 % 60, s % 60);
     let left = Align2::LEFT_CENTER;
     g.text(r.left_center() + vec2(8.0, 0.0), left, icon, FontId::proportional(12.5), ink);
-    g.text(r.left_center() + vec2(28.0, 0.0), left, time, FontId::monospace(11.0), theme::FAINT);
+    let from = if r.width() < NARROW { 28.0 } else { 92.0 };
+    if from > 28.0 {
+        g.text(r.left_center() + vec2(28.0, 0.0), left, &time, FontId::monospace(11.0), theme::FAINT);
+    }
     let place = place(&l.text);
     let body = if l.level == Level::Info { theme::TEXT } else { ink };
-    let t = ui.fonts_mut(|f| f.layout_job(job(l, times, place.as_deref(), body)));
-    g.galley(egui::pos2(r.left() + 92.0, r.center().y - t.size().y / 2.0), t, body);
+    let t = ui.fonts_mut(|f| f.layout_job(job(l, times, place.as_deref(), body, r.width() - from - 8.0)));
+    let whole = !t.elided && !l.text.contains('\n');
+    g.galley(egui::pos2(r.left() + from, r.center().y - t.size().y / 2.0), t, body);
     let hit = resp.clicked();
     resp.context_menu(|ui| {
         if ui.button("Copy the message").clicked() {
@@ -191,15 +209,18 @@ fn row(ui: &mut Ui, l: &Line, times: u32, odd: bool) -> Option<String> {
             ui.close();
         }
     });
-    if l.text.len() > 100 || l.text.contains('\n') {
-        resp.on_hover_text(RichText::new(&l.text).monospace().size(11.5));
+    if !whole {
+        resp.on_hover_text(RichText::new(format!("{time}\n{}", l.text)).monospace().size(11.5));
     }
-    place.filter(|_| hit)
+    (r, place.filter(|_| hit))
 }
-fn job(l: &Line, times: u32, place: Option<&str>, body: Color32) -> LayoutJob {
+fn job(l: &Line, times: u32, place: Option<&str>, body: Color32, width: f32) -> LayoutJob {
     let text = l.text.replace('\n', "  ");
     let mut job = LayoutJob::default();
     let form = |c| TextFormat { font_id: FontId::monospace(11.5), color: c, ..Default::default() };
+    if times > 1 {
+        job.append(&format!("×{times}  "), 0.0, form(theme::ACCENT));
+    }
     match place.and_then(|p| text.find(p).map(|i| (i, i + p.len()))) {
         Some((a, b)) => {
             job.append(&text[..a], 0.0, form(body));
@@ -208,10 +229,7 @@ fn job(l: &Line, times: u32, place: Option<&str>, body: Color32) -> LayoutJob {
         }
         None => job.append(&text, 0.0, form(body)),
     }
-    if times > 1 {
-        job.append(&format!("  ×{times}"), 0.0, form(theme::ACCENT));
-    }
-    job.wrap = egui::text::TextWrapping::no_max_width();
+    job.wrap = egui::text::TextWrapping::truncate_at_width(width.max(20.0));
     job
 }
 pub fn place(t: &str) -> Option<String> {

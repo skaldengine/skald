@@ -89,7 +89,7 @@ impl Stage {
             self.front = Some(f);
             return self.frames(10);
         };
-        let mut d = Desk::open(self.gpu.clone(), &root, &game, &self.o, true)?;
+        let mut d = Desk::new(self.gpu.clone(), &root, &game, &self.o, true)?;
         d.shell.ed.projects.shelf = self.shelf.clone();
         self.desk = Some(d);
         self.frames(2)?;

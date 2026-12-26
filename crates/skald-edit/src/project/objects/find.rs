@@ -3,7 +3,7 @@ use super::{
     outline::{is_below, parent},
     stage::file_line,
 };
-use crate::{Value, project::Project};
+use crate::{Item, Value, project::Project};
 use anyhow::{Result, anyhow, bail, ensure};
 use skald_core::scene::object::closest;
 
@@ -153,6 +153,17 @@ impl Outline {
     }
 }
 impl Project {
+    pub fn items_of(&self, scene: &str, what: &Value) -> Result<Vec<Item>> {
+        if let Some(all) = self.objects(&format!("scenes/{scene}.toml")).filter(|all| !all.is_old()) {
+            let hits = all.outline.find_all(self, what)?;
+            return Ok(hits.into_iter().filter_map(|i| self.object_item(&all, i)).collect());
+        }
+        let words: Vec<&str> = match what {
+            Value::Array(all) => all.iter().filter_map(Value::as_str).collect(),
+            _ => what.as_str().into_iter().collect(),
+        };
+        self.address(scene, &words.join(","))
+    }
     pub(super) fn stands_at(&self, id: crate::ThingId) -> Option<Place> {
         Some((self.at(id)?.0.to_string(), self.line(id)?))
     }
