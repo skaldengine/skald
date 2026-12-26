@@ -29,9 +29,9 @@ fn both(hung: bool) -> (Lua, Shared, u32) {
     lua.globals().set("slow", Ent(id)).unwrap();
     (lua, w, id)
 }
-fn first_lines(lua: &Lua, code: &str) -> Vec<String> {
+fn told(lua: &Lua, way: &str, code: &str) -> String {
     let run: Function = lua.load(code).eval().unwrap();
-    ["quick", "slow"].map(|n| run.call::<String>(lua.globals().get::<mlua::Value>(n).unwrap()).unwrap()).into()
+    run.call(lua.globals().get::<mlua::Value>(way).unwrap()).unwrap()
 }
 
 #[test]
@@ -45,34 +45,37 @@ fn only_a_handle_is_known_by_its_place() {
 
 #[test]
 fn the_short_way_reads_and_writes_like_the_long_one() {
-    compare(false);
-    compare(true);
+    for field in FIELDS {
+        compare(field, false);
+        compare(field, true);
+    }
 }
-fn compare(hung: bool) {
-    let (lua, w, id) = both(hung);
+fn compare(field: &str, hung: bool) {
+    let worlds = [both(hung), both(hung)];
+    let ways = |code: &str| [told(&worlds[0].0, "quick", code), told(&worlds[1].0, "slow", code)];
     let see = |field: &str| {
         let code = format!(
             "return function(e) local ok, v = pcall(function() return e.{field} end)
             return tostring(ok) .. (if ok then typeof(v) .. tostring(v) else (string.split(tostring(v), '\\n'))[1]) end"
         );
-        let all = first_lines(&lua, &code);
-        assert_eq!(all[0], all[1], "{field}");
+        let [quick, slow] = ways(&code);
+        assert_eq!(quick, slow, "{field}, hung: {hung}");
     };
-    for field in FIELDS {
-        see(field);
-        for k in 1..=9 {
-            let code = format!(
-                "local values = (function() {VALUES} end)()
-                return function(e) local ok, why = pcall(function() e.{field} = values[{k}] end)
-                return tostring(ok) .. (string.split(tostring(why), '\\n'))[1]
-                    .. tostring(slow.pos) .. slow.yaw .. tostring(slow.visible) .. slow.glow .. slow.scale end"
-            );
-            let all = first_lines(&lua, &code);
-            assert_eq!(all[0], all[1], "{field} = value {k}");
-            FIELDS.iter().for_each(|f| see(f));
-        }
+    see(field);
+    for k in 1..=9 {
+        let code = format!(
+            "local values = (function() {VALUES} end)()
+            return function(e) local ok, why = pcall(function() e.{field} = values[{k}] end)
+            return tostring(ok) .. (string.split(tostring(why), '\\n'))[1]
+                .. tostring(slow.pos) .. slow.yaw .. tostring(slow.visible) .. slow.glow .. slow.scale end"
+        );
+        let [quick, slow] = ways(&code);
+        assert_eq!(quick, slow, "{field} = value {k}, hung: {hung}");
+        FIELDS.iter().for_each(|f| see(f));
     }
-    w.borrow_mut().remove(id);
+    for (_, w, id) in &worlds {
+        w.borrow_mut().remove(*id);
+    }
     FIELDS.iter().for_each(|f| see(f));
 }
 
