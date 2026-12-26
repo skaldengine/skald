@@ -4,7 +4,7 @@ A menu, a window or a display that stands still can be a file in `screens/`. It 
 
 > Screens as files and their editor are in the source of the engine and its nightly builds, no released version has them yet.
 
-![The window Screens: the blocks of a menu as a list on the left, the menu on an upright phone in the middle, the settings of the menu on the right](../media/site/editor-menu.webp)
+![The window Screens: the blocks of the menu The stall as a list, beside it the menu with the button Buy bread for 2 selected, then the text, the function and the size of this button](../media/site/editor-menu.webp)
 
 ```toml
 # screens/stall.toml
