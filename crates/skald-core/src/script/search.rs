@@ -1,9 +1,7 @@
 use super::{R, access::with};
 use mlua::Lua;
-use std::{
-    cell::{Cell, RefCell},
-    time::Instant,
-};
+use skald_work::Instant;
+use std::cell::{Cell, RefCell};
 
 const EACH: u32 = 16;
 const DEEP: usize = 16;
