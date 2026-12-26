@@ -1,9 +1,0 @@
-preload = ["lamp", "stand"]
-
-[camera]
-pos = [0, 3, 12]
-target = [0, 1, 0]
-
-[[object]]
-name = "post"
-model = "crate"

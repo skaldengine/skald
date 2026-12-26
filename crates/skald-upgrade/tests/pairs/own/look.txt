@@ -1,1 +1,0 @@
-scripts/components/drum.luau:7: runs as before through old_part, write it anew as a component when you can

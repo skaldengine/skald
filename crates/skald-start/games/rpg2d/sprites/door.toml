@@ -1,7 +1,0 @@
-normal = "door_n"
-cell = [56, 56]
-foot = [28, 53]
-[clip.shut]
-frames = "0"
-[clip.open]
-frames = "1"

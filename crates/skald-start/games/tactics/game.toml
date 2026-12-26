@@ -1,5 +1,0 @@
-title = "TITLE"
-start = "start"             # scenes/start.toml
-height = ""                 # flat ground at height 0
-# The script builds the battles, so the engine cannot see in the scene what they need
-preload = ["tile", "bollard", "mark"]

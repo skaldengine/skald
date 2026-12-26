@@ -1,9 +1,0 @@
-bar "Game"
-  button "Size of the picture" = "Free"
-  button "Shortcuts of the editor work while playing"
-  button "Scene"
-  button "Close"
-  button "Game" on
-  button "Close"
-panel "Game"
-  picture "Game"

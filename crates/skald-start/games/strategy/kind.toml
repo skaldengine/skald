@@ -1,9 +1,0 @@
-# What `skald new --kind strategy` makes besides the files in this folder. It is not copied into the game.
-title = "Strategy"
-about = "choose workers and send them, gather ore, build towers, hold a core against raids"
-models = [
-    "clearing", "pedestal", "crystal", "turret", "turret_head", "mark", "rock0", "rock1", "rock2", "tree0", "tree1",
-    "meadow0", "meadow1", "wanderer",
-]
-textures = ["grass", "earth", "rock", "stone", "moss", "steel", "paint", "wood", "cloth"]
-sounds = ["click", "build", "shot", "hit", "boom", "win", "lose", "wind"]

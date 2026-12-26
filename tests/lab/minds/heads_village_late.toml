@@ -1,3 +1,0 @@
-# Gets up later and eats later, so that not all of them want the same place
-like = "heads_village"
-plan = [[0, "sleep"], [7, "work"], [13, "eat"], [14.5, "work"], [18, "talk"], [22.5, "sleep"]]

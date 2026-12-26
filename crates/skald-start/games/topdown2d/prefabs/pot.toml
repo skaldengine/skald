@@ -1,5 +1,0 @@
-# Breaks under the sword. Some hold a heart
-[root]
-tags = ["cut", "pot"]
-sprite = "pot"
-body2d = { size = [0.7, 0.4] }

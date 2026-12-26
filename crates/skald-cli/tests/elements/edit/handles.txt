@@ -1,8 +1,0 @@
-group "Handles"
-  mark "Move along x"
-  mark "Move along y"
-  mark "Move along z"
-  mark "Move along y and z"
-  mark "Move along z and x"
-  mark "Move along x and y"
-  mark "Move on the surfaces"

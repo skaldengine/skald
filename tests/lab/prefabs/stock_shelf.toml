@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new stock_shelf --like shelf --seed 1 --wear 0.4 --group stock
-# Open shelves with a back
-[[entity]]
-name = "stock_shelf"
-model = "stock_shelf"
-collider = { shape = "box", size = [0.55, 0.95, 0.17], offset = [0, 0.95, 0], material = "wood" }

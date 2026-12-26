@@ -1,9 +1,0 @@
-# What the players of `skald playtest` know about this game. All keys: skald docs playtest
-hero = "hero"
-won = "store.touched"
-
-[[goal]]
-name = "crystal"
-entity = "crystal"
-radius = 2
-do = "use"

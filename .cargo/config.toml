@@ -1,6 +1,0 @@
-[env]
-CFLAGS = "-DNDEBUG"
-CXXFLAGS = "-DNDEBUG"
-LUAU_CXXFLAGS = "-ffp-contract=off"
-[target.x86_64-pc-windows-msvc]
-linker = "rust-lld"

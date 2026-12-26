@@ -1,6 +1,0 @@
-title = "TITLE"
-start = "start"             # scenes/start.toml
-height = "none"             # no ground: a 2D scene has its own, [[map]]
-[save]
-slots = 3
-autos = 2

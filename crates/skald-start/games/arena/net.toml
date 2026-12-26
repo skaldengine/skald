@@ -1,5 +1,0 @@
-# Playing together. `match` shares figures, shots, score and clock: skald docs networking, skald docs matches
-players = 8
-with = ["match"]
-# relay = "relay.example.org"  # your own `skald net relay`: friends elsewhere then join with a code, see README.md
-watchers = 4                # so many more may look on: skald play --join ADDRESS --watch

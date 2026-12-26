@@ -1,6 +1,0 @@
-# What `skald new --kind topdown` makes besides the files in this folder. It is not copied into the game.
-title = "Seen from above"
-about = "a yard at night seen from above, a gun, barrels, enemies in waves"
-models = ["plain", "parapet", "post", "lantern", "barrel", "crate", "gun", "crystal", "tree0", "tree1", "wanderer"]
-textures = ["cobble", "earth", "stone", "moss", "steel", "wood", "paint", "rock", "cloth"]
-sounds = ["shot", "hit", "hurt", "boom", "win", "lose", "coin", "wind"]

@@ -1,4 +1,0 @@
-[[object]]
-model = "crate"
-mover = { start = 3 }
-drum.near = 2

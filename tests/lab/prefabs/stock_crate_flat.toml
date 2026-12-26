@@ -1,8 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new stock_crate_flat --like crate --seed 5 --wear 0.7 --size 1.1,0.6,0.7 --loose --group stock
-# Crate of boards with a frame on every side
-[[entity]]
-name = "stock_crate_flat"
-model = "stock_crate_flat"
-collider = { shape = "box", size = [0.55, 0.3, 0.35], offset = [0, 0.3, 0], material = "wood" }
-mass = 28.5

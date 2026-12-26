@@ -1,9 +1,0 @@
-[[group]]
-name = "lamps"
-label = { en = "Lamps", de = "Lampen" }
-
-[[option]]
-key = "lamps.glow"
-label = { en = "Glow", de = "Schein" }
-range = [0, 10]
-default = 5

@@ -1,8 +1,0 @@
-model = "story_hero"
-anims = "story_people"
-idle = "stand"
-radius = 0.32
-height = 1.8
-weight = 85
-accel = 20
-print = [0.155, 0.062, 0.05]

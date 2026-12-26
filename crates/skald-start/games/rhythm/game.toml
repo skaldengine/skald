@@ -1,4 +1,0 @@
-title = "TITLE"
-start = "start"             # scenes/start.toml
-height = "none"             # no ground: everything hangs in the night sky
-preload = ["puck", "mark"]  # the script creates them, so the engine cannot see in the scene that they are needed

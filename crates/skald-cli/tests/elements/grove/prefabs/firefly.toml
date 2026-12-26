@@ -1,7 +1,0 @@
-[root]
-sprite = "wisp"
-body2d = { kind = "trigger", size = [1, 1], offset = [0, 0] }
-
-[[object]]
-name = "shine"
-light = { range = 4 }

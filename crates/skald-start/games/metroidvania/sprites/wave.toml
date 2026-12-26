@@ -1,5 +1,0 @@
-glow = "wave_g"
-cell = [26, 24]
-[clip.idle]
-frames = "0-2"
-speed = 12

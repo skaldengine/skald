@@ -1,6 +1,0 @@
-name = "lanterns"
-version = "1.2.0"
-about = "Lamps for dark corners"
-licence = "MIT"
-[needs]
-skald = "0.1"

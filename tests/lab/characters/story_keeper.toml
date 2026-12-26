@@ -1,8 +1,0 @@
-model = "story_keeper"
-anims = "story_people"
-idle = "freeze"
-radius = 0.32
-height = 1.8
-weight = 85
-accel = 20
-print = [0.155, 0.062, 0.05]

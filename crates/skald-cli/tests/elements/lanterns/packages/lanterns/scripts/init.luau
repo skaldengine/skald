@@ -1,1 +1,0 @@
-return { bright = 6 }

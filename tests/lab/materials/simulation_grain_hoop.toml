@@ -1,4 +1,0 @@
-# Ripe grain from above, ears in rows
-[simulation_grain_hoop]
-a = { set = "simulation_grain_hoop", size = 1.5, hex = 0, depth = 0.16, relief = 0.16 }
-wear = 0

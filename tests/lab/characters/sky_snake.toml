@@ -1,6 +1,0 @@
-# A finned serpent 43 metres long that swims through the clouds. Model and skin: art/lab/sky/snake*.py
-model = "sky_snake"
-body = "spine"
-hair = ["whisker_l", "whisker_r", "plume"]
-radius = 1.5
-height = 2.8

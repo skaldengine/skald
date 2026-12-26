@@ -1,2 +1,0 @@
-function tick(dt)
-end

@@ -1,8 +1,0 @@
-# Windows of the race car: toughened glass that falls out in crumbs
-[vehicle_discs]
-kind = "glass"
-sheet = 0.004
-pattern = "crumbs"
-pieces = 420
-inside = "glass_edge"
-anchor = -1.0

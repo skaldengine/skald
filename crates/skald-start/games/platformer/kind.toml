@@ -1,9 +1,0 @@
-# What `skald new --kind platformer` makes besides the files in this folder. It is not copied into the game.
-title = "Platformer"
-about = "run and jump from the side: coins, springs, spikes, moving stones, checkpoints"
-models = [
-    "island_s", "island_m", "island_l", "mushroom", "flag", "coin", "burr", "spikes", "spike_base", "slab", "rock0",
-    "meadow0", "meadow1", "tree0", "tree1", "wanderer",
-]
-textures = ["grass", "earth", "rock", "stone", "moss", "wood", "cloth", "steel", "paint", "metal"]
-sounds = ["coin", "spring", "jump", "land", "hurt", "lose", "win", "point", "wind"]

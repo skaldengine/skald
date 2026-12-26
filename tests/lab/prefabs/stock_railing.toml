@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new stock_railing --like railing --seed 1 --wear 0.4 --group stock
-# Steel railing with a toe board
-[[entity]]
-name = "stock_railing"
-model = "stock_railing"
-collider = { shape = "box", size = [1.5, 0.55, 0.04], offset = [0, 0.55, 0], material = "metal" }

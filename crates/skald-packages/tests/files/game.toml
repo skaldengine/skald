@@ -1,9 +1,0 @@
-title = "Night drive"
-start = "town"
-
-[packages]
-cars = "1.2"
-lanterns = { git = "https://github.com/mira/lanterns", tag = "v0.4.0" }
-fog = { git = "git@github.com:mira/fog.git", rev = "4be1c07f" }
-tools = { path = "../shared/tools" }
-kit = { version = "2", from = "studio" }

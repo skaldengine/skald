@@ -1,7 +1,0 @@
-[[shot]]
-time = 1
-from = [2, 1.5, 3]
-look = "held:head"
-[[track]]
-kind = "fx"
-key = [{ t = 0.2, name = "glut", at = "held", count = 5 }]

@@ -1,4 +1,0 @@
-title = "TITLE"
-format = 2                  # the scenes are made of objects: skald docs objects
-start = "start"             # scenes/start.toml
-height = ""                 # flat ground at height 0

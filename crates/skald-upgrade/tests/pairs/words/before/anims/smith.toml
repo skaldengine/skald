@@ -1,6 +1,0 @@
-[halt]
-key = [
-  { t = 0.0, ease = "rein" }, # "rein" is in
-  { t = 1.0, ease = "halt" },
-]
-event = [{ t = 0.1, name = "an" }, { t = 0.2, name = "drehen_aus" }]

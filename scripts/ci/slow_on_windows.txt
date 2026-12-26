@@ -1,3 +1,0 @@
--p skald-cli --test elements a_game_is_kept_changed_and_brought_back
--p skald-cli --test elements a_package_is_made_taken_into_the_game_and_out_again
--p skald-core --test mistakes an_endless_loop_takes_nobody_along

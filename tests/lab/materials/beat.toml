@@ -1,9 +1,0 @@
-# Stones of the lab scene `beat`
-[beat_stone]
-a = { set = "stone", size = 1.1, tint = [0.66, 0.62, 0.56], bump = 1.4 }
-wear = 0.8
-[beat_light]
-a = { set = "stone", size = 0.6, tint = [0.42, 0.20, 0.06], rough = 0.2, bump = 0.2 }
-emissive = [2.6, 1.05, 0.22]
-glow_mask = -1
-sss = 0.6

@@ -1,5 +1,0 @@
-# A stone lantern. Whatever stands around it casts a shadow
-[root]
-sprite = { image = "lantern", glow = 1.6 }
-body2d = { size = [0.7, 0.4] }
-light = { pos = [0, 0.9, 1.1], color = [1.0, 0.62, 0.28], power = 1.5, range = 6, radius = 0.35, flicker = 0.15 }

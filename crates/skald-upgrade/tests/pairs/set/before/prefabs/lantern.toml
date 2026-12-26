@@ -1,7 +1,0 @@
-[[entity]]
-name = "lamp"
-model = "lamp"
-light = { pos = [0, 0, 0] }
-[[entity]]
-name = "hook"
-model = "hook"

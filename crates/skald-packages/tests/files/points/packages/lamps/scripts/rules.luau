@@ -1,1 +1,0 @@
-return { least = 1 }

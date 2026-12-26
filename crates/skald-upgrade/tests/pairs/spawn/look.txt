@@ -1,2 +1,0 @@
-scripts/start.luau:22: the name of this hand or bone is only known while the game runs: hand_r and hand_l mean the grip of the hand now, write bone:hand_r or bone:hand_l where the bone was meant
-scripts/start.luau:23: write the parts in here as components of the object, one key for each

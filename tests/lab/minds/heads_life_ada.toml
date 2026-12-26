@@ -1,5 +1,0 @@
-# The smith: like the others, but the anvil is hers
-like = "heads_life"
-plan = [[6.5, "work", "anvil"], [12, "eat"], [13.5, "work", "anvil"], [18, "talk", "tavern"], [22, "sleep", "house_west"]]
-[ties]
-bo = 0.5

@@ -1,9 +1,0 @@
-only = ["sprint"]
-[[action]]
-name = "jump"
-keys = ["Space"]
-pad = ["South"]
-[[action]]
-name = "use"
-keys = ["KeyE", "Enter"]
-pad = ["West"]

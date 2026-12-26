@@ -1,8 +1,0 @@
-# The enemies: the same model, other materials, no gun
-model = "wanderer"
-anims = "wanderer"
-idle = "lurk"
-radius = 0.30
-height = 1.8
-weight = 60
-print = [0, 0, 0]

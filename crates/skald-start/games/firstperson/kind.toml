@@ -1,9 +1,0 @@
-# What `skald new --kind firstperson` makes besides the files in this folder. It is not copied into the game.
-title = "First person"
-about = "through your own eyes: switches, doors, sliding, running along walls, against the clock"
-models = [
-    "floor", "wall", "gate", "door", "pillar", "strip", "grate", "rail", "runwall", "crate", "button", "knob",
-    "plate", "plate_rim", "lift", "girder", "pipes", "goal", "beacon", "ray", "crystal", "wanderer",
-]
-textures = ["concrete", "steel", "paint", "stone", "wood", "cloth"]
-sounds = ["click", "door", "point", "coin", "hurt", "lose", "win", "jump", "land", "slide", "hum"]

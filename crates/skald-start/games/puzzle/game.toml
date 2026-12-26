@@ -1,6 +1,0 @@
-title = "TITLE"
-format = 2                  # the scenes are made of objects: skald docs objects
-start = "start"             # scenes/start.toml
-height = ""                 # flat ground at height 0
-# The script builds the levels, so the engine cannot see in the scene which models they need
-preload = ["tile", "bollard", "stone", "socket", "mirror", "source", "altar", "crystal", "beam"]

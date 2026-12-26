@@ -1,8 +1,0 @@
-[root]
-model = "lamp_post"
-collider = { shape = "box", size = [0.1, 1.4, 0.1], offset = [0, 1.4, 0] }
-
-[[object]]
-name = "flame"
-pos = [0.42, 2.1, 0]
-light = { power = 18, range = 9, color = [1, 0.66, 0.34], flicker = 0.3 }

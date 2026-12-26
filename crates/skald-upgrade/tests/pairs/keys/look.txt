@@ -1,2 +1,0 @@
-scripts/start.luau:8: these values are put together elsewhere: start of mover and clip is called begin now, play of clip is called mode
-scripts/start.luau:13: a component of the engine has no o any more, its keys are on the component itself

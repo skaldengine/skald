@@ -1,3 +1,0 @@
-title = "TITLE"
-start = "start"             # scenes/start.toml
-height = "none"             # no ground: only what has a collider carries

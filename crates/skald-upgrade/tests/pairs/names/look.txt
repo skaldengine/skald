@@ -1,1 +1,0 @@
-scripts/help.luau:1: scenes/village has several objects called 'gate', write "yard/gate" for the one of before

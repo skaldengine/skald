@@ -1,0 +1,36 @@
+name: Demos to 0.3
+on:
+  push:
+    branches: ["try-demos-0-3"]
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Upgrade the demos with the nightly
+        run: |
+          sudo apt-get install -y --no-install-recommends libvulkan1 libudev1 libasound2t64 > /dev/null 2>&1 || true
+          gh release download nightly -R skaldengine/skald --pattern "skald-nightly-linux-x86_64.tar.gz"
+          mkdir engine out && tar xzf skald-nightly-linux-x86_64.tar.gz -C engine --strip-components=1
+          skald=$PWD/engine/skald
+          "$skald" --version | tee out/engine.txt
+          for game in klamm winterwacht weltenflug; do
+            git clone -q --depth 1 https://github.com/skaldengine/$game
+            cd $game
+            for way in packages objects; do
+              "$skald" upgrade --$way > ../out/$game-$way.txt 2>&1
+              git add -A
+              git -c user.name=t -c user.email=t@example.invalid commit -qm $way
+              git diff --binary HEAD~1 > ../out/$game-$way.patch
+              git diff --stat HEAD~1 | tail -1
+            done
+            cd ..
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: patches
+          path: out

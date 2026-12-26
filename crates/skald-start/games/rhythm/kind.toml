@@ -1,9 +1,0 @@
-# What `skald new --kind rhythm` makes besides the files in this folder. It is not copied into the game.
-title = "Rhythm"
-about = "play a song on four keys: every key you hit in time is a note of its melody"
-models = [
-    "track", "puck", "mark", "island_s", "island_m", "island_l", "mushroom", "crystal", "menhir0", "menhir1", "tree0",
-    "meadow0", "meadow1", "wanderer",
-]
-textures = ["grass", "earth", "rock", "stone", "moss", "wood", "cloth", "steel", "paint", "concrete"]
-sounds = ["chime", "bass", "kick", "snare", "hat", "click", "win", "lose"]

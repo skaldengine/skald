@@ -1,6 +1,0 @@
-[[object]]
-name = "top"
-
-[[object]]
-name = "top/lamp"
-light = { pos = [0, 0, 0] }

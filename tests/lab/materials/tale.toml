@@ -1,5 +1,0 @@
-# The road with the three lamps (scene tale). The other materials belong to the scene ai
-[tale_moss]
-a = { set = "cloth_tunic", size = 0.15, tint = [0.42, 0.62, 0.40] }
-cloth = true
-two_sided = true

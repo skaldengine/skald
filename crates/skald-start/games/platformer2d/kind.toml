@@ -1,4 +1,0 @@
-# What `skald new --kind platformer2d` makes besides the files in this folder. It is not copied into the game.
-title = "Platformer 2D"
-about = "2D, painted: run, jump, swim and dash through a glowing forest, collect the lights and open the gate"
-sounds = ["coin", "jump", "land", "hurt", "win", "wind"]

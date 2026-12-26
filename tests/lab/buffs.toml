@@ -1,8 +1,0 @@
-# States for the lab arena. Keys: skald docs abilities
-[patched]
-title = "Bandaged"
-icon = "patch"
-secs = 6
-every = 0.5
-tags = ["good"]
-effect = [{ kind = "heal", amount = 5 }]

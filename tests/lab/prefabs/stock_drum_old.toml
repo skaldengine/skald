@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new stock_drum_old --like drum --seed 3 --wear 1 --group stock
-# Steel drum with two ribs, dented when old
-[[entity]]
-name = "stock_drum_old"
-model = "stock_drum_old"
-collider = { shape = "cylinder", size = [0.286, 0.44], offset = [0, 0.44, 0], material = "metal" }

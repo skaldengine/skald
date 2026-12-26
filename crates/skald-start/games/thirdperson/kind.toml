@@ -1,9 +1,0 @@
-# What `skald new --kind thirdperson` makes besides the files in this folder. It is not copied into the game.
-title = "Third person"
-about = "a figure seen from behind, a meadow between mountains, things to climb"
-models = [
-    "terrain", "mountains", "rock0", "rock1", "rock2", "menhir0", "menhir1", "menhir2", "column", "column_broken",
-    "lintel", "pedestal", "stairs", "bridge", "slab", "crystal", "meadow0", "meadow1", "tree0", "tree1", "wanderer",
-]
-textures = ["grass", "earth", "rock", "stone", "moss", "wood", "cloth"]
-art = ["meadow"]

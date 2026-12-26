@@ -1,4 +1,0 @@
-[[entity]]
-model = "crate"
-parts.mover = { start = 3 }
-parts.drum.near = 2

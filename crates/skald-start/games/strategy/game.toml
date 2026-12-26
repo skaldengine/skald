@@ -1,4 +1,0 @@
-title = "TITLE"
-start = "start"             # scenes/start.toml
-height = ""                 # flat ground at height 0
-preload = ["turret", "turret_head", "mark"] # only the script brings these in

@@ -1,8 +1,0 @@
-[
-  { "settle": 120 },
-  { "run": "window.reset" }, { "wait": 5 },
-  { "key": "F5" }, { "wait": 90 }, { "see": "Playing" },
-  { "shot": "cache/editor/test/1_playing.png" },
-  { "wait": 120 },
-  { "shot": "cache/editor/test/2_later.png" }
-]

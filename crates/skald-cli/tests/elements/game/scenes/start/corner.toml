@@ -1,6 +1,0 @@
-# The corner behind the stairs, a part of the scene in a file of its own
-[[entity]]
-name = "chest"
-model = "cube"
-pos = [2.6, 0.4, -1.4]      # against the wall
-rot = [30, 0, 0]

@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new stock_stall --like stall --seed 1 --wear 0.4 --group stock
-# Market stall with a striped awning, buyers stand at −z
-[[entity]]
-name = "stock_stall"
-model = "stock_stall"
-collider = { shape = "box", size = [1.3, 0.44, 0.66], offset = [0, 0.44, -0.3], material = "wood" }

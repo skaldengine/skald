@@ -1,6 +1,0 @@
-# Keeps the peace. Leaves the player alone until one of the village cries "thief"
-like = "heads_soldier"
-team = "village"
-friends = ["player"]
-squad = "watch"
-law = 40

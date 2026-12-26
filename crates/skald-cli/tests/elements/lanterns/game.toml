@@ -1,6 +1,0 @@
-title = "Cellar"
-start = "start"
-height = ""
-
-[packages]
-lanterns = "1"

@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new stock_hut --like hut --seed 3 --wear 0.55 --group stock
-# Log cabin with a thatched roof, hollow, fits a door
-[[entity]]
-name = "stock_hut"
-model = "stock_hut"
-collider = { shape = "mesh", material = "wood" }

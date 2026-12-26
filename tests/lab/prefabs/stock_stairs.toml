@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new stock_stairs --like stairs --seed 1 --wear 0.4 --group stock
-# Wooden stairs with a handrail, up towards −z
-[[entity]]
-name = "stock_stairs"
-model = "stock_stairs"
-collider = { shape = "mesh", material = "wood" }

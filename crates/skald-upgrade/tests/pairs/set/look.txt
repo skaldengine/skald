@@ -1,2 +1,0 @@
-scenes/start.toml:14: 'fence' in the prefab 'house' is no object, a copy cannot change it
-scenes/start.toml:22: this light is new in the copy and stood 1 m higher, add set."kitchen/oven".light.pos = [0, 1, 0]

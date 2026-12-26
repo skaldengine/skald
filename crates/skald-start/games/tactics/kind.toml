@@ -1,9 +1,0 @@
-# What `skald new --kind tactics` makes besides the files in this folder. It is not copied into the game.
-title = "Tactics"
-about = "three against many, turn by turn on squares: walk, strike, heal, take a step back"
-models = [
-    "plain", "tile", "bollard", "mark", "column", "column_broken", "lintel", "tree0", "tree1", "meadow0", "meadow1",
-    "rock0", "rock1", "wanderer", "sword", "staff", "club",
-]
-textures = ["earth", "moss", "stone", "steel", "paint", "rock", "cloth", "wood"]
-sounds = ["slide", "click", "point", "hit", "shot", "hurt", "win", "lose", "wind"]
