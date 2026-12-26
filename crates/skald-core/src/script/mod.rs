@@ -49,7 +49,6 @@ mod net;
 mod network;
 mod next;
 mod object;
-mod options;
 mod parts;
 mod physics;
 mod print;

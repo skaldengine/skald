@@ -43,3 +43,17 @@ So the way into the engine and lookups in tables decide how fast a script is, no
 The quick way must read and write exactly what the long one does. The test `the_short_way_reads_and_writes_like_the_long_one` tries every quick field with values of every kind on both, for an object on its own and for one that hangs below another. A new quick field needs a name in `number_of`, a line in `read` and, if it can be written, one in `write` (all in `quick/fields.rs`), and its name in the test.
 
 No borrow of the world may be alive while Luau can raise an error: an error leaves the function without running what Rust would do at its end, and the world would stay locked.
+
+## Drawing calls
+
+Most of a step in a small game is its display: in 19 of the 22 starter games `events and draw()` is the largest part (run 51900077715). There is no single peak left either. The slowest step that comes back in every run of the same game costs a third more than a normal one, and garbage collection, machine code and the helping threads change little about it. What a call costs (run 51902534353, x86, ns, the text has 13 characters):
+
+| | Letters in a hash table | Letters in a table of their own |
+|---|---|---|
+| `ui:text` with `{ size =, color =, spacing = }` | 1840 | 1450 |
+| `ui:text` without options | 880 | 520 |
+| `ui:measure` | 420 | 265 |
+
+The built-in font therefore keeps the first 128 characters in a list (`latin` in `skald-ui/src/ui.rs`), which makes a normal step of all starter games 5 % shorter on average and that of `town` 13 %. A game with fonts of its own is not affected, its texts are laid out once and kept.
+
+Tried and taken out again: reading the options without mlua's own reader, which keeps a list against loops for every table. It saves 200 to 260 of the 2080 ns of a text with options and 2 to 4 % of a step, for 230 lines that must give the same result as mlua in every case. What remains is one reference into Luau for every key and value. Only reading the table through the C interface of Luau would avoid that.
