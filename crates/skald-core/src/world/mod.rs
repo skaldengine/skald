@@ -63,6 +63,7 @@ pub use doll::{Doll, FallDesc, Fate, HitDesc, Reaction};
 pub use drape::Cloths;
 pub use edit::{Figure, Follow, Followed, Puppet};
 pub use entity::{AttachTo, Body, Entity};
+pub(crate) use entity::{ends_with, last};
 pub use event::{AudioCmd, Event, Ring, Tune};
 pub use fires::{Blaze, Fires};
 pub use glide::{Moment, Shown};

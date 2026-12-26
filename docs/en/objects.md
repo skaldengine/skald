@@ -222,7 +222,7 @@ car:remove()                  -- with everything below
 | Scale | `e.world_scale`, only to read | `e.scale` |
 
 - `flag.parent = car` hangs the flag on the car and leaves it where it is. `flag.parent = nil` takes it off again. `flag:hang(car, v3(0, 2, 0))` says the new place as well. Below a parent whose scale is 0, `flag.parent = car` cannot keep place and scale: both become 0 and stay so when the parent grows, so use `flag:hang` there.
-- `world:find("lamp_l")` takes the exact path first, then the first object whose path ends in `/lamp_l`.
+- `world:find("lamp_l")` takes the exact path first, then the first object whose path ends in `/lamp_l`. So do `world:near`, `world:vehicle`, `who` of a trigger and `match = "name:…"` in `net.toml`: an object that moves into a group keeps answering to its own name. `near`, `who` and `match` take all that are called so, not only the first.
 - `flag:hang(hero, v3(), v3(), "hand_r")` hangs it on a bone, as `at` does in a file. The third value is the turn.
 - `e.name` is the last part of the path, `e.path` the whole. An object with a parent or children cannot get a name with `/`.
 - `world:spawn` takes every key of an object and every component. It returns when everything below has started. If a value is wrong, nothing is created. Give a car its wheels first and then `car:add("vehicle", { … })`.
