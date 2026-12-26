@@ -7,7 +7,7 @@ local Slime = component({
     sees = slider(7, 0, 30, "m"), -- how far away it notices the hero
     reach = slider(0.75, 0, 5, "m"), -- how near it hurts
     back = slider(7, 0, 20, "m/s"), -- how fast a blow throws it back
-    color = { 0.6, 2.4, 1.3, 1 }, -- of its sparks
+    color = { 0.6, 2.4, 1.3 }, -- of its sparks
 })
 
 function Slime:start()
