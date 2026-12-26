@@ -1,10 +1,11 @@
 use super::{R, debug, files::all_std};
-use crate::files;
+use crate::{files, tally};
 use mlua::{
     FromLuaMulti, Function, Lua,
     chunk::{Chunk, ChunkMode, Compiler},
 };
 use skald_packages::Packages;
+use skald_work::part;
 use std::{
     collections::{BTreeSet, HashMap},
     path::{Path, PathBuf},
@@ -32,12 +33,28 @@ fn keep<T, E>(store: &Store<T>, name: &str, text: &str, make: impl FnOnce() -> R
 }
 const FIXED: [&str; 8] = ["math", "string", "table", "vector", "coroutine", "bit32", "buffer", "utf8"];
 
+fn is_own_word(text: &str, word: &str) -> bool {
+    let part = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    text.match_indices(word).any(|(at, _)| {
+        let before = &text[..at];
+        let member = before.ends_with(['.', ':']) && !before.ends_with("..");
+        !member && !before.ends_with(part) && !text[at + word.len()..].starts_with(part)
+    })
+}
 fn compiler(text: &str) -> Compiler {
+    let own_lerp = is_own_word(text, "lerp");
+    let slow: &[&str] = if own_lerp && text.contains(".lerp") { &["math", "vector"] } else { &[] };
     let words = text
         .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-        .filter(|w| w.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') && !FIXED.contains(w) && w.len() < 60);
+        .filter(|w| w.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') && !FIXED.contains(w) && w.len() < 60)
+        .filter(|w| own_lerp || *w != "lerp")
+        .chain(slow.iter().copied());
     let words: BTreeSet<&str> = words.collect();
-    Compiler::new().set_optimization_level(2).set_type_info_level(1).set_mutable_globals(words)
+    Compiler::new()
+        .set_optimization_level(2)
+        .set_type_info_level(1)
+        .set_mutable_globals(words)
+        .set_disabled_builtins(["math.lerp", "vector.lerp"])
 }
 pub(super) fn slow(text: &str) -> Compiler {
     compiler(text).set_optimization_level(0).set_debug_level(2)
@@ -46,11 +63,12 @@ pub(super) fn plain() -> Compiler {
     Compiler::new().set_optimization_level(0)
 }
 pub(super) fn chunk<'a>(lua: &Lua, name: &str, text: &'a str) -> Chunk<'a> {
-    let made = if debug::attached() {
-        keep(&SLOW, name, text, || slow(text).compile(text))
-    } else {
-        keep(&CODE, name, text, || compiler(text).compile(text))
-    };
+    let debugged = debug::attached();
+    let made = keep(if debugged { &SLOW } else { &CODE }, name, text, || {
+        part!("compile");
+        tally::add("script compiled", 1);
+        if debugged { slow(text).compile(text) } else { compiler(text).compile(text) }
+    });
     match made {
         Ok(b) => lua.load(b.to_vec()).set_mode(ChunkMode::Binary),
         Err(_) => lua.load(text),
