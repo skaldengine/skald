@@ -69,7 +69,7 @@ fn an_old_game_with_every_renamed_word_plays_on_after_the_upgrade() {
 
     plays(&root, &game);
     assert!(!fs::read_to_string(place.0.join("game.toml")).unwrap().contains("format"), "nobody asked for objects");
-    run(&root, &game, &Opts { dry: false, objects: true }).unwrap();
+    run(&root, &game, &Opts { dry: false, objects: true, packages: false }).unwrap();
     assert!(fs::read_to_string(place.0.join("game.toml")).unwrap().contains("format = 2"));
     plays(&root, &game);
 }
