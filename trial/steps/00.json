@@ -1,0 +1,11 @@
+[
+{"note": "A new game"},
+{"run": "skald new plaza --kind empty"},
+{"cd": "plaza"},
+{"run": "find . -type f | head -80"},
+{"read": "AGENTS.md"},
+{"read": "game.toml"},
+{"editor": [{"settle": 60}, {"await": "Claude: The game is finished"}]},
+{"agent": "Claude"},
+{"tools": 1}
+]
