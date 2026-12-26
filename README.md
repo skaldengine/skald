@@ -50,51 +50,30 @@ There are no modes to choose between: a platformer can have dialogue, a story ca
 
 ## What a game looks like
 
-Start with one that `skald new` makes:
-
-```sh
-skald new mygame --kind thirdperson
-cd mygame
-```
-
-Everything in it is an object, and a component says what an object is or does. This puts a crystal beside the path. `model` and `light` come with the engine, `hover` is your own:
+Things stand in a scene, for example `scenes/start.toml`:
 
 ```toml
-# scenes/start.toml, add at the end
-[[object]]
-name = "guide"
+[[entity]]
+name = "crystal"
 model = "crystal"
-pos = [-0.6, 1.4, 17]
-ground = true
-glow = 1.2
-light = { color = [0.25, 0.85, 1.0], power = 5, range = 12 }
-hover = { height = 0.1 }
+pos = [0, 1.85, 0]
+glow = 0.6
+light = { color = [0.25, 0.85, 1.0], power = 5, radius = 0.15, range = 12 }
 ```
 
-A component of your own is a small file in Luau. Its values also stand in the inspector of the editor, as sliders:
+What they do stands in a script, `scripts/start.luau`:
 
 ```lua
--- scripts/components/hover.luau
-local Hover = component({
-    height = slider(0.07, 0, 1, "m"),
-    turn = slider(25, -360, 360, "°/s"),
-})
+local crystal = world:find("crystal")
+local home = crystal.pos
 
-function Hover:start()
-    self.home = self.object.local_pos
+function tick(dt)
+    crystal.pos = home + UP * 0.07 * math.sin(time.now * 1.4) -- it floats
+    crystal.yaw = time.now * 25 -- and turns
 end
-
-function Hover:tick(dt)
-    self.object.local_pos = self.home + UP * self.height * math.sin(time.now * 1.4)
-    self.object.local_yaw = time.now * self.turn
-end
-
-return Hover
 ```
 
 Save either file and the running game shows it. Misspell a key and Skald names the file and the line.
-
-This needs the [newest nightly](https://github.com/skaldengine/skald/releases/tag/nightly): Skald 0.2.2 does not know objects yet.
 
 ## Quick start
 
