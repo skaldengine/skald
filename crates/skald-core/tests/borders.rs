@@ -121,6 +121,25 @@ fn the_core_does_not_know_which_parts_a_package_brings() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 #[test]
+fn every_module_of_a_moving_package_says_where_it_goes() {
+    let moved: BTreeMap<&str, &str> = skald_packages::moved::modules().collect();
+    let all = modules();
+    let mut wrong = vec![];
+    for module in all.keys().map(|f| f.trim_end_matches(".luau")) {
+        let own = home(module).map(|h| h.0).filter(|p| ["platformer", "story", "rpg"].contains(p));
+        let Some(package) = own.filter(|_| !module.starts_with("parts/") && !module.starts_with("words/")) else {
+            continue;
+        };
+        let file = module.strip_prefix(package).filter(|f| f.is_empty() || f.starts_with('/'));
+        let new = file.map_or_else(|| format!("@{package}/{module}"), |f| format!("@{package}{f}"));
+        if moved.get(&*format!("skald/{module}")) != Some(&&*new) {
+            wrong.push(format!("\"skald/{module}\" = \"{new}\""));
+        }
+    }
+    assert!(wrong.is_empty(), "write into crates/skald-packages/src/moved.toml:\n{}", wrong.join("\n"));
+    assert!(moved.keys().all(|m| all.contains_key(&format!("{}.luau", &m[6..]))), "{moved:?}");
+}
+#[test]
 fn a_wrong_line_is_named() {
     let text = "local a = 1\nlocal b = require(\"skald/bag\") -- \"skald/race\"\nrequire('@skald/ui/pieces')";
     assert_eq!(crossings("menu/row.luau", text), ["menu/row.luau:2: core uses skald/bag, which belongs to rpg"]);
