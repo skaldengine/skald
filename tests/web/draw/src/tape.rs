@@ -3,7 +3,7 @@ use bytemuck::{Pod, Zeroable};
 use skald_render::{Art, Brush, Fit, FlatView, Levels, PoolView, Run, Sheet, SparkView, View};
 use std::{ops::Range, sync::Arc};
 
-const WORD: &[u8; 8] = b"skaldtp1";
+pub const WORD: &[u8; 8] = b"skaldtp1";
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]

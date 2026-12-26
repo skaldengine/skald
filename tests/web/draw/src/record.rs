@@ -1,6 +1,6 @@
 use anyhow::{Result, ensure};
 use skald_asset::Format;
-use skald_core::{assets::Assets, files::Workspace, input::Input, script::Game};
+use skald_core::{assets::Assets, input::Input, script::Game};
 use skald_render::View;
 use std::path::Path;
 use web_draw::tape::Recorder;
@@ -8,11 +8,7 @@ use web_draw::tape::Recorder;
 const OUT: [u32; 2] = [960, 540];
 
 pub fn record(home: &Path, kind: &str, bot: &str, [from, count, every]: [usize; 3], to: &Path) -> Result<()> {
-    let game = home.join("cache/web/games").join(kind);
-    if !game.exists() {
-        skald_start::create(&game, kind, skald_start::kind(kind)?)?;
-    }
-    let (root, name) = Workspace::of(home, &game);
+    let (root, name) = crate::pack::game(home, kind, kind)?;
     let mut a = Assets::open(&root, &name)?;
     let models = a.all_models()?;
     a.ready(&models)?;

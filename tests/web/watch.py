@@ -1,12 +1,17 @@
-import base64, functools, http.server, json, os, shutil, sys, tempfile, threading
+import base64, functools, http.server, io, json, os, re, shutil, sys, tempfile, threading, time
 from pathlib import Path
+
+import numpy
+from PIL import Image
 
 import look
 
 OUT = Path("cache/web/chrome")
 UNDER = "skald/play"
 SIZE = (960, 540)
-CANVAS = """
+PATIENCE = 90
+HERO = "local p = world:find('hero').pos return `{p.x} {p.y}`"
+SHOT = """
 const done = arguments[arguments.length - 1];
 const canvas = document.getElementById("canvas");
 requestAnimationFrame(() => canvas.toBlob((blob) => {
@@ -15,41 +20,148 @@ requestAnimationFrame(() => canvas.toBlob((blob) => {
   reader.readAsDataURL(blob);
 }, "image/png"));
 """
+NOTES = []
+
+
+class Tab:
+    def __init__(self, url, flags):
+        args = ["--headless=new", "--no-sandbox", f"--window-size={SIZE[0]},{SIZE[1] + 160}", *flags]
+        args += ["--force-color-profile=srgb"]
+        caps = {"browserName": "chrome", "goog:chromeOptions": {"args": args}, "goog:loggingPrefs": {"browser": "ALL"}}
+        session = look.ask("POST", "/session", {"capabilities": {"alwaysMatch": caps}})
+        self.base = f"/session/{session['sessionId']}"
+        self.ask("url", {"url": url})
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        look.ask("DELETE", self.base)
+
+    def ask(self, path, body):
+        return look.ask("POST", f"{self.base}/{path}", body)
+
+    def run(self, script, *args, way="sync"):
+        return self.ask(f"execute/{way}", {"script": script, "args": args})
+
+    def seen(self):
+        return self.run("return window.seen ?? {}")
+
+    def until(self, right, secs=PATIENCE):
+        end = time.time() + secs
+        while time.time() < end:
+            seen = self.seen()
+            if seen.get("error") or right(seen):
+                return seen
+            time.sleep(0.3)
+        return self.seen()
+
+    def page(self, name):
+        (OUT / f"{name}.png").write_bytes(base64.b64decode(look.ask("GET", f"{self.base}/screenshot")))
+
+    def canvas(self):
+        return Image.open(io.BytesIO(base64.b64decode(self.run(SHOT, way="async")))).convert("RGB")
+
+    def key(self, code, down):
+        act = {"type": "keyDown" if down else "keyUp", "value": code}
+        self.ask("actions", {"actions": [{"type": "key", "id": "keys", "actions": [act]}]})
+
+    def click(self, css):
+        found = self.ask("element", {"using": "css selector", "value": css})
+        self.ask(f"element/{next(iter(found.values()))}/click", {})
+
+    def hero(self):
+        said = self.run("return window.stage.ask(arguments[0])", HERO)
+        return [float(n) for n in re.findall(r"-?\d+\.?\d*(?:e-?\d+)?", said)][:2]
+
+    def console(self):
+        return [f"{e['level']}: {e['message']}" for e in self.ask("se/log", {"type": "browser"})]
+
+
+def tell(name, fine, text):
+    NOTES.append((fine, f"- {name}: {'ok' if fine else 'FAILED'}, {text}"))
+    print(NOTES[-1][1], flush=True)
+
+
+def recorded(base, number, native):
+    for way in list(look.WAYS):
+        with Tab(f"{base}?picture={number}", way) as tab:
+            seen = tab.until(lambda s: s.get("stage") == "done")
+            print(json.dumps({"flags": way, "seen": seen, "console": tab.console()}, indent=1), flush=True)
+            if seen.get("stage") != "done" or seen.get("error"):
+                continue
+            look.WAYS = [way]
+            mine = tab.canvas()
+            mine.save(OUT / f"picture_{number}.png")
+            both = [numpy.asarray(i, dtype=int) for i in (mine, Image.open(native).convert("RGB"))]
+            apart = abs(both[0] - both[1])
+            text = f"at most {apart.max()} of 255 from the native picture, {seen['note']}"
+            return tell(f"Picture {number} in Chrome", apart.max() <= 8, text)
+    tell(f"Picture {number} in Chrome", False, "no way to draw worked")
+
+
+def played(base):
+    with Tab(base, look.WAYS[0]) as tab:
+        seen = tab.until(lambda s: s.get("stage") == "ready")
+        tab.page("cover")
+        if seen.get("stage") != "ready" or seen.get("error"):
+            print(json.dumps({"seen": seen, "console": tab.console()}, indent=1))
+            return tell("The game loads", False, str(seen))
+        tell("The game loads", True, f"{seen['load_ms']:.0f} ms loading, {seen['open_ms']:.0f} ms opening")
+        tab.click("#play")
+        tab.until(lambda s: s["pictures"] > 30)
+        time.sleep(4)
+        far = 0
+        for key in "ad":
+            before = tab.hero()
+            tab.key(key, True)
+            end = time.time() + 20
+            while time.time() < end and far < 1:
+                time.sleep(0.5)
+                now = tab.hero()
+                far = max(far, abs(now[0] - before[0]) + abs(now[1] - before[1]))
+            tab.key(key, False)
+        tell("Keys move the hero", far >= 1, f"{far:.2f} metres")
+        tab.key(" ", True)
+        tab.key(" ", False)
+        time.sleep(1)
+        tab.page("played")
+        seen = tab.until(lambda s: s.get("heard", 0) > 0.001, 20)
+        tell("There is sound after the click", seen.get("heard", 0) > 0.001, f"loudest {seen.get('heard')}")
+        parts = {k: round(seen[k], 1) for k in ("step_ms", "draw_ms", "sound_ms", "per_second") if k in seen}
+        console = tab.console()
+        print(json.dumps({"seen": seen, "console": console}, indent=1), flush=True)
+        bad = [c for c in console if c.startswith("SEVERE")] or seen.get("error")
+        tell("No errors", not bad, f"{seen.get('note')}, {parts}, {bad or 'nothing on the console'}")
+        colours = len(tab.canvas().getcolors(1 << 24))
+        tell("There is a picture", colours > 1000, f"{colours} colours")
+
+
+def refused(base):
+    with Tab(base, ["--disable-features=WebGPU,WebGPUService", "--disable-blink-features=WebGPU"]) as tab:
+        seen = tab.until(lambda s: s.get("stage") == "ready", 30)
+        said = tab.run("return document.getElementById('note').textContent")
+        tab.page("without_webgpu")
+        tell("Without WebGPU", "WebGPU" in said and bool(seen.get("error")), f"the page says: {said}")
 
 
 def main():
-    pictures = sys.argv[2:]
     OUT.mkdir(parents=True, exist_ok=True)
-    look.ALWAYS[2] = f"--window-size={SIZE[0]},{SIZE[1] + 160}"
-    look.PIXEL = CANVAS
+    natives = [Path(p) for p in sys.argv[2:]]
     with tempfile.TemporaryDirectory() as top:
         shutil.copytree(look.FOLDER, Path(top) / UNDER)
         serve = functools.partial(look.Quiet, directory=top)
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), serve)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        base = f"http://127.0.0.1:{server.server_port}/{UNDER}/"
-        lines, bad = [], False
-        for at in ["", *(f"?picture={n}" for n in pictures)]:
-            for way in look.WAYS:
-                got, png = look.visit(base + at, way)
-                canvas, seen = got.pop("pixel"), got["seen"] or {}
-                fine = seen.get("stage") == "done" and not seen.get("error")
-                fine = fine and not [c for c in got["console"] if c.startswith("SEVERE")]
-                print(json.dumps(got | {"page": at, "flags": way}, indent=1), flush=True)
-                if fine:
-                    look.WAYS = [way]
-                    break
-            name = at.partition("=")[2] or "moving"
-            if fine:
-                (OUT / f"{name}.png").write_bytes(base64.b64decode(canvas))
-            (OUT / f"{name}_page.png").write_bytes(base64.b64decode(png))
-            speed = f", {seen['per_second']:.1f} pictures per second" if "per_second" in seen else ""
-            lines.append(f"- {name}: {'drawn' if fine else 'FAILED'}, {seen.get('note')}{speed}")
-            bad |= not fine
+        base = f"http://localhost:{server.server_port}/{UNDER}/"
+        for p in natives:
+            recorded(base, p.stem, p)
+        played(base)
+        refused(base)
     if out := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(out, "a", encoding="utf8") as f:
-            f.write("\n".join(["### In Chrome", *lines, ""]))
-    sys.exit(bad)
+            f.write("\n".join(["### In Chrome", *(n[1] for n in NOTES), ""]))
+    sys.exit(not all(n[0] for n in NOTES))
 
 
 main()

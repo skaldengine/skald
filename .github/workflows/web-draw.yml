@@ -85,7 +85,15 @@ jobs:
             $native draw cache/web/scene.tape cache/web/wgsl/shaders.json cache/web/$format $format $pictures
           done
           wait $vulkan
+      - name: The game of the page, without a browser
+        run: |
+          native=tests/web/draw/target/debug/native
+          mkdir -p cache/web/played
+          $native pack topdown2d Meadow cache/web/game/game.skp
+          SKALD_ALONE=1 $native play cache/web/game/game.skp cache/web/wgsl/shaders.json cache/web/played |
+            tee -a "$GITHUB_STEP_SUMMARY"
       - name: Compared
+        if: ${{ !cancelled() }}
         run: |
           native=tests/web/draw/target/debug/native failed=
           for format in narrow wide; do
@@ -100,6 +108,7 @@ jobs:
           name: pictures
           path: |
             cache/web/scene.tape.gz
+            cache/web/game
             cache/web/*/*.png
           retention-days: 7
   page:
@@ -138,12 +147,16 @@ jobs:
         with:
           name: pictures
           path: cache/web
-      - run: |
-          cp cache/web/scene.tape.gz cache/web/page
+      - name: Played in Chrome
+        run: |
+          cp cache/web/game/game.skp cache/web/page
+          cp -r cache/web/page cache/web/tried
+          gunzip -c cache/web/scene.tape.gz > cache/web/tried/scene.tape
           ls -l cache/web/page
+          python3 -m pip install --quiet --break-system-packages pillow numpy
           "$CHROMEWEBDRIVER/chromedriver" --port=9515 > /dev/null &
           sleep 2
-          python3 tests/web/watch.py cache/web/page 0 150
+          python3 tests/web/watch.py cache/web/tried cache/web/{narrow/0,wide/150}.png
       - if: always()
         uses: actions/upload-artifact@v7
         with:
