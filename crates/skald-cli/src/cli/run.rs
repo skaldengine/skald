@@ -103,7 +103,7 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
         }
         Cmd::Build(o) => match tools::may_build(root, game, &o)? {
             Some(answer) => {
-                println!("{}", client::pretty(&answer));
+                client::say(&answer);
                 Ok(())
             }
             None => tools::build(root, game, o),

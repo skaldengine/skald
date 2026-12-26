@@ -22,7 +22,7 @@ This page is a reference: every command with its arguments, an example and the s
 |---|---|
 | Result | Goes to the standard output. Commands that measure or edit answer with JSON, those that check or build with lines of text |
 | Error | One line on the error output that begins with `Error:`, and says what to do |
-| Exit code | 0 if everything worked, 1 after an error. Also 1 if `check` finds an error, a bot fails, a picture differs, `playtest` finds something serious or a live command answers with errors |
+| Exit code | 0 if everything worked, 1 after an error. Also 1 if `check` finds an error, a bot fails, a picture differs, `playtest` finds something serious or a live command answers with errors. 3 if nothing has happened yet, because the open editor [asks the human first](agents.md#who-did-it) about what an agent wants |
 | `-o`, `--out`, a file as an argument | Counts from the folder you stand in. The defaults, such as `cache/shot.png`, are in the folder of the game |
 | `tokens`, `picture_tokens` | In the answers of live commands: how much reading them costs a language model |
 
@@ -856,7 +856,7 @@ Change a scene made of objects one by one, without touching comments, order or f
 
 | Group | Commands |
 |---|---|
-| `skald object` | `list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy`, `align`, `spread`, `ground`, `vary`, `group`, `delete`, `keep` |
+| `skald object` | `list`, `get`, `add`, `shape`, `set`, `unset`, `rename`, `move`, `copy`, `align`, `spread`, `ground`, `vary`, `group`, `delete`, `keep` |
 | `skald component` | `list`, `add`, `remove`, `new` |
 | `skald prefab` | `make`, `variant`, `changes`, `apply`, `revert`, `unpack` |
 | `skald data` | `get`, `set`, `unset`, `add`, `write`, `new`: every other [text file of the game](#skald-data) |
@@ -887,7 +887,7 @@ If the editor or `skald dev` runs for this game, the command goes there: it coun
 
 `skald edit begin "Make the market warmer"` and `skald edit end` bundle what an agent does in between, so that the human can accept or reject it as one task in [*Review*](editor.md#working-beside-others). Both need the editor or `skald dev`.
 
-The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. An agent also reads in `review` what becomes of its change: `open` counts and will be looked at, `none` counts and nobody looks through it, `waiting` has not happened yet. `skald edit proposal p7` says what became of a change that waited. Without an editor an agent needs `--yes` to delete a file or more than 20 objects. While the editor is open, an agent finds in `news` what others did since its last command, at most five lines, and `rev` numbers them: `skald edit list --since 398` lists the rest. If somebody changed the same value since then, the command changes nothing and says `changed_meanwhile`. Read it again, or repeat it with `--over`.
+The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. An agent also reads in `review` what becomes of its change: `open` counts and will be looked at, `none` counts and nobody looks through it, `waiting` has not happened yet, and the command ends with exit code 3. `skald edit proposal p7` says what became of a change that waited. Without an editor an agent needs `--yes` to delete a file or more than 20 objects. While the editor is open, an agent finds in `news` what others did since its last command, at most five lines, and `rev` numbers them: `skald edit list --since 398` lists the rest. If somebody changed the same value since then, the command changes nothing and says `changed_meanwhile`. Read it again, or repeat it with `--over`.
 
 `skald editor state` says what the human sees: the scene, what is selected, whether the game plays, how changes of agents are treated. `selected` is an address, too:
 
@@ -949,7 +949,7 @@ Offers all commands to an agent over the Model Context Protocol. See [MCP server
 
 ## Live commands
 
-These talk to a running `skald dev`. If none is running, they fail and say so. The answer is JSON, with one line per entry. The exit code is 1 if the command failed or the answer contains errors.
+These talk to a running `skald dev`. If none is running, they fail and say so. The answer is JSON, with one line per entry. The exit code is 1 if the command failed or the answer contains errors, 3 if [the human is asked first](#what-a-command-answers).
 
 ```sh
 skald look --at boss --side front

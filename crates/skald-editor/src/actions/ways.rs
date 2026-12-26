@@ -55,6 +55,7 @@ pub const SAME: &[(&str, &str)] = &[
     ("object move", "edit.cut"),
     ("object rename", "edit.rename"),
     ("object set", "edit.like_view edit.to_grid edit.to_view tool.all tool.move tool.rect tool.rotate tool.scale"),
+    ("object shape", "make.capsule make.cube make.cylinder make.plane make.ramp make.sphere"),
     ("object spread", "arrange.spread_x arrange.spread_y arrange.spread_z arrange.stack"),
     ("object vary", "arrange.size arrange.turn"),
     ("perf", "profile.compare profile.mark profile.next profile.save"),

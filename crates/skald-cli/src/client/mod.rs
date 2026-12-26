@@ -10,8 +10,17 @@ use crate::{
     record::file,
 };
 use anyhow::{Context, Result};
+use serde_json::Value;
 use skald_core::files::Workspace;
 
+pub const WAITS: i32 = 3;
+
+pub fn say(answer: &Value) {
+    println!("{}", pretty(answer));
+    if answer["review"] == "waiting" {
+        std::process::exit(WAITS);
+    }
+}
 pub fn call(root: &Workspace, game: Option<&str>, words: &[String]) -> Result<()> {
     let c = find(&words[0])
         .with_context(|| format!("Unknown command '{}'. 'skald docs commands' lists all of them", words[0]))?;
@@ -32,7 +41,7 @@ pub fn call(root: &Workspace, game: Option<&str>, words: &[String]) -> Result<()
         }
         _ => dev::ask(root, c.name, a)?,
     };
-    println!("{}", pretty(&v));
+    say(&v);
     if v["errors"].as_array().is_some_and(|e| !e.is_empty()) {
         std::process::exit(1);
     }

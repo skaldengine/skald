@@ -184,6 +184,7 @@ The keys are read without the game running. Their values have to be fixed ones: 
 - `on`, `on_tick`, `on_draw`, `net.on` and `net.after` in a component end with it as well. An error in such a function is one of the component. What a module does while `require` reads it for the first time belongs to nobody and stays.
 - An error switches off the one component in which it happened and is reported with object, file and line. The game goes on. `disable` and `removed` are not called for it any more, `get` no longer finds it. `skald check`, `skald test` and `skald state` list such components.
 - In dev mode a saved file replaces the old functions at once. The values stay as they are, `start` does not run again, and a component that had stopped tries again. If the file has a mistake, the last working one keeps running. A component whose values you change in the scene file starts anew with them.
+- In dev mode an object that you change in the scene file goes to its place from the file, also when a script has moved its parent in the meantime: change the lamp of a lift that has gone up, and the lamp hangs where the lift began. It moves along with the lift from there. `skald restart` puts everything together again.
 
 ### Saved games
 
@@ -309,6 +310,7 @@ An address says which objects are meant:
 | `object list [WHAT]` | Path, prefab, components, file and line. Parts of prefabs are only counted, `--full` lists them |
 | `object get WHAT [KEY]` | What is written, all values with the line they come from, the place below the parent and in the world |
 | `object add` | `--parent`, `--name`, `--prefab`, `KEY=VALUE …`. It stands behind the last child of the same parent |
+| `object shape KIND` | A visible `cube`, `sphere`, `cylinder`, `capsule`, `plane` or `ramp` with a collider: `object shape cube pos=0;0;4 scale=2;1;3`. `--parent`, `--name`. See [Simple shapes](editor.md#simple-shapes) |
 | `object set WHAT KEY VALUE` | Also `KEY=VALUE …`, `*2`, `+0.5`. A value that is the same as the default or the prefab is not written |
 | `object unset WHAT KEY` | The default or the value of the prefab counts again |
 | `object rename WHAT NAME` | Everything below and every key that names it follows. `scripts` lists the lines of scripts to look at |

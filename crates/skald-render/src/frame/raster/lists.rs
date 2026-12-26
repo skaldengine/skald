@@ -6,6 +6,7 @@ pub(super) const NODES: u32 = 1 << 17;
 pub(super) const CLUSTERS: u32 = 1 << 18;
 pub(super) const SOLID: u32 = CLUSTERS / 8 * 5;
 pub(super) const FEW: u32 = 1 << 17;
+pub(super) const FAR: u32 = 1 << 16;
 pub(super) const Q_FEW: u64 = 42;
 pub(super) const PAGES: u32 = 1 << 18;
 pub(super) const ANSWERS: u32 = 1 << 15;
@@ -15,7 +16,7 @@ pub(super) const AT_ANSWERS: u32 = COUNTERS + NODES * 7 + CLUSTERS * 4 + PAGES *
 const WORDS: u32 = AT_ANSWERS + ANSWERS * 2;
 
 pub struct Lists {
-    pub(super) work: Buffer,
+    pub(in crate::frame) work: Buffer,
     pub(super) visible: Buffer,
     pub(super) orders: Buffer,
     back: Vec<Buffer>,
@@ -27,7 +28,7 @@ impl Lists {
         let back = |_| gpu.buffer("raster answers", size, gpu_location_readback());
         Ok(Self {
             work: gpu.gpu_buffer("raster work", WORDS as u64 * 4)?,
-            visible: gpu.gpu_buffer("raster visible", (CLUSTERS + FEW) as u64 * 8)?,
+            visible: gpu.gpu_buffer("raster visible", (CLUSTERS + FEW + FAR) as u64 * 8)?,
             orders: gpu.gpu_buffer("raster orders", ORDERS * QUEUE)?,
             back: (0..FRAMES).map(back).collect::<Result<_>>()?,
             fresh: true,
@@ -70,6 +71,7 @@ pub(super) fn counts(counters: &[u32]) -> Counts {
         part(solid, SOLID),
         part(cut, CLUSTERS - SOLID),
         part(few, FEW),
+        part(q(Q_PORTRAIT), FAR),
         part(nodes.unwrap_or(0), NODES),
         part(clusters.unwrap_or(0), CLUSTERS),
     ];
@@ -79,6 +81,6 @@ pub(super) fn counts(counters: &[u32]) -> Counts {
         load: load.into_iter().fold(0.0, f32::max),
         copies: q(Q_ROWS),
         leaving: q(Q_LEAVING),
-        cards: 0,
+        cards: q(Q_PORTRAIT),
     }
 }

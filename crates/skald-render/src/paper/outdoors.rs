@@ -44,3 +44,22 @@ fn the_lowest_quality_draws_no_grass_far_away() -> Result<()> {
     }
     Ok(())
 }
+#[test]
+fn distant_trees_become_pictures_without_mesh_shaders_and_rays() -> Result<()> {
+    let mut s = Stage::weak()?;
+    s.frames(2)?;
+    assert_eq!(s.does("raster_far"), 0);
+    s.wood()?;
+    let mut taken = vec![];
+    for _ in 0..6 {
+        s.frames(1)?;
+        taken.push(s.does("run 20x20x1 raster_far_shrink.slang:shrink"));
+    }
+    assert!(taken.contains(&16) && taken.iter().all(|n| n % 16 == 0), "a sheet is taken as a whole: {taken:?}");
+    assert_eq!(taken.last(), Some(&0), "and then stays: {taken:?}");
+    assert_eq!([s.does("raster_far_draw.slang:order_far"), s.does("raster_far.slang:shade_far")], [1, 1]);
+    s.r.quality = Quality::preset("low").unwrap();
+    s.frames(2)?;
+    assert_eq!(s.does("raster_far_draw.slang:order_far"), 1, "only grass ends early");
+    Ok(())
+}

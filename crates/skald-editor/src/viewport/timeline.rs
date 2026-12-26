@@ -49,7 +49,9 @@ fn button(ui: &mut Ui, cx: &mut Cx, id: &str, icon: &str, down: bool) {
 fn track(ui: &mut Ui, cx: &mut Cx) {
     let p = &cx.ed.play;
     let all = ui.available_rect_before_wrap();
-    let (r, text) = all.split_left_right_at_x(all.right() - 116.0);
+    let longest = format!("{0} / {0}", clock(p.length));
+    let longest = ui.painter().layout_no_wrap(longest, FontId::monospace(11.5), theme::TEXT).size().x;
+    let (r, text) = all.split_left_right_at_x(all.right() - longest - 16.0);
     let resp =
         ui.interact(r, ui.scope_id().with("track"), Sense::click_and_drag()).on_hover_cursor(CursorIcon::PointingHand);
     let x = |t: f32| r.left() + r.width() * (t / p.length).clamp(0.0, 1.0);

@@ -1,9 +1,11 @@
 mod bake;
 mod budget;
 mod draw;
+pub(super) mod drawn;
 mod wish;
 
 pub use draw::Pipes;
+pub use drawn::Drawer;
 
 use super::{T_FAR, eye::Eye};
 use crate::{Renderer, View, gpu_types::FrameGpu, res::Resources};
@@ -14,6 +16,7 @@ use skald_gpu::{Accel, Buffer, Cmd, Gpu, Image, ImageDesc, Pipelines, vk};
 
 const SIDE: u32 = 8;
 const EDGE: u32 = 80;
+const WHOLE: u32 = SIDE * SIDE;
 const MIPS: u32 = 5;
 const MOST: usize = 16;
 
@@ -39,6 +42,8 @@ struct Sheet {
     shown: bool,
     settled: bool,
     looks: u32,
+    arrived: u64,
+    turns: u32,
 }
 struct Job {
     sheet: usize,
@@ -62,13 +67,14 @@ pub struct Portraits {
     world: Option<(Accel, Buffer)>,
     pub budget: Budget,
     off: bool,
+    light: bool,
+    stand: u64,
 }
 impl Renderer {
     pub(super) fn far_trees(&mut self, v: &View, eye: &Eye, now: u64) -> Result<()> {
         let shared = self.is_shared();
-        let Some(r) = &mut self.passes.rays else { return Ok(()) };
         let p = &mut self.portraits;
-        p.off = self.tests & T_FAR != 0;
+        (p.off, p.light) = (self.tests & T_FAR != 0, self.passes.rays.is_none());
         if p.off {
             p.jobs.clear();
             return Ok(());
@@ -77,10 +83,11 @@ impl Renderer {
             p.budget.step(&self.gpu.timings.lock(), self.quality.masses_ms, v.dt);
         }
         p.wish(&mut self.res, v, eye, now, !self.live)?;
-        if p.is_used() {
-            r.geometry.far.want(&mut self.pipelines)?;
+        match (&self.passes.rays, &self.passes.raster) {
+            (Some(r), _) if p.is_used() => r.geometry.far.want(&mut self.pipelines),
+            (None, Some(r)) if p.is_used() => self.pipelines.wake(r.wanted_far()),
+            _ => Ok(()),
         }
-        Ok(())
     }
     pub fn plants_left(&self) -> f32 {
         self.portraits.budget.plants()
@@ -98,7 +105,7 @@ impl Portraits {
             return u32::MAX;
         }
         let key = res.meshes[mesh as usize].key;
-        let ends = |k: usize| self.jobs.iter().any(|j| j.sheet == k && j.first + j.count == SIDE * SIDE);
+        let ends = |k: usize| self.jobs.iter().any(|j| j.sheet == k && j.first + j.count == WHOLE);
         let k = self.sheets.iter().position(|s| (s.mesh, s.key) == (mesh, key));
         k.filter(|k| self.sheets[*k].shown || ends(*k)).map_or(u32::MAX, |k| k as u32)
     }
@@ -129,12 +136,12 @@ impl Portraits {
     }
 }
 impl Sheet {
-    fn new(gpu: &Gpu, res: &Resources, mesh: u32, now: u64) -> Result<Self> {
+    fn new(gpu: &Gpu, res: &Resources, mesh: u32, now: u64, light: bool) -> Result<Self> {
         use vk::Format as F;
         let edge = SIDE * EDGE;
         let image = |name, format| gpu.image(&ImageDesc::d2(name, format, edge, edge).mips(MIPS).storage());
         let images = [
-            image("portrait colour", F::R8G8B8A8_SRGB)?,
+            image("portrait colour", if light { F::R16G16B16A16_SFLOAT } else { F::R8G8B8A8_SRGB })?,
             image("portrait shape", F::R8G8B8A8_UNORM)?,
             image("portrait inside", F::R8G8B8A8_UNORM)?,
         ];
@@ -154,10 +161,12 @@ impl Sheet {
             shown: false,
             settled: false,
             looks,
+            arrived: 0,
+            turns: 0,
         })
     }
     fn count(&mut self, j: &Job) {
         self.done = j.first + j.count;
-        self.shown |= self.done == SIDE * SIDE;
+        self.shown |= self.done == WHOLE;
     }
 }

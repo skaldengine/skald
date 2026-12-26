@@ -32,7 +32,10 @@ impl Agent {
         answer["result"].take()
     }
     fn object(&mut self, args: Value) -> Result<Value, String> {
-        let result = self.asks("tools/call", json!({"name": "object", "arguments": args}));
+        self.calls("object", args)
+    }
+    fn calls(&mut self, tool: &str, args: Value) -> Result<Value, String> {
+        let result = self.asks("tools/call", json!({"name": tool, "arguments": args}));
         let text = result["content"][0]["text"].as_str().unwrap().to_string();
         if result["isError"] == true { Err(text) } else { Ok(serde_json::from_str(&text).unwrap()) }
     }
@@ -53,6 +56,26 @@ impl Drop for Agent {
         self.child.wait().ok();
     }
 }
+
+#[test]
+fn a_change_that_waits_is_no_error_over_mcp() {
+    let open = Project::pile("mcp_asks");
+    open.agents("review = \"ask\"\n");
+    let editor = open.editor(&json!([{"settle": 60}, {"scene": "pile"}, {"await": "Claude: End"}]));
+    let mut claude = Agent::new(&open, "Claude");
+    let answer = claude.puts(5, false).unwrap();
+    assert_eq!((&answer["review"], &answer["proposal"]), (&json!("waiting"), &json!("p1")));
+    let says = answer["warnings"][0].as_str().unwrap();
+    assert!(says.contains("nothing has happened yet") && says.contains("skald edit proposal p1"), "{says}");
+    assert!(open.read("scenes/pile.toml").contains("pos = [1, 0, 0]"));
+    let sack = json!({"command": "model new", "args": ["sack", "--like", "sack", "--px", "256"]});
+    let answer = claude.calls("stock", sack).unwrap();
+    assert_eq!((&answer["review"], &answer["proposal"]), (&json!("waiting"), &json!("p2")), "{answer}");
+    assert!(!open.0.join("models/sack.skraw").exists());
+    open.works("--as Claude edit begin End");
+    editor.ends_well();
+}
+
 fn news(answer: &Value) -> String {
     answer["news"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")
 }

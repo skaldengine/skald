@@ -278,7 +278,7 @@ pub fn run() -> Result<()> {
     }
     let here = place::Place::find(home, &at, named)?;
     if let Some(answer) = acts::gate::held(&here, &tree::said(&found))? {
-        println!("{}", client::pretty(&answer));
+        client::say(&answer);
         return Ok(());
     }
     if let Cmd::Live(w) = &c.cmd {

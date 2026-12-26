@@ -51,9 +51,12 @@ float one_texel(MapSpot s, float2 at) {
     float2 base = floor(at - .5), f = at - .5 - base;
     return four_texels(s, base + 1, float2(1 - f.x, f.x), float2(1 - f.y, f.y));
 }
+float turn_at(Scene f, float2 px) {
+    float2 at = px + 5.588238 * float(f.number % 8);
+    return frac(52.9829189 * frac(dot(at, float2(.06711056, .00583715)))) * 2 * PI;
+}
 float growing_edge(Scene f, MapSpot s, float metres, float texel, float2 px) {
-    float2 at_px = px + 5.588238 * float(f.number % 8);
-    float turn = frac(52.9829189 * frac(dot(at_px, float2(.06711056, .00583715)))) * 2 * PI;
+    float turn = turn_at(f, px);
     float wide = clamp(f.sun_radius * SHADOW_SEARCH / texel, 1.5, SHADOW_WIDEST), n = 0, sum = 0;
     for (uint k = 0; k < 6; k++) {
         float2 at = floor(s.at + around_spot(k, 6, turn) * wide + .5);

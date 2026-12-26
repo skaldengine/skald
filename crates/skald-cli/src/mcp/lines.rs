@@ -2,6 +2,7 @@ use super::{seat::Seat, tools::tool};
 use crate::{
     acts::{gate, voice},
     cli::tree::{Leaf, leaves},
+    client::WAITS,
 };
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Map, Value, json};
@@ -184,7 +185,7 @@ fn run(seat: &Seat, name: &str, words: &[String]) -> Result<Value> {
     }
     let out = c.args(name.split(' ')).args(words).output()?;
     let [said, wrong] = [&out.stdout, &out.stderr].map(|b| String::from_utf8_lossy(b).trim().to_string());
-    if !out.status.success() {
+    if !out.status.success() && out.status.code() != Some(WAITS) {
         bail!("{}", [said, wrong].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n"));
     }
     Ok(serde_json::from_str(&said).unwrap_or(if said.is_empty() { json!(wrong) } else { json!(said) }))

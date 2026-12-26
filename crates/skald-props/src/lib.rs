@@ -1,9 +1,11 @@
 mod cut;
 mod form;
+pub mod forms;
 mod kinds;
 mod kit;
 pub mod mats;
 mod scene;
+pub mod shapes;
 mod stock;
 #[cfg(test)]
 mod tests;
