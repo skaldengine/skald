@@ -2,7 +2,7 @@ use super::{
     Cmd, shot, trial,
     win::{open, play},
 };
-use crate::{calm, client, dev, doctor, film, import, net, place, tools, upscale};
+use crate::{calm, client, dev, doctor, film, import, net, place, tools, unseen, upscale};
 use anyhow::{Result, ensure};
 use skald_core::files::Workspace;
 
@@ -26,10 +26,11 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             Ok(())
         }
         Cmd::Play(p) => play(root, game, validate, p),
-        Cmd::Dev { win, headless: false } => open(root, game, validate, win, true),
-        Cmd::Dev { win, .. } => {
+        Cmd::Dev { win, headless: false, .. } => open(root, game, validate, win, true),
+        Cmd::Dev { win, no_gpu, .. } => {
             let size = win.size.unwrap_or([1920, 1080]);
-            dev::headless(root, game, win.scene.as_deref(), size, validate, &win.link)
+            let gpu = || unseen::gpu(root, validate, no_gpu);
+            dev::headless(root, game, win.scene.as_deref(), size, gpu, &win.link)
         }
         Cmd::Shot(mut s) => {
             s.out = place::output(root, s.out);

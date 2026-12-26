@@ -7,6 +7,9 @@ pub(super) unsafe fn slice<'a, T>(at: *const T, count: u32) -> &'a [T] {
 }
 pub(super) fn note(c: vk::CommandBuffer, f: impl FnOnce(&State) -> Line) {
     let mut s = state();
+    if s.quiet {
+        return;
+    }
     let line = f(&s);
     s.commands.entry(raw(c)).or_default().lines.push(line);
 }
@@ -51,6 +54,9 @@ pub(super) unsafe extern "system" fn barrier(c: vk::CommandBuffer, info: *const 
 }
 pub(super) unsafe extern "system" fn pipeline(c: vk::CommandBuffer, _: vk::PipelineBindPoint, p: vk::Pipeline) {
     let mut s = state();
+    if s.quiet {
+        return;
+    }
     let name = s.pipes.get(&raw(p)).cloned().unwrap_or("nothing".into());
     s.commands.entry(raw(c)).or_default().pipe = name;
 }
@@ -73,6 +79,9 @@ pub(super) unsafe extern "system" fn push(
     size: u32,
     values: *const c_void,
 ) {
+    if state().quiet {
+        return;
+    }
     let bytes = unsafe { slice(values.cast::<u8>(), size) };
     let words = bytes.chunks(4).map(|w| {
         let word = w.iter().rev().fold(0u32, |a, b| a << 8 | *b as u32);

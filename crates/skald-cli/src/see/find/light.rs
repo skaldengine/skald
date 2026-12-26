@@ -3,6 +3,9 @@ use crate::see::{name::named, scan::Scan};
 use skald_core::world::Entity;
 
 pub fn light(g: &Ground, s: &Scan, hero: Option<&Entity>) -> Vec<Finding> {
+    if s.img.is_none() {
+        return vec![];
+    }
     let mut out = whole(s);
     for (id, t) in &s.things {
         let Some(e) = g.w.get(*id).filter(|e| e.char.is_some() || named(e)) else { continue };

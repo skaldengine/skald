@@ -42,7 +42,7 @@ fn describe(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let eye = view(&s.e, a)?.unwrap_or(d.eye);
     let only = a.text("only");
     anyhow::ensure!(only.is_none_or(|o| ["visible", "around"].contains(&o)), "only: expected visible or around");
-    let scan = Scan::new(&mut s.e, &eye, a.num("frames").unwrap_or(12.0) as u32)?;
+    let scan = Scan::new(&mut s.e, &eye, a.num("frames").unwrap_or(12.0) as u32, &mut d.shelf)?;
     let w = s.e.game.world.borrow();
     let target = eye.target.unwrap_or(w.cam.target);
     let me = match a.text("around").or(a.text("at").map(|t| t.split(':').next().unwrap())) {
@@ -79,9 +79,9 @@ fn describe(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     {
         tell::shorten(o);
     }
-    if a.yes("picture") {
+    if let Some(img) = scan.img.as_ref().filter(|_| a.yes("picture")) {
         let p = d.dir.join("describe.png");
-        scan.img.save(&p)?;
+        img.save(&p)?;
         out["images"] = json!([p]);
     }
     fit(&mut out, a.num("budget").unwrap_or(500.0) as usize);
@@ -105,9 +105,9 @@ fn flat(d: &Dev, a: &Args, scan: &Scan, w: &World, me: Option<&Entity>, target: 
     {
         tell::shorten(o);
     }
-    if a.yes("picture") {
+    if let Some(img) = scan.img.as_ref().filter(|_| a.yes("picture")) {
         let p = d.dir.join("describe.png");
-        scan.img.save(&p)?;
+        img.save(&p)?;
         out["images"] = json!([p]);
     }
     fit(&mut out, a.num("budget").unwrap_or(500.0) as usize);

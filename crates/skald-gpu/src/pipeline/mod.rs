@@ -48,6 +48,7 @@ pub struct ShaderPaths {
     pub spirv: PathBuf,
     pub driver: PathBuf,
     pub slangc: PathBuf,
+    pub blank: bool,
 }
 
 pub struct Pipelines {

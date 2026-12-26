@@ -58,6 +58,7 @@ pub(super) struct Frame {
 #[derive(Default)]
 pub(super) struct State {
     pub weak: bool,
+    pub quiet: bool,
     pub intel: bool,
     pub gpu: Weak<Gpu>,
     pub numbers: HashMap<String, u32>,
@@ -77,6 +78,15 @@ impl State {
         let n = self.numbers.entry(kind.into()).or_default();
         *n += 1;
         *n
+    }
+    pub fn forget(&mut self, id: u64) {
+        self.images.remove(&id);
+        self.views.remove(&id);
+        self.modules.remove(&id);
+        self.pipes.remove(&id);
+        self.buffers.remove(&id);
+        self.sizes.remove(&id);
+        self.accels.remove(&id);
     }
     pub fn image(&self, i: vk::Image) -> &str {
         self.images.get(&raw(i)).map_or("an unknown image", |p| &p.name)

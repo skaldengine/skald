@@ -3,8 +3,9 @@ use anyhow::{Context, Result, bail, ensure};
 use memchr::memmem::find;
 use std::{
     env::consts::EXE_SUFFIX,
+    io::{BufRead, BufReader},
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
 };
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -60,19 +61,39 @@ fn compile(root: &Path, name: &str, what: &[&str]) -> Result<PathBuf> {
         .filter(|(p, _)| p.components().count() > 1)
         .map(|(p, n)| format!("--remap-path-prefix={}={n}", p.display()))
         .collect();
-    let ok = Command::new("cargo")
+    let mut cargo = Command::new("cargo")
         .args(["build", "--profile", "dist", "--target-dir"])
         .arg(&target)
         .arg("-p")
         .args(what)
         .env("CARGO_ENCODED_RUSTFLAGS", remap.join("\x1f"))
         .current_dir(root)
-        .status()
-        .context("could not start cargo")?;
-    ensure!(ok.success(), "The program could not be built");
+        .stderr(Stdio::piped())
+        .spawn()
+        .context("The program has to be compiled, and cargo could not be started. Install Rust from rustup.rs")?;
+    let mut said = vec![];
+    for line in BufReader::new(cargo.stderr.take().context("cargo has no output")?).lines() {
+        let line = line?;
+        eprintln!("{line}");
+        said.push(line);
+    }
+    ensure!(cargo.wait()?.success(), "The program could not be compiled: {}", reason(&said));
     Ok(target.join("dist").join(format!("{name}{EXE_SUFFIX}")))
 }
+fn reason(said: &[String]) -> String {
+    let first = said.iter().position(|l| l.starts_with("error")).unwrap_or(said.len().saturating_sub(6));
+    let some = said[first..].iter().map(|l| l.trim()).filter(|l| !l.is_empty()).take(6);
+    let text = some.collect::<Vec<_>>().join(" ");
+    if text.is_empty() { "cargo did not say why".into() } else { text }
+}
 
+#[test]
+fn a_failed_build_says_what_the_compiler_said() {
+    let said = |t: &str| reason(&t.lines().map(String::from).collect::<Vec<_>>());
+    let text = "   Compiling a v0.1.0\nerror: linking with `cc` failed\n\n  = note: no space left on device\n";
+    assert_eq!(said(text), "error: linking with `cc` failed = note: no space left on device");
+    assert_eq!((said("a\nb"), said("")), ("a b".into(), "cargo did not say why".into()));
+}
 #[test]
 fn only_the_right_program_becomes_a_server() {
     let linux: System = "linux".parse().unwrap();

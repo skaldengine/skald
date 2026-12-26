@@ -3,6 +3,7 @@ use crate::{
     dev::Dev,
     engine::measure::r2,
     session::{Session, warnings},
+    unseen,
 };
 use anyhow::Result;
 use serde_json::{Value, json};
@@ -19,7 +20,7 @@ fn state(d: &mut Dev, s: &mut Session, _: &Args) -> Result<Value> {
     let m = s.meter.avg(120);
     let w = s.e.game.world.borrow();
     let n = w.log.len().saturating_sub(12);
-    Ok(json!({
+    let mut out = json!({
         "game": s.e.a.info.title, "scene": w.scene_name, "time": w.seconds(),
         "frames": s.e.game.replay.frames.len(), "paused": s.paused, "bot": s.e.game.bot,
         "error": s.error, "file_error": s.banner, "components_off": s.e.game.script.faults(),
@@ -30,5 +31,12 @@ fn state(d: &mut Dev, s: &mut Session, _: &Args) -> Result<Value> {
         "weather": w.scene.weather.as_ref().map(|_| readings(&w.weather)),
         "time_of_day": w.scene.sky.as_ref().map(|s| r2(s.time)),
         "last_change": d.last.as_ref().map(|l| l["id"].clone()),
-    }))
+    });
+    if s.e.gpu.is_paper()
+        && let Some(o) = out.as_object_mut()
+    {
+        ["fps", "gpu_ms", "resolution", "output"].iter().for_each(|k| drop(o.remove(*k)));
+        o.insert("card".into(), json!(unseen::none()));
+    }
+    Ok(out)
 }

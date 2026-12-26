@@ -300,6 +300,8 @@ git diff crates/skald-render/tests/frames
 
 With `SKALD_FRAMES_FULL=FOLDER` the tests also write everything they saw there, with push constants, addresses and stages of the barriers. Two versions of the engine whose folders are equal give the card the same commands. After a change of the size two buffers of equal size may swap their addresses by chance, then record once more. The list says nothing about what a shader computes, for that there is `skald compare`.
 
+The same card carries [`skald dev --headless` without a graphics card](cli.md#without-a-graphics-card) and lists the shaders for `skald build`. There it writes nothing down. `Gpu::is_paper` asks for it, and whoever wants to read a picture back has to: everything it hands out is empty.
+
 ### Rays
 
 Rays are traced with queries inside compute shaders. `bounce` in `trace.slang` is the one function for a ray that comes back with light, and `rt_rays.slang` holds the same pass as a ray tracing pipeline, for [cards where that is faster](graphics-cards.md#optional-features).

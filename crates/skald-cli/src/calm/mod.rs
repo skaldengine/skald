@@ -213,7 +213,7 @@ fn truth_at(e: &mut Engine, o: &Opts, r: &Ride, c: Option<&Cause>, lod: f32) -> 
 }
 fn groups(e: &mut Engine) -> Result<(Vec<u16>, Vec<String>)> {
     let i = e.settle(&Eye::default(), 1, false)?;
-    let s = crate::see::scan::Scan::of(e, i)?;
+    let s = crate::see::scan::Scan::of(e, Some(i))?;
     let wet = e.r.water()?;
     let w = e.game.world.borrow();
     let mut names = vec!["sky".to_string(), "water".to_string()];

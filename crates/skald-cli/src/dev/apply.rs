@@ -6,6 +6,7 @@ use crate::{
     },
     see::judge::judge,
     session::{Session, warnings},
+    unseen,
 };
 use anyhow::Result;
 use serde_json::{Value, json};
@@ -27,13 +28,17 @@ impl Dev {
     ) -> Result<()> {
         let t = Instant::now();
         let ms = || t.elapsed().as_secs_f32() * 1000.0;
-        let visual = !self.light && (!cooked.is_empty() || kinds.iter().any(|k| *k != Kind::Sound));
+        let blind = s.e.gpu.is_paper();
+        let visual = !self.light && !blind && (!cooked.is_empty() || kinds.iter().any(|k| *k != Kind::Sound));
         let before = if visual { Some(self.snapshot(s)?) } else { None };
         let mut errors = self.install(s, &kinds, cooked);
         s.banner = (!errors.is_empty()).then(|| errors.join("\n"));
         errors.extend(s.e.game.script.faults());
         self.id += 1;
         let mut rep = json!({"id": self.id, "files": files, "errors": errors, "ms": ms().round()});
+        if blind {
+            rep["picture"] = json!(unseen::none());
+        }
         let mut text = files.join(", ");
         if let Some(a) = before {
             let b = self.snapshot(s)?;

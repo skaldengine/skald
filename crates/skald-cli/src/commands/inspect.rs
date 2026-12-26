@@ -59,14 +59,18 @@ fn inspect(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     }
     let eye = view(&s.e, a)?.unwrap_or(d.eye);
     let feet = a.num("seconds").filter(|t| *t > 0.0).map(|t| watch(s, t, a.floats("move")?)).transpose()?;
-    let scan = Scan::new(&mut s.e, &eye, 32)?;
+    let scan = Scan::new(&mut s.e, &eye, 32, &mut d.shelf)?;
     let flat = s.e.game.world.borrow().is_flat();
-    let calm = if flat { None } else { Some(noise::frames(&mut s.e, &eye)?) };
+    let calm = if flat || scan.img.is_none() { None } else { Some(noise::frames(&mut s.e, &eye)?) };
     let (mut all, checked) = if flat { plane2(&s.e, &scan, a)? } else { search(d, &s.e, &scan, a)? };
-    if let Some(calm) = calm {
+    if !flat {
         let w = s.e.game.world.borrow();
         let space = Space::new(&s.e.a, &w, &mut d.shelf, scan.seen.cam, 0.0)?;
-        all.extend(noise::noise(&Ground { w: &w, space: &space, moving: &s.e.moving.1 }, &scan, &calm));
+        all.extend(noise::noise(
+            &Ground { w: &w, space: &space, moving: &s.e.moving.1 },
+            &scan,
+            &calm.unwrap_or_default(),
+        ));
         all.extend(feet.iter().flat_map(|f| f.findings(&w)));
     }
     name_by_path(&s.e.game.world.borrow(), &mut all);
@@ -87,6 +91,9 @@ fn inspect(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         "findings": list, "count": total, "accepted": ok.len(),
         "checked": checked,
     });
+    if scan.img.is_none() {
+        out["not_checked"] = json!("light, contrast, noise and flicker: they need a picture, so a graphics card");
+    }
     if !more.is_empty() {
         out["not_listed"] = more.iter().map(|m| format!("{} {}", m.0.kind, m.0.id)).take(30).collect();
     }

@@ -5,7 +5,12 @@ use super::{
 use skald_gpu::vk::{self, Handle};
 use std::ffi::c_void;
 
-pub(super) unsafe extern "system" fn gone<T>(_: vk::Device, _: T, _: *const vk::AllocationCallbacks<'_>) {}
+pub(super) unsafe extern "system" fn gone<T: Handle>(_: vk::Device, h: T, _: *const vk::AllocationCallbacks<'_>) {
+    let mut s = state();
+    if s.quiet {
+        s.forget(raw(h));
+    }
+}
 
 macro_rules! makes {
     ($($name:ident: $info:ident => $what:ident),* $(,)?) => {

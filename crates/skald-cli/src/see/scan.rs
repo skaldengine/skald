@@ -1,9 +1,11 @@
 use crate::{
     engine::{Engine, Eye, Img},
     see::{
+        cast::cast,
         flat::owner::{Owners, owners},
         flip::color,
         judge::place,
+        space::Shelf,
     },
 };
 use anyhow::Result;
@@ -14,7 +16,9 @@ use std::collections::BTreeMap;
 
 pub struct Scan {
     pub seen: Seen,
-    pub img: Img,
+    pub img: Option<Img>,
+    pub tall: u32,
+    pub lit: bool,
     pub owner: Vec<u32>,
     pub things: BTreeMap<u32, Thing>,
     pub ahead: Vec3,
@@ -43,25 +47,34 @@ impl Thing {
 }
 
 impl Scan {
-    pub fn new(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Self> {
-        let img = bare(e, |e| e.settle(eye, frames, true))?;
-        Self::of(e, img)
+    pub fn new(e: &mut Engine, eye: &Eye, frames: u32, shelf: &mut Shelf) -> Result<Self> {
+        let img = bare(e, |e| {
+            e.calm_down(eye, frames, true)?;
+            (!e.gpu.is_paper()).then(|| e.capture()).transpose()
+        })?;
+        if e.flat.is_some() || e.gpu.draws_with_rays() {
+            return Self::of(e, img);
+        }
+        let (seen, owner) = cast(e, eye, shelf)?;
+        Ok(Self::with(e, seen, owner, img, None))
     }
-    pub fn of(e: &Engine, img: Img) -> Result<Self> {
+    fn with(e: &Engine, seen: Seen, owner: Vec<u32>, img: Option<Img>, flat: Option<Owners>) -> Self {
+        let ahead = if flat.is_some() { Vec3::NEG_Z } else { seen.ahead() };
+        let tall = img.as_ref().map_or(e.size[1], |i| i.h);
+        let lit = flat.is_none() && e.gpu.draws_with_rays();
+        let mut s = Self { seen, img, tall, lit, owner, things: BTreeMap::new(), ahead, flat };
+        s.count();
+        s
+    }
+    pub fn of(e: &Engine, img: Option<Img>) -> Result<Self> {
         if let Some((cam, v)) = &e.flat {
             let (seen, o) = owners(v, cam);
-            let (owner, ahead) = (o.owner.clone(), Vec3::NEG_Z);
-            let mut s = Self { seen, img, owner, things: BTreeMap::new(), ahead, flat: Some(o) };
-            s.count();
-            return Ok(s);
+            return Ok(Self::with(e, seen, o.owner.clone(), img, Some(o)));
         }
         let seen = e.r.seen()?;
         let ids = drawn(e);
         let owner: Vec<u32> = seen.thing.iter().map(|t| ids.get(*t as usize).copied().unwrap_or(0)).collect();
-        let ahead = seen.ahead();
-        let mut s = Self { seen, img, owner, things: BTreeMap::new(), ahead, flat: None };
-        s.count();
-        Ok(s)
+        Ok(Self::with(e, seen, owner, img, None))
     }
     fn count(&mut self) {
         let mut all: BTreeMap<u32, Thing> = BTreeMap::new();
@@ -92,7 +105,7 @@ impl Scan {
         self.things = all;
     }
     pub fn lab(&self, x: u32, y: u32) -> [f32; 3] {
-        let (i, s) = (&self.img, &self.seen);
+        let (Some(i), s) = (&self.img, &self.seen) else { return [0.0; 3] };
         let (x, y) = ((x * i.w + i.w / 2) / s.w, (y * i.h + i.h / 2) / s.h);
         let p = &i.px[((y.min(i.h - 1) * i.w + x.min(i.w - 1)) * 4) as usize..][..3];
         color::lab([0, 1, 2].map(|k| color::linear(p[k] as f32 / 255.0)))
@@ -110,7 +123,7 @@ impl Scan {
         self.share(self.owner.iter().filter(|o| **o == 0).count() as u32)
     }
     pub fn contrast(&self, id: u32) -> Option<f32> {
-        let t = self.things.get(&id)?;
+        let t = self.things.get(&id).filter(|_| self.img.is_some())?;
         let [w, h] = [self.seen.w as i32, self.seen.h as i32];
         let k = (((t.rect[2] - t.rect[0]).max(t.rect[3] - t.rect[1]) as f32 * 0.12) as i32).clamp(3, 60);
         let (mut around, mut n) = ([0.0f64; 3], 0.0);

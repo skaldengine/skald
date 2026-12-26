@@ -40,6 +40,8 @@ A new project starts with `skald new mygame`. All commands on this page are call
 4. Run `skald change` and look at the comparison picture.
 5. Before finishing, run `skald check` and `skald test`.
 
+On a computer without a graphics card, for example in the cloud, steps 1, 3 and 5 are the same. `skald describe` and `skald inspect` take the place of `look`, and `change` still reports errors: [Without a graphics card](cli.md#without-a-graphics-card).
+
 `change` waits until the file has loaded, so there is nothing to time. It answers with the difference, not only with the new state:
 
 ```console

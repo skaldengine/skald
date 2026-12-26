@@ -13,7 +13,7 @@ dev = [
     "dep:notify", "dep:skald-editor", "dep:skald-edit", "dep:skald-matter", "dep:skald-props", "dep:skald-tones",
     "dep:skald-read", "dep:skald-screen", "dep:skald-start", "dep:skald-upgrade", "dep:skald-fetch",
     "dep:zip",
-    "skald-core/debug",
+    "skald-core/debug", "skald-render/paper",
 ]
 [dependencies]
 skald-work.workspace = true

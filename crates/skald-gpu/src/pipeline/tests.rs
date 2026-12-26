@@ -23,7 +23,15 @@ fn paths(root: &Path) -> ShaderPaths {
     };
     let (src, ready) = (root.join("shaders"), root.join("spirv"));
     let spirv = root.join("cache/shaders");
-    ShaderPaths { own: own.into(), src, ready, driver: spirv.join("d"), spirv, slangc: root.join("no_compiler") }
+    ShaderPaths {
+        own: own.into(),
+        src,
+        ready,
+        driver: spirv.join("d"),
+        spirv,
+        slangc: root.join("no_compiler"),
+        blank: false,
+    }
 }
 fn pipes() -> Vec<PipeDesc> {
     let rays = vec![("gen", vk::ShaderStageFlags::RAYGEN_KHR)];

@@ -3,7 +3,7 @@ use crate::{
     engine::{Engine, Eye, Img},
     see::{draw, scan::Scan},
 };
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 pub const MOST: usize = 12;
 const W: u32 = 480;
@@ -15,17 +15,18 @@ pub fn sheet(
     all: &[Finding],
     frame: impl Fn(&Engine, &Finding) -> Option<Eye>,
 ) -> Result<Img> {
+    let whole = s.img.as_ref().context("there is no picture to cut from")?;
     let mut pics = vec![];
     for (i, f) in all.iter().take(MOST).enumerate() {
         let img = match (f.rect, frame(e, f)) {
-            (Some(r), _) => crop(s, r),
+            (Some(r), _) => crop(s, whole, r),
             (None, Some(eye)) => {
                 let ui = std::mem::take(&mut e.game.world.borrow_mut().ui.items);
                 let img = e.settle(&eye, 12, true);
                 e.game.world.borrow_mut().ui.items = ui;
                 fit(&img?, [0.0, 0.0, 1.0, 1.0])
             }
-            _ => crop(s, [0, 0, s.seen.w - 1, s.seen.h - 1]),
+            _ => crop(s, whole, [0, 0, s.seen.w - 1, s.seen.h - 1]),
         };
         let mut img = img;
         draw::tag(&mut img, 0, 0, 5, &(i + 1).to_string(), [255, 220, 90]);
@@ -33,13 +34,13 @@ pub fn sheet(
     }
     Ok(Img::sheet(&pics, 4.min(pics.len().max(1) as u32)))
 }
-fn crop(s: &Scan, r: [u32; 4]) -> Img {
+fn crop(s: &Scan, whole: &Img, r: [u32; 4]) -> Img {
     let [w, h] = [s.seen.w as f32, s.seen.h as f32];
     let [x0, y0, x1, y1] = [r[0] as f32 / w, r[1] as f32 / h, (r[2] + 1) as f32 / w, (r[3] + 1) as f32 / h];
     let size = ((x1 - x0).max(y1 - y0) * 1.5).clamp(1.0 / 6.0, 1.0);
     let at = |a: f32, b: f32| ((a + b - size) * 0.5).clamp(0.0, 1.0 - size);
     let (x, y) = (at(x0, x1), at(y0, y1));
-    let mut out = fit(&s.img, [x, y, size, size]);
+    let mut out = fit(whole, [x, y, size, size]);
     let px = |v: f32, o: f32, n: u32| (((v - o) / size * n as f32) as i32).clamp(0, n as i32 - 1);
     let [a, b, c, d] = [px(x0, x, W), px(y0, y, H), px(x1, x, W), px(y1, y, H)];
     draw::frame(&mut out, [a, b, c, d], [255, 60, 40]);

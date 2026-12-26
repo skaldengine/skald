@@ -38,7 +38,7 @@ pub use args::{Arg, Args, Kind};
 pub use help::help;
 pub use set::parse;
 
-use crate::{dev::Dev, session::Session};
+use crate::{dev::Dev, session::Session, unseen};
 use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value, json};
 
@@ -125,6 +125,9 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Map<String, Value>) -> 
     c.verify(&a)?;
     if s.e.is_stopped() && !CALM.contains(&name) {
         bail!("{name}: {}. Let it go on first: skald debug go", stopped().unwrap_or_default());
+    }
+    if s.e.gpu.is_paper() {
+        unseen::allows(name, &a)?;
     }
     let mut v = (c.run)(d, s, &a).map(cost::noted)?;
     if let (Some(at), Some(v)) = (stopped().filter(|_| s.e.is_stopped() && name != "debug"), v.as_object_mut()) {

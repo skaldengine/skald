@@ -1,7 +1,10 @@
 use super::state::{fresh, state};
 use ash::{ext, khr};
-use skald_gpu::vk::{self, Handle};
-use std::ffi::{CStr, c_char};
+use skald_gpu::{
+    PAPER,
+    vk::{self, Handle},
+};
+use std::ffi::{CStr, CString, c_char};
 
 const EXTENSIONS: [&CStr; 4] = [
     ext::mesh_shader::NAME,
@@ -65,7 +68,7 @@ fn about() -> vk::PhysicalDeviceProperties {
         api_version: vk::API_VERSION_1_3,
         vendor_id: if intel { 0x8086 } else { 0 },
         device_type: if intel { T::INTEGRATED_GPU } else { T::DISCRETE_GPU },
-        device_name: text(c"Paper"),
+        device_name: text(&CString::new(PAPER).unwrap_or_default()),
         limits,
         ..Default::default()
     }
