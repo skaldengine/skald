@@ -5,12 +5,16 @@ use skald_asset::{
     make::{rnd, st},
 };
 
+const STILL: f32 = 0.01;
+const SWAY: f32 = 0.11;
+
 pub fn tree(seed: u32, tall: f32) -> RawMesh {
     let mut m = RawMesh::default();
     lathe(&mut m, "bark", 20, 40, seed, |a, t| {
         let root = 0.12 * st(0.09, 0.0, t) * (1.0 + 0.5 * (a * 5.0 + seed as f32).sin());
         ((0.021 * tall * (1.0 - t).powf(0.85) + root).max(0.0) * (t < 1.0) as u32 as f32, t * tall - 0.3)
     });
+    m.vertices.iter_mut().for_each(|v| v.color[3] = 0);
     let mat = m.material("needles");
     let count = (tall * 17.0) as i32;
     for k in 0..count {
@@ -36,7 +40,7 @@ fn branch(m: &mut RawMesh, mat: u32, seed: u32, tall: f32, k: i32, count: i32) {
         let across = dir.cross(Vec3::Y).normalize_or(Vec3::X) * w;
         let nrm = (Vec3::Y * 0.75 + out * 0.6 + dir * 0.2).normalize();
         let from = m.vertices.len() as u32;
-        let c = |s: f32| [(0.30 + 0.70 * q) * s, 0.0, r(j, 9), 0.25 + 0.5 * q];
+        let c = |s: f32| [(0.30 + 0.70 * q) * s, 0.0, r(j, 9), STILL + SWAY * q];
         m.vertices.extend([
             vert(p - across * 0.5, nrm, c(0.8)),
             vert(p + across * 0.5, nrm, c(0.8)),
@@ -46,5 +50,26 @@ fn branch(m: &mut RawMesh, mat: u32, seed: u32, tall: f32, k: i32, count: i32) {
         ]);
         m.indices.extend([0, 1, 2, 0, 2, 4, 4, 2, 3].map(|i| from + i));
         m.tri_material.extend([mat; 3]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use skald_asset::Vertex;
+
+    fn part<'a>(m: &'a RawMesh, name: &str) -> Vec<&'a Vertex> {
+        let mat = m.materials.iter().position(|n| n == name).unwrap() as u32;
+        let all = m.indices.chunks_exact(3).zip(&m.tri_material).filter(|t| *t.1 == mat);
+        all.flat_map(|t| t.0).map(|i| &m.vertices[*i as usize]).collect()
+    }
+    #[test]
+    fn a_gust_leaves_the_crown_on_its_trunk() {
+        let m = tree(1, 9.5);
+        assert!(part(&m, "bark").iter().all(|v| v.color[3] == 0), "the wind does not move the trunk");
+        let needles = part(&m, "needles");
+        let most = needles.iter().map(|v| v.color[3]).max().unwrap();
+        assert!((20..32).contains(&most), "a tip moves by about a decimetre: {most}");
+        assert!(needles.iter().all(|v| v.color[3] >= 3), "every needle moves a little");
     }
 }
