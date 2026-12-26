@@ -46,14 +46,14 @@ No borrow of the world may be alive while Luau can raise an error: an error leav
 
 ## Drawing calls
 
-Most of a step in a small game is its display: in 19 of the 22 starter games `events and draw()` is the largest part (run 51900077715). There is no single peak left either. The slowest step that comes back in every run of the same game costs a third more than a normal one, and garbage collection, machine code and the helping threads change little about it. What a call costs (run 51902534353, x86, ns, the text has 13 characters):
+Most of a step in a small game is its display: in 19 of the 22 starter games `events and draw()` is the largest part (run 51900077715). There is no single peak left either. The slowest step that comes back in every run of the same game costs a third more than a normal one, and garbage collection, machine code and the helping threads change little about it. What a call costs (run 51905092871, x86, ns, the text has 13 characters):
 
-| | Letters in a hash table | Letters in a table of their own |
+| | Letters in a hash table | Letters in a list |
 |---|---|---|
-| `ui:text` with `{ size =, color =, spacing = }` | 1840 | 1450 |
-| `ui:text` without options | 880 | 520 |
-| `ui:measure` | 420 | 265 |
+| `ui:text` with `{ size =, color =, spacing = }` | 1340 | 1130 |
+| `ui:text` without options | 570 | 330 |
+| `ui:measure` | 300 | 160 |
 
-The built-in font therefore keeps the first 128 characters in a list (`latin` in `skald-ui/src/ui.rs`), which makes a normal step of all starter games 5 % shorter on average and that of `town` 13 %. A game with fonts of its own is not affected, its texts are laid out once and kept.
+The built-in font therefore keeps the first 128 characters in a list (`latin` in `skald-ui/src/ui.rs`). On average over all starter games a normal step takes 0.121 instead of 0.128 ms and the slowest one that comes back 0.167 instead of 0.175 ms. A game with fonts of its own is not affected, its texts are laid out once and kept.
 
-Tried and taken out again: reading the options without mlua's own reader, which keeps a list against loops for every table. It saves 200 to 260 of the 2080 ns of a text with options and 2 to 4 % of a step, for 230 lines that must give the same result as mlua in every case. What remains is one reference into Luau for every key and value. Only reading the table through the C interface of Luau would avoid that.
+Tried and taken out again: reading the options without mlua's own reader, which keeps a list against loops for every table. On a slower machine (run 51902534353) it saved 200 to 260 of 2080 ns for a text with options and 2 to 4 % of a step, for 230 lines that must give the same result as mlua in every case. What remains is one reference into Luau for every key and value. Only reading the table through the C interface of Luau would avoid that.
