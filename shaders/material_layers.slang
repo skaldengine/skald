@@ -14,6 +14,14 @@ Surf fetch(Layer l, float2 uv, float2 dx, float2 dy) {
         b = image(l.base).SampleGrad(S_REPEAT, uv, dx, dy);
         e = image(l.norm).SampleGrad(S_REPEAT, uv, dx, dy).xy * 2 - 1;
         o = image(l.orm).SampleGrad(S_REPEAT, uv, dx, dy);
+    } else if (cut(15)) {
+        b = image(l.base).SampleGrad(SMP[5], uv, dx, dy);
+        e = image(l.norm).SampleGrad(SMP[5], uv, dx, dy).xy * 2 - 1;
+        o = image(l.orm).SampleGrad(SMP[5], uv, dx, dy);
+    } else if (cut(16)) {
+        b = image(l.base).SampleGrad(SMP[6], uv, dx, dy);
+        e = image(l.norm).SampleGrad(SMP[6], uv, dx, dy).xy * 2 - 1;
+        o = image(l.orm).SampleGrad(SMP[6], uv, dx, dy);
     } else {
         b = image(l.base).SampleGrad(S_ANISO, uv, dx, dy);
         e = image(l.norm).SampleGrad(S_ANISO, uv, dx, dy).xy * 2 - 1;
@@ -83,6 +91,13 @@ Surf biplanar(Layer l, float3 p, float3 n, float3 dpx, float3 dpy, uint how = 0)
         float2(dpy[ma.y], dpy[ma.z] * up) * l.tile, how,
         float3(SIGHT[ma.y], SIGHT[ma.z] * up, n[ma.x] < 0 ? -SIGHT[ma.x] : SIGHT[ma.x]));
     if (a[ma.x] > .79 && a[me.x] <= .5773) {
+        float3 m = 0;
+        m[ma.y] = s.n.x;
+        m[ma.z] = s.n.y * up;
+        s.n = normalize(n + m);
+        return s;
+    }
+    if (cut(19)) {
         float3 m = 0;
         m[ma.y] = s.n.x;
         m[ma.z] = s.n.y * up;

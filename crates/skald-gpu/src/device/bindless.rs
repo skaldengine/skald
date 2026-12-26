@@ -128,6 +128,8 @@ impl Bindless {
             (near, clamp, 0.0, None),
             (lin, clamp, 0.0, Some(vk::SamplerReductionMode::MIN)),
             (lin, rep, 0.0, None),
+            (lin, rep, 4.0, None),
+            (lin, rep, 2.0, None),
         ]
         .into_iter()
         .enumerate()

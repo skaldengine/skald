@@ -43,6 +43,7 @@ float3 lit(Scene f, GOut o, float3 p, int2 px, float2 close, float4 mirror) {
         LampSurf face = face_of(p, s.n, s.v, s.albedo, o.material);
         face.channels = CHANNELS;
         if (face.eye) face.nd = g;
+        FAINT = lum(s.diff);
         LampSum near = lamps_on(f, face, g);
         float nv = saturate(dot(s.n, s.v)), shine = saturate(pow(nv + close.x, exp2(-16 * s.rough - 1)) - 1 + close.x);
         s.diff += near.diff;

@@ -58,5 +58,5 @@ float lamp_open(Scene f, uint lamp, float3 p, float3 n) {
     s.still = seen.map;
     s.moving = NONE;
     float most = min(m.wide * s.z * LAMP_SEARCH, LAMP_WIDEST);
-    return most > LAMP_SOFT ? half_shadow(s, m.wide, most) : even_edge(s);
+    return most > LAMP_SOFT && !cut(f, 18) ? half_shadow(s, m.wide, most) : even_edge(s);
 }

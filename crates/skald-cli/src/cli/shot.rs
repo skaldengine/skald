@@ -80,6 +80,9 @@ pub fn run(root: &Workspace, game: &str, validate: bool, s: &Shot) -> Result<()>
     for l in &s.eval {
         println!("{}", e.game.script.eval(l)?);
     }
+    if s.cols >= 100 {
+        e.r.tests = 1u64 << (s.cols - 60);
+    }
     let mut out = shoot(&mut e, s)?;
     let img = if out.len() == 1 {
         out.pop().unwrap()
@@ -113,6 +116,13 @@ fn play(e: &mut Engine, s: &Shot) -> Result<String> {
         "weather",
         "after lookup",
         "after material",
+        "aniso 4",
+        "aniso 2",
+        "lamp shadow",
+        "soft lamp",
+        "second side",
+        "faint .5%",
+        "faint 2%",
     ];
     let mut sums = vec![(0.0f32, 0u32); names.len()];
     for _ in 0..6 {

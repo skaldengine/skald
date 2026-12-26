@@ -5,6 +5,7 @@
 #include "lamp_surface.slang"
 
 static uint CHANNELS = 255;
+static float FAINT = 0;
 static const uint LAMPS_IN_VIEW = 12;
 
 struct LampSum {
@@ -69,8 +70,8 @@ LampSum lamps_on(Scene f, LampSurf s, float3 g) {
             diff += d / float(n);
         }
         if (l.kind > L_SPOT) spec = wide_shine(s, l);
-        if (lum(diff) + lum(spec) <= 0) continue;
-        float open = (l.flags & LF_BARE) != 0 ? 1 : lamp_open(f, id, s.p, g);
+        if (lum(diff) + lum(spec) <= FAINT * (cut(f, 20) ? .005 : cut(f, 21) ? .02 : 0)) continue;
+        float open = (l.flags & LF_BARE) != 0 || cut(f, 17) ? 1 : lamp_open(f, id, s.p, g);
         all.diff += diff * open;
         all.spec += spec * open;
     }
