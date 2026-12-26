@@ -18,6 +18,7 @@ void shade_far(uint3 id: SV_DispatchThreadID) {
     uint2 seen = visible_at((n - 1) >> 7);
     InstanceView i = instance(f, thing_of(seen));
     CHANNELS = i.channels;
+    LEAFY = true;
     float3 world;
     GOut o = portrait_shade(f, i, view(pc.portraits, seen.y), (n - 1) & 127, id.xy, shaded_to(f), world);
     put_lit(f, id.xy, o, world);
