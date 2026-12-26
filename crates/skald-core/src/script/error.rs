@@ -14,6 +14,7 @@ pub(super) fn clean(e: mlua::Error) -> anyhow::Error {
         if l.is_empty()
             || l == "stack traceback:"
             || l.starts_with("[C]")
+            || l.starts_with("skald/debug")
             || l.contains("skald/prelude.luau") && out.len() > 1
             || l.contains("skald/store.luau") && !out.is_empty()
         {
