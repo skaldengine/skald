@@ -16,7 +16,7 @@ echo 'function tick(dt) end' > scripts/try.luau
 cat "$surfaces" >> materials.toml
 cd ..
 "$skald" new pond --kind empty > /dev/null
-cat "$pond" >> pond/scenes/start.toml
+mkdir -p pond/scenes/start && cp "$pond" pond/scenes/start/pond.toml
 "$skald" new land --kind thirdperson > /dev/null
 (cd land && "$skald" land sketch "river from the north, small lake in the west, forest in the east" --land valley --scene) > "$out/sketch.txt" 2>&1
 (cd land && "$skald" land describe valley) > "$out/describe.json" 2>&1
@@ -37,12 +37,7 @@ all() {
     local card=$1 way=${1:-rays}
     cp -r duel "duel-$way"
     cd "duel-$way" || return 1
-    take "marks-$way" "$card" try --cam 0,3.6,7.2 --target 0,0.2,0
     take "fires-$way" "$card" try --at 2 --cam 14,1.6,5 --target 14,0.9,-1
-    take "fight-$way" "$card" try --frames 23 --cam 0.6,1.7,4.4 --target 0.4,0.9,0 --eval "$fight"
-    take "blast-$way" "$card" try --frames 16 --cam=-20,2.2,11 --target=-20,1.6,0 --eval "$blast"
-    take "cloud-$way" "$card" try --at 1 --frames 16 --cam=-20,2.2,11 --target=-20,1.8,0 --eval "$blast"
-    take "smoke-$way" "$card" try --at 7 --cam 32,3,10 --target 33,5,-10
     [ -z "$failed" ]
 }
 lakes() {
@@ -52,7 +47,7 @@ lakes() {
     take "pond-$way" "$card" start --cam 0,4.2,5 --target 1,1,-9
     take "fall-$way" "$card" start --cam 5,3.4,-5 --target 11.5,2,-13
     take "under-$way" "$card" start --cam 0,0.6,-8 --target 6,1.2,-14
-    [ -n "$card" ] || gdb -batch -ex run -ex bt --args "$skald" shot --size 320x180 -o under.png --cam 0,0.6,-8 --target 6,1.2,-14 > "$out/under.txt" 2>&1
+    [ -n "$card" ] || timeout 900 gdb -batch -ex run -ex bt --args "$skald" shot --size 320x180 -o under.png --cam 0,0.6,-8 --target 6,1.2,-14 > "$out/under.txt" 2>&1
     take "rapids-$way" "$card" start --cam=-10,9,-40 --target=-28,5,-105
     cd "../land-$way" || return 1
     read -r name cam target < <(grep river ../spots.txt)
@@ -60,7 +55,7 @@ lakes() {
     [ -z "$failed" ]
 }
 ways=()
-for card in hd620 gtx1060 ""; do
+for card in hd620 ""; do
     all "$card" &
     ways+=($!)
     lakes "$card" &
