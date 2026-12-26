@@ -11,11 +11,17 @@ use crate::{
 };
 use egui::{Align, Button, Layout, Rect, RichText, Ui, UiBuilder, pos2, vec2};
 use skald_packages::{lacks::named, moved};
-use std::{collections::BTreeSet, thread::JoinHandle};
+use std::{
+    collections::BTreeSet,
+    path::Path,
+    thread::{JoinHandle, sleep},
+    time::{Duration, Instant},
+};
 
 pub const HIGH: f32 = 30.0;
 const WIDE: f32 = 420.0;
 const COMMAND: &str = "run skald upgrade";
+const AT_WORK: Duration = Duration::from_secs(3);
 
 #[derive(Default)]
 pub struct Repairs {
@@ -98,6 +104,12 @@ pub fn banner(ui: &mut Ui, cx: &mut Cx, repair: &Repair, rect: Rect, is_hint: bo
         cx.ed.projects.packages.repairs.later = true;
     }
 }
+fn await_upgrade(game: &Path) {
+    let end = Instant::now() + AT_WORK;
+    while skald_upgrade::unfinished(game) && Instant::now() < end {
+        sleep(Duration::from_millis(50));
+    }
+}
 pub(super) fn step(cx: &mut Cx) {
     let game = cx.ed.docs.p.game().to_path_buf();
     let now = (stand(cx), skald_upgrade::unfinished(&game));
@@ -113,6 +125,7 @@ pub(super) fn step(cx: &mut Cx) {
     if !works && all.at != Some(now) {
         (all.at, all.there) = (Some(now), named(&game));
         let look = move || {
+            await_upgrade(&game);
             let old = skald_upgrade::hint(&game);
             crate::wake::draw();
             old
