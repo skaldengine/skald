@@ -1,5 +1,5 @@
 -- 2D: Figuren aus Teilen an Knochen. Bewegungen drehen die Knochen, das Skript legt Blick, Griff und Standbein darüber.
-local hero = require("skald/platformer").new(world:find("hero"), {
+local hero = require("@platformer").new(world:find("hero"), {
     speed = 1.6,
     accel = 12,
     brake = 16,

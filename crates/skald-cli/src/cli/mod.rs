@@ -196,7 +196,7 @@ enum Cmd {
     Material(tools::material::Cmd),
     #[command(
         subcommand,
-        about = "Effects in stock: slashes, hits, spells, explosions, … Write one into the game in another color or size"
+        about = "Effects in stock: explosions, fire, water, dust, … Write one into the game in another color or size"
     )]
     Effect(tools::effect::Cmd),
     #[command(

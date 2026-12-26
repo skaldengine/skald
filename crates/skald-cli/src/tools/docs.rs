@@ -185,6 +185,9 @@ pub fn docs(topic: Option<&str>, own: &[Page]) -> Result<String> {
         let text: String = d.1.lines().filter(|l| !l.starts_with("<!--")).flat_map(|l| [l, "\n"]).collect();
         return Ok(if topic.is_none() { format!("{text}\n{}", topics(own)) } else { text });
     }
+    if let Some(now) = skald_packages::moved::page(name) {
+        return Ok(now);
+    }
     search(&t, own)
 }
 fn of(page: &Page) -> String {

@@ -1,5 +1,5 @@
--- 2D im Pixelstil: Figur mit skald/platformer, Funken zum Einsammeln, schwebender Staub im Licht.
-local hero = require("skald/platformer").new(world:find("hero"), { jumps = 2, dashes = 1 })
+-- 2D im Pixelstil: Figur mit dem Paket platformer, Funken zum Einsammeln, schwebender Staub im Licht.
+local hero = require("@platformer").new(world:find("hero"), { jumps = 2, dashes = 1 })
 local home = hero.who.pos
 
 local function dust(what, count)

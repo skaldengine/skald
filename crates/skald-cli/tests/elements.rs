@@ -20,6 +20,16 @@ impl Project {
         skald_start::create(&dir, "cellar", skald_start::kind(kind).unwrap()).unwrap();
         Self(dir)
     }
+    fn with(self, package: &str) -> Self {
+        let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages").join(package);
+        assert!(from.is_dir(), "packages/{package} is missing. Run: python scripts/packages.py");
+        for f in files(&from) {
+            let to = self.0.join("packages").join(package).join(f.strip_prefix(&from).unwrap());
+            std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+            std::fs::copy(f, to).unwrap();
+        }
+        self
+    }
     fn cellar(name: &str) -> Self {
         let dir = Self::at(name);
         skald_start::assets(&dir, skald_start::kind("empty").unwrap()).unwrap();
@@ -141,7 +151,7 @@ fn every_panel_shows_what_it_did() {
 }
 #[test]
 fn both_panels_for_2d_show_what_they_did() {
-    Project::new("flat", "platformer2d").run("flat.json", &[]);
+    Project::new("flat", "platformer2d").with("platformer").run("flat.json", &[]);
 }
 #[test]
 fn a_project_opens_from_the_first_window() {

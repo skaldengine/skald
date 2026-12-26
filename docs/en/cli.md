@@ -406,7 +406,7 @@ skald material new wall --like brick --color 0.3,0.1,0.06 --wear 0.7
 
 ### `skald effect list|new`
 
-Effects in stock: slashes, blows, spells, shields, explosions, fire, water and more. `skald effect list slash` finds them and says how many particles live at once and for how long, `skald effect new cold_cut --like slash_sword --color 0.1,0.3,1` writes one into the game in another color. `--size`, `--power`, `--seed`, `--sound` and `--replace` are explained in [Make your own from one](effects.md#make-your-own-from-one).
+Effects in stock and those of the packages of the game: explosions, fire, water, dust, muzzle flashes and more. `skald effect list fire` finds them and says how many particles live at once and for how long, `skald effect new cold_blast --like explosion --color 0.1,0.3,1` writes one into the game in another color. `--size`, `--power`, `--seed`, `--sound` and `--replace` are explained in [Make your own from one](effects.md#make-your-own-from-one).
 
 | `effect new NAME` | Default | |
 |---|---|---|
@@ -682,7 +682,7 @@ skald scene split                                 # divide long files
 
 ### `skald upgrade [--dry]`
 
-Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
+Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version, or `nightly`, into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
 
 The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
 

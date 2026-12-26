@@ -95,6 +95,8 @@ jobs:
           - { runner: windows-latest, system: windows-x86_64 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    env:
+      SKALD_NIGHTLY: ${{ github.ref == 'refs/heads/main' && !inputs.tag && '1' || '' }}
     defaults:
       run:
         shell: bash

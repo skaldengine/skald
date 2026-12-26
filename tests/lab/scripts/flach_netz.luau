@@ -1,7 +1,7 @@
 -- 2D über das Netz: Ritter aus Knochen jagen dasselbe Irrlicht. Wer es fängt, bekommt einen Punkt, wer zuschlägt, wirft
 -- andere zurück. Dasselbe Skript läuft auf dem Server und bei jedem Mitspieler.
 local net = require("skald/net")
-local platformer = require("skald/platformer")
+local platformer = require("@platformer")
 local SET = {
     speed = 1.9,
     accel = 14,

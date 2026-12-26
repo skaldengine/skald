@@ -20,7 +20,6 @@ use std::{
 };
 
 pub const DEFAULT: &str = "thirdperson";
-const ENGINE: &str = concat!("engine = \"", env!("CARGO_PKG_VERSION"), "\"\n");
 
 pub const FIGURE: [&str; 2] = [
     include_str!("../games/thirdperson/characters/wanderer.toml"),
@@ -59,7 +58,7 @@ pub fn fill(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
         match std::str::from_utf8(t) {
             Ok(t) => {
                 let text = word(&word(&t.replace("\r\n", "\n"), "TITLE", &title), "NAME", name);
-                let info = || format!("{ENGINE}{}", with_id(&text, name));
+                let info = || format!("engine = \"{}\"\n{}", skald_files::RELEASE, with_id(&text, name));
                 std::fs::write(p, if *f == "game.toml" { info() } else { text })?;
             }
             Err(_) => std::fs::write(p, t)?,
