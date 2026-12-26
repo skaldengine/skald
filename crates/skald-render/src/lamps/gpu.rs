@@ -102,6 +102,13 @@ impl LightGpu {
         let turned = Vec3::from(self.dir).distance(o.dir.into()) * 12.0;
         self.fresh = (bright * 1.5 + moved + turned).min(1.0);
     }
+    pub fn reaches_like(&self, o: &Self) -> bool {
+        let of = |l: &Self| {
+            let widths = [l.radius, l.range, l.cone, l.size[0], l.size[1]];
+            (l.pos, l.color, l.dir, widths, l.kind, l.flags)
+        };
+        of(self) == of(o)
+    }
     pub fn ball(&self) -> [f32; 4] {
         let [x, y, z] = self.pos;
         [x, y, z, (self.size[0].hypot(self.size[1]) + self.radius) * 1.001 + 0.001]
@@ -130,6 +137,9 @@ mod tests {
         assert_eq!(fresh(l.clone()), 0.0);
         assert!(fresh(Lamp { color: l.color * 1.1, ..l.clone() }) > 0.05);
         assert!(fresh(Lamp { dir: Vec3::X, ..l.clone() }) == 1.0);
+        let reach = |l: Lamp| LightGpu::new(&l, None).reaches_like(&old);
+        assert!(reach(l.clone()) && !reach(Lamp { range: l.range * 1.1, ..l.clone() }));
+        assert!(!reach(Lamp { pos: Vec3::X, ..l.clone() }) && !reach(Lamp { color: Vec3::X, ..l.clone() }));
         assert!(old.cone < old.inner && old.flags & BARE == 0);
     }
     #[test]

@@ -94,6 +94,11 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &Objects, i: usize, line: &Line, k: usi
     let over = resp.contains_pointer() || cx.ed.select.hover == Some(item);
     back(ui, r, (on, over, cx.ed.select.primary() == Some(item)), k, line);
     let foreign = cx.ed.review.has(item.thing) || cx.ed.sync.foreign.contains_key(&item.thing);
+    let asks = cx.ed.review.proposals.asks(item.thing).filter(|_| item.row.is_none());
+    if let Some(by) = cx.ed.review.by(item.thing).next().or(asks) {
+        resp.by(by);
+    }
+    let asks = asks.is_some();
     let ink = match (!row.works || !row.seen, all.is_lost(i), foreign, on) {
         (true, ..) => theme::FAINT,
         (_, true, ..) => theme::BAD,
@@ -113,6 +118,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &Objects, i: usize, line: &Line, k: usi
     let mut x = left + 36.0 + w + 8.0;
     if row.changed {
         c.circle_filled(pos2(x, r.center().y), 3.0, theme::ACCENT);
+        x += 9.0;
+    }
+    if asks {
+        c.circle_stroke(pos2(x, r.center().y), 3.0, Stroke::new(1.2, theme::AGENT));
         x += 9.0;
     }
     let more = if row.copy { format!("{} {}", icons::DIAMOND, row.more) } else { row.more };

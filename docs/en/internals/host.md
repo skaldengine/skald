@@ -8,6 +8,7 @@
 - **A helper stays awake for a moment.** Often something follows in the same frame, and waking up takes 10 to 50 µs on Windows. `jobs.rs`
 - **Two cores stay free** for driver, sound and loading. More than seven helpers gained nothing in any scene. `jobs.rs`
 - **Loading lets others go first**, or the frame waits for a core that cooks a texture. `skald-asset/src/room.rs`
+- **With one thread long work is an `async` function that rests.** `rest().await` after each thing, file or tile hands the time back once 4 ms are over (`aside_in_pieces`, `spare`). There is no executor and nothing wakes anything: with several threads, and for whoever cannot wait, `through` runs the same function in one go, and `rest` costs one look at a thread-local value. A `part!` must not be open across a rest, or the time of the frame in between counts for it. The compiler refuses that where the work has to be `Send`. `within` opens the part again for each piece. `skald-work/src/rest.rs`, `aside.rs`
 - **Large lists are kept from frame to frame.** A new list of 8 MB costs 2000 page faults, more than filling it. `skald-work/src/spare.rs`
 - **Deep scripts and large scenes need more than the usual 2 MB of stack.** `skald-cli/src/tools/crew.rs`
 
@@ -28,6 +29,13 @@
 - **Pictures of the window are fetched before the input is read**, so nothing waits between input and picture. `skald-gpu/src/swapchain/acquire.rs`
 - **Large windows start with a smaller share of the resolution** and work their way up. `skald-cli/src/window/loading.rs`
 - **The loading screen is drawn by the processor**, there are no shaders yet. `skald-cli/src/window/canvas.rs`
+
+## Work behind the editor
+
+- **The result is laid down before the window is woken.** A thread that asks for a new picture and then ends can lose the race on a slow computer: the picture looks for the result a moment too early, and an editor at rest draws no second one until the mouse moves. `Later` keeps the order. `skald-editor/src/job.rs`
+- **After a deed the windows *Versions* and *Packages* wait for a look that began later.** Git and `skald package list` need seconds on a slow computer. Until then the old state would contradict the message, such as "This game keeps no versions yet" beside "Kept: The first version", with a button that can only fail. `versions/work.rs`, `packages/work.rs`
+- **What somebody waits for runs with normal priority**, films, imports and the bots of a check below it. Windows gives a program of lower priority next to nothing while others keep all cores busy.
+- Two tests of these windows were red on Windows on 2026-12-26 because the machine stood nearly still: less than 210 pictures in at least 45 seconds, a message of 3.5 seconds was still there. In the same minute a test of the shaders started about 80 compilers at once.
 
 ## Windows and Linux
 

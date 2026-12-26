@@ -72,6 +72,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
         g.text(pos2(left + 7.0, r.center().y), Align2::CENTER_CENTER, c, FontId::proportional(10.5), theme::WEAK);
     }
     let foreign = item.is_some_and(|i| cx.ed.review.has(i.thing) || cx.ed.sync.foreign.contains_key(&i.thing));
+    if let Some(by) = item.and_then(|i| cx.ed.review.by(i.thing).next()) {
+        resp.by(by);
+    }
     let gone = item.is_some_and(|i| cx.ed.select.is_hidden(i));
     let ink = match (gone, foreign, on) {
         (true, ..) => theme::FAINT,

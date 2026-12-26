@@ -18,6 +18,13 @@ pub struct Opts {
 }
 
 pub fn hint(root: &Workspace, game: &str) -> Option<String> {
+    if skald_upgrade::unfinished(&root.game(game)) {
+        return Some(
+            "Hint: an upgrade of this game was interrupted, so only some of its files are new: \
+             run skald upgrade again, it puts the old files back first"
+                .into(),
+        );
+    }
     speaks_old(&root.game(game)).unwrap_or(false).then(|| {
         "Hint: this game still uses names from before Skald 0.3.0, which mean nothing any more: run skald upgrade"
             .into()

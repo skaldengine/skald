@@ -25,7 +25,7 @@
   {"wait": 5},
   {"click": {"element": "Remove", "kind": "button", "inside": "Packages"}},
   {"await": "The game still uses lanterns"},
-  {"see": "scripts/attic.luau"},
+  {"await": "scripts/attic.luau"},
   {"file": {"path": "game.toml", "has": ["lanterns = \"1.0\""]}},
   {"click": {"element": "Remove it anyway", "kind": "button", "inside": "Packages"}},
   {"await": "lanterns is out of the game"},

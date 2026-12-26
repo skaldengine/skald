@@ -1,3 +1,6 @@
+#[path = "commands/agents.rs"]
+mod agents;
+
 use serde_json::{Value, json};
 use skald_start::Once;
 use std::{
@@ -36,9 +39,16 @@ impl Project {
     fn add_streets(&self) {
         copy(&here().join("../skald-scene/tests/objects/game"), &self.0);
     }
+    fn user(&self) -> PathBuf {
+        self.0.parent().unwrap().join("user")
+    }
+    fn agents(&self, text: &str) {
+        fs::create_dir_all(self.user().join("Skald")).unwrap();
+        fs::write(self.user().join("Skald/agents.toml"), text).unwrap();
+    }
     fn command(&self, program: &str) -> Command {
         let mut c = Command::new(program);
-        c.current_dir(&self.0).env("SKALD_HOME", here().join("../.."));
+        c.current_dir(&self.0).env("SKALD_HOME", here().join("../..")).env("APPDATA", self.user());
         c
     }
     fn skald(&self, line: &str) -> Result<Value, String> {
@@ -148,13 +158,14 @@ fn lines() -> Value {
 #[test]
 fn the_open_editor_answers_like_the_files() {
     let (alone, open) = (Project::streets("alone"), Project::cellar("open"));
+    open.agents("ask_before_large_delete = false\n");
     let _editor = open.editor(&json!([{"settle": 60}, {"wait": 100_000_000}]));
     open.add_streets();
     let before = open.streets_now();
     let (all, mut steps) = (lines(), 0);
     for line in all["work"].as_array().unwrap().iter().map(|l| l.as_str().unwrap()) {
         let bare = |mut answer: Value| {
-            answer.as_object_mut().unwrap().remove("trash");
+            ["trash", "review"].map(|key| answer.as_object_mut().unwrap().remove(key));
             answer
         };
         let answer = bare(alone.works(line));

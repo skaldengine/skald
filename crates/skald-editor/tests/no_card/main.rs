@@ -9,6 +9,7 @@ mod raster;
 mod search;
 mod shaders;
 mod story;
+mod together;
 
 use raster::Raster;
 use skald_edit::Item;
@@ -35,7 +36,8 @@ impl Hand {
         ed.docs.open("editor").unwrap();
         Self::with(ed)
     }
-    fn with(ed: Editor) -> Self {
+    fn with(mut ed: Editor) -> Self {
+        ed.review = Default::default();
         let size = [1920, 1080];
         let mut h = Self {
             shell: Shell::new(ed, true),

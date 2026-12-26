@@ -5,6 +5,7 @@ use super::{
 };
 use crate::{
     ThingId,
+    actions::Author,
     text::{Block, Path},
 };
 use anyhow::{Result, bail};
@@ -18,8 +19,10 @@ pub struct Foreign {
     pub thing: ThingId,
     pub file: String,
     pub key: String,
+    pub by: Author,
     old: Option<Arc<Block>>,
     new: Option<Arc<Block>>,
+    apart: Option<Vec<KeyChange>>,
 }
 fn alike(a: &Block, b: &Block) -> bool {
     a.to_text().trim() == b.to_text().trim()
@@ -36,6 +39,9 @@ impl Foreign {
         ["name", "model", "prefab", "character"].iter().find_map(|k| v.get(k)?.as_str().map(String::from))
     }
     pub fn keys(&self) -> Vec<KeyChange> {
+        if let Some(keys) = &self.apart {
+            return keys.clone();
+        }
         let none = Value::Object(Default::default());
         let of = |b: &Option<Arc<Block>>| b.as_ref().map_or(none.clone(), |b| b.values().clone());
         let mut out = vec![];
@@ -58,9 +64,42 @@ impl Foreign {
         out
     }
     pub fn join(&mut self, later: Foreign) {
+        let same = |a: &Option<Arc<Block>>, b: &Option<Arc<Block>>| match (a, b) {
+            (Some(a), Some(b)) => alike(a, b),
+            (a, b) => a.is_none() && b.is_none(),
+        };
+        if self.apart.is_some() || !same(&self.new, &later.old) {
+            let mut keys = self.keys();
+            for (key, was, is) in later.keys() {
+                match keys.iter_mut().find(|k| k.0 == key) {
+                    Some(k) => k.2 = is,
+                    None => keys.push((key, was, is)),
+                }
+            }
+            keys.retain(|k| k.1 != k.2);
+            self.apart = Some(keys);
+        }
         (self.new, self.file) = (later.new, later.file);
     }
+    pub fn settle(&mut self, key: &str) {
+        let mut keys = self.keys();
+        keys.retain(|k| k.0 != key);
+        self.apart = Some(keys);
+    }
+    pub fn stands(&self, p: &Project) -> bool {
+        match (&self.old, &self.new) {
+            (None, _) => p.exists(self.thing),
+            (_, None) => !p.exists(self.thing),
+            (_, Some(new)) => {
+                let same = || p.source(self.thing).is_some_and(|now| now.trim() == new.to_text().trim());
+                self.keys().iter().any(|(key, _, is)| p.get(self.thing, key) == *is) || same()
+            }
+        }
+    }
     pub fn is_nothing(&self) -> bool {
+        if let (Some(keys), Some(_), Some(_)) = (&self.apart, &self.old, &self.new) {
+            return keys.is_empty();
+        }
         match (&self.old, &self.new) {
             (Some(a), Some(b)) => alike(a, b),
             (None, None) => true,
@@ -88,7 +127,7 @@ fn walk(path: &str, a: Option<&Value>, b: Option<&Value>, out: &mut Vec<KeyChang
         walk(&to, a.and_then(|v| v.get(k)), b.and_then(|v| v.get(k)), out);
     }
 }
-fn foreign<'a>(files: impl Iterator<Item = (&'a str, &'a Blocks, &'a Blocks)>) -> Vec<Foreign> {
+pub(super) fn foreign<'a>(files: impl Iterator<Item = (&'a str, &'a Blocks, &'a Blocks)>, by: &Author) -> Vec<Foreign> {
     let mut all: BTreeMap<ThingId, Foreign> = BTreeMap::new();
     for (file, old, new) in files {
         for (blocks, is_new) in [(old, false), (new, true)] {
@@ -97,8 +136,10 @@ fn foreign<'a>(files: impl Iterator<Item = (&'a str, &'a Blocks, &'a Blocks)>) -
                     thing: b.id,
                     file: file.into(),
                     key: b.key.clone(),
+                    by: by.clone(),
                     old: None,
                     new: None,
+                    apart: None,
                 });
                 *(if is_new { &mut f.new } else { &mut f.old }) = Some(b.clone());
             }
@@ -112,44 +153,52 @@ pub(crate) fn between(file: &str, old: Option<&str>, new: Option<&str>) -> Resul
         |text: Option<&str>| text.map_or(Ok(vec![]), |t| Disk::read(file, t, || fresh(&mut p.next)).map(|d| d.blocks));
     let (old, mut new) = (read(old)?, read(new)?);
     p.number(&old, &mut new);
-    Ok(foreign([(file, &old, &new)].into_iter()))
+    Ok(foreign([(file, &old, &new)].into_iter(), &Author::file()))
 }
 
 impl Project {
-    pub fn last_foreign(&self) -> Vec<Foreign> {
-        foreign(self.last_outside())
-    }
-    pub fn take_back(&mut self, f: &Foreign) -> Result<()> {
+    pub fn take_back(&mut self, f: &Foreign, only: Option<&str>) -> Result<Vec<String>> {
         let name = f.name().unwrap_or_else(|| f.key.clone());
-        self.edit(&format!("Take back: {name}"), |p| match (&f.old, &f.new) {
-            (None, _) if p.exists(f.thing) => p.delete(&[f.thing.into()]),
-            (None, _) => Ok(()),
+        let label = only.map_or_else(|| format!("Take back: {name}"), |key| format!("Take back: {name} {key}"));
+        self.edit(&label, |p| match (&f.old, &f.new) {
+            (None, _) if p.exists(f.thing) => p.delete(&[f.thing.into()]).map(|_| vec![]),
+            (None, _) => Ok(vec![]),
             (Some(old), _) if !p.exists(f.thing) => {
                 if !old.list && p.table(&f.file, &old.key).is_some() {
                     bail!("{} already has a new [{}]", f.file, old.key);
                 }
-                p.insert(&f.file, None, &old.to_text()).map(drop)
+                p.insert(&f.file, None, &old.to_text()).map(|_| vec![])
             }
             (Some(old), new) => {
                 let now = p.source(f.thing).unwrap_or_default();
-                if new.as_ref().is_none_or(|n| n.to_text().trim() == now.trim()) {
+                let untouched = new.as_ref().is_none_or(|n| n.to_text().trim() == now.trim());
+                if untouched && f.apart.is_none() && only.is_none() {
                     let text = old.to_text();
-                    return p.change(f.thing, |b| {
+                    p.change(f.thing, |b| {
                         b.renew(&text);
                         Ok(())
-                    });
+                    })?;
+                    return Ok(vec![]);
                 }
-                for (key, was, is) in f.keys() {
-                    if key == "rows" {
-                        bail!("the rows of {name} were changed again since then, use undo instead");
-                    }
-                    if p.get(f.thing, &key) == is {
-                        p.change(f.thing, |b| b.set(&Path::parse(&key)?, was.as_ref()))?;
-                    }
-                }
-                Ok(())
+                p.keys_back(f, only)
             }
         })
+    }
+    fn keys_back(&mut self, f: &Foreign, only: Option<&str>) -> Result<Vec<String>> {
+        let mut left = vec![];
+        for (key, was, is) in f.keys().into_iter().filter(|k| only.is_none_or(|only| only == k.0)) {
+            if key == "rows" || key == "text" {
+                left.push(key);
+                continue;
+            }
+            let now = self.get(f.thing, &key);
+            if now == is {
+                self.change(f.thing, |b| b.set(&Path::parse(&key)?, was.as_ref()))?;
+            } else if now != was {
+                left.push(key);
+            }
+        }
+        Ok(left)
     }
 }
 
@@ -174,16 +223,16 @@ mod tests {
             + "\n[[entity]]\nmodel = \"tree\"\npos = [5, 0, 0]\n";
         std::fs::write(d.join("scenes/a.toml"), b).unwrap();
         p.refresh().unwrap();
-        let all = p.last_foreign();
+        let all = p.foreign_since(0);
         assert_eq!(all.len(), 2, "{all:?}");
         let (lamp, tree) = (&all[0], &all[1]);
         assert_eq!(lamp.keys().iter().map(|k| k.0.as_str()).collect::<Vec<_>>(), ["pos", "scale"]);
         assert!(tree.added() && tree.name().as_deref() == Some("tree"));
         p.set(lamp.thing, "tint", json!([1, 0, 0])).unwrap();
-        p.take_back(lamp).unwrap();
+        p.take_back(lamp, None).unwrap();
         assert_eq!(p.get(lamp.thing, "pos"), Some(json!([0, 0, 0])));
         assert_eq!((p.get(lamp.thing, "scale"), p.get(lamp.thing, "tint")), (None, Some(json!([1, 0, 0]))));
-        p.take_back(tree).unwrap();
+        p.take_back(tree, None).unwrap();
         assert!(!p.exists(tree.thing));
         std::fs::remove_dir_all(d).ok();
     }
@@ -192,9 +241,9 @@ mod tests {
         let (d, mut p) = game("gone", A);
         std::fs::write(d.join("scenes/a.toml"), A.split_once("\n\n").unwrap().0.to_string() + "\n").unwrap();
         p.refresh().unwrap();
-        let all = p.last_foreign();
+        let all = p.foreign_since(0);
         assert!(all.len() == 1 && all[0].removed());
-        p.take_back(&all[0]).unwrap();
+        p.take_back(&all[0], None).unwrap();
         assert!(p.find("a", "box").is_some());
         std::fs::remove_dir_all(d).ok();
     }

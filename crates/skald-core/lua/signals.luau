@@ -1,15 +1,27 @@
 local S = { list = {}, views = {} }
 local ORDER = { "switch", "trigger", "door" }
+local TIMED = { t = "time" }
+local OLD = {
+    door = { on = "open", locked = "shut", touch = "try", t = "time" },
+    clip = TIMED, hurt = TIMED, mover = TIMED, pickup = TIMED, spin = TIMED, switch = TIMED,
+}
 
 local function part(c)
     local l = c._
     if l.part then return l.part end
+    local mine = l.kind.long == `engine:{l.kind.name}`
+    local old = mine and OLD[l.kind.name] or {}
+    local calls = {}
+    if mine and l.kind.name == "door" then
+        calls.open = function() c:set(true) end
+        calls.close = function() c:set(false) end
+    end
     l.part = setmetatable({}, {
         __index = function(_, k)
             if k == "e" then return c.object end
-            return if k == "o" then l.first else c[k]
+            return if k == "o" then l.first else calls[k] or c[old[k] or k]
         end,
-        __newindex = function(_, k, v) c[k] = v end,
+        __newindex = function(_, k, v) c[old[k] or k] = v end,
     })
     return l.part
 end
@@ -29,7 +41,7 @@ end
 function S.set(name, on)
     if S.list[name] == on then return end
     S.list[name] = on
-    emit("switched", { name = name, on = on })
+    emit("switched", { name = name, path = name, on = on })
 end
 local function state(c)
     if type(c.on) == "boolean" then return c.on end

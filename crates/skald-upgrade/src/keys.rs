@@ -14,6 +14,7 @@ pub fn inner(part: &str, field: &str) -> Option<&'static str> {
         (_, "e") => "object",
         ("clip" | "door" | "hurt" | "mover" | "pickup" | "spin" | "switch", "t") => "time",
         ("door", "on") => "open",
+        ("door", "locked") => "shut",
         _ => return None,
     })
 }

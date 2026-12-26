@@ -4358,6 +4358,7 @@ dependencies = [
  "skald-matter",
  "skald-net",
  "skald-packages",
+ "skald-profile",
  "skald-props",
  "skald-read",
  "skald-render",
@@ -4473,6 +4474,7 @@ dependencies = [
  "skald-gpu",
  "skald-land",
  "skald-packages",
+ "skald-profile",
  "skald-props",
  "skald-read",
  "skald-render",
@@ -4590,6 +4592,16 @@ dependencies = [
  "sha2",
  "skald-files",
  "toml",
+]
+
+[[package]]
+name = "skald-profile"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "skald-work",
 ]
 
 [[package]]

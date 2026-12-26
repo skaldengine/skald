@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod gaps;
 pub mod help;
+mod large;
 mod line;
 mod measure;
 mod on;
@@ -8,18 +9,19 @@ mod on;
 mod real;
 #[cfg(test)]
 mod tests;
+pub mod voice;
 pub mod words;
 
 pub use line::run as from_line;
-pub use on::{act, on_files, told};
+pub use on::{act, act_as, on_files, told};
 
 use crate::dev;
 use anyhow::{Result, anyhow, ensure};
-use serde_json::Value;
+use serde_json::{Value, json};
 use skald_core::{assets::Folder, files::Workspace};
 use skald_edit::{
     Project,
-    actions::{ALL, Action, Args, find},
+    actions::{ALL, Action, Args, Effect, find},
 };
 
 pub const GROUPS: &[&str] =
@@ -46,6 +48,14 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Args) -> Result<Valu
     if dev::runs(root, game) {
         return dev::ask(root, name, args.0);
     }
+    if action.group() == "edit" && action.effect == Effect::Runs {
+        let why = "neither the editor nor the dev mode runs, so there is nobody who could bundle your changes";
+        return Ok(json!({ "warnings": [why] }));
+    }
+    ensure!(
+        name != "edit.proposal",
+        "no editor is open, so nothing waits for anybody: without it changes of agents count at once"
+    );
     ensure!(
         action.group() != "edit",
         "steps can only be taken back while the editor or the dev mode runs, since nobody else remembers them. Start \
@@ -56,5 +66,5 @@ pub fn call(root: &Workspace, game: &str, name: &str, args: Args) -> Result<Valu
         "no game is running whose values could be kept. Start it first: skald dev --headless"
     );
     let folder = Folder::open(root, game)?;
-    on_files(&mut project(&folder), &folder, None, name, &args)
+    project(&folder).signed(&voice::author(), |p| on_files(p, &folder, None, name, &args))
 }

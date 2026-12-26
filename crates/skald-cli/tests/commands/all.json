@@ -71,8 +71,8 @@
     "file move prefab:lantern lamps/lantern",
     "file move scripts/components/horn.luau scripts/components/siren.luau",
     "file copy scene:village hamlet",
-    "file delete scene:hamlet",
-    "file delete village.txt",
+    "file delete scene:hamlet --yes",
+    "file delete village.txt --yes",
     "file folder notes"
   ],
   "fail": [

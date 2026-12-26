@@ -165,7 +165,10 @@ impl Editor {
             sync: Sync::default(),
             tabs: Default::default(),
             album: Default::default(),
-            review: Default::default(),
+            review: crate::review::Pending::load(
+                skald_files::personal::notes().join("agents.toml"),
+                dir.join(game).join("proposals"),
+            ),
             preview: Preview::default(),
             library: Library::new(dir.join(game).join("thumbs")),
             problem: None,

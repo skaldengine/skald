@@ -1,13 +1,14 @@
 mod budget;
 mod cpu;
 mod gpu;
+mod record;
 pub mod savings;
 
 use super::{
     Command,
     args::{Args, Kind::*, may},
 };
-use crate::{boot, dev::Dev, hitch::list::list, perf::history, session::Session};
+use crate::{boot, dev::Dev, hitch::list::list, perf::history, record::file, session::Session};
 use anyhow::{Result, bail};
 use serde_json::Value;
 
@@ -18,12 +19,21 @@ pub const PERF: Command = Command::new(
      long, with a picture of two frames. 'scripts': the lines of the scripts that cost most. \
      'memory': what holds main and graphics memory. 'budget': compare with the limits in budget.toml. \
      'savings': what each shortcut of the renderer is worth, measured without it. \
-     'history': earlier measurements as a chart. 'hitches': frames that took too long while the game ran in a \
-     window, 'hitches 3' shows one with every time.",
+     'history': earlier measurements as a chart. 'stutters': the frames of the last seconds that took too long, why, \
+     and what helps. 'frame 120': everything that happened in one frame. 'record': keep the last frames in a file. \
+     'compare --before FILE': what became faster or slower since that recording. 'hitches': frames that took too long \
+     while the game ran in a window, 'hitches 3' shows one with every time.",
     &[
-        may("what", Text, "cpu, cores, scripts, memory, savings, budget, history or hitches"),
-        may("nr", Num, "Number of the hitch"),
+        may(
+            "what",
+            Text,
+            "cpu, cores, scripts, memory, savings, budget, history, stutters, frame, record, compare or hitches",
+        ),
+        may("nr", Num, "Number of the frame or of the hitch"),
         may("frames", Num, "Frames to measure. Default 90 for the GPU, 240 for the processor, 120 for cores"),
+        may("out", Text, "record: file for the recording"),
+        may("file", Text, "stutters, frame, compare: a recording instead of the running game"),
+        may("before", Text, "compare: the older recording"),
         may("without", List, "GPU time without these shortcuts, names from 'perf savings', or all"),
         may("of", Text, "savings: only those whose names start like this, for example glass or denoise"),
         may("memory", Bool, "List the largest allocations of graphics memory"),
@@ -45,9 +55,14 @@ fn perf(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         Some("savings") => savings::savings(d, s, a, frames(120.0)),
         Some("budget") => budget::budget(d, s, frames(240.0), a.yes("write")),
         Some("history") => history::show(&d.root, s.e.a.name(), a.text("scene")),
+        Some("record") => record::record(s, a, &d.root),
+        Some(w) if file::ANSWERS.contains(&w) => file::answer(w, a, || record::now(s)),
         Some("hitches") => list(&boot::notes_dir(&d.root), a.num("nr").map(|n| n as u32)),
         Some(w) => {
-            bail!("perf: unknown '{w}'. Allowed: cpu, cores, scripts, memory, savings, budget, history, hitches")
+            bail!(
+                "perf: unknown '{w}'. Allowed: cpu, cores, scripts, memory, savings, budget, history, stutters, frame, \
+                 record, compare, hitches"
+            )
         }
     }
 }

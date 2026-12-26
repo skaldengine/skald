@@ -8,6 +8,7 @@ use crate::engine::measure::r2;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use skald_core::assets::Assets;
+pub use skald_profile::machine;
 use skald_work::{Entry, History, Measured, Over, Table, Tally};
 use std::{
     path::{Path, PathBuf},
@@ -42,10 +43,6 @@ pub fn entry(root: &Path, kind: &str, scene: &str, setup: String, got: Measured)
     let when = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let commit = commit(root).unwrap_or_default();
     Entry { when, kind: kind.into(), scene: scene.into(), setup, machine: machine(), commit, got }
-}
-fn machine() -> String {
-    let n = std::thread::available_parallelism().map_or(1, |n| n.get());
-    format!("{} {n} threads", std::env::var("PROCESSOR_IDENTIFIER").unwrap_or(std::env::consts::ARCH.into()))
 }
 fn commit(root: &Path) -> Option<String> {
     let read = |p: PathBuf| std::fs::read_to_string(p).ok();
