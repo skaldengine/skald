@@ -230,7 +230,7 @@ Each `[[sound.ambience.detail]]` is something that is heard now and then somewhe
 
 ### `[[sound.portal]]`: doors and windows
 
-Something that opens and closes. The script tells how far: `audio:portal("tavern", 0.5)`. The collider of the door leaf itself does not matter to the ear. A shut one dampens everything that goes through it: the straight way, ways around corners and echoes.
+Something that opens and closes. The script tells how far: `audio:portal("tavern", 0.5)`. The collider of the door leaf does not block the sound, `loss` alone says what a shut door lets through. A shut one dampens everything that goes through it: the straight way, ways around corners and echoes.
 
 | Key | Default | Meaning |
 |---|---|---|

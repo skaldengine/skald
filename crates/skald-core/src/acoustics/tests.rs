@@ -128,6 +128,43 @@ fn sound_comes_through_the_door() {
     assert!(h.hidden < 0.5 && h.direct[1] > 0.9, "{h:?}");
 }
 #[test]
+fn a_shut_door_with_a_leaf_lets_through_what_its_loss_says() {
+    let src = Vec3::new(0.0, 0.0, -2.5);
+    let desc = |open: f32| crate::scene::PortalDesc {
+        pos: Vec3::new(4.1, 0.0, 0.0),
+        size: [1.0, 4.0],
+        yaw: 90.0,
+        open,
+        ..Default::default()
+    };
+    let heard = |leaf: bool, open: f32| {
+        let mut p = room(Vec3::new(8.0, 4.0, 8.0), true);
+        if leaf {
+            wall(&mut p, 8, Vec3::new(4.1, 0.0, 0.0), Vec3::new(0.03, 2.0, 0.5));
+            p.step(0.016, |_, _, _| {});
+        }
+        let mut w = world(p);
+        w.cam.pos = Vec3::new(7.0, 0.0, 4.0);
+        let mut a = acoustics(SceneSound::default());
+        a.step(&w);
+        a.portals = vec![Portal::new(&desc(open))];
+        let (mut r, mut h) = (Route::default(), Heard::default());
+        for _ in 0..240 {
+            a.step(&w);
+            h = a.hear(&w, None, src, 0, 0.5, &mut r);
+        }
+        h
+    };
+    let (wide, shut) = (heard(false, 1.0), heard(true, 0.0));
+    println!("{wide:?} {shut:?}");
+    let (a, b) = (wide.around.expect("no way through the open door"), shut.around.expect("no way through the leaf"));
+    assert!((a.1 - b.1).abs() < 0.3, "{} m and {} m", a.1, b.1);
+    for (i, loss) in [-14.0, -24.0, -36.0].into_iter().enumerate() {
+        let lost = 20.0 * (b.0[i] / a.0[i]).log10();
+        assert!((lost - loss).abs() < 2.0, "band {i} lost {lost} dB instead of {loss}");
+    }
+}
+#[test]
 fn a_cliff_answers_after_the_right_time() {
     let mut p = Phys::default();
     wall(&mut p, 1, Vec3::new(0.0, 0.0, -60.5), Vec3::new(60.0, 40.0, 0.5));

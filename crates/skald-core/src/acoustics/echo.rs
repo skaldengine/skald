@@ -69,11 +69,11 @@ impl Acoustics {
         let mut found: Vec<(f32, Tap)> = Vec::with_capacity(MOST * 2);
         let free = |a: Vec3, b: Vec3| {
             let d = b - a;
-            Self::cast(w, h, a, d, d.length() - 0.05).is_none_or(|x| x.pos.distance(b) < 0.8)
+            self.meet(w, h, a, d, d.length() - 0.05).is_none_or(|x| x.pos.distance(b) < 0.8)
         };
         let aim = |from: Vec3, image: Vec3, wall: &Wall| {
             let d = image - from;
-            let hit = Self::cast(w, h, from, d, d.length())?;
+            let hit = self.meet(w, h, from, d, d.length())?;
             let off = (hit.pos - wall.point).dot(wall.normal).abs();
             (off < 0.8 + hit.dist * 0.12).then_some(hit.pos + wall.normal * 0.05)
         };

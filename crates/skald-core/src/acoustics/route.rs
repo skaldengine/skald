@@ -31,6 +31,7 @@ impl Default for Heard {
 }
 #[derive(Clone, Copy)]
 struct See<'a> {
+    a: &'a Acoustics,
     w: &'a World,
     h: Option<&'a Height>,
     src: Vec3,
@@ -46,7 +47,8 @@ impl See<'_> {
             return true;
         }
         let near = if b == self.src { self.near } else { 0.02 };
-        Acoustics::cast(self.w, self.h, a, d, l)
+        self.a
+            .meet(self.w, self.h, a, d, l)
             .is_none_or(|x| x.dist > l - near || (self.own != 0 && x.entity == self.own))
     }
     fn roomy(&self, a: Vec3, b: Vec3) -> bool {
@@ -66,7 +68,7 @@ impl Acoustics {
         let place = self.near(by.map_or(0, |b| b.0));
         let ear = by.map_or(place.ear, |b| b.1);
         let h = soil(w, ear);
-        let see = See { w, h, src, own, near: size.clamp(0.35, 3.0), chains: &place.chains };
+        let see = See { a: self, w, h, src, own, near: size.clamp(0.35, 3.0), chains: &place.chains };
         r.turn = r.turn.wrapping_add(1);
         let mut rng = Rng(r.turn as u64);
         let mut some = || (rng.f() - 0.5) * size.clamp(0.4, 4.0);
@@ -95,8 +97,8 @@ impl Acoustics {
     fn through(&self, w: &World, h: Option<&Height>, a: Vec3, b: Vec3, own: u32) -> [f32; 3] {
         let d = b - a;
         let l = d.length();
-        let Some(x) = Self::cast(w, h, a, d, l).filter(|x| own == 0 || x.entity != own) else { return [1.0; 3] };
-        let back = Self::cast(w, h, b, -d, l).map_or(0.0, |x| x.dist);
+        let Some(x) = self.meet(w, h, a, d, l).filter(|x| own == 0 || x.entity != own) else { return [1.0; 3] };
+        let back = self.meet(w, h, b, -d, l).map_or(0.0, |x| x.dist);
         let thick = (l - x.dist - back).clamp(0.03, 4.0);
         let s = self.surface_known(w, x.entity);
         let mass = self.surfaces.get(s as usize).density * thick;
@@ -134,7 +136,7 @@ impl Acoustics {
                 if !(0..new.n).all(|i| s.roomy(p(i), p(i + 1))) || !s.roomy(p(new.n), s.src) {
                     continue;
                 }
-                if r.n == 0 || self.bent(ear, s.src, &new).0[1] > self.bent(ear, s.src, r).0[1] * 1.05 {
+                if r.n == 0 || self.loud(ear, s.src, &new) > self.loud(ear, s.src, r) * 1.05 {
                     *r = new;
                 }
             }
@@ -203,6 +205,10 @@ impl Acoustics {
         if s.free(a, q) && s.free(q, b) {
             r.at[i] = q;
         }
+    }
+    fn loud(&self, ear: Vec3, src: Vec3, r: &Route) -> f32 {
+        let (g, way, _) = self.bent(ear, src, r);
+        g[1] / way.max(1.0)
     }
     fn bent(&self, ear: Vec3, src: Vec3, r: &Route) -> ([f32; 3], f32, Vec3) {
         let mut loss = [0.0f32; 3];
