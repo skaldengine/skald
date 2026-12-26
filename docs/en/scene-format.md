@@ -54,7 +54,7 @@ You see a cube on a plain under a clear sky. The defaults of `[env]` are a cold 
 | `title` | string | required | Window title and name of the shipped executable |
 | `version` | string | `""` | Version of the game as the player sees it, any text: `"1.4.2"`. It stands in the [properties of the program](shipping.md#name-version-and-icon), in [every save](saving.md#slots) and, if the game wants it, [below the settings](settings.md#skaldmenu). Nothing depends on it. |
 | `id` | string | name of the folder | The folder in which a [finished game](shipping.md#what-the-folder-contains) keeps the saved games and settings of a player. `skald new` writes one that no other game has. Never change it once people play your game, they would begin anew. A game without `id` uses the name of its own folder, which another game may have too. Letters, digits, `_` and `-` |
-| `engine` | string | `""` | The version of Skald the game was made with or last upgraded to: `skald new` and [`skald upgrade`](cli.md#skald-upgrade---objects---dry) write it at the top. Without it the game counts as an old one, and a game of a newer Skald gives a warning. |
+| `engine` | string | `""` | The version of Skald the game was made with or last upgraded to: `skald new` and [`skald upgrade`](cli.md#skald-upgrade---objects---dry) write it at the top. A nightly writes `"nightly"`, because its number belongs to a version that is not finished yet. Without it the game counts as an old one, and a game of a newer Skald gives a warning. |
 | `format` | integer | 1 | The form of its files. 2 means that everything is written as objects, a form that is still being built. |
 | `start` | string | required | First scene |
 | `fps` | integer | 60 | Frame rate the engine aims for |
@@ -67,7 +67,7 @@ You see a cube on a plain under a clear sky. The defaults of `[env]` are a cold 
 | `[packages]` | table | `{}` | [Packages](packages.md) and the version the game wants: `fishing = "1.2"` |
 | `[replaces]` | table | `{}` | What a package may replace of the engine: `"effects/bullet" = "fishing"`, see [Names of the engine](packages.md#names-of-the-engine) |
 | `[save]` | table | | `version`, `slots`, `autos` and `remember`, see [Saving](saving.md#slots) |
-| `[build]` | table | | How `skald build` makes the finished game: `split` and `max_size` spread it over [files](shipping.md#ways-to-split), `textures` and `leave_out` make it [smaller](shipping.md#a-smaller-game), `icon` is its [picture](shipping.md#name-version-and-icon) |
+| `[build]` | table | | How `skald build` makes the finished game: `split` and `max_size` spread it over [files](shipping.md#ways-to-split), `textures` and `leave_out` make it [smaller](shipping.md#a-smaller-game), `icon` is its [picture](shipping.md#name-version-and-icon), `[build.web]` describes its page [in the browser](browser.md) |
 
 ## Where files are found
 
@@ -569,7 +569,7 @@ Boats, swimmers and loose bodies ride on exactly the waves you see: picture and 
 - Low sun shines through the crests when you look against it.
 - `waves` scales the fine ripples, `foam` the foam, `swell` adds a swell from a storm far away. [`pool:sea`](scripting.md#water) calls a storm from a script.
 
-A scene has one sea state. Several waters may have `sea`, they all show the first one. Beyond the edge of a height map it is deep. The ground counts within 500 m of the camera, further out the sea is drawn as if it were deep. The cost does not depend on how far you see, see [performance](performance.md). `skald recipe meer` is a boat in rising wind, `skald recipe meer_strand` a beach.
+A scene has one sea state. Several waters may have `sea`, they all show the first one. Beyond the edge of a height map it is deep. The ground counts within 500 m of the camera, further out the sea is drawn as if it were deep. The cost does not depend on how far you see, see [performance](performance.md). `skald recipe sea` is a boat in rising wind, `skald recipe sea_beach` a beach.
 
 #### Boats and things that float
 
@@ -781,7 +781,7 @@ snow = 0.0
 | `fur` | false | Hair: highlights along the strands, light from behind, wind. See [Fur](beasts.md#fur). |
 | `groom` | – | Lets single hairs grow on the skin of figures: coat, head, beard, stubble. See [Hair and fur](hair.md) |
 | `skin` | – | Pores, fine lines, uneven blood and sweat, with `special = "skin"`. See [Skin](faces.md#skin) |
-| `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
+| `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/woodgrain.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains. On `terrain`, where it is 1 if not set: patches of old snow, ridges of hard crust and glazed ice, or old and fresh earth. 0 = everywhere the same |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
 | `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Its texture comes with the engine. Visible up to about 160 m. |
@@ -942,7 +942,7 @@ loop = true
 
 Without a line the creature stays where its position is, and a clip that is not a loop takes it along. With a line the spine follows the line, and the recording moves everything else.
 
-`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `himmel_flug` in the game `lab`, `skald recipe creature.fly` finds it.
+`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `sky_flight` in the game `lab`, `skald recipe creature.fly` finds it.
 
 `[seat]` lets somebody ride on it, with [`skald/mount`](riding.md#flying):
 

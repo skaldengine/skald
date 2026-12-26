@@ -1,0 +1,139 @@
+# Minds from text files, minds/heads_*.toml: a trader, soldiers and an archer hold a yard against raiders, later a pack
+# of wolves comes. Nobody plays, the player stands at the stall. Walls and people come from the scene ai.
+height = "ai.hgt"
+preload = ["quadruped_wolf", "ai_arrow", "ai_arc", "ai_blue", "ai_green", "ai_brown", "ai_fur"]
+
+[env]
+sun_angle = 292
+sun_height = 30
+sun_strength = 7.5
+sun_color = [1.0, 0.76, 0.52]
+sky = 0.95
+clouds = 0.4
+aurora = 0.0
+zenith = [0.075, 0.150, 0.330]
+horizon = [0.46, 0.43, 0.44]
+fog = 0.003
+fog_height = 10
+exposure = 1.05
+contrast = 1.1
+vignette = 0.3
+wind = 0.7
+
+[camera]
+pos = [-3, 13, 21]
+target = [0, 0.5, 0.5]
+fov = 54
+
+[nav]
+area = [-16, -14, 16, 14]
+[[nav.spot]]
+name = "stall"
+kind = "trade"
+pos = [-10, 0, 9.3]
+yaw = 0
+[[nav.spot]]
+name = "bell"
+kind = "alarm"
+pos = [-13, 0, 0]
+yaw = 90
+[[nav.spot]]
+kind = "hide"
+pos = [-14, 0, 11.5]
+clip = "panic"
+places = 2
+ring = 0.7
+[[nav.spot]]
+kind = "talk"
+pos = [-6, 0, 8]
+ring = 0.75
+places = 2
+clip = "talk"
+
+# ---------------- Ground, and three pieces of wall to fight around
+[[entity]]
+name = "ground"
+model = "ai_ground"
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+[[place]]
+collider = { shape = "box", size = [2.95, 2.65, 1.4], offset = [0, 2.65, 0] }
+columns = "model x y z yaw"
+rows = """
+ai_rampart0 1.5 0 6.5 90
+ai_rampart1 1.5 0 -6 90
+ai_rampart0 9 0 0 90
+"""
+[[place]]
+model = "ai_barrel"
+collider = { offset = [0, 0.46, 0], shape = "cylinder", size = [0.34, 0.46] }
+rows = """
+-12.2 0 8.2
+-12.0 0 7.3 50
+-13.7 0 1.2
+"""
+[[entity]]
+name = "cart"
+model = "ai_cart"
+pos = [-10, 0, 8]
+collider = { shape = "box", size = [1, 0.62, 0.7], offset = [0, 0.62, 0] }
+
+# ---------------- Who is there. A name behind `is` is a file in minds/
+[[entity]]
+name = "hero"
+character = "ai_hero"
+pos = [-10, 0, 3]
+rot = [180, 0, 0]
+parts.health = { hp = 2000, team = "fort" }
+[[entity]]
+name = "maris"
+character = "ai_people"
+pos = [-6, 0, 10]
+paint = { ai_w_cloak = "ai_brown" }
+parts.mind = { is = "heads_trader" }
+[[entity]]
+name = "captain"
+character = "ai_sword"
+pos = [-6, 0, 1]
+rot = [-90, 0, 0]
+paint = { ai_w_cloak = "ai_blue", ai_w_scarf = "ai_blue", ai_w_fur = "ai_fur" }
+parts.mind = { is = "heads_captain", post = [-6, 0, 1], yaw = -90 }
+[[entity]]
+name = "ulf"
+character = "ai_sword"
+pos = [-5, 0, 4]
+paint = { ai_w_cloak = "ai_blue", ai_w_scarf = "ai_blue", ai_w_fur = "ai_fur" }
+parts.mind = { is = "heads_soldier", route = ["bell", [-4, 0, 4], [-4, 0, -6]] }
+[[entity]]
+name = "sven"
+character = "ai_sword"
+pos = [-5, 0, -5]
+paint = { ai_w_cloak = "ai_blue", ai_w_scarf = "ai_blue", ai_w_fur = "ai_fur" }
+parts.mind = { is = "heads_soldier", route = [[-4, 0, -6], [-9, 0, -7], "captain"] }
+[[entity]]
+name = "eirik"
+character = "ai_arc"
+pos = [-9, 0, -3]
+rot = [-90, 0, 0]
+paint = { ai_w_cloak = "ai_green", ai_w_scarf = "ai_green", ai_w_fur = "ai_fur" }
+parts.mind = { is = "heads_bowman", yaw = -90 }
+[[entity]]
+name = "raider1"
+character = "ai_sword"
+pos = [13, 0, 5]
+rot = [90, 0, 0]
+parts.mind = { is = "heads_bandit", route = [[11, 0, 4], [-2, 0, 1], [11, 0, -5]] }
+[[entity]]
+name = "raider2"
+character = "ai_sword"
+pos = [13, 0, -5]
+rot = [90, 0, 0]
+parts.mind = { is = "heads_bandit", route = [[11, 0, -5], [-2, 0, 0], [11, 0, 4]] }
+[[entity]]
+name = "raider3"
+character = "ai_arc"
+pos = [13, 0, 0]
+rot = [90, 0, 0]
+parts.mind = { is = "heads_bowman", team = "raiders", squad = "raiders", route = [[12, 0, 1], [5, 0, 0]] }

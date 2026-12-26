@@ -1,7 +1,7 @@
 # The smoke over a burning house, computed in advance. 14 m high at scale 1. Above it particles take over
 range = 400
 [[volume]]
-file = "effekte_smoke"
+file = "effects_smoke"
 height = 14
 seconds = 6.4
 loops = true

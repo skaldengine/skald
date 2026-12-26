@@ -1,0 +1,155 @@
+# Rock pieces, written by art/lab/climbing/rock.py
+[[place]]
+tags = ["rock"]
+collider = { shape = "mesh" }
+columns = "model x y z"
+rows = """
+climbing_rock00 0 0 0
+climbing_rock01 0 0 0
+climbing_rock02 0 0 0
+climbing_rock03 0 0 0
+climbing_rock04 0 0 0
+climbing_rock05 0 0 0
+climbing_rock06 0 0 0
+climbing_rock07 0 0 0
+climbing_rock08 0 0 0
+climbing_rock09 0 0 0
+climbing_rock10 0 0 0
+climbing_rock11 0 0 0
+climbing_rock12 0 0 0
+climbing_rock13 0 0 0
+climbing_rock14 0 0 0
+climbing_rock15 0 0 0
+climbing_rock16 0 0 0
+climbing_rock17 0 0 0
+climbing_rock18 0 0 0
+climbing_rock19 0 0 0
+climbing_rock20 0 0 0
+climbing_rock21 0 0 0
+climbing_rock22 0 0 0
+climbing_rock23 0 0 0
+climbing_rock24 0 0 0
+climbing_rock25 0 0 0
+climbing_rock26 0 0 0
+climbing_rock27 0 0 0
+climbing_rock28 0 0 0
+climbing_rock29 0 0 0
+climbing_rock30 0 0 0
+climbing_rock31 0 0 0
+climbing_rock32 0 0 0
+climbing_rock33 0 0 0
+climbing_rock34 0 0 0
+climbing_rock35 0 0 0
+climbing_rock36 0 0 0
+climbing_rock37 0 0 0
+climbing_rock38 0 0 0
+climbing_rock39 0 0 0
+climbing_rock40 0 0 0
+climbing_rock41 0 0 0
+climbing_rock42 0 0 0
+climbing_rock43 0 0 0
+climbing_rock44 0 0 0
+climbing_rock45 0 0 0
+climbing_rock46 0 0 0
+climbing_rock47 0 0 0
+climbing_rock48 0 0 0
+climbing_rock49 0 0 0
+climbing_rock50 0 0 0
+climbing_rock51 0 0 0
+climbing_rock52 0 0 0
+climbing_rock53 0 0 0
+climbing_rock54 0 0 0
+climbing_rock55 0 0 0
+climbing_rock56 0 0 0
+climbing_rock57 0 0 0
+climbing_rock58 0 0 0
+climbing_rock59 0 0 0
+climbing_rock60 0 0 0
+climbing_rock61 0 0 0
+climbing_rock62 0 0 0
+climbing_rock63 0 0 0
+climbing_rock64 0 0 0
+climbing_rock65 0 0 0
+climbing_rock66 0 0 0
+climbing_rock67 0 0 0
+climbing_rock68 0 0 0
+climbing_rock69 0 0 0
+climbing_rock70 0 0 0
+climbing_rock71 0 0 0
+climbing_rock72 0 0 0
+climbing_rock73 0 0 0
+climbing_rock74 0 0 0
+climbing_rock75 0 0 0
+climbing_rock76 0 0 0
+climbing_rock77 0 0 0
+climbing_rock78 0 0 0
+climbing_rock79 0 0 0
+climbing_rock80 0 0 0
+climbing_rock81 0 0 0
+climbing_rock82 0 0 0
+climbing_rock83 0 0 0
+climbing_rock84 0 0 0
+climbing_rock85 0 0 0
+climbing_rock86 0 0 0
+climbing_rock87 0 0 0
+climbing_rock88 0 0 0
+climbing_rock89 0 0 0
+climbing_rock90 0 0 0
+climbing_rock91 0 0 0
+climbing_rock92 0 0 0
+climbing_rock93 0 0 0
+climbing_rock94 0 0 0
+climbing_rock95 0 0 0
+climbing_rock96 0 0 0
+climbing_rock97 0 0 0
+climbing_rock98 0 0 0
+climbing_rock99 0 0 0
+climbing_rock100 0 0 0
+climbing_rock101 0 0 0
+climbing_rock102 0 0 0
+climbing_rock103 0 0 0
+climbing_rock104 0 0 0
+climbing_rock105 0 0 0
+climbing_rock106 0 0 0
+climbing_rock107 0 0 0
+climbing_rock108 0 0 0
+climbing_rock109 0 0 0
+climbing_rock110 0 0 0
+climbing_rock111 0 0 0
+climbing_rock112 0 0 0
+climbing_rock113 0 0 0
+climbing_rock114 0 0 0
+climbing_rock115 0 0 0
+climbing_rock116 0 0 0
+climbing_rock117 0 0 0
+climbing_rock118 0 0 0
+climbing_rock119 0 0 0
+climbing_rock120 0 0 0
+climbing_rock121 0 0 0
+climbing_rock122 0 0 0
+climbing_rock123 0 0 0
+climbing_rock124 0 0 0
+climbing_rock125 0 0 0
+climbing_rock126 0 0 0
+climbing_rock127 0 0 0
+climbing_rock128 0 0 0
+climbing_rock129 0 0 0
+climbing_rock130 0 0 0
+climbing_rock131 0 0 0
+climbing_rock132 0 0 0
+climbing_rock133 0 0 0
+climbing_rock134 0 0 0
+climbing_rock135 0 0 0
+climbing_rock136 0 0 0
+climbing_rock137 0 0 0
+"""
+
+[[place]]
+tags = ["rock"]
+collider = { shape = "mesh" }
+climb = true
+columns = "model x y z"
+rows = """
+climbing_wall00 0 0 0
+climbing_wall01 0 0 0
+"""

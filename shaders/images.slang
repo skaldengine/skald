@@ -11,6 +11,7 @@
 [[vk::binding(7, 1)]] SamplerState S_POINT;
 [[vk::binding(8, 1)]] SamplerState S_MIN;
 [[vk::binding(9, 1)]] SamplerState S_REPEAT;
+[[vk::binding(10, 1)]] Texture2DArray<float> SHADOWS;
 
 struct Image {
     uint size, layer;
@@ -46,8 +47,13 @@ struct Map {
     }
     float4 Load(int3 at) { return MAPS.Load(int4(at.xy, layer, at.z)); }
 };
+struct ShadowMap {
+    uint layer;
+    float4 GatherRed(SamplerState s, float2 uv) { return SHADOWS.Gather(s, float3(uv, layer)); }
+};
 Image image(uint id) { return { id >> 16, id & 0xffff }; }
 Map map(uint id) { return { id }; }
+ShadowMap shadow_map(uint id) { return { id }; }
 Texture3D<float4> noise_volume() { return NOISE; }
 float tex_size(uint id) { return float(512u << (id >> 16)); }
 uint2 image_size(uint id) { return 512u << (id >> 16); }
@@ -67,6 +73,7 @@ uint2 image_size(uint id) { return 512u << (id >> 16); }
 
 [ForceInline] Texture2D<float4> image(uint id) { return T2[NonUniformResourceIndex(id)]; }
 [ForceInline] Texture2D<float4> map(uint id) { return T2[id]; }
+[ForceInline] Texture2D<float4> shadow_map(uint id) { return T2[NonUniformResourceIndex(id)]; }
 [ForceInline] Texture3D<float4> noise_volume() { return T3[0]; }
 float tex_size(uint id) {
     uint w, h;

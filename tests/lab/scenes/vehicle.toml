@@ -1,0 +1,201 @@
+# Cars: a track in the foothills, one car modelled down to the shut lines, five opponents.
+# Drive: skald --game lab dev --scene vehicle. W/S or the triggers, A/D or the stick, Space = handbrake, C = camera
+height = "vehicle.hgt"
+track = "vehicle_ring"
+assist = "sport"
+preload = [
+    "vehicle_number_22", "vehicle_number_31", "vehicle_number_46", "vehicle_number_58", "vehicle_number_93",
+    "vehicle_paint_red", "vehicle_paint_green", "vehicle_paint_orange", "vehicle_paint_silver", "vehicle_paint_black",
+    "vehicle_second_black",
+]
+
+[env]
+fog = 0.00012
+fog_height = 40
+fog_far = 130
+exposure = 1.0
+contrast = 1.12
+saturation = 1.06
+vignette = 0.18
+snow_cover = 0
+snowfall = 0
+
+[sky]
+time = 10.2
+day = 200
+latitude = 46
+north = 30
+speed = 0
+altitude = 600
+
+[weather]
+state = "fair"
+wind_angle = 60
+
+[camera]
+pos = [6, 2, -5]
+target = [0, 0.8, 0]
+fov = 45
+
+[[entity]]
+name = "meadow"
+model = "vehicle_meadow"
+[[entity]]
+name = "slopes"
+model = "vehicle_hang"
+[[entity]]
+name = "mountains"
+model = "vehicle_mountains2"
+
+[[entity]]
+name = "player"
+car = "kestrel"
+pos = [0, 0, 70]
+ground = true
+
+# Buildings along the straight
+[[entity]]
+name = "gantry"
+model = "vehicle_gate"
+pos = [-330, 0.4, 9]
+[[entity]]
+name = "pits"
+model = "vehicle_boxing"
+pos = [-359.4, -0.25, 72]
+rot = [-90, 0, 0]
+collider = { shape = "mesh" }
+[[entity]]
+name = "stand"
+model = "vehicle_grandstand"
+pos = [-306, 0, 46]
+ground = true
+rot = [90, 0, 0]
+
+# Huts with turf roofs in the pasture
+[[place]]
+ground = true
+collider = { shape = "mesh" }
+columns = "model x z yaw scale"
+rows = """
+sky_house -462 -148 64 1.35
+sky_house -478 -128 12 1.05
+sky_house -168 -52 -38 1.3
+sky_house 108 -36 20 1.4
+sky_house 126 -22 104 1.1
+"""
+
+# Mown grass beside the road, thin at its edge, where wheels run wide. Tall grass with flowers behind it
+[[scatter]]
+models = ["vehicle_grass_short0", "vehicle_grass_short1", "vehicle_grass_short2"]
+count = 11000
+seed = 5
+verge = [1.6, 7]
+scale = [0.8, 1.25]
+align = 1
+tilt = 2
+wind = true
+rt = false
+far = 55
+[[scatter]]
+models = ["vehicle_grass_rand0", "vehicle_grass_rand1"]
+count = 4500
+seed = 15
+verge = [0.6, 1.7]
+scale = [0.7, 1.3]
+align = 1
+tilt = 3
+wind = true
+rt = false
+far = 32
+[[scatter]]
+models = ["vehicle_grass_high0", "vehicle_grass_high1", "vehicle_grass_high2"]
+count = 6500
+seed = 6
+road = [0.5, 24]
+scale = [0.8, 1.5]
+clump = 0.35
+wind = true
+rt = false
+far = 80
+avoid = [[-364, 46, 16], [-364, 60, 16], [-364, 74, 16], [-364, 88, 16], [-364, 98, 16], [-300, 30, 12], [-300, 46, 12], [-300, 62, 12]]
+# Stones in the meadow, boulders that came down from the slopes, rocks that stand out of them
+[[scatter]]
+models = ["sky_stone0", "sky_stone1", "sky_stone2", "sky_stone3", "sky_stone4", "sky_stone5"]
+count = 420
+seed = 31
+road = [2, 60]
+scale = [0.10, 0.55]
+sink = 0.25
+tilt = 18
+clump = 0.5
+spacing = 0.8
+avoid = [[-364, 46, 16], [-364, 60, 16], [-364, 74, 16], [-364, 88, 16], [-364, 98, 16], [-300, 30, 12], [-300, 46, 12], [-300, 62, 12]]
+[[scatter]]
+models = ["sky_erratic", "sky_stone0", "sky_stone4"]
+count = 150
+seed = 32
+road = [16, 240]
+scale = [0.8, 3.2]
+sink = 0.3
+tilt = 16
+clump = 0.45
+spacing = 3
+collide = 0.6
+avoid = [[-364, 52, 34], [-364, 92, 34], [-298, 28, 28], [-298, 64, 28]]
+[[scatter]]
+models = ["geometry_namaqualand_cliff_01", "sky_erratic"]
+on = ["mountains"]
+count = 260
+seed = 33
+center = [0, 0]
+radius = [900, 2300]
+scale = [3, 11]
+sink = 0.6
+tilt = 14
+align = 0.6
+clump = 0.4
+spacing = 5
+# Broad-leaved trees in groups between the firs
+[[scatter]]
+models = ["geometry_tree_small_02"]
+count = 110
+seed = 41
+road = [14, 130]
+scale = [1.0, 2.1]
+sink = 0.05
+spacing = 3
+clump = 0.62
+align = 0
+tilt = 4
+avoid = [[-364, 52, 34], [-364, 92, 34], [-298, 28, 28], [-298, 64, 28]]
+wind = true
+collide = 0.2
+[[scatter]]
+models = ["sky_pine0", "sky_pine1"]
+count = 900
+seed = 21
+road = [22, 170]
+scale = [0.8, 1.6]
+sink = 0.25
+spacing = 7
+clump = 0.5
+align = 0
+tilt = 3
+avoid = [[-364, 52, 34], [-364, 92, 34], [-298, 28, 28], [-298, 64, 28]]
+wind = true
+collide = 0.3
+[[scatter]]
+models = ["sky_pine0", "sky_pine1", "sky_pine1"]
+on = ["mountains"]
+count = 3200
+seed = 11
+center = [0, 0]
+radius = [880, 3200]
+scale = [1.0, 1.9]
+sink = 0.5
+spacing = 9
+max_slope = 50
+height = [-10, 700]
+align = 0
+clump = 0.35
+wind = true

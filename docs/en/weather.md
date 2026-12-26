@@ -26,7 +26,7 @@ world.weather:set("storm", 40)     -- a storm rises, in 40 seconds it is here
 world.sky.time = 6                 -- or straight to the morning
 ```
 
-The game `lab` shows everything in one scene, a day in a minute: `skald --game lab play --scene himmel`.
+The game `lab` shows everything in one scene, a day in a minute: `skald --game lab play --scene sky`.
 
 ## A day with a shower
 
@@ -247,7 +247,7 @@ A mistyped state is an error when the scene starts, and it names all that exist:
 
 ### What gets wet and white
 
-- The engine looks at the scene from the direction of the rain. What lies under a roof, a bridge or a tree stays dry and free of snow. This follows moving things as well: a driving car keeps its seats dry. Exact are up to twelve moving things at a time with a radius of 0.4 to 9 m within 32 m of the camera; anything else that moves is followed within half a second. The lab scene `himmel_dach` shows it.
+- The engine looks at the scene from the direction of the rain. What lies under a roof, a bridge or a tree stays dry and free of snow. This follows moving things as well: a driving car keeps its seats dry. Exact are up to twelve moving things at a time with a radius of 0.4 to 9 m within 32 m of the camera; anything else that moves is followed within half a second. The lab scene `sky_roof` shows it.
 - Rain darkens porous surfaces and makes them shine, runs down steep rock and gathers in hollows of the terrain: puddles stand where water would stand. Nothing has to be marked for that.
 - Characters get wet and dry one by one, and faster in the wind. `ent.wet` reads and sets it. Wading makes them wet as well.
 - Snow lies on what faces up, drifts away from the wind and is pushed aside by feet. It melts when no snow falls, faster in the sun and in rain.
@@ -280,7 +280,7 @@ local rough = world.weather:cloud(plane.pos)   -- 0 to 1
 cam:shake(rough * 0.05)
 ```
 
-`:cloud` calculates the same clouds as the picture, without the finest shreds, so it gives the same answer in a recording and without a graphics card. One call costs some microseconds: ask for a few places per frame, not for hundreds. The scene `himmel_flug` of the game `lab` follows a flying serpent from above the clouds down to the valley and back.
+`:cloud` calculates the same clouds as the picture, without the finest shreds, so it gives the same answer in a recording and without a graphics card. One call costs some microseconds: ask for a few places per frame, not for hundreds. The scene `sky_flight` of the game `lab` follows a flying serpent from above the clouds down to the valley and back.
 
 ## In scripts
 
@@ -446,7 +446,7 @@ Measured on an Intel Arc A750 in the game `klamm` with an output of 2560×1440, 
 | Falling rain and splashes | 0.05 |
 | Everything together, against the same scene with a photographed sky | about 1 in the sun, 0.9 to 1.5 in the rain |
 
-A flight through the clouds costs more, because they fill the picture and are close. In the lab scene `himmel_flug` at the same size the pass `clouds` takes 2.3 ms above them, 3.6 ms inside and 0.8 and 1.7 ms at two other places of the flight, in a frame of 10 to 15 ms.
+A flight through the clouds costs more, because they fill the picture and are close. In the lab scene `sky_flight` at the same size the pass `clouds` takes 2.3 ms above them, 3.6 ms inside and 0.8 and 1.7 ms at two other places of the flight, in a frame of 10 to 15 ms.
 
 The rain costs more than its drops because wet things shine: puddles and smooth films get a reflection ray each. Rough wet rock under the open sky does without one. `graphics.weather` lowers the quality of clouds and the number of drops, see [Settings](settings.md). `skald perf` lists the passes `air`, `far air`, `clouds`, `cloud maps`, `shelter`, `tracks+sky` and `particles`.
 

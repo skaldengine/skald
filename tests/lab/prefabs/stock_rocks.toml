@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new stock_rocks --like rocks --seed 2 --wear 0.6 --group stock
+# Two large rocks and rubble around them
+[[entity]]
+name = "stock_rocks"
+model = "stock_rocks"
+collider = { shape = "mesh", material = "stone" }

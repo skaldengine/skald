@@ -7,7 +7,9 @@ use std::collections::HashMap;
 pub const PICTURE: TextureId = TextureId::User(u64::MAX);
 
 pub const PREVIEW: TextureId = TextureId::User(u64::MAX - 1);
-pub type Pictures<'a> = [Option<&'a Image>; 2];
+pub const GAME: TextureId = TextureId::User(u64::MAX - 2);
+
+pub type Pictures<'a> = [Option<&'a Image>; 3];
 
 pub fn bindless(tex: u32) -> TextureId {
     TextureId::User(tex as u64)
@@ -47,7 +49,8 @@ impl Textures {
     pub fn number(&self, id: TextureId, p: Pictures) -> Option<u32> {
         match id {
             PICTURE => p[0].map(|p| p.tex),
-            PREVIEW => p[1].map(|p| p.tex),
+            GAME => p[1].map(|p| p.tex),
+            PREVIEW => p[2].map(|p| p.tex),
             TextureId::User(n) => Some(n as u32),
             TextureId::Managed(n) => self.own.get(&n).map(|i| i.tex),
         }

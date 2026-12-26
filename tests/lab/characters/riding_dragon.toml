@@ -1,0 +1,11 @@
+# The serpent of the clouds, 18 metres long and with a saddle behind its head. Belongs to scenes/riding.toml
+model = "sky_snake"
+body = "spine"
+hair = ["whisker_l", "whisker_r", "plume"]
+scale = 0.42
+radius = 1.4
+height = 2.4
+[seat]                      # like [beast.seat], for a body without legs. Lengths before `scale`
+bone = "spine_03"
+at = [0, 1.0, 0]
+stirrup = [0.86, 1.6]

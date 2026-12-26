@@ -40,10 +40,8 @@ jobs:
     uses: ./.github/workflows/full.yml
   server:
     name: Server for ${{ matrix.system }}
-    needs: [plan, full]
-    if: >
-      !cancelled() && needs.plan.outputs.build == 'true'
-      && (needs.full.result == 'success' || needs.full.result == 'skipped')
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -83,9 +81,37 @@ jobs:
           name: skald-server-${{ matrix.system }}
           path: out/*
           if-no-files-found: error
+  player:
+    name: The player for browsers
+    needs: plan
+    if: needs.plan.outputs.build == 'true' && !inputs.tag
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Is there one in this commit?
+        run: test -f scripts/web/player.py
+      - uses: ./.github/actions/setup
+        with:
+          sound: "false"
+      - run: rustup target add wasm32-unknown-unknown
+      - run: bash tests/web/tools.sh "$RUNNER_TEMP/web" bindgen
+      - run: python3 scripts/web/wgsl.py cache/web/wgsl
+      - run: bash tests/web/draw.sh
+      - run: cp cache/web/wgsl/shaders.json cache/web/page
+      - run: python3 scripts/web/player.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: player
+          path: cache/web/player
+          if-no-files-found: error
   engine:
     name: Engine for ${{ matrix.system }}
-    needs: server
+    needs: [server, player]
     if: ${{ !cancelled() && needs.server.result == 'success' }}
     strategy:
       fail-fast: false
@@ -95,6 +121,8 @@ jobs:
           - { runner: windows-latest, system: windows-x86_64 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    env:
+      SKALD_NIGHTLY: ${{ github.ref == 'refs/heads/main' && !inputs.tag && '1' || '' }}
     defaults:
       run:
         shell: bash
@@ -108,8 +136,21 @@ jobs:
         with:
           pattern: skald-server-*
           path: servers
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: player
+          path: browser
+          merge-multiple: true
       - name: Pack
-        run: python scripts/pack_engine.py "$RUNNER_TEMP/engine" --zip --servers=servers
+        run: |
+          pack() { python scripts/pack_engine.py "$RUNNER_TEMP/engine" --zip --servers=servers "$@"; }
+          if [ -f browser/player.json ]; then
+            pack --web=browser || { echo "::warning::Packed again without the player for browsers"; pack --no-build; }
+          else
+            echo "::warning::Without the player for browsers"
+            pack
+          fi
       - name: Make, check and play a game with it outside of the repository
         run: |
           pack=$(ls "$RUNNER_TEMP"/engine/*.tar.gz "$RUNNER_TEMP"/engine/*.zip 2>/dev/null || true)
@@ -146,10 +187,15 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: skald-*
+          pattern: "skald-*-{x86_64,aarch64}"
           path: out/files
           merge-multiple: true
-      - run: python3 scripts/ci/nightly.py publish --files out/files
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: forgiven
+          path: out/forgiven
+          merge-multiple: true
+      - run: python3 scripts/ci/nightly.py publish --files out/files --forgiven out/forgiven
         env:
           GH_TOKEN: ${{ github.token }}
   attach:

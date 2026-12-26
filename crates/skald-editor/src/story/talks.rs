@@ -192,7 +192,7 @@ fn node(ui: &mut Ui, cx: &mut Cx, file: &str, all: &[(String, String)], i: usize
         }
     }
     let r = r.inner;
-    if r.has_focus() && !done {
+    if crate::shell::focus::hold(&r) && !done {
         ui.data_mut(|d| d.insert_temp(id, t));
         return;
     }

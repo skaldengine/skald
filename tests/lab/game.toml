@@ -1,5 +1,5 @@
-# Laborwelt: für jedes Thema der Engine eine kleine Szene zum Ansehen, Testen und Messen.
-# Modelle und Texturen der Grundausstattung erzeugt `skald new`, siehe README.md
+# The laboratory: a small scene for every topic of the engine, to look at, test and measure.
+# `skald new` makes the models and textures of the basic set, see README.md
 title = "Lab"
 start = "start"
 height = "terrain.hgt"
@@ -7,6 +7,9 @@ load = "scene"
 
 # The first language is the one the game is written in, the others are in texts/
 languages = ["en", "de", "ar", "zh"]
+[packages]
+effects = "0.1"
+platformer = "0.1"
 [save]
 version = 1
 autos = 3

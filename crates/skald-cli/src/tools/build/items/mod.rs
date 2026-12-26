@@ -1,4 +1,5 @@
 mod server;
+mod web;
 
 use super::texts::{of_scene, shipped};
 use anyhow::Result;

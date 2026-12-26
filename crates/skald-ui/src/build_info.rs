@@ -9,6 +9,14 @@ pub struct BuildInfo {
     pub icon: String,
     pub textures: Edge,
     pub leave_out: Vec<String>,
+    pub web: WebInfo,
+}
+#[derive(Clone, Deserialize, Debug, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct WebInfo {
+    pub about: String,
+    pub picture: String,
+    pub download: String,
 }
 #[derive(Clone, Copy, Deserialize, Debug, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -87,6 +95,8 @@ mod tests {
         let b: BuildInfo = toml::from_str("split = \"none\"\nmax_size = \"700MB\"").unwrap();
         assert_eq!((b.split, b.max_size.0), (Split::None, Some(700_000_000)));
         assert!(toml::from_str::<BuildInfo>("max_size = \"7\"").unwrap_err().message().contains("1900MB"));
+        let b: BuildInfo = toml::from_str("[web]\nabout = \"Find the mill\"\npicture = \"art.png\"").unwrap();
+        assert_eq!((&*b.web.about, &*b.web.picture, &*b.web.download), ("Find the mill", "art.png", ""));
         let b: BuildInfo = toml::from_str("textures = 2048\nleave_out = [\"probe\"]").unwrap();
         assert_eq!((b.textures, &*b.leave_out), (Edge(Some(2048)), &["probe".to_string()][..]));
         assert_eq!(("0".parse(), "1024".parse()), (Ok(Edge(None)), Ok(Edge(Some(1024)))));

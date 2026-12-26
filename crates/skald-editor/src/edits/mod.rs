@@ -200,6 +200,9 @@ impl Editor {
                 self.toasts.add(Tone::Bad, format!("{e:#}. What is not saved is still open here"));
             }
         }
+        if self.docs.p.is_trial() && self.docs.p.is_dirty() {
+            self.toasts.add(Tone::Info, "The game runs: scripts are saved, the scene can be saved after stopping");
+        }
         self.projects.versions.again();
         let r = self.docs.keep_now();
         self.kept(r);
@@ -207,6 +210,7 @@ impl Editor {
     pub fn back_up(&mut self) {
         let r = self.docs.keep(self.prefs.autosave);
         self.kept(r);
+        self.write_changes();
     }
     fn kept(&mut self, r: Result<()>) {
         if let Err(e) = r {

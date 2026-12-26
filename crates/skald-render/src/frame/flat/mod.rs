@@ -4,6 +4,8 @@ mod glow;
 mod light;
 mod paint;
 mod targets;
+#[cfg(feature = "web")]
+pub mod web;
 
 use super::{snap::Snap, ui::Ui};
 use crate::{FlatView, Look, Part, View};
@@ -153,7 +155,12 @@ impl Flat {
             None => self.t.push(Targets::new(&cmd.gpu, want)?),
         }
         let ids = cmd.scope("pictures", |cmd| self.art.fetch(cmd, &w.art, s.n))?;
-        let whole = data(v, w, &self.t[k]);
+        let t = &self.t[k];
+        let whole = FlatGpu {
+            light: [0, 1, 2].map(|i| t.light[i].tex),
+            mask: t.mask.tex,
+            ..data(v, w, t.size, [t.halo.emit.w(), t.halo.emit.h()])
+        };
         let f = cmd.data(&[whole]);
         if self.paint.needs_behind(&Ctx { s, v, w, t: &self.t[k], pl, f }) {
             self.t[k].need_behind(&cmd.gpu)?;
@@ -172,8 +179,8 @@ impl Flat {
         Ok(())
     }
 }
-fn data(v: &View, w: &FlatView, t: &Targets) -> FlatGpu {
-    let size = t.size.map(|s| s as f32);
+fn data(v: &View, w: &FlatView, size: [u32; 2], halo: [u32; 2]) -> FlatGpu {
+    let size = size.map(|s| s as f32);
     FlatGpu {
         half: size.map(|s| s * 0.5 / w.fit.texels),
         size,
@@ -185,15 +192,15 @@ fn data(v: &View, w: &FlatView, t: &Targets) -> FlatGpu {
         soak: w.soak,
         haze: w.haze,
         air: w.air,
-        light: [0, 1, 2].map(|i| t.light[i].tex),
-        mask: t.mask.tex,
+        light: [0; 3],
+        mask: 0,
         bounce: w.bounce,
         steps: w.light_steps,
         around: (w.lit && w.bounce > 0.0) as u32,
         count: w.sprites.len() as u32,
         back: w.back.map(|c| [c[0], c[1], c[2], 1.0]),
         origin: [w.at[0] * w.fit.texels - size[0] * 0.5, -w.at[1] * w.fit.texels - size[1] * 0.5],
-        halo: [t.halo.emit.w() as f32, t.halo.emit.h() as f32],
+        halo: halo.map(|s| s as f32),
         nudge: [0.0; 2],
         slide: [0.0; 2],
     }

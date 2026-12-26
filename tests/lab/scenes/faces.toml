@@ -1,0 +1,101 @@
+# Faces: an old monk tells three sentences. Light like a portrait: a warm fire to one side, cold night behind.
+height = ""
+preload = []
+
+[env]
+sun_angle = 205
+sun_height = 16
+sun_color = [0.42, 0.58, 1.0]
+sun_strength = 0
+sun_size = 1.5
+sky = 0.05
+clouds = 0.5
+aurora = 0
+zenith = [0.02, 0.045, 0.11]
+horizon = [0.030, 0.042, 0.070]
+fog = 0.006
+fog_height = 6
+exposure = 1.15
+contrast = 1.08
+vignette = 0.35
+wind = 0.15
+snowfall = 0
+snow_cover = 0
+
+[camera]
+pos = [0.28, 1.69, -1.02]
+target = [0, 1.635, -0.03]
+fov = 27
+aperture = 0.35
+
+[[entity]]
+name = "monk"
+character = "faces_monk"
+pos = [0, 0, 0]
+
+[[light]]                       # the fire, off to his right
+pos = [1.25, 1.95, -1.0]
+color = [1.0, 0.86, 0.72]
+power = 2.4
+radius = 0.16
+range = 9
+flicker = 0.25
+[[light]]                       # sky through the door, a large soft light
+pos = [-1.7, 2.25, -0.75]
+color = [0.55, 0.72, 1.0]
+power = 1.1
+radius = 0.45
+range = 8
+[[light]]                       # behind him: the rim, and light through his ear
+pos = [-0.85, 1.95, 1.25]
+color = [0.70, 0.82, 1.0]
+power = 3.6
+radius = 0.12
+range = 6
+
+# ---------------- His cell: rough stone, a lintel, candles far behind
+[[entity]]
+name = "floor"
+model = "slab"
+pos = [0, -0.2, 0.6]
+scale = [4, 1, 4]
+[[entity]]
+model = "rock0"
+pos = [-1.9, 0.9, 3.3]
+rot = [120, 0, 0]
+scale = 2.3
+[[entity]]
+model = "rock1"
+pos = [1.7, 1.0, 3.6]
+rot = [40, 12, 0]
+scale = 2.6
+[[entity]]
+model = "rock2"
+pos = [0.0, 0.3, 4.4]
+rot = [15, 0, 8]
+scale = 2.9
+[[entity]]
+model = "rock2"
+pos = [0.4, 3.5, 3.9]
+rot = [200, 0, 180]
+scale = 3.0
+[[entity]]
+model = "column"
+pos = [-1.05, -0.2, 2.35]
+[[entity]]
+name = "ledge"
+model = "pedestal"
+pos = [0.75, 0.1, 2.35]
+scale = [0.8, 1.05, 0.5]
+[[entity]]
+name = "candle0"
+pos = [0.52, 1.27, 2.25]
+fire = { scale = 0.055, power = 0.55 }
+[[entity]]
+name = "candle1"
+pos = [0.7, 1.21, 2.4]
+fire = { scale = 0.05, power = 0.45 }
+[[entity]]
+name = "candle2"
+pos = [0.93, 1.24, 2.28]
+fire = { scale = 0.045, power = 0.4 }

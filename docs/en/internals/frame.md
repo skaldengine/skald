@@ -57,6 +57,16 @@ These pairs compute the same thing twice. Change both or neither.
 - **Hexagonal tiling uses two cells of three** (after Mikkelsen, JCGT 2022): as expensive as two ordinary layers. `material_hex.slang`
 - **Roughness, metal and occlusion have half the size of the colour.** Memory is scarce, and one hardly sees it. `res/texture.rs`
 
+## Two views of one world
+
+*Scene* and *Game* of the editor share meshes, textures and figures, and each keeps its own memory from picture to picture. The first is in the `Renderer`, the second waits in `Renderer.aside` and is swapped in while it is drawn. `split/aside.rs`
+
+- **Both pictures of one moment have the same number `n`.** `turn_aside(true)` sets it back by one. What is shared between them, such as deformed figures, belongs to this number.
+- **A view may only be drawn if its last picture has the other parity.** Images with a history come in pairs, and `n & 1` says which one is written. A view that draws less often would otherwise read the image it is writing. `make_due` moves `n` on, `is_due` asks. The editor puts the picture off instead, see `Views::owe`.
+- **Figures take over their pose as the previous one after the last picture, not after the first.** Otherwise the second picture sees no motion. `set_follows` tells the first one that another comes, a split screen does the same with `part.more`. `figures::settle`
+- **What measures itself pauses while there are two.** Soft changes of levels and the budget of distant trees assume one camera.
+- **A view nobody sees gives back its images.** It gets them after four pictures in its place, so that a start and a stop do not build them for nothing.
+
 ## Glass, water, smoke
 
 - **Entry and exit of a body come in any order**, so its length counts with a sign. `glass_light.slang`
