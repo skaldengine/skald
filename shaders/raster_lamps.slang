@@ -1,6 +1,7 @@
 #pragma once
 #include "face_light.slang"
 #include "lamp_cell.slang"
+#include "lamp_shadow.slang"
 #include "lamp_surface.slang"
 
 static uint CHANNELS = 255;
@@ -49,7 +50,7 @@ float3 wide_shine(LampSurf s, Light l) {
     return r.e * nl * d_ggx(nh, a) * v_smith(nv, nl, a) * (s.eye ? 1 : sq(s.a / a));
 }
 
-LampSum lamps_on(Scene f, LampSurf s) {
+LampSum lamps_on(Scene f, LampSurf s, float3 g) {
     LampSum all;
     all.diff = 0;
     all.spec = 0;
@@ -57,7 +58,8 @@ LampSum lamps_on(Scene f, LampSurf s) {
     LampsView lists = lamps(f);
     s.a = max(s.a, .012);
     for (uint k = 0; k < near.n; k++) {
-        Light l = lamp(f, lists.entries[near.at + k].light & 0xffff);
+        uint id = lists.entries[near.at + k].light & 0xffff;
+        Light l = lamp(f, id);
         if ((l.flags & s.channels) == 0) continue;
         uint n = parts_of(l, s.p);
         float3 diff = 0, spec = 0, d;
@@ -66,18 +68,21 @@ LampSum lamps_on(Scene f, LampSurf s) {
             diff += d / float(n);
         }
         if (l.kind > L_SPOT) spec = wide_shine(s, l);
-        all.diff += diff;
-        all.spec += spec;
+        if (lum(diff) + lum(spec) <= 0) continue;
+        float open = (l.flags & LF_BARE) != 0 ? 1 : lamp_open(f, id, s.p, g);
+        all.diff += diff * open;
+        all.spec += spec * open;
     }
     return all;
 }
-float3 lamps_on_face(Scene f, float3 p, float3 n, float wrap) {
+float3 lamps_on_face(Scene f, float3 p, float3 n, float wrap, float3 g) {
     float3 sum = 0, d;
     float wide;
     Cell near = cell_at(f, p);
     for (uint k = 0; k < near.n; k++) {
         float3 e = lamp(f, near.at + k, p, d, wide);
-        sum += e * share(n, d, wrap);
+        e *= share(n, d, wrap);
+        if (lum(e) > 0) sum += e * lamp_open(f, lamps(f).entries[near.at + k].light & 0xffff, p, g);
     }
     return sum;
 }

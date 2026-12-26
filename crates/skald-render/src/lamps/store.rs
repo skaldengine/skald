@@ -111,6 +111,9 @@ impl Store {
         self.old = table;
     }
 
+    pub fn table(&self) -> &[LightGpu] {
+        &self.old
+    }
     pub fn moved(&mut self) -> bool {
         self.now.count > 0 && std::mem::take(&mut self.moved)
     }

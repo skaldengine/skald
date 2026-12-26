@@ -365,7 +365,7 @@ These shaders write `#define RASTER` before their first `#include`. In files tha
 | At most one image of still things per frame, the far maps take turns with what moves | No frame has to pay for all |
 | Pictures without a running game draw everything anew each time | The same picture every time |
 
-The choice of clusters is that of the picture, with one difference: the error of a level of detail is measured in texels of the map, not in pixels. All maps go through one pass, a cluster remembers in three bits which map it is for. It asks for missing pages like the picture does and before it, so `reset` of the picture is left out in such a frame. When a map takes more triangles than its card has time for, `keep_to_the_budget` makes its levels coarser.
+The choice of clusters is that of the picture, with one difference: the error of a level of detail is measured in texels of the map, not in pixels. All maps go through one pass, a cluster remembers in four bits which map it is for. It asks for missing pages like the picture does and before it, so `reset` of the picture is left out in such a frame. When a map takes more triangles than its card has time for, `keep_to_the_budget` makes its levels coarser.
 
 Weak cards smooth each shadow over four by four texels. Others look for what throws the shadow and make the edge wider with its distance, by the size of the sun.
 
@@ -374,6 +374,8 @@ Weak cards smooth each shadow over four by four texels. Others look for what thr
 Both ways share the grid of the lamps and its format, not how it is filled. With rays a full cell draws lots, and the denoiser removes the noise. Without rays there is no denoiser: `raster_lamp_grid.slang` keeps the strongest lamps of a full cell, 32 in the finest level. The grid is filled again only when a lamp has changed or the camera has gone two metres further (`Store::moved`).
 
 `raster_lamps.slang` adds up all lamps of a cell for each pixel. A point or a spot is one direction. A surface, a tube or a glowing model close by is four points of it for the light, further away one. Its highlight comes from the point next to the mirrored view. Skin and hair have formulas of their own, which ask `s.spec` how much of the light arrives. The faces of visible lamps are looked up for each pixel, at most twelve of them, the largest first.
+
+The lamps that shine brightest at the camera get shadow maps, 4 on a weak card and 24 on others (`Lamps` in `cascades.rs`). A narrow cone is one map, everything else a cube of up to six, turned like the lamp. Every map is an image of its own. They go through the same pass as the maps of the sun, which has room for 16 maps per frame, so one or two lamps are drawn per frame and the others wait for their turn. A lamp is drawn again only when it moves itself or when something moves within its range: `LampShadows::due` compares the sum of the stamps of all things there. Nothing closer than `gap` or 1.2 times the radius casts a shadow, as with rays. A lamp without a map shines without a shadow.
 
 ### Characters
 

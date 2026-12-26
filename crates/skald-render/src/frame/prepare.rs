@@ -116,8 +116,8 @@ impl Renderer {
         let shades = match &mut self.passes.raster {
             Some(r) => {
                 let (arrived, fresh) = (self.res.stream.arrived(), reset == 1);
-                let stage =
-                    shade::Stage { meshes: &self.res.meshes, arrived, things, table: inst, eye: eye.pos, fresh };
+                let (meshes, lamps) = (&self.res.meshes[..], self.passes.common.lamps.table());
+                let stage = shade::Stage { meshes, arrived, things, table: inst, eye: eye.pos, fresh, lamps };
                 r.shadows.aim(&self.gpu, cmd, &v.env, &stage, (self.live, now))?
             }
             None => 0,

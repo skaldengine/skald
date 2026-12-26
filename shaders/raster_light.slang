@@ -33,12 +33,12 @@ float3 lit(Scene f, GOut o, float3 p, int2 px) {
     s.sun = shown ? sun_shadow(f, p, g, float2(px)) : 0;
     bool skin = is_kind(s.special, K_SKIN), only_lamps = skin || is_kind(s.special, K_HAIR);
     if (only_lamps) {
-        s.spec = lamps_on_face(f, p, skin ? g : s.n, skin ? WRAP_SKIN : WRAP_HAIR);
+        s.spec = lamps_on_face(f, p, skin ? g : s.n, skin ? WRAP_SKIN : WRAP_HAIR, skin ? g : s.n);
     } else {
         LampSurf face = face_of(p, s.n, s.v, s.albedo, o.material);
         face.channels = CHANNELS;
         if (face.eye) face.nd = g;
-        LampSum near = lamps_on(f, face);
+        LampSum near = lamps_on(f, face, g);
         s.diff += near.diff;
         s.spec = mirrored(f, p, reflect(-s.v, s.n), s.rough) + near.spec;
     }
