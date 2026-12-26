@@ -142,7 +142,10 @@ def game():
 
 def state():
     a = [PROGRAM, "--game", GAME, "editor", "state"]
-    r = subprocess.run(a, cwd=GAME, env=env(), capture_output=True, timeout=60)
+    try:
+        r = subprocess.run(a, cwd=GAME, env=env(), capture_output=True, timeout=15)
+    except subprocess.TimeoutExpired:
+        return None
     return json.loads(r.stdout).get("playing") if r.returncode == 0 else None
 
 
@@ -161,10 +164,22 @@ def press_play():
             U.PostMessageW(h, message, 0x74, more | 0x3F << 16)
 
 
+def play(p, wanted):
+    for n in range(3):
+        press_play()
+        end = time.monotonic() + 20
+        while time.monotonic() < end:
+            if box() or p and p.poll() is not None or state() == "yes":
+                say(f"  Play begins after {n + 1} presses")
+                return fail("the first press was lost") if n else None
+            time.sleep(0.5)
+    fail(f"{wanted}, windows: {[(kind_of(h), text_of(h)) for h in windows(False)]}")
+
+
 def editor():
     p = start("first", "--game", GAME, "edit", "--alone", "--mute", SKALD_LOSE="menu 1")
     say(f"\nThe editor opens: {until('no', 120)}")
-    press_play()
+    play(p, "Play does not begin")
     if goes(p, 60) != "box":
         return fail(f"no message after the loss, playing: {state()}")
     old = {owner(h) for h in windows(False)}
@@ -175,9 +190,7 @@ def editor():
         return fail("the editor does not open again")
     new = {owner(h) for h in windows(False)}
     say(f"The editor is open again as another process: {bool(new - old)}")
-    press_play()
-    if not until("yes", 30):
-        fail("Play does not begin")
+    play(None, "Play does not begin again")
     time.sleep(25)
     if box() or state() != "yes":
         fail(f"Play does not go on: {box()}, {state()}")
