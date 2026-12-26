@@ -16,7 +16,7 @@ pub(super) const AT_ANSWERS: u32 = COUNTERS + NODES * 7 + CLUSTERS * 4 + PAGES *
 const WORDS: u32 = AT_ANSWERS + ANSWERS * 2;
 
 pub struct Lists {
-    pub(super) work: Buffer,
+    pub(in crate::frame) work: Buffer,
     pub(super) visible: Buffer,
     pub(super) orders: Buffer,
     back: Vec<Buffer>,
