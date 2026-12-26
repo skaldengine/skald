@@ -182,7 +182,9 @@ A right click on a tab renames, copies or deletes the scene.
 
 ## Objects
 
-A scene made of objects shows them as a tree, each below its parent. Scenes in the older form keep the outline described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade` has brought them up to date.
+A scene made of objects shows them as a tree, each below its parent. Scenes in the older form keep the outline described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade --objects` has turned them into objects.
+
+*Create*, *Blocks* and `skald place` make objects in a scene that already has some, and the older form in every other scene, also in an empty one. A lamp or an empty object has no sign in the picture yet, choose it in the hierarchy.
 
 ### The tree
 

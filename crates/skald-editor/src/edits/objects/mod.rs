@@ -5,6 +5,7 @@ mod library;
 mod map;
 mod place;
 mod things;
+mod wheels;
 
 pub use clip::{copy, is_objects, paste, paste_below};
 pub use commands::{
@@ -13,6 +14,7 @@ pub use commands::{
 pub use library::{from_asset, into_prefab};
 pub use place::{apply as apply_place, can as can_place, get as get_place, seat, settle};
 pub use things::{SEEN, component, has, is_empty, seen_and_lit, shows, wheels_below};
+pub use wheels::wheels;
 
 use crate::{editor::Editor, toast::Tone};
 use anyhow::{Context, Result, ensure};
@@ -97,6 +99,6 @@ impl Editor {
         self.docs.inside.as_ref().map_or_else(|| self.docs.main(), |i| i.file.clone())
     }
     pub fn has_objects(&self) -> bool {
-        self.docs.p.objects(&self.stage_file()).is_some_and(|all| !all.is_old() && !all.is_empty())
+        self.docs.p.has_objects(&self.stage_file())
     }
 }

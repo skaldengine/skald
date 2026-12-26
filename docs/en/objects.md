@@ -1,6 +1,6 @@
 # Objects
 
-> **Being built, not usable yet.** This page describes how games will be written after the change to objects. No released version of Skald reads these files, and details may still change. Until then, [the scene format](scene-format.md) is what counts. In the source of the engine, scripts can already use all of it: [your own components](#your-own-components) and [objects in scripts](#objects-in-scripts).
+> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new` still writes games in [the older form](scene-format.md), which keeps running, and `skald upgrade --objects` turns such a game into objects when you ask for it: wait with that if you build scenes in the editor, whose picture [shows no signs for lamps and empty objects yet](editor.md#objects).
 
 Everything in a scene is an object. An object has a name, a place, objects below it, and components that say what it is: a model, a lamp, a body for the physics, a camera, or a script of yours.
 
@@ -260,7 +260,7 @@ A figure, a car, a soft body and a thing with `body` move by themselves. As chil
 
 ## From the old form
 
-`skald upgrade` turns `[[entity]]`, `[[light]]`, `[[prefab]]`, `[[vehicle]]`, `parts.` and `group` into objects, in scenes, prefabs and scripts. Comments, order and spelling stay.
+`skald upgrade --objects` turns `[[entity]]`, `[[light]]`, `[[prefab]]`, `[[vehicle]]`, `parts.` and `group` into objects, in scenes, prefabs and scripts. Comments, order and spelling stay.
 
 | Old | New |
 |---|---|
