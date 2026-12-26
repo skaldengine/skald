@@ -48,7 +48,7 @@ impl World {
             let Some(c) = e.char.as_ref().filter(|c| c.desc.smash.run > 0.0 && c.mount.is_none() && e.stands()) else {
                 continue;
             };
-            let held = (HELD..HELD + dt).contains(&c.stance.stuck);
+            let held = (HELD..HELD + dt).contains(&c.stance.still);
             let v = if held {
                 c.wish().with_y(0.0).clamp_length_max(c.grip() * RUN_UP)
             } else {

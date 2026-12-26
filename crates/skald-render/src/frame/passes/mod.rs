@@ -36,12 +36,12 @@ impl DerefMut for Passes {
 impl Passes {
     pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines, rays: bool) -> Result<Self> {
         if !rays {
-            let mut common = pl.resting(rests, |pl| Common::new(gpu, pl))?;
+            let mut common = pl.resting(rests, |pl| Common::new(gpu, pl, false))?;
             common.upscale.smooth_with(Smooth::new(pl)?);
             return Ok(Self { common, rays: None, raster: Some(Raster::new(gpu, pl)?) });
         }
         let geometry = Geometry::new(gpu, pl)?;
-        let common = Common::new(gpu, pl)?;
+        let common = Common::new(gpu, pl, true)?;
         let rays = Some(RayPasses::new(gpu, pl, geometry)?);
         pl.resting(|_| true, |pl| Raster::steps(pl).and(Smooth::new(pl)).map(drop))?;
         Ok(Self { common, rays, raster: None })
@@ -98,8 +98,11 @@ impl Passes {
     }
 }
 
-const LIGHT: [&str; 11] = [
+const LIGHT: [&str; 17] = [
+    "air_ambient.slang",
+    "air_tables.slang",
     "cloth.slang",
+    "cloud_noise.slang",
     "develop.slang",
     "editor_pass.slang",
     "framegen.slang",
@@ -110,6 +113,9 @@ const LIGHT: [&str; 11] = [
     "post_debug.slang",
     "skin.slang",
     "ui.slang",
+    "ui_bare.slang",
+    "ui_painted.slang",
+    "ui_plain.slang",
 ];
 pub(crate) fn rests(file: &str) -> bool {
     !LIGHT.contains(&file) && !file.starts_with("fsr_") && !file.starts_with("raster_")

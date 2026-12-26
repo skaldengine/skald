@@ -88,7 +88,7 @@ impl Wreck {
     }
     fn beside(&self, k: usize, at: Vec3) -> f32 {
         let Some(l) = self.lump(&self.chips[k]).filter(|l| l.fixed && !l.dead) else { return f32::MAX };
-        let p = l.at.1.inverse() * (at - l.at.0);
+        let p = l.at.1.inverse() * (at - self.spot(k));
         let hull = self.shards.pieces[k].hull.iter().map(|q| *q * self.scale);
         let (lo, hi) = hull.fold((Vec3::MAX, Vec3::MIN), |(lo, hi), q| (lo.min(q), hi.max(q)));
         if lo.cmple(hi).all() { p.clamp(lo, hi).distance(p) } else { f32::MAX }

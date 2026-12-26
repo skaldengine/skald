@@ -1,5 +1,5 @@
 # The clearing around the board. The board itself is built from levels.toml by scripts/start.luau.
-# All keys: skald docs scene-format
+# All keys: skald docs objects, skald docs scene-format
 [env]
 sun_angle = 232             # compass direction in degrees
 sun_height = 27
@@ -27,11 +27,11 @@ pos = [0, 10.4, 6.8]
 target = [0, 0, 0.3]
 fov = 38
 
-[[entity]]
+[[object]]
 name = "plain"
 model = "plain"
 pos = [0, -0.16, 0]
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"      # characters/wanderer.toml
 
@@ -52,7 +52,7 @@ rows = """
  4.4 -0.2 -7.9  10
 -4.8 -0.2 -7.6 100
 """
-[[entity]]
+[[object]]
 model = "lintel"
 pos = [-6.6, 0.02, 6.2]
 rot = [28, 0, 4]

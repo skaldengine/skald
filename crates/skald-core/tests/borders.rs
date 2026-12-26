@@ -3,15 +3,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-static PACKAGES: [(&str, &str, &[&str]); 15] = [
+static PACKAGES: [(&str, &str, &[&str]); 13] = [
     (
         "core",
         "board camera carry combat component components glyphs grid health logic menu motion move net panes parts phase \
          player players pointer prelude save score sheet signals spawn store topdown ui view who whose",
         &[],
     ),
-    ("cars", "drive", &[]),
-    ("racing", "race", &["cars"]),
     ("planes", "fly", &[]),
     ("animals", "beast creature mount pack", &[]),
     ("ai", "ai components/mind crowd parts/mind words/ai", &[]),

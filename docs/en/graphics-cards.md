@@ -76,7 +76,7 @@ The `state` of a feature is one of these:
 | Warning | What it means for you |
 |---|---|
 | `No graphics card in this computer can run Skald. It needs Vulkan 1.3: …` | Install the current driver first. If the warning stays, the card is too old. The lines after it say what each card lacks, for example `… lacks Vulkan 1.3` |
-| `… draws 3D games in a simple way, without reflections, forests, water and effects, because it lacks …` | The game runs, but looks [much plainer](#optional-features). The current driver may bring what is missing |
+| `… draws 3D games in a simple way, without forests and effects, because it lacks …` | The game runs, but looks [much plainer](#optional-features). The current driver may bring what is missing |
 | `… runs 2D games only, because for 3D it lacks …: update the graphics driver, and if that does not help, …` | A [2D game](2d.md) works, a 3D scene ends with a message |
 | `SKALD_AS is set, so this is …: remove that variable to use the real card` | The numbers are those of an [old card](#play-an-old-card), not of yours |
 | `… has N MB of graphics memory, large scenes want 6 GB or more. Textures will be coarser` | The game runs. Try the preset `low` or `medium` |
@@ -196,7 +196,7 @@ The lists are in `crates/skald-gpu/src/device/demands.rs`. `missing_for_2d` in `
 
 ## Optional features
 
-3D games show everything with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. Without either of them Skald draws them in a [simple way](architecture.md#drawing-without-mesh-shaders) that is still being built: no reflections, water and effects, no forests. No real older card has tried it yet. [2D games](2d.md) need neither, only Vulkan 1.3, which drivers offer from GTX 900 and RX 400 on, and a handful of common features that `missing_for_2d` names if one is absent. So far 2D has only run on a new card with the features for 3D switched off. Nobody has tried it on an older card or on the chip in an older Intel processor, such as HD 620. For those chips Vulkan 1.3 also takes a recent driver from Intel. A [report](#a-report-from-somebody-elses-computer) from such a computer helps.
+3D games show everything with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. Without either of them Skald draws them in a [simple way](architecture.md#drawing-without-mesh-shaders) that is still being built: reflections only of what is in the picture, [water](architecture.md#water-without-rays) without swell, no effects, no forests. No real older card has tried it yet. [2D games](2d.md) need neither, only Vulkan 1.3, which drivers offer from GTX 900 and RX 400 on, and a handful of common features that `missing_for_2d` names if one is absent. So far 2D has only run on a new card with the features for 3D switched off. Nobody has tried it on an older card or on the chip in an older Intel processor, such as HD 620. For those chips Vulkan 1.3 also takes a recent driver from Intel. A [report](#a-report-from-somebody-elses-computer) from such a computer helps.
 
 Everything in this table is a bonus. Skald uses it where the card has it, and does without where it does not.
 
@@ -232,6 +232,19 @@ In PowerShell: `$env:SKALD_WITHOUT = "async_loading"`. What was not set up at th
 `ray_pipeline` is finished but off, because it is slower on the only card it could be measured on: on an Arc A750, the pass `light (rt)` takes 34 to 86 % longer with it in all pictures of the gorge and the cave. The shading code is the same for both. On other cards it may be faster, which a [report](#a-report-from-somebody-elses-computer) measures.
 
 A name that does not exist is not an error, but the log says it: `SKALD_WITHOUT: there is no feature 'ray'. Known: memory_budget, ray_pipeline, …`.
+
+## Menus in a simple way
+
+Texts, displays and menus of the game are drawn by one large shader that reads its values from memory. Intel graphics inside the processor lost the card over it, so there are three simpler ways:
+
+| `SKALD_PLAIN` | How | What is missing |
+|---|---|---|
+| `0` | One shader for everything. Every card except those below | Nothing |
+| `1` | A small shader for each kind of item, which reads no memory for a pixel. The last picture of a frame is computed in one place and drawn in another. Intel graphics inside the processor | Panels in the world do not fade behind things: `hide` of [`ui:panel`](ui.md) counts as 1. [Shaders of the game](shaders.md) in menus are left out, the log says so once |
+| `2` | Only boxes, letters and pictures made of triangles | The same, and round corners and soft edges |
+| `3` | The processor paints the menus into one picture | The same. It costs time of the processor whenever a menu changes |
+
+You need not choose. When the card stops working while a menu is drawn, Skald notes the next way for this card and this driver, says so in the message, and the next start uses it. Each way is tried once, the one that works stays. A new driver begins from the front. The note is `menus.txt` in the folder of Skald for your user (`%APPDATA%\Skald` on Windows): delete it to begin again. When the message could not name the step, the note is a guess: it is taken back if the next message names another step, and after 20 starts Skald tries the way before once more. A loss in any other step changes nothing.
 
 ## Work beside drawing
 
@@ -330,14 +343,14 @@ After a driver died while it made a pipeline, the next start is a careful one: o
 
 ### When the card stops answering
 
-A driver gives up when one step takes too long or reads where it must not. The game then ends with this message:
+A driver gives up when one step takes too long or reads where it must not. The game then ends with this message, and an editor opens again after it and offers what was not saved:
 
 ```text
 The graphics card stopped working. Start it once more: if it happens again, the message then names the step
 ```
 
 1. Play it again up to that point: `skald replay load cache/crash/<time>/last.replay`. If it happens again, you have a way to reproduce it.
-2. Start it once more, the finished game or `skald play`. After such an end the next three starts let every step wait for the one before, which is a little slower, and the message then names the culprit: `The graphics card stopped working in step 412 of 430: …`, with the names of the last steps. It also stands in `crash.txt`. For every other command, such as `skald shot`, set `SKALD_STEPS=1` in the environment.
+2. Start it once more, the finished game or `skald play`. After such an end the next three starts let every step wait for the one before, which is a little slower, and the message then names the culprit: `The graphics card stopped working in step 412 of 430: …`, with the names of the last steps. It also stands in `crash.txt`, and the message of a finished game says in which folder that file lies. Your own folders are shortened in it to `~` and `%APPDATA%`, so you can pass it on. For every other command, such as `skald shot`, set `SKALD_STEPS=1` in the environment.
 3. If the step belongs to a [shader of your game](shaders.md), look for a loop without an end in it.
 4. If it belongs to the engine, turn the optional features off one after the other. Then [report it](../../CONTRIBUTING.md) with the file that `skald doctor --report` writes.
 

@@ -98,7 +98,7 @@ fn a_step_writes_only_formats_every_browser_can_write() {
     for format in [Format::Rgba8, Format::Rgba16F, Format::R32F, Format::R32U, Format::Rg32U] {
         assert!(with(fill(format)).is_ok(), "{format:?}");
     }
-    for format in [Format::R8, Format::Rg16F, Format::Rg11b10F, Format::Depth32F] {
+    for format in [Format::R8, Format::Rg8, Format::Rg16F, Format::Rg11b10F, Format::Depth32F] {
         assert!(sentence(fill(format)).contains(&format!("writes the image 'picture' as {format:?}")));
     }
 }

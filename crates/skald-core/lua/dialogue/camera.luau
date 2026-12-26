@@ -139,8 +139,8 @@ function C.show(kind, a, b, blend, secs)
         from.focus = cam.focus
     else
         from = nil
-        cam:cut()
     end
+    s.jumps = from == nil
     shot = s
 end
 function C.current() return shot end
@@ -173,6 +173,10 @@ on_tick(function(_, real)
         pos, target = from.pos + (pos - from.pos) * q, from.target + (target - from.target) * q
         fov, ap, focus = lerp(from.fov, fov, q), lerp(from.aperture, ap, q), lerp(from.focus, focus, q)
         if q >= 1 then from = nil end
+    end
+    if s.jumps then
+        s.jumps = false
+        cam:cut()
     end
     cam.pos, cam.target, cam.fov, cam.roll = pos, target, fov, roll
     cam.aperture, cam.focus, cam.see_through = ap, focus, 0

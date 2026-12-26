@@ -82,6 +82,23 @@ const PAIR: &str = "[camera]\npos = [3, 2, 5]\ntarget = [3, 1, 0]
 const MAN: &str = "model = \"man\"\nanims = \"a\"\nidle = \"stands\"\nradius = 0.3\nheight = 1.8\n";
 const STANDS: &str = "[stands]\nloop = true\nkey = [{ t = 0, hips = [0, -0.02, 0] }, { t = 2 }]\n";
 
+fn figures(name: &str, script: &str, talk: &str) -> (Game, skald_core::assets::Assets) {
+    let files = [
+        ("scenes/s.toml", PAIR),
+        ("scripts/s.luau", script),
+        ("characters/man.toml", MAN),
+        ("anims/a.toml", STANDS),
+        ("dialogue/cast.toml", CAST),
+        ("dialogue/wren.talk", talk),
+    ];
+    let mut a = game(name, &files);
+    let mut m = skald_asset::MeshInfo::default();
+    m.bones = body::bones();
+    a.models.insert("man".into(), std::sync::Arc::new(m));
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 5);
+    (g, a)
+}
 fn first_shot(name: &str, how: &str) -> [f32; 2] {
     let script = format!(
         "local view = require('skald/dialogue/camera')
@@ -90,22 +107,29 @@ fn first_shot(name: &str, how: &str) -> [f32; 2] {
             require('skald/dialogue').start('wren'{how})
         end"
     );
-    let files = [
-        ("scenes/s.toml", PAIR),
-        ("scripts/s.luau", &script),
-        ("characters/man.toml", MAN),
-        ("anims/a.toml", STANDS),
-        ("dialogue/cast.toml", CAST),
-        ("dialogue/wren.talk", TALK),
-    ];
-    let mut a = game(name, &files);
-    let mut m = skald_asset::MeshInfo::default();
-    m.bones = body::bones();
-    a.models.insert("man".into(), std::sync::Arc::new(m));
-    let mut g = Game::new(&a, "s", Default::default()).unwrap();
-    run(&mut g, &a, 5);
+    let (mut g, _a) = figures(name, &script, TALK);
     ["cam.pos - v3(3, 2, 5)", "head - v3(3, 1.6, 0)"]
         .map(|way| g.eval(&format!("return vector.magnitude({way})")).unwrap().parse().unwrap())
+}
+#[test]
+fn a_conversation_says_that_it_cuts_in_the_frame_in_which_the_camera_jumps() {
+    let script = "D = require('skald/dialogue')
+        function start() go(function() wait(0.2) D.start('wren') end) end";
+    let talk = ["over", "close", "wide", "close"].map(|shot| format!("Wren: Yes. #cam:{shot}\n")).concat();
+    let (mut g, a) = figures("role_jump", script, &format!("== start\n{talk}"));
+    let mut jumps = 0;
+    for k in 0..160 {
+        let before = g.world.borrow().cam.pos;
+        if k % 10 == 9 {
+            g.eval("if D.active then D.next() end").unwrap();
+        }
+        run(&mut g, &a, 1);
+        let w = g.world.borrow();
+        let far = w.cam.pos.distance(before);
+        assert_eq!(w.cut, far > 0.2, "frame {k}: the camera moved by {far} m");
+        jumps += w.cut as u32;
+    }
+    assert_eq!(jumps, 4);
 }
 #[test]
 fn a_conversation_cuts_to_its_first_shot_unless_it_is_told_to_glide() {

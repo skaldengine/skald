@@ -31,12 +31,12 @@ pub struct Common {
     pub(crate) screens: screens::Screens,
 }
 impl Common {
-    pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Self> {
+    pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines, rays: bool) -> Result<Self> {
         Ok(Self {
             figures: figures::Figures::new(pl),
             lamps: Store::new(gpu, pl)?,
             sky: sky::Sky::new(gpu, pl)?,
-            fog: fog::Fog::new(gpu, pl)?,
+            fog: fog::Fog::new(gpu, pl, rays)?,
             cards: cards::Cards::new(pl),
             haze: effects::haze::Haze::new(pl),
             volumes: volumes::Volumes::new(pl),
@@ -52,7 +52,7 @@ impl Common {
             framegen: framegen::FrameGen::new(pl),
             weather: weather::Weather::new(pl),
             rubber: Default::default(),
-            ui: ui::Ui::new(pl),
+            ui: ui::Ui::new(gpu, pl),
             #[cfg(feature = "editor")]
             editor: editor::Editor::new(gpu, pl)?,
             snap: Default::default(),

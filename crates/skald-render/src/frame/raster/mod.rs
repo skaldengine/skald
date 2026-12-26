@@ -1,12 +1,20 @@
+mod clouds;
+mod fog;
 mod lamps;
 mod lists;
+mod near;
 mod plan;
+mod rain;
 mod shade;
 mod sky;
 mod smooth;
+mod stars;
 #[cfg(test)]
 pub(super) mod tests;
+mod turn;
+mod water;
 
+pub use rain::{air_of, blow};
 pub use shade::Kinds;
 pub use smooth::Smooth;
 
@@ -16,14 +24,20 @@ use super::{
     pyramid::Pyramid,
     shade::{self as shadow, Shadows},
 };
-use crate::lamps::Store;
-use anyhow::Result;
+use crate::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, Quality, Rays, lamps::Store};
+use anyhow::{Context, Result};
+use clouds::Clouds;
+use fog::Fog;
 use lamps::LampGrid;
 use lists::Lists;
+use near::Near;
 use plan::Values;
+use rain::Rain;
 use shade::Shade;
 use skald_gpu::{Bound, Buffer, Cmd, Gpu, Image, Pipe, Pipelines, Steps};
 use sky::SkyMap;
+use stars::Stars;
+use water::Water;
 
 pub struct Raster {
     first: Steps,
@@ -31,25 +45,74 @@ pub struct Raster {
     pyramid: Pyramid,
     sky: SkyMap,
     shade: Shade,
+    stars: Stars,
+    rain: Rain,
+    near: Near,
+    pub(crate) water: Water,
+    pub(super) clouds: Clouds,
+    pub(super) fog: Fog,
     lamps: LampGrid,
     pub(super) shadows: Shadows,
     pub kinds: Kinds,
     pub(crate) lists: Lists,
 }
-pub struct Made(Steps, Steps, Pyramid, SkyMap, Shade, LampGrid, shadow::Made);
+pub struct Made {
+    first: Steps,
+    second: Steps,
+    pyramid: Pyramid,
+    sky: SkyMap,
+    shade: Shade,
+    stars: Stars,
+    rain: Rain,
+    near: Near,
+    water: Water,
+    clouds: Clouds,
+    fog: Steps,
+    lamps: LampGrid,
+    shadows: shadow::Made,
+}
 impl Raster {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
-        let Made(first, second, pyramid, sky, shade, lamps, shadows) = Self::steps(pl)?;
-        let (shadows, lists) = (Shadows::new(gpu, shadows)?, Lists::new(gpu)?);
-        Ok(Self { first, second, pyramid, sky, shade, lamps, shadows, kinds: Kinds::default(), lists })
+        let m = Self::steps(pl)?;
+        Ok(Self {
+            first: m.first,
+            second: m.second,
+            pyramid: m.pyramid,
+            sky: m.sky,
+            shade: m.shade,
+            stars: m.stars,
+            rain: m.rain,
+            near: m.near,
+            water: m.water,
+            clouds: m.clouds,
+            fog: Fog::new(gpu, m.fog)?,
+            lamps: m.lamps,
+            shadows: Shadows::new(gpu, m.shadows)?,
+            kinds: Kinds::default(),
+            lists: Lists::new(gpu)?,
+        })
     }
     pub fn steps(pl: &mut Pipelines) -> Result<Made> {
-        let (first, second) = (Steps::new(pl, plan::first()?), Steps::new(pl, plan::second()?));
-        let (pyramid, sky, shade) = (Pyramid::new(pl), SkyMap::new(pl)?, Shade::new(pl)?);
-        Ok(Made(first, second, pyramid, sky, shade, LampGrid::new(pl)?, Shadows::steps(pl)?))
+        Ok(Made {
+            first: Steps::new(pl, plan::first()?),
+            second: Steps::new(pl, plan::second()?),
+            pyramid: Pyramid::new(pl),
+            sky: SkyMap::new(pl)?,
+            shade: Shade::new(pl)?,
+            stars: Stars::new(pl)?,
+            rain: Rain::new(pl)?,
+            near: Near::new(pl)?,
+            water: Water::new(pl)?,
+            clouds: Clouds::new(pl)?,
+            fog: Fog::steps(pl)?,
+            lamps: LampGrid::new(pl)?,
+            shadows: Shadows::steps(pl)?,
+        })
     }
-    pub fn wanted(&self, k: Kinds) -> impl Iterator<Item = Pipe> + use<> {
-        self.shade.wanted(k)
+    pub fn wanted(&self, k: Kinds, air: u32) -> impl Iterator<Item = Pipe> + use<> {
+        let some = |on: u32, pipes: &[Pipe]| if air & on != 0 { pipes.to_vec() } else { vec![] };
+        let sky = some(AIR_CLOUDS, self.clouds.pipes()).into_iter().chain(some(AIR_SKY, self.stars.pipes()));
+        self.shade.wanted(k).chain(sky).chain(some(AIR_WEATHER, self.rain.pipes())).chain(self.water.pipes())
     }
     pub(crate) fn visible(&self) -> &Buffer {
         &self.lists.visible
@@ -87,13 +150,30 @@ impl Raster {
             l.copy_back(cmd, n);
         });
     }
-    pub(super) fn sky(&self, cmd: &mut Cmd, x: &Ctx, map: &Image) {
-        cmd.scope("tracks+sky", |cmd| self.sky.record(cmd, x, map));
+    pub(super) fn sky(&self, cmd: &Cmd, x: &Ctx, map: &Image) {
+        self.sky.record(cmd, x, map);
     }
     pub(super) fn lamps(&self, cmd: &mut Cmd, x: &Ctx, lamps: &mut Store) {
         self.lamps.record(cmd, x, lamps);
     }
-    pub(super) fn shade(&self, cmd: &mut Cmd, x: &Ctx) -> Result<()> {
-        cmd.scope("materials", |cmd| self.shade.record(cmd, x, &self.lists.visible, self.kinds))
+    pub(super) fn stars(&self, cmd: &mut Cmd, x: &Ctx, stars: &Buffer, n: u32) {
+        cmd.scope("stars", |cmd| self.stars.record(cmd, x, stars, n));
+    }
+    pub(super) fn fall(&self, cmd: &mut Cmd, x: &Ctx, fine: f32) {
+        if air_of(x.v) & AIR_WEATHER != 0 {
+            cmd.scope("particles", |cmd| self.rain.record(cmd, x, fine.min(1.5)));
+        }
+    }
+    pub(super) fn water(&mut self, gpu: &Gpu, cmd: &mut Cmd, x: &Ctx, q: &Quality) -> Result<()> {
+        let mirror = q.reflections >= Rays::Half && x.reset != 1;
+        cmd.scope("water", |cmd| self.water.record(gpu, cmd, x, mirror))
+    }
+    pub(super) fn near(&mut self, gpu: &Gpu, cmd: &mut Cmd, x: &Ctx) -> Result<()> {
+        cmd.scope("small shadows", |cmd| self.near.record(gpu, cmd, x))
+    }
+    pub(super) fn shade(&self, cmd: &mut Cmd, x: &Ctx, q: &Quality) -> Result<()> {
+        let close = self.near.made().context("the small shadows are drawn before the light")?;
+        let (images, mirror) = ((&self.lists.visible, close), q.reflections >= Rays::Half);
+        cmd.scope("materials", |cmd| self.shade.record(cmd, x, images, self.kinds, mirror))
     }
 }
