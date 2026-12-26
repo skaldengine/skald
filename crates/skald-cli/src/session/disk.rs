@@ -1,8 +1,9 @@
-use std::{io::Result, path::PathBuf, thread::JoinHandle};
+use skald_work::{Aside, aside};
+use std::{io::Result, path::PathBuf};
 
 #[derive(Default)]
 pub(super) struct Disk {
-    work: Option<JoinHandle<Result<()>>>,
+    work: Option<Aside<Result<()>>>,
     stuck: bool,
 }
 impl Disk {
@@ -10,7 +11,7 @@ impl Disk {
         self.work.is_some()
     }
     pub fn write(&mut self, p: PathBuf, text: Result<Vec<u8>>) {
-        self.work = Some(std::thread::spawn(move || skald_files::save(&p, &text?)));
+        self.work = Some(aside("store", move || skald_files::save(&p, &text?)));
     }
     pub fn failed(&mut self, wait: bool) -> bool {
         let Some(work) = self.work.take_if(|w| wait || w.is_finished()) else { return false };

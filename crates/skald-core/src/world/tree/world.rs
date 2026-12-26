@@ -49,6 +49,9 @@ impl World {
         if !self.tree.children(id).is_empty() {
             self.settle();
         }
+        if !self.tree.is_active(id) {
+            self.rest_ties();
+        }
         self.seat_below(id)
     }
     pub fn hang_in_place(&mut self, id: u32, parent: Option<u32>) -> Result<()> {

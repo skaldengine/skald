@@ -37,7 +37,10 @@ pub struct Watch(Arc<Inner>);
 pub(super) struct Pulse(Weak<Inner>);
 impl Pulse {
     pub(super) fn calm(&self) {
-        self.0.upgrade().iter().for_each(|i| i.hits.store(0, Relaxed));
+        if let Some(i) = self.0.upgrade() {
+            i.hits.store(0, Relaxed);
+            i.next.store(0, Relaxed);
+        }
     }
 }
 

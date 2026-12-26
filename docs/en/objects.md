@@ -223,7 +223,7 @@ car:remove()                  -- with everything below
 - `needs = may("list")` in a component of the engine, such as a door, takes names of switches and of signals. `signal("power", true)` sets a signal, `signal("power", false)` takes it back.
 - `self:listen("won", f)` in a component hears `emit("won")` and ends by itself with the component.
 
-A figure and a thing with `body` move by themselves. As children they are switched off, copied and removed with their parent, but they do not follow it. Only `teleport` takes them along: they stand at the new place as they stood at the old one.
+A figure, a car, a soft body and a thing with `body` move by themselves. As children they are switched off, copied and removed with their parent, but they do not follow it. Only `teleport` takes them along: they stand at the new place as they stood at the old one.
 
 ## Physics below a parent
 
@@ -242,7 +242,9 @@ A figure and a thing with `body` move by themselves. As children they are switch
 - What breaks below a body, a figure or a boat breaks loose and does not hang on it any more. Below objects that only group things it breaks as it does at the top: what stands on its foot stays standing.
 - `touched` is called on the object whose shape was met and on the object with the body.
 - A joint takes the path of an object: `b = "car/hook"` holds the body of `car` at the place of the hook.
-- `active = false` takes colliders and bodies out of the simulation. Switched on again they are where they were, at rest. Joints of a body that was switched off are gone, a figure that was lying stands again, and pieces of something broken stay where they are.
+- `active = false` takes colliders and bodies out of the simulation. This holds for loose and fixed things, soft bodies, cloth, cars and bodies in 2D. Switched on again they are where they were, at rest. A figure that was lying stands again, and pieces of something broken stay where they are.
+- A joint lets go while one of its ends is switched off and holds again afterwards. It keeps its name, and motor, length and strength can be set in between. Cloth and soft bodies stay pinned at the place where the switched off thing is.
+- A `belt` also runs on a shape that is a part of a body.
 - A boat takes no shapes from below: a collider below it stays a fixed one and moves along.
 
 ## From the old form

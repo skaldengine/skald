@@ -77,6 +77,8 @@ set.lantern.parts.lanterns_glow = { reach = 9, power = 80 }
 
 ## Taking a package from somebody else
 
+In the editor *Window* › *Packages* does all of this with buttons, see [the editor](editor.md#packages). The same with commands:
+
 ```sh
 skald package search street lamp
 skald package show racing
@@ -539,7 +541,6 @@ The same holds for a repository. If yours has tools that a game does not need, p
 
 **Nothing in this section works yet.**
 
-- A window of the editor finds, adds and updates packages.
 - `skald package publish` puts a package into the list.
 - `skald check` warns when a version in `packages.lock` was withdrawn or blocked. Today only the commands of `skald package` do.
 

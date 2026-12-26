@@ -45,8 +45,7 @@ impl World {
             self.entities[i].hang_rope(r)?;
         }
         if d.car.is_some() {
-            self.motorize(id, d)?;
-            return self.start_effect(id);
+            return self.motorize(id, d).and_then(|()| self.start_effect(id));
         }
         let e = &mut self.entities[i];
         e.prev = e.xform();
@@ -108,6 +107,7 @@ impl World {
             body2: None,
             char: None,
             bond: Default::default(),
+            roams: false,
             body: None,
             decals: Default::default(),
             breaks: true,

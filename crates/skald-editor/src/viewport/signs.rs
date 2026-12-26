@@ -1,4 +1,4 @@
-use super::Proj;
+use super::{Proj, marks::Mark};
 use crate::{
     editor::Cx,
     inside::View,
@@ -67,6 +67,17 @@ impl Signs {
         let free = |s: &&Sign| !sel.locked.contains(&s.item.thing) && !sel.hidden.contains(&s.item.thing);
         let far = |s: &&Sign| p.cam.pos.distance_squared(s.at);
         self.all.iter().filter(near).filter(free).min_by(|a, b| far(a).total_cmp(&far(b))).map(|s| s.item)
+    }
+    pub fn marks(&self, cx: &Cx, p: &Proj) -> Vec<Mark> {
+        let mark = |s: &Sign| {
+            let (sel, t) = (&cx.ed.select, &s.item.thing);
+            let off = sel.locked.contains(t) || sel.hidden.contains(t) || small(p, s) <= 0.35;
+            let at = p.at(s.at).filter(|a| p.rect.contains(*a) && !off)?;
+            let i = cx.ed.docs.p.info(s.item.thing)?;
+            let name = if i.name.is_empty() { i.label } else { i.name };
+            Some(Mark { name, at, on: sel.has(s.item) })
+        };
+        self.all.iter().filter_map(mark).collect()
     }
     pub fn inside(&self, p: &Proj, r: egui::Rect) -> impl Iterator<Item = Item> {
         self.all.iter().filter(move |s| p.at(s.at).is_some_and(|a| r.contains(a))).map(|s| s.item)

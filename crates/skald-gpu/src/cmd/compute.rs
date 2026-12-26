@@ -8,7 +8,7 @@ impl Cmd {
     }
     pub(crate) fn dispatch_bytes(&self, pipe: vk::Pipeline, p: &[u8], g: [u32; 3]) {
         self.gpu.step_pipe(self.raw, pipe);
-        self.push(p);
+        self.push(pipe, p);
         unsafe {
             self.gpu.dev.cmd_bind_pipeline(self.raw, vk::PipelineBindPoint::COMPUTE, pipe);
             self.gpu.dev.cmd_dispatch(self.raw(), g[0], g[1], g[2]);
@@ -22,7 +22,7 @@ impl Cmd {
     }
     pub(crate) fn dispatch_indirect_bytes(&self, pipe: vk::Pipeline, p: &[u8], b: &Buffer, offset: u64) {
         self.gpu.step_pipe(self.raw, pipe);
-        self.push(p);
+        self.push(pipe, p);
         unsafe {
             self.gpu.dev.cmd_bind_pipeline(self.raw, vk::PipelineBindPoint::COMPUTE, pipe);
             self.gpu.dev.cmd_dispatch_indirect(self.raw(), b.raw, offset);
