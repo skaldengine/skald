@@ -1,4 +1,4 @@
-use super::{Land, beyond::banks};
+use super::{Land, bank::Hold, beyond::banks};
 use crate::{desc::LayerKind, line::Line, mask::Setting, noise::smooth, shape::carve};
 use glam::Vec2;
 
@@ -62,16 +62,24 @@ impl Land {
         let mut sink = 0.0f32;
         for l in self.lines.iter().filter(|l| l.river.is_none() && l.desc.shape() > 0.0) {
             if least <= l.widest + l.desc.blend {
-                let b = l.shape(p, h, least);
-                if b.y != h {
-                    h += (b.y - h) * (1.0 - self.held(l, p));
-                }
+                let mut on = 0.0;
+                let b = l.shape(p, h, least, || {
+                    let hold = self.held(l, p);
+                    on = hold.on;
+                    hold
+                });
+                h += (b.y - h) * (1.0 - on);
                 sink = sink.max(b.sink);
             }
         }
         if to == Use::Draw { h - sink } else { h }
     }
-    pub(crate) fn held(&self, l: &Line, p: Vec2) -> f32 {
-        l.yields.iter().map(|i| self.lines[*i].holds(p)).fold(0.0, f32::max)
+    pub(crate) fn held(&self, l: &Line, p: Vec2) -> Hold {
+        let (mut all, mut sum) = (Hold::default(), 0.0);
+        for o in l.yields.iter().filter_map(|i| self.lines[*i].holds(p)) {
+            (all.y, sum) = (all.y + o.y * o.near, sum + o.near);
+            (all.near, all.on) = (all.near.max(o.near), all.on.max(o.on));
+        }
+        Hold { y: if sum > 0.0 { all.y / sum } else { 0.0 }, ..all }
     }
 }

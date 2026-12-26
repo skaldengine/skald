@@ -8,29 +8,44 @@ const STEEPER: f32 = 0.05;
 const TURN: f32 = 8.0;
 const REST: f32 = 3.0;
 const BELOW: f32 = 0.03;
+const EDGE: f32 = 0.5;
 
 pub(super) struct Bed {
     pub y: f32,
     pub sink: f32,
 }
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Hold {
+    pub y: f32,
+    pub near: f32,
+    pub on: f32,
+}
 
 impl Line {
-    pub(super) fn shape(&self, p: Vec2, h: f32, least: f32) -> Bed {
+    pub(super) fn shape(&self, p: Vec2, h: f32, least: f32, hold: impl FnOnce() -> Hold) -> Bed {
         let Some(n) = self.way.within(p, self.reach()) else { return Bed { y: h, sink: 0.0 } };
-        let own = self.bed(&n, h, least);
+        let hold = hold();
+        let bed = |n: &Near| self.bed(n, h, least, &hold);
+        let own = bed(&n);
         if !self.folds {
             return own;
         }
         let Some(m) = self.way.again(p, n.s, TURN, self.reach()) else { return own };
         let mine = smooth(0.0, 0.5, (m.away - n.away) / (m.away + n.away + 0.01));
         let other = smooth(TURN, TURN * 2.0, self.way.ahead(n.s, m.s).abs());
-        let there = self.bed(&m, h, least);
+        let there = bed(&m);
         Bed { y: own.y + (there.y - own.y) * 0.5 * (1.0 - mine) * other, sink: own.sink.max(there.sink) }
     }
-    pub(crate) fn holds(&self, p: Vec2) -> f32 {
+    pub(super) fn holds(&self, p: Vec2) -> Option<Hold> {
         let edge = self.desc.shoulder() + REST;
-        let Some(n) = self.way.within(p, self.widest * 0.5 + edge) else { return 0.0 };
-        (1.0 - smooth(0.0, edge, n.away - self.way.at(n.s).width * 0.5)) * self.grounded(n.s)
+        let n = self.way.within(p, self.widest * 0.5 + edge)?;
+        let (s, there) = (self.way.at(n.s), self.grounded(n.s));
+        let half = s.width * 0.5;
+        Some(Hold {
+            y: s.pos.y - self.desc.lift + lean(&s, self.desc.crown(), n.side.clamp(-half, half)),
+            near: (1.0 - smooth(0.0, edge, n.away - half)) * there,
+            on: (1.0 - smooth(0.0, EDGE, n.away - half)) * there,
+        })
     }
     pub(crate) fn under(&self, p: Vec2) -> f32 {
         let Some(n) = self.way.within(p, self.widest * 0.5).filter(|_| !self.desc.surface.is_empty()) else {
@@ -49,10 +64,11 @@ impl Line {
             self.way.again(Vec2::new(p.x, p.z), s, TURN, self.reach() * 2.0).is_some()
         })
     }
-    fn bed(&self, n: &Near, h: f32, least: f32) -> Bed {
+    fn bed(&self, n: &Near, h: f32, least: f32, hold: &Hold) -> Bed {
         let (s, d) = (self.way.at(n.s), &self.desc);
         let half = s.width * 0.5;
         let y = s.pos.y - d.lift + lean(&s, d.crown(), n.side.clamp(-half, half));
+        let y = y + (hold.y - y) * hold.near;
         let y = y - (n.away - half).min(d.shoulder()).max(0.0) * 0.04;
         let over = (n.away - half - d.shoulder()).max(0.0);
         let k = d.shape().min(1.0) * self.grounded(n.s);
@@ -102,7 +118,7 @@ mod tests {
         let hill = |x: f32, _: f32| x * 0.84;
         let l = road("0 0\n0 -200", hill);
         assert!(!l.folds);
-        let at = |x: f32| l.shape(Vec2::new(x, -100.0), hill(x, 0.0), 0.25).y;
+        let at = |x: f32| l.shape(Vec2::new(x, -100.0), hill(x, 0.0), 0.25, Hold::default).y;
         assert!(at(0.0).abs() < 0.05 && at(2.5).abs() < 0.15 && at(-2.5).abs() < 0.15);
         for x in [16.0, 24.0, 33.0, -16.0, -24.0, -33.0] {
             assert!((at(x) - hill(x, 0.0)).abs() < 0.2, "{x}: {} instead of {}", at(x), hill(x, 0.0));
@@ -125,7 +141,7 @@ mod tests {
         for z in [-20.0, -50.0, -70.0, -80.0] {
             let at = |k: i32| {
                 let x = k as f32 * 0.1;
-                l.shape(Vec2::new(x, z), hill(x, z), 0.25).y
+                l.shape(Vec2::new(x, z), hill(x, z), 0.25, Hold::default).y
             };
             let step = (-100..340).map(|k| (at(k + 1) - at(k)).abs()).fold(0.0, f32::max);
             assert!(step < 0.5, "{z}: {step}");

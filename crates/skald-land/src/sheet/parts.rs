@@ -141,7 +141,7 @@ const SPAN: f32 = 16.0;
 impl Land {
     pub(super) fn settle(&self, l: &Line, at: Vec3, off: f32) -> Vec3 {
         let p = at.xz();
-        if self.held(l, p) <= 0.0 {
+        if self.held(l, p).near <= 0.0 {
             return at;
         }
         let under = l.yields.iter().map(|i| self.lines[*i].under(p)).fold(0.0, f32::max);

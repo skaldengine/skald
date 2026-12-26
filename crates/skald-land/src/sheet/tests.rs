@@ -64,6 +64,18 @@ fn where_roads_cross_the_later_one_goes_below_the_first() {
         }
     }
     assert!(below > 10, "{below}");
+    let (a, b) = (l.line("a").unwrap(), l.line("b").unwrap());
+    let middle = b.way.nearest(Vec2::ZERO).s;
+    for k in -30..=30 {
+        let own = b.way.at(middle + k as f32 * 0.5);
+        let near = first.nearest(own.pos.xz());
+        let there = first.at(near.s);
+        let half = there.width * 0.5;
+        let y = there.pos.y + crate::land::lean(&there, a.desc.crown(), near.side.clamp(-half, half));
+        let h = l.height(own.pos.xz(), 0.25, Use::Walk) + b.desc.lift;
+        let (low, high) = (y.min(own.pos.y) - 0.05, y.max(own.pos.y) + 0.05);
+        assert!(h > low && h < high, "{} m from the crossing: {h}, not in {low} to {high}", k as f32 * 0.5);
+    }
     let strokes = |name: &str| {
         let line = l.line(name).unwrap();
         let all = l.along(line, &line.desc.place[0]);
