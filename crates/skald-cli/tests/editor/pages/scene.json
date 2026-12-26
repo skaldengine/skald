@@ -1,0 +1,16 @@
+[
+  { "settle": 900 }, { "wait": 10 },
+  { "run": "window.reset" }, { "wait": 5 },
+  { "click": { "element": "crystal", "kind": "row", "inside": "Hierarchy" } }, { "wait": 5 },
+  { "check": { "element": "crystal", "kind": "row", "inside": "Hierarchy", "on": true } },
+  { "run": "tool.move" },
+  { "camera": { "pos": [3.4, 2.3, 9], "target": [-0.4, 1.6, -1] } },
+  { "settle": 900 }, { "wait": 90 },
+  { "shot": "cache/editor/test/scene_near.png" },
+  { "camera": { "pos": [-3.6, 2.6, 17.5], "target": [0.9, 1.5, 4] } },
+  { "settle": 900 }, { "wait": 90 },
+  { "shot": "cache/editor/test/scene_gate.png" },
+  { "camera": { "pos": [2.6, 2.2, 27], "target": [0, 1.6, 12] } },
+  { "settle": 900 }, { "wait": 90 },
+  { "shot": "cache/editor/test/scene_start.png" }
+]

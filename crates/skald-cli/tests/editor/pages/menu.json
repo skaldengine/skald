@@ -1,0 +1,17 @@
+[
+  { "settle": 900 }, { "wait": 10 },
+  { "run": "window.reset" }, { "wait": 5 },
+  { "panel": "screens" }, { "settle": 60 },
+  { "click": { "element": "Screen", "kind": "choice", "inside": "Screens" } }, { "wait": 5 },
+  { "click": "stall" }, { "settle": 60 },
+  { "click": { "element": "Size of the screen", "kind": "choice", "inside": "Screens" } }, { "wait": 5 },
+  { "click": "Small laptop" }, { "wait": 5 },
+  { "click": { "element": "stall/buy", "kind": "mark" } }, { "wait": 10 },
+  { "shot": "cache/editor/test/menu_beside.png" },
+  { "run": "window.full" }, { "wait": 20 },
+  { "shot": "cache/editor/test/menu_stall.png" },
+  { "click": { "element": "Screen", "kind": "choice", "inside": "Screens" } }, { "wait": 5 },
+  { "click": "pause" }, { "settle": 60 },
+  { "click": { "element": "pause/volume", "kind": "mark" } }, { "wait": 10 },
+  { "shot": "cache/editor/test/menu_pause.png" }
+]
