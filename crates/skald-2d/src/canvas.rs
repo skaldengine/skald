@@ -186,6 +186,12 @@ impl LayerDesc {
         }
         Ok(list)
     }
+    pub fn swap(list: &[LayerDesc], at: usize, new: LayerDesc) -> Result<Vec<LayerDesc>> {
+        ensure!(new.name == list[at].name, "a layer keeps its name, '{}' cannot become '{}'", list[at].name, new.name);
+        let mut all = list.to_vec();
+        all[at] = new;
+        Self::complete(all)
+    }
 }
 
 #[cfg(test)]

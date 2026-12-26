@@ -10,7 +10,7 @@ use mlua::{Lua, Table, UserData, UserDataFields, UserDataMethods};
 use skald_land::Line;
 use std::sync::Arc;
 
-struct SplineU {
+pub(super) struct SplineU {
     country: Arc<Country>,
     at: usize,
 }

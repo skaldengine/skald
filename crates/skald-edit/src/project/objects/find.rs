@@ -7,6 +7,8 @@ use crate::{Value, project::Project};
 use anyhow::{Result, anyhow, bail, ensure};
 use skald_core::scene::object::closest;
 
+pub type Place = (String, u32);
+
 impl Outline {
     pub fn find(&self, p: &Project, what: &str) -> Result<Vec<usize>> {
         let what = what.trim();
@@ -151,7 +153,7 @@ impl Outline {
     }
 }
 impl Project {
-    pub(super) fn stands_at(&self, id: crate::ThingId) -> Option<(String, u32)> {
+    pub(super) fn stands_at(&self, id: crate::ThingId) -> Option<Place> {
         Some((self.at(id)?.0.to_string(), self.line(id)?))
     }
 }

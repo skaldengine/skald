@@ -25,19 +25,37 @@ pub fn runs(root: &Path, game: &str) -> bool {
     info.is_some_and(|j| j["game"] == game) && connect(root).is_some()
 }
 
-pub fn ask(root: &Path, cmd: &str, args: Map<String, Value>) -> Result<Value> {
-    let (mut s, token) = connect(root)
-        .context("The dev mode is not running. Start it with 'skald dev' (window) or 'skald dev --headless'.")?;
-    s.write_all(format!("{}\n", json!({"token": token, "cmd": cmd, "args": args})).as_bytes())?;
-    let mut l = String::new();
-    BufReader::new(s).read_line(&mut l)?;
-    let mut v: Value = serde_json::from_str(&l).context("The dev mode did not answer")?;
-    if let Some(e) = v.get("error") {
-        anyhow::bail!("{}", e.as_str().unwrap_or("unknown error"));
+pub struct Line {
+    to: TcpStream,
+    from: BufReader<TcpStream>,
+    token: String,
+}
+impl Line {
+    pub fn open(root: &Path) -> Option<Self> {
+        let (to, token) = connect(root)?;
+        Some(Self { from: BufReader::new(to.try_clone().ok()?), to, token })
     }
-    Ok(v["ok"].take())
+    pub fn ask(&mut self, cmd: &str, args: &Map<String, Value>) -> std::io::Result<Result<Value>> {
+        let text = json!({"token": self.token, "cmd": cmd, "args": args});
+        self.to.write_all(format!("{text}\n").as_bytes())?;
+        let mut l = String::new();
+        self.from.read_line(&mut l)?;
+        let mut v: Value = serde_json::from_str(&l)?;
+        Ok(match v.get("error") {
+            Some(e) => Err(anyhow::anyhow!("{}", e.as_str().unwrap_or("unknown error"))),
+            None => Ok(v["ok"].take()),
+        })
+    }
+}
+pub fn ask(root: &Path, cmd: &str, args: Map<String, Value>) -> Result<Value> {
+    let mut l = Line::open(root)
+        .context("The dev mode is not running. Start it with 'skald dev' (window) or 'skald dev --headless'.")?;
+    l.ask(cmd, &args).context("The dev mode did not answer")?
 }
 pub fn ensure(root: &Path, game: &str) -> Result<()> {
+    begin(root, game, &["--headless"])
+}
+pub fn begin(root: &Path, game: &str, how: &[&str]) -> Result<()> {
     if connect(root).is_some() {
         return Ok(());
     }
@@ -45,7 +63,8 @@ pub fn ensure(root: &Path, game: &str) -> Result<()> {
     std::fs::create_dir_all(&dir)?;
     let log = std::fs::File::create(dir.join("log.txt"))?;
     let mut c = std::process::Command::new(std::env::current_exe()?);
-    c.args(["--game", game, "dev", "--headless"])
+    c.args(["--game", game, "dev"])
+        .args(how)
         .current_dir(root)
         .stdin(std::process::Stdio::null())
         .stdout(log.try_clone()?)

@@ -67,7 +67,7 @@ impl Bare {
     fn start(&mut self, project: Option<Project>) -> Result<()> {
         (self.front, self.table) = (None, None);
         let Some((root, game)) = project else {
-            let page = Projects::new(self.shelf.clone());
+            let mut page = Projects::new(self.shelf.clone());
             page.watch();
             self.front = Some(page);
             return self.frames(10);

@@ -14,7 +14,7 @@ use mlua::{BorrowedStr, Lua, UserData, UserDataFields, UserDataMethods};
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("input", InputU(None))
 }
-struct InputU(Option<usize>);
+pub(super) struct InputU(Option<usize>);
 impl InputU {
     fn seat(&self, w: &World) -> Seat {
         match (self.0, &w.input.seats) {

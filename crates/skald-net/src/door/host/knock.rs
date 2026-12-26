@@ -3,7 +3,9 @@ use super::{
     super::{
         Pass, Who,
         greet::{ACCEPT, COOKIE, Knock, No, REFUSE, VERSION, head, read_knock},
-        house, packs, tidy,
+        house, packs,
+        password::with_room,
+        tidy,
     },
     Host, News, PENDING, Pending,
     seats::seat,
@@ -13,7 +15,7 @@ use crate::{
     conn::{CONTROL, Conn},
     line::{Line, SEC, Time},
     relay::is_inside,
-    secret::{begin, mix, random, same, seal},
+    secret::{begin, random, same, seal},
 };
 use std::net::SocketAddr;
 
@@ -42,6 +44,7 @@ impl Host {
         if !known {
             let mut w = head(COOKIE, k.nonce);
             w.bytes(&self.cookie(from, k.nonce, turn));
+            w.bytes(&self.rules.pair.public);
             line.send(from, &w.done());
             return None;
         }
@@ -77,7 +80,7 @@ impl Host {
     }
     fn accept(&mut self, k: &Knock, from: SocketAddr, line: &mut dyn Line, now: Time) -> Option<()> {
         let room = self.inside.filter(|_| is_inside(from));
-        let psk = room.map_or(self.rules.password, |r| mix(&self.rules.password, &r));
+        let psk = with_room(self.password, room);
         let mut n = begin(&k.game.to_le_bytes(), &psk, Some(&self.rules.pair)).ok()?;
         let mut b = [0; 512];
         n.read_message(&k.noise, &mut b).ok()?;
