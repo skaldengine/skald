@@ -55,12 +55,15 @@ pub struct Shell {
     leaving: Option<Instant>,
     texts: texts::Texts,
     tree: Option<egui::accesskit::TreeUpdate>,
+    pub reads: bool,
+    heard: bool,
 }
 
 impl Shell {
     pub fn new(ed: Editor, fixed: bool) -> Self {
         let (stored, last, texts, tree) = (Instant::now(), String::new(), Default::default(), None);
-        let mut s = Self { ed, wins: vec![], fixed, stored, last, wide: 0.0, leaving: None, texts, tree };
+        let (wins, wide, leaving, reads, heard) = (vec![], 0.0, None, false, false);
+        let mut s = Self { ed, wins, fixed, stored, last, wide, leaving, texts, tree, reads, heard };
         s.wins = s.load_layout();
         s
     }
@@ -71,7 +74,8 @@ impl Shell {
         let Self { ed, wins, .. } = self;
         let (w, main) = (&mut wins[win], win == 0);
         w.ctx.set_zoom_factor(ed.prefs.zoom);
-        if self.fixed {
+        let asked = main && self.reads && !self.fixed;
+        if self.fixed || asked {
             w.ctx.enable_accesskit();
         }
         ed.log.pump();
@@ -133,6 +137,13 @@ impl Shell {
         if self.fixed {
             self.texts = texts::Texts::collect(&o.shapes);
             self.tree = o.platform_output.accesskit_update.take();
+        } else if asked {
+            self.tree = o.platform_output.accesskit_update.clone();
+            if !self.heard {
+                ctx.disable_accesskit();
+            }
+        } else if main {
+            self.heard = o.platform_output.accesskit_update.is_some();
         }
         finish(&ctx, o, size)
     }

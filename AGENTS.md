@@ -38,7 +38,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | see a movement | `skald strip --auto --code "…" --at hero`, or `skald strip 0.1,0.2,0.3 --code "world:find('hero'):play('slash')" --at hero` |
 | change objects of a scene (`[[object]]`) | `skald object`, `skald object set car/lamp light.power=90`, `skald component list light`, `skald edit undo` |
 | make a menu, a health bar | `skald screen new pause`, `skald object add kind=button --in pause`, `skald object set pause/button text "Go on" --in pause`, `skald docs screens` |
-| know what the human has selected in the editor, show them something | `skald editor state`, `skald object get selected`, `skald editor show car` |
+| know what the human has selected in the editor, show them something | `skald editor state`, `skald object get selected`, `skald editor show car`, `skald editor windows`, `skald editor look` |
 | let floating objects stand on what is below them | `skald object ground crate barrel` |
 | change project settings, keys, quests, the light of a scene, write a script | `skald data set game.toml title Mill`, `skald data new quest mill`, `skald data write scripts/start.luau …` |
 | build a whole game only with commands, find the command for a button | `skald docs game-by-commands`, `skald editor commands --find align` |

@@ -1,7 +1,8 @@
-use super::{agents, desk::Desk, held, permit, witness};
+use super::{agents, desk::Desk, glance::Glances, held, older, permit, witness};
 use crate::{
     acts,
     dev::{Dev, Request, running, seen},
+    tools,
 };
 use anyhow::{Result, bail, ensure};
 use serde_json::{Value, json};
@@ -21,14 +22,19 @@ const LIVE: [(&str, &str); 3] = [("pause", "editor.pause"), ("resume", "editor.p
 impl Desk {
     pub(super) fn obey(&mut self) {
         let world = self.game.as_ref().map(|s| &*s.e.game.world);
-        self.views.stir(obey(&mut self.dev, &mut self.shell.ed, world));
+        self.views.stir(obey(&mut self.dev, &mut self.shell.ed, world, &mut self.glances));
     }
 }
-pub(super) fn obey(dev: &mut Dev, ed: &mut Editor, world: Option<&RefCell<World>>) -> u32 {
+pub(super) fn obey(dev: &mut Dev, ed: &mut Editor, world: Option<&RefCell<World>>, glances: &mut Glances) -> u32 {
     let mut all = dev.asked();
     all.extend(dev.asked_live(&LIVE.map(|l| l.0)));
     let mut frames = if held::carry_on(ed) { 60 } else { 0 };
+    glances.give_up();
     for mut r in all {
+        if Glances::is_one(&r.cmd) {
+            glances.add(r);
+            continue;
+        }
         if let Some((_, own)) = LIVE.iter().find(|l| l.0 == r.cmd) {
             r.cmd = own.to_string();
         }
@@ -37,11 +43,12 @@ pub(super) fn obey(dev: &mut Dev, ed: &mut Editor, world: Option<&RefCell<World>
         let answer = match r.cmd.as_str() {
             acts::permit::NAME => permit::permit(ed, &r),
             acts::witness::NAME => witness::witness(ed, &r),
+            tools::scene::NAME => older::older(ed, &r),
             _ => agents::answer(ed, &r, |ed| act(ed, world, &r)),
         };
         r.answer(answer, t);
     }
-    frames
+    if glances.waits() { frames.max(2) } else { frames }
 }
 fn frames_after(cmd: &str) -> u32 {
     if acts::find(cmd).is_ok_and(|a| a.effect == Effect::Reads) { 2 } else { 60 }

@@ -91,6 +91,8 @@ panel "Settings"
   button "Usual keys of Put into a group …" hidden
   row "Make a prefab …" hidden
   button "Usual keys of Make a prefab …" hidden
+  row "Make a variant …" hidden
+  button "Usual keys of Make a variant …" hidden
   row "Unpack the prefab" hidden
   button "Usual keys of Unpack the prefab" hidden
   row "Set down on the surface below" = "End" hidden

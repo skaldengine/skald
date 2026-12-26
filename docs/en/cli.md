@@ -679,9 +679,12 @@ skald scene split                                 # divide long files
 |---|---|
 | `list` | `scene` and `files` with `file`, `lines`, `rows`, `things`. With a filter `count` and `things`, each with `at` (`file:line`) and `pos` |
 | `get` | The things with their values, or `key`, `value`, `written` (false: it is the default) |
-| `set` | `changed`, `things`, and `saved` or, with `--dry`, `would_change` |
-| `move`, `delete` | `moved`, `deleted` |
+| `set`, `add`, `copy`, `move`, `delete` and the rest that writes | `changed` with key, old and new value, file and line, as for objects, `undo` with the name of the step |
+| `set` | also `things`, how many it found |
+| `move`, `delete` | also `moved`, `deleted` |
 | `prefab` | `file`, `things`, `instance` |
+
+Every command that writes is one step: `skald edit undo` takes it back while the editor or the dev mode runs, and the history of the editor says who did it. With `--dry` the answer looks the same and nothing is written.
 
 `add` knows the kinds `entity`, `place`, `prefab`, `scatter`, `light`, `water`, `mist` and `zone`.
 
@@ -929,9 +932,14 @@ skald editor stop
 skald editor changes               # what was changed while the game ran
 skald editor keep 1,3              # or all of it without numbers, or: skald editor discard
 skald editor run view.top          # a button that only shows something
+skald editor windows               # every row, button and field that is shown, in words
+skald editor windows --inside Inspector
+skald editor look                  # the whole window as a picture, cache/dev/editor.png
 ```
 
 An agent does not take the game away from a human who plays.
+
+`windows` costs less than a picture and names everything the way a click would find it. `look` and `windows` wait until the last change is on the screen. If the window is minimised, they say so. An editor without a graphics card (`--no-gpu`) has the words but no picture.
 
 ### `skald merge-file`
 

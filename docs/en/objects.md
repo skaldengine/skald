@@ -112,7 +112,7 @@ A key can name another object: `needs = "lever"`. It is looked up from the neare
 | Take away a component of a child | `set."lamp_l".light = false` |
 | Leave out a child and what is below it | `without = ["driver_cam"]` |
 | An additional child | an ordinary object: `name = "taxi/flag"` |
-| A variant | a prefab whose `[root]` has a `prefab` |
+| A variant | a prefab whose `[root]` has a `prefab`. *Make a variant …* in the editor or `skald prefab variant` writes it |
 
 A `[[place]]` with `prefab` takes the same keys.
 

@@ -16,8 +16,9 @@ pub mod voice;
 pub mod witness;
 pub mod words;
 
+pub use large::agents;
 pub use line::run as from_line;
-pub use on::{act, act_as, on_files, told};
+pub use on::{act, act_as, on_files, shortened, told};
 
 use crate::dev;
 use anyhow::{Result, anyhow, ensure};

@@ -1,13 +1,15 @@
 use super::{
-    Opts, quality::SCALE, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together, views::Views,
+    Opts, glance::Glances, quality::SCALE, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio,
+    together::Together, views::Views,
 };
 use crate::{
     boot,
     dev::{By, Dev},
-    engine::{Ahead, Engine, Loaded},
+    engine::{Ahead, Engine, Img, Loaded},
     session::Session,
 };
 use anyhow::Result;
+use serde_json::{Value, json};
 use skald_core::files::Workspace;
 use skald_core::{
     input::Input,
@@ -22,7 +24,7 @@ use skald_editor::{
 };
 use skald_gpu::{Gpu, LOAD, Swapchain};
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::Arc,
     thread::JoinHandle,
     time::{Duration, Instant},
@@ -47,6 +49,7 @@ pub struct Desk {
     pub(super) studio: Studio,
     pub(super) snap: Snap,
     pub(super) sound: Sound,
+    pub(super) glances: Glances,
     pub(super) stage: Stage,
     pub(super) root: Workspace,
     pub(super) mute: bool,
@@ -94,6 +97,7 @@ impl Desk {
             studio: Studio::default(),
             snap: Snap::new(&gpu, !fixed),
             sound: Sound::default(),
+            glances: Glances::default(),
             stage: Stage::default(),
             root: root.clone(),
             mute: o.mute || fixed,
@@ -125,7 +129,7 @@ impl Desk {
         self.job = Some(job.expect("Thread"));
     }
     pub fn waits(&self) -> bool {
-        let loads = self.job.is_some() || self.dev.waits() || self.snap.waits();
+        let loads = self.job.is_some() || self.dev.waits() || self.snap.waits() || self.glances.waits();
         loads || self.drawing || self.shell.ed.waits()
     }
     pub fn pump(&mut self, wait: bool) -> Result<()> {
@@ -202,6 +206,7 @@ impl Desk {
         if win == 0 {
             self.shell.ed.library.thumbs.forget_seen();
             self.shell.ed.profile.rest();
+            self.shell.reads = self.glances.reads();
         }
         let shown = self.shell.frame(win, raw, size, self.game.as_mut().map(|s| live(s)));
         if let Some(s) = &mut self.game
@@ -218,6 +223,10 @@ impl Desk {
         } else {
             self.only_ui(&shown.drawing, canvas, swap)?
         };
+        if win == 0 && self.glances.waits() {
+            let (calm, to) = (self.views.left() <= 2 && self.job.is_none(), self.dev.dir.join("editor.png"));
+            self.glances.seen(&mut self.shell, calm, || picture(canvas, &to));
+        }
         Ok(Done { platform: shown.platform, stale, again: shown.again })
     }
     fn is_early(&self) -> bool {
@@ -265,6 +274,11 @@ impl Desk {
     }
 }
 
+fn picture(canvas: &Canvas, to: &Path) -> Result<Value> {
+    let (w, h, px) = canvas.capture()?;
+    Img { w, h, px }.save(to)?;
+    Ok(json!({"images": [to], "size": [w, h]}))
+}
 pub(super) fn live(s: &mut Session) -> Live<'_> {
     Live { a: &mut s.e.a, r: Some(&mut *s.e.r), gpu: Some(&s.e.gpu), game: &mut s.e.game }
 }

@@ -49,7 +49,8 @@ fn begin(root: &Workspace, game: &str, said: &Said, line: Vec<String>) -> Result
             return Ok(Way::Waits(answer));
         }
     }
-    let witness = (!stays).then(|| Witness::begin(root, game, label, accepted)).transpose()?;
+    let signs_itself = said.name.starts_with("scene ");
+    let witness = (!stays && !signs_itself).then(|| Witness::begin(root, game, label, accepted)).transpose()?;
     Ok(Way::Goes(witness))
 }
 pub fn around(root: &Workspace, game: &str, said: &Said, work: impl FnOnce() -> Result<Value>) -> Result<Value> {

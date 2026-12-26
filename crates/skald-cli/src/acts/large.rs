@@ -6,7 +6,7 @@ use skald_edit::{
     actions::{Agents, Args},
 };
 
-pub(super) fn agents() -> Agents {
+pub fn agents() -> Agents {
     let text = std::fs::read_to_string(personal::notes().join("agents.toml")).unwrap_or_default();
     toml::from_str(&text).unwrap_or_default()
 }

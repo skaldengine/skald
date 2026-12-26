@@ -37,7 +37,7 @@ impl Agent {
     pub fn calls(&mut self, tool: &str, args: Value) -> Result<Value, String> {
         let result = self.asks("tools/call", json!({"name": tool, "arguments": args}));
         let text = result["content"][0]["text"].as_str().unwrap().to_string();
-        if result["isError"] == true { Err(text) } else { Ok(serde_json::from_str(&text).unwrap()) }
+        if result["isError"] == true { Err(text) } else { Ok(serde_json::from_str(&text).unwrap_or(json!(text))) }
     }
     fn puts(&mut self, x: u32, over: bool) -> Result<Value, String> {
         let mut args = json!({"do": "set", "what": "box", "key": "pos", "value": [x, 0, 0], "scene": "pile"});

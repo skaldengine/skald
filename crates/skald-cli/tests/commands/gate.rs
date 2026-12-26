@@ -104,3 +104,62 @@ fn what_a_command_wrote_stands_in_the_list_and_goes_back() {
     says("edit begin End");
     editor.ends_well();
 }
+
+#[test]
+fn a_command_for_an_old_scene_is_a_step_that_goes_back() {
+    let (alone, open) = (Project::pile("oldalone"), Project::pile("oldopen"));
+    let text = format!("remember = false\n\n{OLD}");
+    for p in [&alone, &open] {
+        fs::write(p.0.join("scenes/old.toml"), &text).unwrap();
+        fs::write(p.0.join("scripts/old.luau"), "").unwrap();
+    }
+    let editor = open.editor(&json!([{"settle": 60}, {"await": "Claude: End"}]));
+    let mut claude = Agent::new(&open, "Claude");
+    for (line, key) in [
+        ("scene set top remember true --scene old", "remember"),
+        ("scene set crate pos 4;0;0 --scene old", "pos"),
+        ("scene copy crate --scene old", ""),
+        ("scene delete crate --scene old", ""),
+    ] {
+        let before = open.read("scenes/old.toml");
+        let dry = open.works(&format!("--as Claude {line} --dry"));
+        assert!(dry["undo"].is_string() && open.read("scenes/old.toml") == before, "{line}: {dry}");
+        let (files, there) = (alone.works(line), open.works(&format!("--as Claude {line}")));
+        assert_eq!((&there["changed"], &there["undo"]), (&files["changed"], &files["undo"]), "{line}");
+        assert_eq!((&there["review"], &files["review"]), (&json!("open"), &Value::Null), "{line}");
+        assert!(key.is_empty() || files["changed"][0]["key"] == key, "{line}: {files}");
+        assert_eq!(open.read("scenes/old.toml"), alone.read("scenes/old.toml"), "{line}");
+        assert_ne!(open.read("scenes/old.toml"), before, "{line}");
+        open.works("--as Claude edit undo");
+        assert_eq!(open.read("scenes/old.toml"), before, "{line}");
+        fs::write(alone.0.join("scenes/old.toml"), &before).unwrap();
+    }
+    let set = json!({"do": "set", "thing": "top", "key": "remember", "value": true, "scene": "old"});
+    let answer = claude.calls("scene", set).unwrap();
+    assert!(answer["undo"].is_string() && answer.get("saved").is_none(), "{answer}");
+    open.works("--as Claude edit undo");
+    assert_eq!(open.read("scenes/old.toml"), text);
+    open.works("--as Claude edit begin End");
+    editor.ends_well();
+}
+
+#[test]
+fn an_agent_reads_what_the_windows_show() {
+    let open = Project::pile("windows");
+    let mut editor = open.editor(&json!([{"settle": 60}, {"scene": "pile"}, {"await": "Claude: End"}]));
+    editor.until("the scene", || open.works("--as Claude editor state")["scene"] == "pile");
+    let words = |line: &str| open.works(line).as_str().unwrap().to_string();
+    let all = words("--as Claude editor windows");
+    assert!(all.contains("panel \"Hierarchy\"") && all.contains("row \"box\""), "{all}");
+    open.works("--as Claude editor select box");
+    let part = words("--as Claude editor windows --inside Inspector");
+    assert!(part.contains("box") && !part.contains("panel \"Hierarchy\""), "{part}");
+    let wrong = open.skald("--as Claude editor windows --inside Kitchen").unwrap_err();
+    assert!(wrong.contains("the editor shows no 'Kitchen' now") && wrong.contains("Hierarchy"), "{wrong}");
+    let blind = open.skald("--as Claude editor look").unwrap_err();
+    assert!(blind.contains("skald editor windows"), "{blind}");
+    let over_mcp = Agent::new(&open, "Claude").calls("editor", json!({"do": "windows", "inside": "Hierarchy"}));
+    assert!(over_mcp.unwrap().to_string().contains("box"));
+    open.works("--as Claude edit begin End");
+    editor.ends_well();
+}

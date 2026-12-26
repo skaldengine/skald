@@ -1,5 +1,5 @@
 use super::{Dev, server::Request};
-use crate::{acts, see::name::find, session::Session};
+use crate::{acts, see::name::find, session::Session, tools::scene};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use glam::Vec3;
 use serde_json::{Value, json};
@@ -8,7 +8,7 @@ use skald_edit::actions::Args;
 use std::time::Instant;
 
 fn is_ours(r: &Request) -> bool {
-    acts::is_command(&r.cmd) || [acts::permit::NAME, acts::witness::NAME].contains(&r.cmd.as_str())
+    acts::is_command(&r.cmd) || [acts::permit::NAME, acts::witness::NAME, scene::NAME].contains(&r.cmd.as_str())
 }
 impl Dev {
     pub fn asked(&mut self) -> Vec<Request> {
@@ -32,6 +32,13 @@ impl Dev {
         }
     }
     pub fn act(&mut self, s: Option<&Session>, r: &Request) -> Result<Value> {
+        if r.cmd == scene::NAME {
+            let folder = Folder::open(&self.root, &self.game)?;
+            let mut p = self.project.take().unwrap_or_else(|| acts::project(&folder));
+            let answer = scene::on_files(&mut p, &self.root, &self.game, &scene::read(&r.args)?, &r.by);
+            self.project = Some(p).filter(|p| !p.is_dirty());
+            return answer;
+        }
         ensure!(!acts::is_shown(&r.cmd), "{}, not skald dev", acts::NO_EDITOR);
         let world = s.map(|s| s.e.game.world.borrow());
         let args = running(world.as_deref(), &r.cmd, Args(r.args.clone()))?;

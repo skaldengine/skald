@@ -1,12 +1,13 @@
 use super::super::{
     acts::obey,
     desk::last_scene,
+    glance::Glances,
     halt::{Halt, follow},
     play::{begun, opened, paused, playing, pose, stopped},
     views::Views,
 };
 use crate::dev::{By, Dev};
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, bail};
 use skald_core::{
     assets::Assets,
     files::Workspace,
@@ -27,6 +28,7 @@ use std::{
 };
 
 const PATIENCE: Duration = Duration::from_secs(3);
+const NO_PICTURE: &str = "this editor runs with --no-gpu, so there is no picture of it. In words: skald editor windows";
 
 pub struct Table {
     pub shell: Shell,
@@ -40,6 +42,7 @@ pub struct Table {
     pub views: Views,
     pub next: Option<Option<PathBuf>>,
     dev: Option<Dev>,
+    glances: Glances,
 }
 fn live<'a>(a: &'a mut Assets, game: &'a mut Game) -> Live<'a> {
     Live { a, r: None, gpu: None, game }
@@ -85,6 +88,7 @@ impl Table {
             views: Views::default(),
             next: None,
             dev,
+            glances: Glances::default(),
         })
     }
     pub fn frame(&mut self, raw: RawInput, size: [u32; 2], keys: Input) -> (Duration, bool) {
@@ -92,6 +96,7 @@ impl Table {
         self.shell.ed.library.thumbs.forget_seen();
         self.shell.ed.profile.rest();
         let shown = self.shell.frame(0, raw, size, Some(live(&mut self.a, &mut self.game)));
+        self.glances.seen(&mut self.shell, true, || bail!(NO_PICTURE));
         if self.follow() {
             self.views.stir(40);
         }
@@ -110,7 +115,7 @@ impl Table {
     }
     fn obey(&mut self) {
         let Some(dev) = &mut self.dev else { return };
-        self.views.stir(obey(dev, &mut self.shell.ed, Some(&*self.game.world)));
+        self.views.stir(obey(dev, &mut self.shell.ed, Some(&*self.game.world), &mut self.glances));
         dev.refuse("needs an editor with a graphics card, this one runs with --no-gpu");
     }
     fn follow(&mut self) -> bool {

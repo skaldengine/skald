@@ -1,6 +1,6 @@
 # Commands of the editor
 
-**This is being built.** The types and tables on this page exist, and their commands work, except for two of the group `editor`: `editor look` and `editor windows` answer *is not built yet*, and neither the command line nor MCP offers them. How to use the rest stands in [editor](editor.md) and [command line](cli.md).
+The types and tables on this page exist, and their commands work. How to use them stands in [editor](editor.md) and [command line](cli.md).
 
 Whatever changes a project is a command. A button, a key, a menu entry, `skald …` in a terminal and an agent over MCP all call the same one. So everything a human can do an agent can do as well, everything can be taken back, and every step has a name on it.
 
@@ -37,7 +37,7 @@ Action {
 }
 ```
 
-`object.rename` is `skald object rename` in a terminal and the tool `object` with `"do": "rename"` over MCP. `--help` and the description for agents come from `help` and `args`. A command without `run` is agreed on but not built.
+`object.rename` is `skald object rename` in a terminal and the tool `object` with `"do": "rename"` over MCP. `--help` and the description for agents come from `help` and `args`. A command without `run` is agreed on but not built, there is none now.
 
 | `Effect` | Meaning |
 |---|---|
@@ -69,11 +69,11 @@ It answers only while the editor is open.
 | Command | |
 |---|---|
 | `editor state` | Scene, `selected` as addresses, window with the focus, whether the game plays, camera, size of the picture, files that are not saved, how many changes wait for a review, how changes of agents are treated, whether agents are paused, and the last five steps of the human |
-| `editor look` | The picture the human sees right now. Not built yet |
+| `editor look` | The picture the human sees right now, the whole window with every panel: `images` and `size`. The file is `cache/dev/editor.png` |
 | `editor select WHAT` | Selects objects for the human |
 | `editor show WHAT` | Selects objects and moves the view to them |
 | `editor open PLACE` | Opens a file of the game in the window made for it, also at a line: `scripts/start.luau:12`. A scene becomes the open one |
-| `editor windows` | What the windows show, as [elements](#elements). Not built yet |
+| `editor windows` | What the windows show, as [elements](#elements). `--inside Inspector` takes one window |
 | `editor commands` | Every entry of a menu, every key and every window with the command that does the same. `--find align` shows only some. Works without the open editor, too |
 | `editor run ID` | Presses a button that only shows something: `view.top`, `prefab.open`, `window.console`. A button that changes something is refused, and the answer names its command |
 | `editor play` | Plays the open scene, or goes on after a pause. `--from camera` puts the hero where the view is |

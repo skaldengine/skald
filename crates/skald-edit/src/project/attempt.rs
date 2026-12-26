@@ -22,6 +22,9 @@ pub(super) struct Mark {
 }
 
 impl Project {
+    pub fn in_one_step(&mut self, dry: bool, run: impl FnOnce(&mut Self) -> Result<Answer>) -> Result<Answer> {
+        self.attempt(dry, run)
+    }
     pub(crate) fn attempt(&mut self, dry: bool, run: impl FnOnce(&mut Self) -> Result<Answer>) -> Result<Answer> {
         let mut mark = Mark {
             files: self.files.clone(),

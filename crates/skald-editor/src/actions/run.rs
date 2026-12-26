@@ -16,6 +16,9 @@ use std::path::{Component, Path};
 
 const LAST: usize = 5;
 
+pub(super) fn drawn(_: &mut Editor, _: &Args) -> Result<Answer> {
+    bail!("this needs the window of the editor, and nobody draws it here")
+}
 pub(super) fn state(ed: &mut Editor, _: &Args) -> Result<Answer> {
     let cam = ed.look.view();
     let round = |v: f32| (f64::from(v) * 1e3).round() / 1e3 + 0.0;

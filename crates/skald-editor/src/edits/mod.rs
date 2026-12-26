@@ -1,6 +1,7 @@
 mod clip;
 pub mod objects;
 mod own;
+pub mod variant;
 
 use crate::{
     action::Action,
@@ -107,6 +108,7 @@ pub const EDIT: &[Action] = &[
         true => objects::is_copy(cx.ed),
         false => cx.ed.select.things().iter().any(|t| is(&cx.ed.docs.p, *t, ThingKind::Prefab)),
     }),
+    variant::MAKE,
     edit("edit.ground", "Set down on the surface below", "End", icons::ARROW_LINE_DOWN, settle)
         .when(|cx| some(cx) && !cx.ed.play.on())
         .gap(),

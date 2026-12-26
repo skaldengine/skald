@@ -1,13 +1,17 @@
+mod step;
+
+pub use step::{NAME, Order, on_files, read};
+
 use crate::commands::parse;
 use anyhow::{Context, Result, bail, ensure};
 use clap::Subcommand;
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value, json};
-use skald_core::assets::Assets;
 use skald_core::files::Workspace;
 use skald_edit::{Item, LONG, Project, ThingId, ThingKind};
+use step::order;
 
-#[derive(Subcommand, Deserialize, Debug)]
+#[derive(Subcommand, Serialize, Deserialize, Debug)]
 #[command(about = "The command line and MCP read the same description")]
 #[serde(tag = "do", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Cmd {
@@ -99,31 +103,14 @@ pub struct Opts {
 }
 
 pub fn run(root: &Workspace, game: &str, o: Opts) -> Result<Value> {
-    act(root, game, o.scene, o.dry, o.cmd)
+    order(o.cmd, o.scene, o.dry).run(root, game)
 }
 pub fn call(root: &Workspace, game: &str, mut args: Map<String, Value>) -> Result<Value> {
     let scene = args.remove("scene").and_then(|s| s.as_str().map(String::from));
     let dry = args.remove("dry").is_some_and(|d| d == true);
-    act(root, game, scene, dry, serde_json::from_value(args.into())?)
+    order(serde_json::from_value(args.into())?, scene, dry).run(root, game)
 }
-fn act(root: &Workspace, game: &str, scene: Option<String>, dry: bool, c: Cmd) -> Result<Value> {
-    let a = Assets::open(root, game)?;
-    let scene = scene.unwrap_or_else(|| a.info.start.clone());
-    let mut p = Project::new(&a.game);
-    p.packs = a.packs.clone();
-    p.open_scene(&scene)?;
-    let mut answer = work(&mut p, &scene, c)?;
-    let changed = p.unsaved_files();
-    if changed.is_empty() {
-        return Ok(answer);
-    }
-    p.publish(&a);
-    skald_core::scene::SceneDesc::load(&a, &scene).context("not saved")?;
-    let s = if dry { changed } else { p.save()?.files };
-    answer[if dry { "would_change" } else { "saved" }] = json!(s);
-    Ok(answer)
-}
-fn work(p: &mut Project, scene: &str, c: Cmd) -> Result<Value> {
+fn work(p: &mut Project, scene: &str, c: &Cmd) -> Result<Value> {
     let ids = |v: &[Item]| -> Result<Vec<ThingId>> {
         ensure!(v.iter().all(|i| i.row.is_none()), "this works with whole things, not with rows of a [[place]]");
         Ok(v.iter().map(|i| i.thing).collect())
@@ -131,13 +118,13 @@ fn work(p: &mut Project, scene: &str, c: Cmd) -> Result<Value> {
     Ok(match c {
         Cmd::List { thing: None, .. } => files(p, scene),
         Cmd::List { thing: Some(t), limit } => {
-            let all = p.address(scene, &t)?;
-            let list: Vec<Value> = all.iter().take(limit).map(|i| brief(p, *i)).collect();
+            let all = p.address(scene, t)?;
+            let list: Vec<Value> = all.iter().take(*limit).map(|i| brief(p, *i)).collect();
             json!({"count": all.len(), "things": list})
         }
         Cmd::Get { thing, key } => {
-            let all = p.address(scene, &thing)?;
-            let one = |i: &Item| match &key {
+            let all = p.address(scene, thing)?;
+            let one = |i: &Item| match key {
                 Some(k) => {
                     let mut b = brief(p, *i);
                     b["key"] = json!(k);
@@ -150,17 +137,17 @@ fn work(p: &mut Project, scene: &str, c: Cmd) -> Result<Value> {
             json!({"things": all.iter().take(100).map(one).collect::<Vec<_>>()})
         }
         Cmd::Set { thing, key, value } => {
-            let all = p.address(scene, &thing)?;
-            p.set_all(&all, &key, parse(&value))?;
-            json!({"changed": all.len(), "things": all.iter().take(20).map(|i| brief(p, *i)).collect::<Vec<_>>()})
+            let all = p.address(scene, thing)?;
+            p.set_all(&all, key, parse(value))?;
+            json!({"things": all.iter().take(20).map(|i| brief(p, *i)).collect::<Vec<_>>()})
         }
         Cmd::Add { kind, values, file, after, rows } => {
-            let k = ThingKind::from_key(&kind).with_context(|| {
+            let k = ThingKind::from_key(kind).with_context(|| {
                 format!("'{kind}' does not exist. Available: {}", ThingKind::ALL.map(|k| k.key()).join(", "))
             })?;
-            let v: Value = serde_json::from_str(&values).with_context(|| format!("'{values}' is not JSON"))?;
-            let file = part(p, scene, file)?;
-            let after = after.map(|t| single(p, scene, &t)).transpose()?;
+            let v: Value = serde_json::from_str(values).with_context(|| format!("'{values}' is not JSON"))?;
+            let file = part(p, scene, file.as_deref())?;
+            let after = after.as_deref().map(|t| single(p, scene, t)).transpose()?;
             let file = after.and_then(|a| Some(p.info(a.thing)?.file)).unwrap_or(file);
             let id = p.add(&file, k, v, after.map(|a| a.thing))?;
             if let Some(r) = rows {
@@ -173,41 +160,41 @@ fn work(p: &mut Project, scene: &str, c: Cmd) -> Result<Value> {
         }
         Cmd::Move { thing, file, after, group } => {
             ensure!(file.is_some() || after.is_some() || group.is_some(), "say where to: --file, --after or --group");
-            let all = ids(&p.address(scene, &thing)?)?;
-            let after = after.map(|t| single(p, scene, &t)).transpose()?;
+            let all = ids(&p.address(scene, thing)?)?;
+            let after = after.as_deref().map(|t| single(p, scene, t)).transpose()?;
             if let Some(a) = after {
                 let f = p.info(a.thing).context("gone")?.file;
                 p.move_to(&all, &f, Some(a.thing))?;
             } else if file.is_some() {
-                let f = part(p, scene, file)?;
+                let f = part(p, scene, file.as_deref())?;
                 p.move_to(&all, &f, None)?;
             }
             if let Some(g) = group {
-                p.set_group(&all, &g)?;
+                p.set_group(&all, g)?;
             }
             json!({"moved": all.len(), "things": all.iter().take(20).map(|i| brief(p, (*i).into())).collect::<Vec<_>>()})
         }
         Cmd::Delete { thing } => {
-            let all = p.address(scene, &thing)?;
+            let all = p.address(scene, thing)?;
             let gone: Vec<Value> = all.iter().take(20).map(|i| brief(p, *i)).collect();
             p.delete(&all)?;
             json!({"deleted": all.len(), "things": gone})
         }
         Cmd::Copy { thing } => {
-            let all = p.address(scene, &thing)?;
+            let all = p.address(scene, thing)?;
             let new = p.duplicate(&all)?;
             json!({"things": new.iter().map(|i| brief(p, *i)).collect::<Vec<_>>()})
         }
         Cmd::Prefab { thing, name } => {
-            let all = ids(&p.address(scene, &thing)?)?;
-            let id = p.make_prefab(&all, &name, None)?;
+            let all = ids(&p.address(scene, thing)?)?;
+            let id = p.make_prefab(&all, name, None)?;
             json!({"file": format!("prefabs/{name}.toml"), "things": all.len(), "instance": brief(p, id.into())})
         }
         Cmd::Unpack { thing } => {
-            let new = p.unpack(single(p, scene, &thing)?.thing)?;
+            let new = p.unpack(single(p, scene, thing)?.thing)?;
             json!({"things": new.iter().map(|i| brief(p, (*i).into())).collect::<Vec<_>>()})
         }
-        Cmd::Split { max } => json!({"files": p.split(scene, max)?}),
+        Cmd::Split { max } => json!({"files": p.split(scene, *max)?}),
         Cmd::Format => {
             for f in p.scene_files(scene) {
                 p.format(&f)?;
@@ -216,7 +203,7 @@ fn work(p: &mut Project, scene: &str, c: Cmd) -> Result<Value> {
         }
     })
 }
-fn part(p: &mut Project, scene: &str, file: Option<String>) -> Result<String> {
+fn part(p: &mut Project, scene: &str, file: Option<&str>) -> Result<String> {
     let Some(f) = file else { return Ok(format!("scenes/{scene}.toml")) };
     let f = f.replace('\\', "/");
     let f = f.strip_suffix(".toml").unwrap_or(&f);

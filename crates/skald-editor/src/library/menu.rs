@@ -115,6 +115,9 @@ fn thing(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
     if k == AssetKind::Prefab && !packed && row(ui, !cx.ed.play.on(), icons::SIGN_IN, "Open a copy in the scene") {
         crate::inside::find(cx, &e.asset);
     }
+    if k == AssetKind::Prefab && row(ui, !cx.ed.play.on(), icons::INTERSECT, "Make a variant …") {
+        crate::edits::variant::ask(cx, e.asset.name.clone());
+    }
     if row(ui, true, icons::SELECTION_ALL, "Select everything that uses it") {
         let used = super::uses(cx, &e.asset);
         cx.ed.toasts.add(Tone::Info, format!("Used by {}", crate::edits::count(used.len())));

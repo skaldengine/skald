@@ -19,10 +19,10 @@ pub static ALL: &[Action<Editor>] = &[
     },
     Action {
         name: "editor.look",
-        help: "Take the picture the human sees right now",
+        help: "Take a picture of the whole window of the editor",
         args: &[],
         effect: Reads,
-        run: None,
+        run: Some(run::drawn),
     },
     Action {
         name: "editor.select",
@@ -48,9 +48,9 @@ pub static ALL: &[Action<Editor>] = &[
     Action {
         name: "editor.windows",
         help: "Describe what the windows show, as a tree of elements",
-        args: &[Arg::may("inside", Kind::Text, "Only this window, bar or group")],
+        args: &[Arg::may("inside", Kind::Text, "Only this window or bar, for example Inspector")],
         effect: Reads,
-        run: None,
+        run: Some(run::drawn),
     },
     Action {
         name: "editor.commands",

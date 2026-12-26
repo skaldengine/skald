@@ -103,6 +103,8 @@ With *Ask first* a card says what would change, with the old and the new value. 
 
 The eye on a card shows the scene as it would be, before anything has happened. The eye beside the name of a task does so for everything that waits in it. A bar above the scene switches between *Before* and *After*, and has *Accept* and *Reject*. Handles and symbols are there in *Before* only. The cross ends the preview, and the card still waits. If you change something yourself meanwhile, the preview takes it along; while you drag, it goes back to *Before*. It ends when you play or open another scene. *Compare before and after a proposal* in Ctrl+K does the same, and takes a key of your own under *Settings*. Whole files that are moved, copied or deleted cannot be looked at this way.
 
+*Ask first* and the list hold for every command that changes the game, not only for objects: a new model, a landscape, a scene in the old form. What counts only in the running game, such as `skald set` and `skald eval`, goes without a question, because a reload takes it away.
+
 In the hierarchy an object somebody asks about has an empty violet ring. The cards wait in `cache/editor/<game>/proposals/`, also while the editor is closed. If you change something meanwhile and a card no longer fits, it stays there and says why. Whoever switches the review off while something waits is asked whether it is applied or dropped.
 
 One thing asks in all three ways: an agent that deletes more than 20 objects in one task, or any file. A bar above the scene then says what, with *Show*, *Delete* and *Refuse*. `ask_before_large_delete = false` or another number for `large_delete` in `agents.toml` change that. The file lies in the folder of your settings, not in the project.
@@ -233,6 +235,7 @@ A scene made of objects shows them as a tree, each below its parent. Scenes in t
 | switch it off | the check mark at the right end of the row: not drawn, no light, no sound, no script, the same for everything below |
 | hide or lock it only in the editor | the eye and the lock, also for a single part of a prefab |
 | make a prefab | *Make a prefab …* in its menu, a copy of the new prefab takes its place |
+| make a variant of a prefab | *Make a variant …* in the menu of a copy, or of the prefab in the library. The new prefab starts the same, follows the first one, and keeps only what you change in it |
 | put something from the library below an object | drag it onto the row |
 | fold | the arrow in front, or the left and right arrow keys |
 

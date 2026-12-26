@@ -15,6 +15,7 @@ pub struct Desk {
     pub picked: Vec<Card>,
     pub sheet: Option<Sheet>,
     pub(super) done: Vec<(u64, Moves)>,
+    pub variant_of: Option<String>,
     pub(super) making: Option<(Vec<Item>, String)>,
 }
 impl Desk {

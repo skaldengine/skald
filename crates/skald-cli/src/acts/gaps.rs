@@ -36,7 +36,7 @@ const NOT_IN_THE_EDITOR: &[(&str, &str)] = &[
     ),
     ("this is how an agent talks with the open editor", "edit begin, edit end, editor commands"),
     ("this is how an agent talks with the open editor", "editor open, editor run, editor select, editor show"),
-    ("this is how an agent talks with the open editor", "editor state"),
+    ("this is how an agent talks with the open editor", "editor look, editor state, editor windows"),
     ("this drives the dev mode, which the editor replaces", "bot, dev, eval, place, quit, restart, settings"),
     ("the editor always shows the whole scene, this is for its text", "scene format, scene list, scene split"),
     (
@@ -58,7 +58,6 @@ const NOT_IN_THE_EDITOR: &[(&str, &str)] = &[
     ),
     ("it is for the terminal of a human", "blender, edit, example, merge-file, package clean, play, types, upgrade"),
     ("it is for the terminal of a human", "vscode"),
-    ("the editor has no button for it yet", "prefab variant"),
     ("it is for other programs", "directory, host, mcp, net, net find, net relay, net sim, net stats, net token"),
 ];
 

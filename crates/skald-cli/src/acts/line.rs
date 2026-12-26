@@ -1,6 +1,7 @@
 use super::{GROUPS, all, call, help, in_group, voice, words};
 use crate::{boot, client, place::Place};
 use anyhow::{Result, anyhow};
+use serde_json::Value;
 use skald_edit::actions::{Action, Kind, meant};
 
 const SHARED: [&str; 2] = ["edit", "land"];
@@ -93,6 +94,9 @@ fn work(line: &Line) -> Result<()> {
     let action = line.action()?;
     let args = words::read(action, &line.words[2..]).map_err(|e| anyhow!("{e}\nUsage: {}", help::usage(action)))?;
     let place = place(line)?;
-    client::say(&call(&place.root, place.game()?, action.name, args)?);
+    match call(&place.root, place.game()?, action.name, args)? {
+        Value::String(text) => println!("{text}"),
+        answer => client::say(&answer),
+    }
     Ok(())
 }

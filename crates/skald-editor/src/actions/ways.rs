@@ -61,6 +61,7 @@ pub const SAME: &[(&str, &str)] = &[
     ("perf", "profile.compare profile.mark profile.next profile.save"),
     ("prefab make", "edit.prefab"),
     ("prefab unpack", "edit.unpack"),
+    ("prefab variant", "edit.variant"),
     ("replay", "play.again"),
     ("rewind", "play.back play.rewind"),
     ("save", "play.forget_saves"),
