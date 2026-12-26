@@ -8,7 +8,9 @@ mod paint;
 mod replay;
 mod shapes;
 mod shot;
+mod tongue;
 mod tree;
+mod trial;
 
 pub use look::missing;
 
@@ -18,13 +20,13 @@ use crate::{
     editor::Cx,
     flat2d::table::View,
     panel::{Home, Panel, PanelInfo},
-    prompt::Prompt,
     theme::{self, icons, widgets},
 };
 use egui::{Rect, Stroke, Ui, UiBuilder, vec2};
 use shot::{Shot, Shown};
 use skald_screen::{Block, Screen, Size};
 use std::sync::Arc;
+use tongue::{Tongue, Voices};
 
 pub const PANELS: &[&PanelInfo] = &[&PANEL];
 const PANEL: PanelInfo = PanelInfo {
@@ -37,8 +39,7 @@ const PANEL: PanelInfo = PanelInfo {
     make: || Box::new(Window),
 };
 const ACTIONS: &[Action] = &[Action::new("screens.new", "New screen …", "", |cx| {
-    let hint = "A menu or a display of the game. The name is the file in screens/, for example pause";
-    cx.ed.prompt = Some(Prompt::new("New screen", hint, "", deeds::create));
+    deeds::ask_new(cx, "empty");
 })
 .icon(icons::APP_WINDOW)
 .menu("Create")];
@@ -67,10 +68,15 @@ pub const BUTTONS: &[Button] = &[
 
 pub struct Screens {
     file: String,
+    like: &'static str,
     pick: Option<String>,
     next: Option<Option<String>>,
     size: [u32; 2],
     bright: bool,
+    text: u32,
+    tongue: Tongue,
+    voices: Voices,
+    trying: bool,
     find: String,
     view: View,
     shot: Shot,
@@ -81,10 +87,15 @@ impl Default for Screens {
     fn default() -> Self {
         Self {
             file: String::new(),
+            like: "empty",
             pick: None,
             next: None,
             size: head::SIZES[0].1,
             bright: false,
+            text: 100,
+            tongue: Tongue::Own,
+            voices: Voices::default(),
+            trying: false,
             find: String::new(),
             view: View::default(),
             shot: Shot::default(),
@@ -175,8 +186,10 @@ impl Panel for Window {
 }
 fn laid(cx: &mut Cx, s: &Arc<Screen>) -> Result<Arc<Shown>, String> {
     let Some(live) = &cx.live else { return Err("The game is still loading".into()) };
-    let [w, h] = cx.ed.screens.size;
-    cx.ed.screens.shot.lay(live.a, s, Size::new(w, h))
+    let own = &mut cx.ed.screens;
+    let voice = own.voices.of(live.a, &own.tongue)?;
+    let size = Size { text: own.text.into(), ..Size::new(own.size[0], own.size[1]) };
+    own.shot.lay(live.a, s, voice, size)
 }
 
 #[cfg(test)]

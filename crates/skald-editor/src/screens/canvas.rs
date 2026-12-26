@@ -1,7 +1,7 @@
 use super::{
     grip::{self, Aim, Grip, Hold},
     shot::{Shown, path, place},
-    tree,
+    tree, trial,
 };
 use crate::{
     editor::Cx,
@@ -36,6 +36,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Shown) {
     }
     g.rect_stroke(v.rect(whole), 0.0, Stroke::new(1.0, theme::EDGE), StrokeKind::Outside);
     marks(ui, &g, s, &v, area);
+    if cx.ed.screens.trying {
+        trial::ui(ui, cx, s, &r, &v);
+        return notes(ui, cx, s, below);
+    }
     let over = r.hover_pos().and_then(|m| hit(s, v.back(m)));
     hands(ui, cx, s, &r, &v, over.as_deref());
     if let Some(name) = over.filter(|_| cx.ed.screens.grip.is_none()) {

@@ -1,0 +1,28 @@
+[screen]
+modal = true
+
+[[block]]
+name = "stall"
+kind = "panel"
+w = 460
+pad = 30
+gap = 14
+
+[[block]]
+name = "stall/coins"
+kind = "text"
+text = "Coins: {coins}"
+
+[[block]]
+name = "stall/buy"
+kind = "button"
+text = "Buy bread"
+on = "buy"
+w = "grow"
+disabled = "{poor}"
+
+[[block]]
+name = "stall/leave"
+kind = "button"
+text = "Leave"
+on = "close"

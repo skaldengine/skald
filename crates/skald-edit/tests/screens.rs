@@ -96,6 +96,17 @@ fn values_change_and_every_comment_stays() {
     assert_eq!(text(&p), STALL);
 }
 #[test]
+fn the_first_sample_value_brings_the_others_along() {
+    let (_place, mut p) = open("screens_samples");
+    act(&mut p, "object.unset", json!({ "what": "/", "key": "preview.coins" }));
+    let bare = text(&p).replace("[preview]\n", "");
+    p.transact("Take the samples away", |p| p.set_text("screens/stall.toml", &bare)).unwrap();
+    act(&mut p, "object.set", json!({ "what": "stall/title", "key": "text", "value": "{who} has {coins}" }));
+    act(&mut p, "object.set", json!({ "what": "/", "key": "preview.coins", "value": 7 }));
+    let own = p.screen("screens/stall.toml").unwrap().preview.unwrap();
+    assert_eq!((own["coins"].as_integer(), own["who"].as_str()), (Some(7), Some("who")));
+}
+#[test]
 fn blocks_come_move_double_and_go() {
     let (_place, mut p) = open("screens_blocks");
     let path = |a: &Answer| a.more["path"].as_str().unwrap().to_string();
@@ -138,6 +149,14 @@ fn a_new_screen_begins_with_something_to_look_at() {
     new(&mut p, json!({ "name": "second", "like": "stall" })).unwrap();
     assert_eq!(p.text("screens/second.toml").unwrap(), STALL);
     assert_eq!(p.screens(), ["screens/second.toml", "screens/shop/till.toml", "screens/stall.toml"]);
+    for (like, ..) in skald_edit::actions::READY {
+        let file = new(&mut p, json!({ "name": format!("own_{like}"), "like": like })).unwrap().more["file"].clone();
+        let text = p.text(file.as_str().unwrap()).unwrap();
+        assert!(text.contains(&format!("name = \"own_{like}\"")) && !text.contains("NAME"), "{text}");
+        let script = p.act("screen.script", &json!({ "name": format!("own_{like}") }).into()).unwrap();
+        assert!(script.more["script"].as_str().unwrap().contains(&format!("U.screen(\"own_{like}\"")), "{like}");
+    }
+    assert!(new(&mut p, json!({ "name": "x", "like": "men" })).unwrap_err().contains("--like takes empty, menu"));
     assert!(new(&mut p, json!({ "name": "stall" })).unwrap_err().contains("already exists"));
     assert!(new(&mut p, json!({ "name": "../out" })).unwrap_err().contains("is no name"));
 }

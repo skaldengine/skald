@@ -46,6 +46,10 @@ pub(super) fn set(p: &mut Project, s: &Screen, args: &Args) -> Result<Answer> {
     let keys = pairs.keys().cloned().collect::<Vec<_>>().join(", ");
     let mut changes = vec![];
     if what(args) == HEAD {
+        if s.preview.is_none() && pairs.keys().any(|k| k.starts_with("preview.")) {
+            let all = s.samples(true).into_iter().filter(|(k, _)| !pairs.contains_key(&format!("preview.{k}")));
+            changes.extend(all.map(|(key, value)| Change::Preview { key, value: Some(value) }));
+        }
         for (key, value) in &pairs {
             changes.push(match key.strip_prefix("preview.") {
                 Some(key) => Change::Preview { key: key.into(), value: toml(value)? },

@@ -22,6 +22,8 @@ const GROUPS: &[(&str, &str, &[&str])] = &[
     ("Look", icons::PAINT_BRUSH, &["box", "fill", "color", "line", "edge", "radius", "back", "slice", "tint", "alpha"]),
 ];
 const MORE: &str = "More";
+const SAMPLES: &str = "Sample values";
+const PREVIEW: &str = "preview.";
 const OPEN: usize = 3;
 
 struct Row {
@@ -78,7 +80,23 @@ fn of_screen(ui: &mut Ui, cx: &mut Cx, s: &Screen) {
         for r in rows(SCREEN.iter().collect(), &s.head, &|k| skald_screen::screen_key(k)?.default()) {
             row(ui, cx, "/", &r);
         }
+        let all = s.samples(true);
+        if all.is_empty() {
+            return;
+        }
+        ui.add_space(6.0);
+        if widgets::section(ui, SAMPLES, icons::DATABASE, true, |_| {}) {
+            for (name, value) in &all {
+                row(ui, cx, "/", &sample(s, name, value));
+            }
+        }
     });
+}
+fn sample(s: &Screen, name: &str, value: &toml::Value) -> Row {
+    let is = if value.is_bool() { Is::Flag } else { Is::Number };
+    let own = s.preview.as_ref().and_then(|p| p.get(name)).cloned();
+    let help = "What the script would give. Only the editor and the tests use it";
+    Row { key: format!("{PREVIEW}{name}"), is, help, own: plain(own), usual: plain(Some(value.clone())) }
 }
 fn of_block(ui: &mut Ui, cx: &mut Cx, b: &Block) {
     title(ui, head::sign(b.kind), head::title(b.kind), b.kind.help());
@@ -151,7 +169,8 @@ fn line(ui: &mut Ui, name: &str, help: &str, own: bool, f: impl FnOnce(&mut Ui) 
 }
 fn row(ui: &mut Ui, cx: &mut Cx, what: &str, r: &Row) {
     let mut new: Option<Value> = None;
-    let back = line(ui, &r.key, r.help, r.own.is_some(), |ui| {
+    let name = r.key.strip_prefix(PREVIEW);
+    let back = line(ui, name.unwrap_or(&r.key), r.help, r.own.is_some() && name.is_none(), |ui| {
         new = field(ui, cx, r);
         new.is_some()
     });
@@ -172,7 +191,9 @@ fn field(ui: &mut Ui, cx: &mut Cx, r: &Row) -> Option<Value> {
     let now = r.own.as_ref().or(r.usual.as_ref());
     let bound = now.and_then(Value::as_str).is_some_and(|t| t.contains('{'));
     match r.is {
-        Is::Flag if !bound => toggle(ui, &r.key, now.and_then(Value::as_bool).unwrap_or(false)),
+        Is::Flag if !bound => {
+            toggle(ui, r.key.strip_prefix(PREVIEW).unwrap_or(&r.key), now.and_then(Value::as_bool).unwrap_or(false))
+        }
         Is::Word(words) if !bound => pick(ui, words.to_vec(), r),
         Is::Name(what) if !bound => names(ui, cx, what, r),
         Is::Color => color(ui, cx, r),

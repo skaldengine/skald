@@ -1,11 +1,15 @@
-use super::deeds;
+use super::{
+    deeds,
+    tongue::{LARGE, Tongue},
+};
 use crate::{
     editor::Cx,
     flat2d::table::View,
     named::Named,
     theme::{self, icons, widgets},
 };
-use egui::{ComboBox, DragValue, Ui};
+use egui::{ComboBox, DragValue, RichText, Ui};
+use skald_edit::actions::READY;
 use skald_screen::Kind;
 
 pub const SIZES: &[(&str, [u32; 2])] = &[
@@ -29,8 +33,22 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
         }
         ui.separator();
         blocks(ui, cx);
+        let hand = theme::icon(icons::HAND_POINTING);
+        let tip = "Try the screen  (its buttons react, and what they run is written down)";
+        if widgets::tool(ui, true, cx.ed.screens.trying, hand, tip, 26.0).clicked() {
+            let s = &mut cx.ed.screens;
+            (s.trying, s.grip) = (!s.trying, None);
+            s.shot.again();
+        }
         ui.separator();
         sizes(ui, cx);
+        words(ui, cx);
+        let tip = "Copy the script  (the lines that open this screen, with its values and functions)";
+        if widgets::mini(ui, icons::CODE, tip).clicked()
+            && let Some(text) = deeds::script(cx)
+        {
+            ui.ctx().copy_text(text);
+        }
         let s = &mut cx.ed.screens;
         if widgets::mini(ui, icons::CORNERS_OUT, "The whole screen").clicked() {
             s.view = View::default();
@@ -56,14 +74,22 @@ fn screens(ui: &mut Ui, cx: &mut Cx) {
                     open = Some(file);
                 }
             }
-            if ui.selectable_label(false, format!("{}  New screen …", icons::PLUS)).clicked() {
-                cx.ed.run("screens.new");
+            ui.separator();
+            ui.label(RichText::new("New screen").size(11.5).color(theme::WEAK));
+            for (like, help, _) in READY {
+                let r = ui.selectable_label(false, format!("{}  {} …", icons::PLUS, large(like)));
+                if r.on_hover_text(*help).clicked() {
+                    deeds::ask_new(cx, like);
+                }
             }
         });
     list.response.named(egui::Role::ComboBox, "Screen");
     if let Some(file) = open {
         cx.ed.open_screen(&file);
     }
+}
+fn large(word: &str) -> String {
+    word.chars().enumerate().map(|(i, c)| if i == 0 { c.to_ascii_uppercase() } else { c }).collect()
 }
 fn blocks(ui: &mut Ui, cx: &mut Cx) {
     let menu = ui.menu_button(format!("{}  Block", icons::PLUS), |ui| kinds(ui, cx));
@@ -102,6 +128,27 @@ fn sizes(ui: &mut Ui, cx: &mut Cx) {
     if s.size != before {
         s.view = View::default();
     }
+}
+fn words(ui: &mut Ui, cx: &mut Cx) {
+    let Some(live) = &cx.live else { return };
+    let (texts, s) = (&live.a.texts, &mut cx.ed.screens);
+    let own = s.tongue == Tongue::Own && s.text == 100;
+    let sign = theme::icon(icons::TRANSLATE).color(if own { theme::WEAK } else { theme::ACCENT });
+    let menu = ui.menu_button(sign, |ui| {
+        ui.set_min_width(180.0);
+        for t in Tongue::all(texts) {
+            if ui.radio(t == s.tongue, t.title(texts)).clicked() {
+                s.tongue = t;
+            }
+        }
+        ui.separator();
+        for size in LARGE {
+            if ui.radio(*size == s.text, format!("Text size {size} %")).clicked() {
+                s.text = *size;
+            }
+        }
+    });
+    menu.response.named(egui::Role::Button, "Language and size of the texts");
 }
 pub fn title(kind: Kind) -> &'static str {
     match kind {

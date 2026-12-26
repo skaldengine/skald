@@ -1,22 +1,16 @@
-use skald_core::{
-    assets::Assets,
-    text::{Flow, Kit},
-    texts::{Arg, Texts},
-};
-use skald_screen::{Ask, Is, Kind, Look, Screen, Theme, Use, What, Word, key};
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    sync::Arc,
-};
+use super::tongue::Voice;
+use skald_core::{assets::Assets, text::Flow, texts::Arg};
+use skald_screen::{Ask, Look, Screen, Theme, Use, What, Word};
+use std::collections::{BTreeMap, BTreeSet};
 use toml::{Table, Value};
 
 pub struct Sizer {
-    kit: Arc<Kit>,
-    texts: Arc<Texts>,
+    voice: Voice,
     theme: Theme,
 }
 impl Sizer {
-    pub fn new(kit: Arc<Kit>, texts: Arc<Texts>, s: &Screen) -> Self {
+    pub fn new(voice: Voice, s: &Screen) -> Self {
+        let kit = &voice.kit;
         let mut color = Table::try_from(&kit.desc.color).unwrap_or_default();
         for name in s.named(What::Color) {
             color.entry(name).or_insert_with(|| Value::from([1.0, 0.0, 1.0, 1.0].to_vec()));
@@ -25,12 +19,13 @@ impl Sizer {
         for name in s.named(What::Box) {
             boxes.entry(name).or_insert_with(|| Value::Table(Table::new()));
         }
-        Self { theme: Theme { color, boxes }, kit, texts }
+        Self { theme: Theme { color, boxes }, voice }
     }
 }
 impl Look for Sizer {
     fn size(&self, text: &str, ask: &Ask) -> [f64; 2] {
-        let Ok(mut s) = self.kit.style(&ask.style).or_else(|_| self.kit.style("")) else { return [0.0; 2] };
+        let kit = &self.voice.kit;
+        let Ok(mut s) = kit.style(&ask.style).or_else(|_| kit.style("")) else { return [0.0; 2] };
         let put = |to: &mut f32, v: Option<f64>| *to = v.map_or(*to, |v| v as f32);
         put(&mut s.size, ask.size);
         put(&mut s.spacing, ask.spacing);
@@ -38,14 +33,14 @@ impl Look for Sizer {
         put(&mut s.bold, ask.bold);
         s.font = ask.font.clone().unwrap_or(s.font);
         let max = ask.max.map_or(f32::INFINITY, |v| v as f32);
-        let l = self.kit.layout(text, &s, Flow { max, even: ask.even, ..Default::default() });
+        let l = kit.layout(text, &s, Flow { max, even: ask.even, ..Default::default() });
         [l.w.into(), l.h.into()]
     }
     fn style(&self, name: &str) -> Option<f64> {
-        Some(self.kit.style(name).map_or(22.0, |s| s.size.into()))
+        Some(self.voice.kit.style(name).map_or(22.0, |s| s.size.into()))
     }
     fn picture(&self, name: &str) -> Option<[f64; 2]> {
-        Some(self.kit.pictures.get(name).map_or([160.0, 90.0], |s| s.size.map(f64::from)))
+        Some(self.voice.kit.pictures.get(name).map_or([160.0, 90.0], |s| s.size.map(f64::from)))
     }
     fn theme(&self) -> Theme {
         self.theme.clone()
@@ -56,28 +51,13 @@ impl Look for Sizer {
             Some(Word::Number(n)) => Some(Arg::Number(n)),
             None => Some(Arg::Text(format!("{{{name}}}"))),
         };
-        self.texts.get(key, Some(source), &named)
+        let text = self.voice.texts.get(key, Some(source), &named);
+        if self.voice.twice { format!("{text} {text}") } else { text }
     }
 }
 
 pub fn values(s: &Screen) -> Table {
-    if let Some(own) = &s.preview {
-        return own.clone();
-    }
-    let mut out = Table::new();
-    for u in s.uses().into_iter().filter(|u| u.what == What::Value) {
-        let is = u.block.and_then(|b| key(s.blocks[b].kind, u.key)).map(|k| k.is);
-        let own = match is {
-            Some(Is::Each) => Value::Array(vec![Value::Table(Table::new()); 3]),
-            Some(Is::Flag) => Value::from(true),
-            Some(Is::Number) if u.block.is_some_and(|b| s.blocks[b].kind == Kind::Bar) => Value::from(0.6),
-            Some(Is::Number | Is::Count | Is::Size) => Value::from(1),
-            Some(Is::Color) => Value::from("accent"),
-            _ => continue,
-        };
-        out.entry(u.name).or_insert(own);
-    }
-    out
+    s.preview.clone().unwrap_or_else(|| s.samples(false))
 }
 pub fn names(a: &Assets, what: What) -> Vec<&str> {
     fn of<'a, T>(all: &'a BTreeMap<String, T>, more: &[&'a str]) -> Vec<&'a str> {

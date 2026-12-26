@@ -253,6 +253,7 @@ pub static ALL: &[Action] = &[
     },
     screen::LIST,
     screen::NEW,
+    screen::SCRIPT,
     others::LAND_ADD,
     others::MOVES_RENAME,
     others::CUTSCENE_KEY,

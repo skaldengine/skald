@@ -148,6 +148,13 @@ fn a_menu_is_built_by_clicks_and_taken_back_step_by_step() {
     Project::cellar("screens").run("screens.json", &[]);
 }
 #[test]
+fn a_menu_is_tried_with_values_and_texts_of_its_own() {
+    let game = Project::cellar("stall");
+    std::fs::create_dir_all(game.0.join("screens")).unwrap();
+    std::fs::copy(steps("stall.toml"), game.0.join("screens/stall.toml")).unwrap();
+    game.run("stall.json", &[]);
+}
+#[test]
 fn a_project_opens_from_the_first_window() {
     Project::cellar("front").run("front.json", &["--projects"]);
 }

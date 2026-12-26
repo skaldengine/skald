@@ -2,13 +2,15 @@ use super::{
     look::{Sizer, missing, values},
     paint::{Leaf, Paper},
     replay,
+    tongue::Voice,
+    trial::{Deed, told},
 };
 use egui::{Color32, ColorImage, Context, Rect, TextureHandle, TextureOptions, pos2, vec2};
 use skald_asset::Texture;
 use skald_core::{assets::Assets, files, text::Kit, ui::Ui};
 use skald_edit::Project;
 use skald_render::View;
-use skald_screen::{Frame, Screen, Size, arrange};
+use skald_screen::{Frame, Screen, Size, Stage};
 use std::{rc::Rc, sync::Arc};
 
 struct Letters {
@@ -46,7 +48,7 @@ pub struct Note {
 }
 struct Asked {
     screen: Arc<Screen>,
-    kit: Arc<Kit>,
+    voice: Voice,
     size: Size,
 }
 #[derive(Clone, PartialEq)]
@@ -64,6 +66,8 @@ pub struct Shot {
     asked: Option<Asked>,
     laid: Option<Result<Arc<Shown>, String>>,
     count: u64,
+    stage: Option<Stage>,
+    pub said: Vec<String>,
     letters: Option<Option<Letters>>,
     painted: Option<(Part, TextureHandle)>,
 }
@@ -81,14 +85,37 @@ impl Shot {
         }
         self.read.as_ref().unwrap().2.clone()
     }
-    pub fn lay(&mut self, a: &Assets, s: &Arc<Screen>, size: Size) -> Result<Arc<Shown>, String> {
-        let same = |o: &Asked| Arc::ptr_eq(&o.screen, s) && Arc::ptr_eq(&o.kit, &a.kit) && o.size == size;
+    pub fn lay(&mut self, a: &Assets, s: &Arc<Screen>, voice: Voice, mut size: Size) -> Result<Arc<Shown>, String> {
+        size.rtl = voice.kit.is_rtl();
+        let same = |o: &Asked| Arc::ptr_eq(&o.screen, s) && o.voice.same(&voice) && o.size == size;
         if !self.asked.as_ref().is_some_and(same) {
             self.count += 1;
-            self.asked = Some(Asked { screen: s.clone(), kit: a.kit.clone(), size });
-            self.laid = Some(laid(a, s, size, self.count).map(Arc::new));
+            self.said.clear();
+            let new = laid(a, s, &voice, size, self.count);
+            self.asked = Some(Asked { screen: s.clone(), voice, size });
+            let (stage, laid) = new.map_or_else(|e| (None, Err(e)), |(stage, new)| (Some(stage), Ok(Arc::new(new))));
+            (self.stage, self.laid) = (stage, Some(laid));
         }
         self.laid.clone().unwrap()
+    }
+    pub fn again(&mut self) {
+        self.asked = None;
+    }
+    pub fn deed(&mut self, deed: &Deed) {
+        let (Some(stage), Some(Ok(old))) = (&self.stage, &self.laid) else { return };
+        let done = match deed {
+            Deed::Choose(id) => stage.run(&format!("require(\"skald/ui\").focus.set({id:?})")),
+            Deed::Press(action) => stage.press(action),
+        };
+        self.said.extend(stage.calls().iter().map(told));
+        self.count += 1;
+        match done.and_then(|_| stage.frame()) {
+            Ok(frame) => {
+                let (screen, notes) = (old.screen.clone(), old.notes.clone());
+                self.laid = Some(Ok(Arc::new(Shown { screen, frame, notes, nr: self.count })));
+            }
+            Err(e) => self.said.push(format!("{e:#}")),
+        }
     }
     pub fn picture(&mut self, ctx: &Context, a: &Assets, s: &Shown, all: Rect, area: Rect, bright: bool) -> Seen {
         let ppp = ctx.pixels_per_point();
@@ -106,10 +133,11 @@ impl Shot {
         if part.size.contains(&0) {
             return None;
         }
+        let kit = &self.asked.as_ref()?.voice.kit;
         let rect = Rect::from_min_size(all.min + start / ppp, size / ppp);
         if self.painted.as_ref().is_none_or(|p| p.0 != part) {
             let letters = self.letters.get_or_insert_with(|| Letters::load(a));
-            let image = paint(&a.kit, letters.as_ref(), s, &part);
+            let image = paint(kit, letters.as_ref(), s, &part);
             match &mut self.painted {
                 Some(old) => {
                     old.1.set(image, TextureOptions::LINEAR);
@@ -123,15 +151,26 @@ impl Shot {
 }
 pub type Seen = Option<(egui::TextureId, Rect)>;
 
-fn laid(a: &Assets, s: &Arc<Screen>, size: Size, nr: u64) -> Result<Shown, String> {
-    let look = Rc::new(Sizer::new(a.kit.clone(), a.texts.clone(), s));
-    let frame = arrange(s, &values(s), look, size).map_err(|e| format!("{e:#}"))?;
+fn laid(a: &Assets, s: &Arc<Screen>, voice: &Voice, size: Size, nr: u64) -> Result<(Stage, Shown), String> {
+    let run = || {
+        let stage = Stage::new(Rc::new(Sizer::new(voice.clone(), s)), size)?;
+        stage.show(s, &values(s))?;
+        let frame = stage.frame()?;
+        anyhow::Ok((stage, frame))
+    };
+    let (stage, frame) = run().map_err(|e| format!("{e:#}"))?;
     let block = |i: Option<usize>| i.map(|i| s.blocks[i].name.clone());
     let lacks = s.uses().into_iter().filter_map(|u| Some(Note { block: block(u.block), text: missing(a, &u)? }));
     let mut notes: Vec<Note> = lacks.collect();
     notes.extend(frame.troubles().iter().map(|t| Note { block: Some(path(&t.id)), text: t.to_string() }));
+    for b in frame.blocks.iter().filter(|_| voice.kit.has_fonts()) {
+        let lost: String = b.text.as_deref().map(|t| voice.kit.missing(t)).unwrap_or_default().into_iter().collect();
+        if !lost.is_empty() {
+            notes.push(Note { block: Some(path(&b.id)), text: format!("the fonts of the game have no '{lost}'") });
+        }
+    }
     notes.dedup();
-    Ok(Shown { screen: s.clone(), frame, notes, nr })
+    Ok((stage, Shown { screen: s.clone(), frame, notes, nr }))
 }
 pub fn path(id: &str) -> String {
     id.split('/').map(|part| part.split(':').next().unwrap_or(part)).collect::<Vec<_>>().join("/")

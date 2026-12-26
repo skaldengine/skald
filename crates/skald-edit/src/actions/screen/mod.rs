@@ -3,7 +3,8 @@ mod place;
 mod read;
 mod write;
 
-pub(super) use file::{LIST, NEW};
+pub use file::READY;
+pub(super) use file::{LIST, NEW, SCRIPT};
 
 use super::{Answer, Arg, Args, Kind};
 use crate::Project;
