@@ -143,7 +143,7 @@ pub(super) async fn built(
     land: Option<&Height>,
 ) -> Result<(Box<World>, Vec<(u32, String)>)> {
     let own = desc.height.is_some();
-    let mut w = World::begin(a, &z.scene, desc, 7).await?;
+    let mut w = World::lay_out(a, &z.scene, desc, 7).await?;
     if !own {
         w.height = land.map(|h| Arc::new(h.moved(-z.pos)));
     }

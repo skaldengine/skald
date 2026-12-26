@@ -46,7 +46,7 @@ impl World {
     }
     pub async fn rise(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Box<Self>> {
         scene.warnings.iter().for_each(|w| log::warn!("{w}"));
-        let mut w = within("files", Self::begin(a, name, scene, seed)).await?;
+        let mut w = within("files", Self::lay_out(a, name, scene, seed)).await?;
         rest().await;
         {
             part!("files");
@@ -105,9 +105,9 @@ impl World {
         Ok(())
     }
     pub(crate) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
-        through(Self::begin(a, name, scene, seed)).map(|w| *w)
+        through(Self::lay_out(a, name, scene, seed)).map(|w| *w)
     }
-    pub(super) async fn begin(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Box<Self>> {
+    pub(super) async fn lay_out(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Box<Self>> {
         let flat = scene.flat.as_ref().map(|f| Box::new(Plane::new(a, f)));
         rest().await;
         let height = a.soil_of(name, &scene)?;
