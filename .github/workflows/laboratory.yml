@@ -46,12 +46,12 @@ jobs:
       - name: Recipes
         if: always()
         run: |
-          for n in light physics sea flat_water shader_water scenery door cars; do target/fast/skald recipe $n > target/lab/recipe_$n.log 2>&1 || true; done
+          for n in water sky terrain effects spell fight; do target/fast/skald recipe $n > target/lab/recipe_$n.log 2>&1 || true; done
           wc target/lab/recipe_*.log
       - name: Bots
         run: |
           python3 scripts/ci/step.py Bots --after Models -- \
-            python3 scripts/ci/lab_test.py light physics sea sea_beach flat_water scenery door --skald target/fast/skald --out target/lab/bots.json
+            python3 scripts/ci/lab_test.py sea_beach ambient animation burning effects fight shader sky spell surfaces terrain terrain_flight terrain_snow terrain_split water water_coast water_swim --skald target/fast/skald --out target/lab/bots.json
       - uses: actions/upload-artifact@v7
         if: always()
         with:
