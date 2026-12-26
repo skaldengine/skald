@@ -196,3 +196,27 @@ fn rain_falls_beyond_the_edge_too() {
     let steep = (0..f.v.len()).filter(|i| f.slope(f.place(i % f.n, i / f.n)).length() > 1.2).count();
     assert!((steep as f32) < f.v.len() as f32 * 0.02, "{steep} of {}", f.v.len());
 }
+#[test]
+fn roads_that_cross_or_end_at_another_meet_at_its_height() {
+    let road = |name: &str, rows: &str| {
+        format!("[[spline]]\nname = \"{name}\"\nkind = \"road\"\nwidth = 7\ngrade = 6\nrows = \"\"\"\n{rows}\n\"\"\"\n")
+    };
+    let hills = "size = 1024\nseed = 5\nbase = 40\n[[layer]]\nkind = \"hills\"\nheight = 70\nsize = 260\n";
+    let first = road("first", "-450 30\n0 0\n450 -40");
+    let more = [road("second", "20 -450\n0 0\n-30 450"), road("third", "200 400\n225 -18")].concat();
+    let land = make(&format!("{hills}{first}{more}"), None);
+    let way = |name: &str| &land.line(name).unwrap().way;
+    for name in ["second", "third"] {
+        let marks = way(name).meets(way("first"));
+        assert_eq!(marks.len(), 1, "{name}: {marks:?}");
+        let (own, y) = (way(name).at(marks[0].0).pos.y, marks[0].1);
+        assert!((own - y).abs() < 0.05, "{name} is at {own}, the first road at {y}");
+        let most = way(name).points().map(|p| p.grade.abs()).fold(0.0, f32::max);
+        assert!(most < 0.092, "{name} climbs {most}");
+    }
+    let middle = way("first").nearest(Vec2::ZERO).s;
+    for k in -80..80 {
+        let at = |k: i32| land.height(way("first").at(middle + k as f32 * 0.5).pos.xz(), 0.25, Use::Walk);
+        assert!((at(k + 1) - at(k)).abs() < 0.06, "a step on the first road {k} half metres from the crossing");
+    }
+}
