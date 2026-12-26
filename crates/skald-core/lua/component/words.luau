@@ -88,6 +88,10 @@ local function plain(name, value)
     end
     return out
 end
+local function is_color(name, value)
+    if not (name:find("colou?r$") or name:find("tint$")) or #value ~= 3 then return false end
+    return type(value[1]) == "number" and type(value[2]) == "number" and type(value[3]) == "number"
+end
 local function field(name, value)
     if value ~= hollow and type(value) == "table" and getmetatable(value) == word then
         return {
@@ -101,7 +105,10 @@ local function field(name, value)
         return { name = name, want = "function" }
     end
     local fixed = plain(name, value)
-    local kind = if type(value) == "table" then (if #value > 0 then "list" else "table") else OF[type(value)]
+    local kind = OF[type(value)]
+    if type(value) == "table" then
+        kind = if is_color(name, value) then "color" elseif #value > 0 then "list" else "table"
+    end
     return { name = name, want = kind, default = fixed }
 end
 

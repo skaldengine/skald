@@ -8,7 +8,7 @@ skald import downloads/ --motions --library hero   # motions from a folder: moti
 ```
 
 ```toml
-[[entity]]
+[[object]]
 name = "hero"
 character = "hero"
 pos = [0, 0, 0]
@@ -58,7 +58,7 @@ The first command prints the size of the figure. A person should be between 1.5 
 **4. Put it into the scene.** In `scenes/start.toml` there is an entity `hero` with `character = "wanderer"`. Change this one line:
 
 ```toml
-[[entity]]
+[[object]]
 name = "hero"
 character = "hero"
 pos = [1.2, 0, 21]
@@ -101,7 +101,7 @@ It prints lines, no JSON. For a figure without motions they have this shape:
   Prepared   …
   Note: Character moved by 0.02 m so that it stands on the ground
 Done, the files are in …. Add this to a scene:
-[[entity]]
+[[object]]
 name = "hero"
 character = "hero"
 pos = [0, 0, 0]
@@ -370,7 +370,7 @@ air = 0.8
 
 ```toml
 # scenes/start.toml, add at the end
-[[entity]]
+[[object]]
 name = "guard"
 character = "guard"
 pos = [2, 0, 18]

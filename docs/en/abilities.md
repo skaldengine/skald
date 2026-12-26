@@ -40,7 +40,7 @@ With [`skald/shooter`](weapons.md#skaldshooter) this is done already: `abilities
 
 ## Two abilities, whole
 
-This runs in `skald new mygame --kind thirdperson`. The hero of its scene can dash and send out a wave that breaks the crystal. Both files go into a new folder `abilities/`:
+This runs in `skald new mygame --kind thirdperson`. The hero of its scene can dash and send out a wave that breaks the crystal. In `scenes/start.toml` take out the line `crystal = { text = "Touch" }`, the crystal answers to the same key. Both files go into a new folder `abilities/`:
 
 ```toml
 # abilities/dash.toml
@@ -75,12 +75,11 @@ fx = { kind = "sparks", count = 60, spread = 7, size = 0.02, life = 0.6, color =
 -- scripts/start.luau
 local ability = require("skald/ability")
 local camera = require("skald/camera")
-local parts = require("skald/parts")
 local health = require("skald/health")
 local board = require("skald/board")
 local hero, crystal = world:find("hero"), world:find("crystal")
-parts.add(hero, "health", { hp = 100, team = "hero" })
-parts.add(crystal, "health", { hp = 100, gone = 0 })
+hero:add("health", { hp = 100, team = "hero" })
+crystal:add("health", { hp = 100, gone = 0 })
 local me = ability.of(hero)
 me:pool("mana", { max = 100, regen = 10, wait = 1 })
 me:learn("dash")
@@ -151,7 +150,7 @@ What a projectile does where it hits stands in its own list, `effect` of the kin
 
 `on` says who: `"self"`, `"target"`, or everybody in an `area`: `area = { radius = 4, who = "enemy", most = 5, sight = true, edge = 0.3 }`. `who` is `"enemy"`, `"friend"` (with oneself), `"other"` or `"all"`. `edge` is the share that is left at the rim. Defaults: `radius` 4, `who` `"enemy"`, `most` 99, `sight` true, `edge` 1, `offset` 0 (metres ahead of the place, in the direction of `dir`). If there are more than `most`, the nearest count. Without `on` and without `area` an effect hits the target, and if the ability has none, the caster.
 
-An enemy is everybody of another `team`, and everybody at all for somebody without a team. The team comes from [`skald/combat`](scripting.md#skaldcombat) or from [`parts.health`](building-blocks.md#health).
+An enemy is everybody of another `team`, and everybody at all for somebody without a team. The team comes from [`skald/combat`](scripting.md#skaldcombat) or from [`health`](building-blocks.md#health).
 
 | `kind` | Keys and defaults |
 |---|---|
@@ -336,8 +335,8 @@ args = { reach = 6 }
 
 ```lua
 function ability.calls.open_doors(x)
-    for _, d in parts.all("door") do
-        if dist(d.e.pos, x.pos) < x.desc.args.reach then d:open() end
+    for _, d in world:components("door") do
+        if dist(d.object.pos, x.pos) < x.desc.args.reach then d:set(true) end
     end
 end
 ```
@@ -374,7 +373,7 @@ $ skald eval "require('skald/ability').of(world:find('hero')):buff('burning')"
 | `use` answers `"cost"` although nothing was spent | There is no pool of this name | `me:pool("mana")` |
 | Nothing cools down, buffs never end | `ability.update(dt)` is not called | Once in `tick` |
 | The dash does nothing | Only `skald/shooter` moves the figure itself | `hero.vel = me.s.dash.vel` while it runs |
-| Damage reaches nobody | The other one has neither a fighter of `skald/combat` nor `parts.health`, or is of the same team | Give it health and another `team` |
+| Damage reaches nobody | The other one has neither a fighter of `skald/combat` nor `health`, or is of the same team | Give it health and another `team` |
 | A zone or a wave ends at a wall | `sight = true` | `area = { radius = 4, sight = false }` |
 
 ## What it costs

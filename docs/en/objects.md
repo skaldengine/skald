@@ -1,6 +1,6 @@
 # Objects
 
-> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new --kind empty` and `--kind puzzle` make a game of objects, the other kinds still write [the older form](scene-format.md), which keeps running: `skald upgrade --objects` turns such a game into objects when you ask for it.
+> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new` makes a game of objects, and so do the kinds `empty`, `topdown2d` and `puzzle`. The other kinds still write [the older form](scene-format.md), which keeps running: `skald upgrade --objects` turns such a game into objects when you ask for it.
 
 Everything in a scene is an object. An object has a name, a place, objects below it, and components that say what it is: a model, a lamp, a body for the physics, a camera, or a script of yours.
 
@@ -150,6 +150,7 @@ return Driver
 | Written as | In the inspector |
 |---|---|
 | `22`, `"text"`, `true`, `v3(0, 1, 0)`, `{ "a", "b" }` | A field for this kind of value |
+| `color = { 1, 0.5, 0 }` | A colour, because the name ends in `color`, `colour` or `tint` and there are three numbers. Scripts may also give it as `v3(1, 0.5, 0)` |
 | `slider(22, 0, 60, "m/s")` | A slider from 0 to 60 |
 | `one_of("iron", "wood")` | A menu. The first word is the default |
 | `object("lever")`, `objects("a", "b")` | Fields for objects |

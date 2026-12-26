@@ -1,7 +1,7 @@
 # The wood around the meadow. Columns: x y roll scale. A tree stands with its trunk, its crown hides whoever is behind it
 [[place]]
 sprite = { image = "oak", sway = 0.06 }
-body = { size = [0.7, 0.4], shadow = true }
+body2d = { size = [0.7, 0.4], shadow = true }
 rows = '''
 44.3 34.9
 13.5 33.9
@@ -30,7 +30,7 @@ rows = '''
 '''
 [[place]]
 sprite = { image = "elm", sway = 0.06 }
-body = { size = [0.7, 0.4], shadow = true }
+body2d = { size = [0.7, 0.4], shadow = true }
 rows = '''
 47.1 34.8
 8.3 33.2
@@ -67,7 +67,7 @@ rows = '''
 '''
 [[place]]
 sprite = { image = "maple", sway = 0.06 }
-body = { size = [0.7, 0.4], shadow = true }
+body2d = { size = [0.7, 0.4], shadow = true }
 rows = '''
 40.9 34.9
 38.6 33.7
@@ -94,7 +94,7 @@ rows = '''
 '''
 [[place]]
 sprite = { image = "cherry", sway = 0.06 }
-body = { size = [0.7, 0.4], shadow = true }
+body2d = { size = [0.7, 0.4], shadow = true }
 rows = '''
 5.8 35.0
 11.5 31.3
@@ -118,7 +118,7 @@ rows = '''
 '''
 [[place]]
 sprite = { image = "bush", sway = 0.03 }
-body = { size = [1.2, 0.5] }
+body2d = { size = [1.2, 0.5] }
 rows = '''
 4.9 23.3
 9.7 31.8
@@ -132,7 +132,7 @@ rows = '''
 '''
 [[place]]
 sprite = { image = "berries", sway = 0.03 }
-body = { size = [1.2, 0.5] }
+body2d = { size = [1.2, 0.5] }
 rows = '''
 30.0 13.9
 28.9 24.0
@@ -147,7 +147,7 @@ rows = '''
 '''
 [[place]]
 sprite = { image = "bush_red", sway = 0.03 }
-body = { size = [1.2, 0.5] }
+body2d = { size = [1.2, 0.5] }
 rows = '''
 46.8 33.6
 39.0 32.5
