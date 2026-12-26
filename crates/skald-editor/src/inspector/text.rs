@@ -13,7 +13,7 @@ fn field(ui: &mut Ui, now: &str, same: bool, many: bool) -> Option<String> {
     let hint = if same { "" } else { "—" };
     let edit = if many { TextEdit::multiline(&mut t).desired_rows(1) } else { TextEdit::singleline(&mut t) };
     let r = ui.add(edit.hint_text(hint).desired_width(f32::INFINITY).margin(vec2(6.0, 3.0)));
-    if r.has_focus() {
+    if crate::shell::focus::hold(&r) {
         ui.data_mut(|d| d.insert_temp(id, t));
         return None;
     }

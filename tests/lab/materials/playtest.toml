@@ -1,0 +1,5 @@
+[playtest_stone]
+a = { set = "stone", size = 1.5, tint = [0.86, 0.82, 0.76], bump = 1.2 }
+b = { set = "moss", size = 0.6 }
+wear = 0.6
+moss = 0.5

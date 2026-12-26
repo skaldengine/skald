@@ -1,8 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_dead_tree --like dead_tree --seed 4 --wear 0.4 --group vorrat
-# Tree without leaves
-[[entity]]
-name = "vorrat_dead_tree"
-model = "vorrat_dead_tree"
-collider = { shape = "cylinder", size = [0.21, 1.75], offset = [0, 1.75, 0], material = "wood" }
-wind = true

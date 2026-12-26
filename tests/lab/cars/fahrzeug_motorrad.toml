@@ -1,9 +1,0 @@
-# A motorcycle without a fairing, built by art/lab/fahrzeug/verkehr.py. Who rides it is a character that sits on it
-preset = "bike"
-title = "Three"
-model = "fahrzeug_motorrad"
-paint = { fahrzeug_lack = "fahrzeug_lack_rot" }
-[front]
-wheel = "fahrzeug_motorrad_vorn"
-[rear]
-wheel = "fahrzeug_motorrad_hinten"

@@ -91,6 +91,9 @@ impl World {
         self.phys.step(1.0 / 60.0, |_, _, _| {});
         rest().await;
     }
+    pub fn first_camera(&self) -> Camera {
+        self.flat.as_ref().map_or_else(|| camera(&self.scene.camera), |p| p.eye.camera(&p.desc.canvas))
+    }
     pub(super) fn set_the_mood(&mut self, a: &Assets) -> Result<()> {
         let file = format!("scenes/{}.toml", self.scene_name);
         self.moods = Moods::load(a)?;

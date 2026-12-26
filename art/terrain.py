@@ -6,7 +6,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hoehen import fbm, ss
+from heights import fbm, ss
 from skraw import Part, write
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -96,10 +96,10 @@ if __name__ == "__main__":
             near = r < 17 or np.hypot(cx - CAMP[0], cz - CAMP[1]) < 10 or (8 < cz < 40 and abs(cx - path_x(cz)) < 6)
             mid = r < 34 or np.hypot(cx - CAMP[0], cz - CAMP[1]) < 22
             J.append((i * S, j * S, S, 0.05 if near else 0.2 if mid else 0.5))
-    if "berge" not in sys.argv:
+    if "mountains" not in sys.argv:
         with ProcessPoolExecutor(10) as ex:
             V = list(ex.map(patch, *zip(*J), chunksize=4))
-    if "berge" not in sys.argv:
+    if "mountains" not in sys.argv:
         write(OUT + "models/terrain.skraw", V)
     R = np.concatenate([np.linspace(66, 130, 90), 130 * np.exp(np.linspace(0, np.log(1500 / 130), 330))[1:]])
     th = np.linspace(0, 2 * np.pi, 1500, endpoint=False)
@@ -152,4 +152,4 @@ if __name__ == "__main__":
     X, Z = np.meshgrid(a, a, indexing="ij")
     Y = fields(X, Z)[0].astype("<f4")
     open(OUT + "terrain.hgt", "wb").write(struct.pack("<4sIff", b"SKHF", len(a), -80.0, 0.25) + Y.tobytes())
-    print("Höhen", Y.shape, Y.min(), Y.max())
+    print("heights", Y.shape, Y.min(), Y.max())

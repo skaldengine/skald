@@ -1,19 +1,17 @@
-# Haltungen und Gesten der Dorfleute. Achsen: x = rechts, y = oben, z = hinten (vorne ist negativ).
 [stand]
 key = [{ t = 0, hips = [0, -0.022, 0], hips_rot = [-6, 0, 0], spine = [3, -2, 0], chest = [3, -1, 0], hand_l = [-0.27, -0.50, -0.06], hand_r = [0.27, -0.50, -0.05], blade = [0.1, -0.5, -0.8], blade_l = [-0.1, -0.5, -0.8], elbow_l = 10, elbow_r = 10, foot_l = [-0.12, 0, -0.05, 12], foot_r = [0.12, 0, 0.06, -16], knees = [5, 7], grip = [0.35, 0.35] }]
-# Arme unter dem Umhang verschränkt, gegen die Kälte
-[frieren]
+[freeze]
 key = [{ t = 0, hips = [0, -0.03, 0], spine = [0, -6, 0], chest = [0, -5, 0], head = [0, 4, 0], hand_l = [0.07, -0.27, -0.25], hand_r = [-0.06, -0.31, -0.28], blade = [-0.8, 0.2, -0.4], blade_l = [0.8, 0.2, -0.4], elbow_l = 14, elbow_r = 14, foot_l = [-0.11, 0, -0.04, 10], foot_r = [0.12, 0, 0.05, -14], knees = [4, 5], grip = [0.7, 0.7] }]
-[laterne]
+[lantern]
 key = [{ t = 0, hips = [0, -0.022, 0], spine = [4, -2, 0], chest = [4, -1, 0], hand_l = [-0.27, -0.49, -0.05], hand_r = [0.25, -0.17, -0.42], blade = [-0.95, 0.0, -0.3], blade_l = [-0.1, -0.5, -0.8], elbow_l = 10, elbow_r = 16, foot_l = [-0.12, 0, -0.05, 12], foot_r = [0.12, 0, 0.06, -16], knees = [5, 7], grip = [0.35, 1.0] }]
-[tragen]
+[carry]
 key = [{ t = 0, hips = [0, -0.03, 0.02], hips_rot = [0, 5, 0], spine = [0, 4, 0], chest = [0, 3, 0], hand_l = [-0.22, -0.36, -0.36], hand_r = [0.22, -0.36, -0.36], blade = [-1, 0.05, 0], blade_l = [1, 0.05, 0], elbow_l = 14, elbow_r = 14, foot_l = [-0.12, 0, -0.05, 10], foot_r = [0.12, 0, 0.05, -12], knees = [5, 6], grip = [0.8, 0.8] }]
 [stock]
 key = [{ t = 0, hips = [0, -0.04, 0], hips_rot = [0, -5, 0], spine = [0, -9, 0], chest = [0, -7, 0], head = [0, 10, 0], hand_l = [-0.25, -0.48, -0.08], hand_r = [0.30, -0.24, -0.36], blade = [0.02, 1, -0.10], blade_l = [-0.1, -0.5, -0.8], elbow_l = 10, elbow_r = 18, foot_l = [-0.12, 0, -0.05, 12], foot_r = [0.12, 0, 0.06, -16], knees = [6, 8], grip = [0.35, 1.0] }]
-[sitzen]
+[sit]
 key = [{ t = 0, hips = [0, -0.50, 0.16], hips_rot = [0, -6, 0], spine = [0, -16, 0], chest = [0, -12, 0], head = [0, 8, 0], hand_l = [-0.14, -0.30, -0.44], hand_r = [0.14, -0.30, -0.44], blade = [-0.7, 0.3, -0.5], blade_l = [0.7, 0.3, -0.5], foot_l = [-0.16, 0, -0.30, 12], foot_r = [0.16, 0, -0.24, -14], knees = [16, 16], elbow_l = 20, elbow_r = 20, grip = [0.2, 0.2] }]
-# ---------------- Gesten
-[winken]
+# ---------------- Gestures
+[waving]
 base = "stand"
 upper = true
 key = [
@@ -25,7 +23,7 @@ key = [
   { t = 1.65, hand_r = [0.34, 0.35, -0.14] },
   { t = 2.3, hand_r = [0.27, -0.50, -0.05], blade = [0.1, -0.5, -0.8], elbow_r = 10, head = [0, 0, 0], grip = [0.35, 0.35] },
 ]
-[reden]
+[talk]
 base = "stand"
 upper = true
 key = [
@@ -50,8 +48,7 @@ key = [
   { t = 3.8, hand_r = [0.05, -0.20, -0.34], hand_l = [-0.03, -0.26, -0.34] },
   { t = 4.6, hand_r = [0.27, -0.50, -0.05], hand_l = [-0.27, -0.50, -0.06], blade = [0.1, -0.5, -0.8], blade_l = [-0.1, -0.5, -0.8], grip = [0.35, 0.35], chest = [3, -1, 0] },
 ]
-# ---------------- Lager der Geschichte
-[nicken]
+[nod]
 base = "stand"
 upper = true
 key = [
@@ -61,7 +58,7 @@ key = [
   { t = 0.75, head = [-7, 0, 0] },
   { t = 1.2, head = [0, 0, 0] },
 ]
-[kopfschuetteln]
+[headshake]
 base = "stand"
 upper = true
 key = [
@@ -71,7 +68,7 @@ key = [
   { t = 1.1, head = [-6, 9, 0] },
   { t = 1.7, head = [0, 0, 0] },
 ]
-[zeigen]
+[show]
 base = "stand"
 upper = true
 key = [
@@ -80,7 +77,7 @@ key = [
   { t = 1.9, hand_r = [0.42, 0.01, -0.46], chest = [2, -7, 0] },
   { t = 2.7, hand_r = [0.27, -0.50, -0.05], blade = [0.1, -0.5, -0.8], elbow_r = 10, chest = [3, -1, 0], grip = [0.35, 0.35] },
 ]
-[aufheben]
+[pickup]
 base = "stand"
 key = [
   { t = 0.0 },

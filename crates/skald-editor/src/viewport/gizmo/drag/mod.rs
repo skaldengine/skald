@@ -38,7 +38,7 @@ pub struct Drag {
 impl Drag {
     pub fn begin(cx: &mut Cx, p: &Proj, f: Frame, handle: Handle, mouse: Pos2, copy: bool) -> Option<Self> {
         let sel = &cx.ed.select;
-        let movable = |i: &&Item| !sel.locked.contains(&i.thing);
+        let movable = |i: &&Item| !sel.is_locked(**i);
         let items: Vec<(Item, Pose)> =
             sel.items().iter().filter(movable).filter_map(|i| Some((*i, pose::get(&cx.ed.docs.p, *i)?))).collect();
         let (mut ents, mut bare) = (vec![], false);

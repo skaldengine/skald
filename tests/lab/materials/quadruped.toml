@@ -1,0 +1,104 @@
+
+# ---------------- Wolf
+[quadruped_wolf_skin]
+fur = true
+a = { set = "quadruped_wolf", size = 1, uv = true, tint = [0.32, 0.305, 0.29], rough = 1.0 }
+wear = 0
+[quadruped_wolf_fur]
+fur = true
+a = { set = "quadruped_wolf", size = 1, uv = true, tint = [0.52, 0.50, 0.48], rough = 1.0, bump = 0 }
+two_sided = true
+wear = 0
+sss = 0.35
+[quadruped_nose]
+a = { set = "quadruped_leather", size = 0.02, tint = [0.05, 0.045, 0.045], rough = 0.42, bump = 1.2 }
+wear = 0
+[quadruped_muzzle]
+a = { set = "quadruped_leather", size = 0.03, tint = [0.42, 0.13, 0.12], rough = 0.35, bump = 0.8 }
+wear = 0
+sss = 0.4
+[quadruped_eye_wolf]
+a = { set = "quadruped_eye_wolf", size = 1, uv = true, rough = 0.12, bump = 0.4 }
+wear = 0
+[quadruped_tooth]
+a = { set = "stone", size = 0.05, tint = [1.6, 1.45, 1.15], rough = 0.3, bump = 0.1 }
+wear = 0
+[quadruped_claw]
+a = { set = "quadruped_leather", size = 0.03, tint = [0.09, 0.075, 0.06], rough = 0.5, bump = 0.6 }
+wear = 0
+
+[quadruped_horse_fur]
+fur = true
+a = { set = "quadruped_ceiling", size = 0.12, uv = true, tint = [0.088, 0.040, 0.021], rough = 0.8, bump = 0.5 }
+b = { set = "quadruped_ceiling", size = 0.12, uv = true, tint = [0.020, 0.016, 0.015], rough = 0.8, bump = 0.5 }
+wear = 0
+[quadruped_horse_hair]
+fur = true
+a = { set = "quadruped_horse", size = 1, uv = true, tint = [0.75, 0.72, 0.70], rough = 1.25, bump = 0 }
+two_sided = true
+wear = 0
+[quadruped_hoof]
+a = { set = "quadruped_leather", size = 0.09, tint = [0.10, 0.085, 0.07], rough = 0.6, bump = 0.8 }
+wear = 0
+[quadruped_eye_horse]
+a = { set = "quadruped_eye_horse", size = 1, uv = true, rough = 0.1, bump = 0.3 }
+wear = 0
+[quadruped_leather_brown]
+a = { set = "quadruped_saddle", size = 0.22, rough = 0.8, bump = 1.0 }
+wear = 0.3
+[quadruped_felt]
+a = { set = "cloth", size = 0.10, tint = [0.36, 0.05, 0.045], rough = 1.0, bump = 1.0 }
+wear = 0
+[quadruped_iron]
+a = { set = "animation_steel", size = 0.2, tint = [0.85, 0.84, 0.82], bump = 0.5 }
+wear = 0
+
+[quadruped_ground]
+special = "terrain"
+moss = 0.6
+a = { set = "quadruped_forrest_ground_01", size = 3.0, depth = 0.04, tint = [0.62, 0.56, 0.36] }
+b = { set = "quadruped_brown_mud_leaves_01", size = 2.4, depth = 0.05, tint = [0.50, 0.46, 0.42] }
+c = { set = "quadruped_mossy_rock", size = 4.0, bump = 1.3, tint = [0.66, 0.64, 0.60] }
+
+# ---------------- Poly Haven, CC0
+[quadruped_boulder_01]
+a = { set = "quadruped_boulder_01", size = 1, uv = true, tint = [0.66, 0.72, 0.76] }
+c = { set = "quadruped_rock_pitted_mossy", size = 1.1 }
+wear = 0
+[quadruped_rock_moss_set_01]
+a = { set = "quadruped_rock_moss_set_01", size = 1, uv = true, tint = [0.68, 0.72, 0.74] }
+c = { set = "quadruped_rock_pitted_mossy", size = 1.0 }
+wear = 0
+[quadruped_rock_moss_set_02]
+a = { set = "quadruped_rock_moss_set_02", size = 1, uv = true, tint = [0.86, 0.86, 0.82] }
+c = { set = "quadruped_rock_pitted_mossy", size = 1.0 }
+wear = 0
+[quadruped_grass_medium_01]
+a = { set = "quadruped_grass_medium_01", size = 1, uv = true, tint = [1.25, 1.0, 0.62] }
+wear = 0
+cutout = true
+sss = 0.6
+[quadruped_grass_medium_02]
+a = { set = "quadruped_grass_medium_02", size = 1, uv = true, tint = [1.35, 1.0, 0.55] }
+wear = 0
+cutout = true
+sss = 0.6
+[quadruped_fern_02]
+a = { set = "quadruped_fern_02", size = 1, uv = true, tint = [1.0, 0.62, 0.34] }
+wear = 0
+cutout = true
+sss = 0.6
+[quadruped_weed_plant_02]
+a = { set = "quadruped_weed_plant_02", size = 1, uv = true, tint = [1.1, 0.95, 0.7] }
+wear = 0
+cutout = true
+sss = 0.6
+[quadruped_shrub_04]
+a = { set = "quadruped_shrub_04", size = 1, uv = true, tint = [1.0, 0.86, 0.62] }
+wear = 0
+cutout = true
+sss = 0.6
+[quadruped_dead_tree_trunk_02]
+a = { set = "quadruped_dead_tree_trunk_02", size = 1, uv = true }
+wear = 0
+moss = 0.4

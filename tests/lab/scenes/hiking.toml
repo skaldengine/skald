@@ -1,0 +1,52 @@
+# A navigation mesh that travels: someone hikes across the landscape to a place far outside of it. Tiles come before her
+# and go behind her. scripts/hiking.luau sends her off, E shows the mesh, F watches her.
+land = "terrain"
+
+[env]
+exposure = 1.0
+contrast = 1.12
+saturation = 1.06
+vignette = 0.2
+fog = 0.0004
+fog_height = 60
+fog_far = 900
+snow_cover = 0
+snowfall = 0
+
+[sky]
+time = 9.2
+day = 170
+latitude = 46
+north = 270
+altitude = 900
+haze = 1.2
+
+[weather]
+state = "fair"
+cloud_base = 1150
+cloud_top = 3000
+wind_angle = 30
+
+[camera]
+pos = [-285, 45, 275]
+target = [-281, 40, 263]
+fov = 58
+
+# No area: tiles are built this many metres around every camera and player, and 40 m around everybody else
+[nav]
+around = 64
+cell = 0.2
+
+[[entity]]
+name = "hero"
+character = "terrain_hero"
+pos = [-281, 0, 263]
+rot = [76, 0, 0]
+ground = true
+
+[[entity]]
+name = "hiker"
+character = "terrain_hero"
+pos = [-275, 0, 263]
+rot = [76, 0, 0]
+ground = true

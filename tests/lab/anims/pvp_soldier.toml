@@ -1,0 +1,93 @@
+# Clips of the arena soldiers. Names: skald docs weapons. The legs come from moves/pvp_soldier.toml
+[stand]
+key = [
+  { t = 0, hips = [0, -0.02, 0], hand_l = [-0.27, -0.5, -0.1], hand_r = [0.29, -0.5, -0.06], grip = [0.5, 0.5], foot_l = [-0.13, 0, -0.06, 14], foot_r = [0.13, 0, 0.07, -18], knees = [6, 8] },
+]
+
+# ---- Long guns: at rest across the chest, aiming, looking up and down
+[rifle_hold]
+mask = "upper"
+key = [
+  { t = 0, chest = [18, -4, 0], hand_r = [0.14, -0.31, -0.14], hand_l = [-0.10, -0.36, -0.42], elbow_r = 18, elbow_l = 10, blade = [-0.35, 0.80, -0.30], grip = [0.9, 1] },
+]
+[rifle_aim]
+mask = "upper"
+key = [
+  { t = 0, chest = [34, -2, 0], head = [-30, 6, -6], hand_r = [0.11, -0.03, -0.21], hand_l = [-0.02, -0.05, -0.52], elbow_r = 14, elbow_l = 8, blade = [-0.05, 0.96, -0.28], grip = [0.9, 1] },
+]
+# The full 60 degrees up and down, blended by how high the look goes
+[rifle_up]
+mask = "upper"
+key = [
+  { t = 0, spine = [0, -9, 0], chest = [34, -17, 0], head = [-30, -15, -6], hand_r = [0.12, 0.17, -0.19], hand_l = [-0.02, 0.33, -0.43], elbow_r = 14, elbow_l = 8, blade = [-0.05, 0.72, 0.69], grip = [0.9, 1] },
+]
+[rifle_down]
+mask = "upper"
+key = [
+  { t = 0, spine = [0, 9, 0], chest = [34, 13, 0], head = [-30, 27, -6], hand_r = [0.12, -0.20, -0.10], hand_l = [-0.02, -0.40, -0.30], elbow_r = 14, elbow_l = 8, blade = [-0.05, 0.24, -0.97], grip = [0.9, 1] },
+]
+
+# ---- Pistol: both hands on the grip, only the reload is recorded
+[pistol_hold]
+mask = "upper"
+key = [
+  { t = 0, chest = [8, -4, 0], hand_r = [0.10, -0.34, -0.30], hand_l = [0.02, -0.36, -0.30], elbow_r = 20, elbow_l = 14, blade = [0, 0.75, -0.66], grip = [1, 1] },
+]
+[pistol_aim]
+mask = "upper"
+key = [
+  { t = 0, chest = [6, -3, 0], head = [-6, 4, 0], hand_r = [0.07, -0.05, -0.47], hand_l = [0.02, -0.08, -0.46], elbow_r = 26, elbow_l = 20, blade = [0, 0.97, -0.24], grip = [1, 1] },
+]
+[pistol_up]
+mask = "upper"
+key = [
+  { t = 0, spine = [0, -9, 0], chest = [6, -18, 0], head = [-6, -18, 0], hand_r = [0.07, 0.36, -0.29], hand_l = [0.02, 0.34, -0.29], elbow_r = 26, elbow_l = 20, blade = [0, 0.69, 0.72], grip = [1, 1] },
+]
+[pistol_down]
+mask = "upper"
+key = [
+  { t = 0, spine = [0, 9, 0], chest = [6, 12, 0], head = [-6, 25, 0], hand_r = [0.07, -0.42, -0.25], hand_l = [0.02, -0.44, -0.25], elbow_r = 26, elbow_l = 20, blade = [0, 0.28, -0.96], grip = [1, 1] },
+]
+[pistol_reload]
+motion = "pvp/pistol_reload"
+mask = "upper"
+
+# ---- Blade
+[blade_hold]
+mask = "upper"
+key = [
+  { t = 0, chest = [14, -4, 0], hand_r = [0.26, -0.34, -0.28], hand_l = [-0.22, -0.36, -0.26], elbow_r = 14, elbow_l = 10, blade = [-0.25, 0.75, -0.6], grip = [0.6, 1] },
+]
+[blade_aim]
+mask = "upper"
+key = [
+  { t = 0, chest = [14, -4, 0], hand_r = [0.26, -0.28, -0.30], hand_l = [-0.22, -0.36, -0.26], elbow_r = 14, elbow_l = 10, blade = [-0.25, 0.75, -0.6], grip = [0.6, 1] },
+]
+[cut_a]
+mask = "upper"
+key = [
+  { t = 0, chest = [-24, 0, 0], hand_r = [0.40, 0.10, 0.02], hand_l = [-0.2, -0.3, -0.3], blade = [0.3, 0.9, 0.3], grip = [0.6, 1] },
+  { t = 0.10, ease = "in", chest = [-34, 4, 0], hand_r = [0.44, 0.16, 0.08], hand_l = [-0.2, -0.3, -0.3], blade = [0.5, 0.7, 0.5], grip = [0.6, 1] },
+  { t = 0.24, ease = "out", chest = [40, -10, 0], hand_r = [-0.24, -0.30, -0.42], hand_l = [-0.3, -0.36, -0.16], blade = [-0.9, -0.2, -0.4], grip = [0.6, 1] },
+  { t = 0.50, chest = [14, -4, 0], hand_r = [0.26, -0.34, -0.28], hand_l = [-0.22, -0.36, -0.26], blade = [-0.25, 0.75, -0.6], grip = [0.6, 1] },
+]
+[cut_b]
+mask = "upper"
+key = [
+  { t = 0, chest = [36, 0, 0], hand_r = [-0.22, 0.02, -0.24], hand_l = [-0.3, -0.3, -0.1], blade = [-0.8, 0.5, 0.2], grip = [0.6, 1] },
+  { t = 0.12, ease = "in", chest = [44, 0, 0], hand_r = [-0.26, 0.06, -0.20], hand_l = [-0.3, -0.3, -0.1], blade = [-0.7, 0.5, 0.5], grip = [0.6, 1] },
+  { t = 0.26, ease = "out", chest = [-26, -6, 0], hand_r = [0.46, -0.24, -0.26], hand_l = [-0.24, -0.34, -0.24], blade = [0.9, -0.1, -0.3], grip = [0.6, 1] },
+  { t = 0.52, chest = [14, -4, 0], hand_r = [0.26, -0.34, -0.28], hand_l = [-0.22, -0.36, -0.26], blade = [-0.25, 0.75, -0.6], grip = [0.6, 1] },
+]
+
+[throw]
+motion = "pvp/throw"
+mask = "upper"
+from = 0.1
+[die]
+motion = "pvp/death"
+[fly]
+motion = "pvp/fly"
+[hit]
+motion = "pvp/hit"
+mask = "upper"

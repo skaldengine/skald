@@ -1,0 +1,156 @@
+import os, sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+from sdf import F, box, cone, noise, poly, smax, smin, st
+
+WATER = -0.6
+SLIT = 10.8
+WALL = ((-13.2, -6.2), (5.4, 12.2), (-10.4, -8.2))
+
+_R = np.random.RandomState(29)
+_THICK = np.cumsum(0.16 * 9.0 ** _R.uniform(0, 1, 80)) - 12.0
+_OFF = _R.uniform(-1, 1, 81)
+
+
+def casing(p, x, y, z, r=0.10, w=0.0):
+    ax = np.abs(p[:, 0] - (x[0] + x[1]) / 2) - abs(x[1] - x[0]) / 2
+    az = np.abs(p[:, 2] - (z[0] + z[1]) / 2) - abs(z[1] - z[0]) / 2
+    side = smax(ax, az, 0.7) + w
+    upper = np.maximum(p[:, 1] - y[1], y[0] - p[:, 1])
+    return smax(side, upper, r * 2.5)
+
+
+def _chance(a, b):
+    h = np.sin(a * 127.1 + b * 311.7) * 43758.5453
+    return (h - np.floor(h)).astype(F)
+
+
+def strata(p):
+    y = p[:, 1] + 0.13 * p[:, 0] - 0.07 * p[:, 2] + 1.3 * noise(p, (0.10, 0.05, 0.10), 3, 0.5, 3)
+    k = np.clip(np.searchsorted(_THICK, y), 1, 79)
+    lo, hi = _THICK[k - 1], _THICK[k]
+    joint = np.minimum(np.clip((y - lo) / 0.10, 0, 1), np.clip((hi - y) / 0.05, 0, 1)).astype(F)
+    joint = 1 - (1 - joint) * np.clip(0.5 + 1.6 * noise(p, 0.45, 2, 0.5, 12), 0, 1)
+    wide = (0.9 + 2.6 * _chance(k, 3) ** 2).astype(F)
+    u = (p[:, 0] + p[:, 2] * 0.83 + 0.9 * noise(p, 0.5, 3, 0.55, 6)) / wide + 9.7 * _chance(k, 1)
+    i = np.floor(u)
+    v = u - i
+    chasm = np.clip(np.minimum(v, 1 - v) * wide / (0.03 + 0.09 * _chance(i, k)), 0, 1)
+    chasm = 1 - (1 - chasm) * np.clip(0.2 + 1.8 * noise(p, 0.6, 2, 0.5, 13), 0, 1)
+    b = _chance(k, i)
+    missing = 0.16 * (b > 0.86)
+    stark = np.clip(0.75 + 1.1 * noise(p, 0.20, 2, 0.5, 5), 0.1, 1.5)
+    ridge = 0.10 * (0.5 - np.abs(noise(p, (0.9, 0.5, 0.9), 4, 0.55, 14)) * 2)
+    return (0.075 * _OFF[k] + 0.09 * (b - 0.5) + missing + 0.07 * (1 - np.minimum(joint, chasm))) * stark - ridge
+
+
+def wavy(p):
+    big = 0.95 * noise(p, (0.15, 0.06, 0.15), 2, 0.5, 1) + 0.22 * noise(p, (0.6, 0.3, 0.6), 3, 0.5, 2)
+    return big + strata(p)
+
+
+def _masses(p, w):
+    q = p
+    d = casing(q, (-9.5, 6.6), (-6, 2.0), (7.0, 11.0), 0.12, w)
+    d = np.minimum(d, casing(q, (-10.5, 8.2), (-6, 2.0), (-9.0, 3.8), 0.12, w))
+    d = np.minimum(d, casing(q, (-6.0, 4.0), (0, 8.6), (-4.6, -2.0), 0.16, w))
+    d = np.minimum(d, casing(q, (0.0, 4.0), (0, 5.9), (-9.0, -4.4), 0.12, w))
+    d = np.minimum(d, casing(q, (-14.5, -7.0), (-3, 5.9), (-9.5, -2.6), 0.14, w))
+    d = np.minimum(d, casing(q, (-14.5, -6.5), (-3, 11.4), (-15.5, -9.0), 0.14, w))
+    d = np.minimum(d, casing(q, (-7.0, -2.5), (-3, 7.4), (-15.5, -9.2), 0.12, w))
+    d = np.minimum(d, casing(q, (6.0, 17.0), (-6, 6.6), (-16.5, -8.0), 0.12, w))
+    d = np.minimum(d, casing(q, (8.0, 17.0), (-6, 6.9), (-8.5, 3.0), 0.2, w))
+    d = np.minimum(d, casing(q, (8.6, 13.4), (-6, 2.6), (2.5, 4.2), 0.12, w))
+    return d
+
+
+def _strips(p, w):
+    a = casing(p, (-5.2, 4.28), (4.32, 4.70), (-2.6, -1.72), 0.03, w * 0.9)
+    b = casing(p, (3.4, 4.28), (4.32, 4.70), (-8.4, -1.72), 0.03, w * 0.9)
+    return np.minimum(a, b)
+
+
+def _behind(p):
+    h = 12.5 + 3.2 * noise(p, (0.10, 0, 0.10), 3, 0.5, 9) + 0.10 * p[:, 0]
+    d = np.maximum(np.maximum(p[:, 2] + 16.0 + 2.2 * noise(p, (0.12, 0.05, 0), 2, 0.5, 11), p[:, 1] - h), -28 - p[:, 2])
+    d = np.maximum(d, np.abs(p[:, 0] - 1) - 23) * 0.8
+    b = poly(
+        p,
+        [(-10.5, 9.0, -16.5), (-6.4, 14.4, -14.2), (-0.2, 16.0, -11.6), (5.6, 14.6, -13.6), (10.5, 8.0, -17.5)],
+        [2.0, 1.25, 1.0, 1.2, 2.2],
+    )
+    return smin(d, b, 1.2)
+
+
+def _slide(p):
+    x, y, z = p[:, 0] - 11.0, p[:, 1], p[:, 2]
+    k = np.float32(np.radians(50))
+    run = (y - 2.55) * np.cos(k) + (z - 4.2) * np.sin(k)
+    run = run - 0.10 * np.clip(np.abs(x) - 0.5, 0, 1.4) ** 2
+    return np.maximum(np.maximum(run, np.abs(x) - 2.3), np.maximum(3.6 - z, y - 2.75))
+
+
+def _bolt(p, w):
+    k = 1.7 + 0.8 * noise(p, (0.3, 0, 0.3), 2, 0.5, 21) - 0.10 * np.clip(p[:, 0] - 15, 0, 20)
+    d = np.maximum(casing(p, (7.5, 25.0), (-7, 6), (16.0, 17.9), 0.4, w), p[:, 1] - k)
+    gate = box(p, (14.5, -3.2, 17), (1.7, 1.7, 3), 0.9)
+    return smax(d, -gate, 0.35)
+
+
+def _needle(p):
+    q = [(6.6, -5, 36.0), (6.9, 3.5, 34.2), (7.3, 8.2, 31.6), (7.4, 10.6, 28.9)]
+    return poly(p, q, [2.6, 1.7, 1.15, 0.62])
+
+
+def _shore(p, w):
+    a = casing(p, (11.0, 18.0), (-6, 0.0), (24.6, 27.2), 0.10, w)
+    b = casing(p, (10.4, 16.0), (-6, 1.0), (26.6, 32.0), 0.12, w)
+    c = casing(p, (10.2, 14.4), (-6, 1.9), (27.7, 31.4), 0.12, w)
+    return np.minimum(np.minimum(a, b), c)
+
+
+def _chunk(p, w):
+    d = casing(p, (-1.6, 1.8), (-1, 1.0), (14.6, 16.4), 0.08, w * 0.4)
+    for x, y, z, r, k in [
+        (-4.4, 0.1, 12.6, 0.8, 3),
+        (4.8, 0.1, 12.2, 1.1, 5),
+        (6.9, 0.0, 13.4, 0.8, 7),
+        (-7.6, 0.2, 12.4, 1.3, 9),
+        (-8.6, 2.0, 0.4, 0.8, 11),
+        (6.6, 2.0, -5.6, 0.9, 13),
+        (-1.8, 2.0, -7.6, 1.0, 15),
+        (12.9, 2.6, -2.6, 0.7, 17),
+    ]:
+        q = p - np.array([x, y, z], F)
+        a = np.radians(37 * k)
+        q = np.stack([q[:, 0] * np.cos(a) + q[:, 2] * np.sin(a), q[:, 1], q[:, 2] * np.cos(a) - q[:, 0] * np.sin(a)], 1)
+        e = box(q, (0, 0, 0), (r, r * 0.7, r * 0.8), r * 0.3) + w * 0.5 + 0.12 * r * noise(p, 1.3 / r, 2, 0.5, k)
+        d = np.minimum(d, e)
+    return d
+
+
+def rock(p):
+    p = np.asarray(p, F)
+    w = wavy(p)
+    d = _masses(p, w)
+    d = smin(d, _behind(p) + w * 1.6, 0.8)
+    r = np.abs(noise(p + 1.5 * noise(p, 0.2, 1, 0.5, 31)[:, None], (0.42, 0.05, 0.42), 2, 0.5, 33))
+    d = d + 0.16 * np.exp(-((r / 0.022) ** 2)) * st(0.0, 0.5, noise(p, 0.3, 1, 0.5, 35) + 0.4)
+    b = casing(p, (9.2, 13.5), (2.6, 12), (-8.0, -1.7), 0.10) - w * 0.4
+    d = np.maximum(d, -b)
+    s = 0.23 + 0.035 * noise(p, 0.8, 2, 0.5, 41) + 0.10 * st(4.2, 6.5, p[:, 1])
+    s = np.maximum(np.abs(p[:, 0] - SLIT) - s, np.maximum(2.6 - p[:, 1], np.abs(p[:, 2] - 0.8) - 3.4))
+    d = np.maximum(d, -s)
+    (x0, x1), (y0, y1), (z0, z1) = WALL
+    within = st(x0, x0 + 0.6, p[:, 0]) * st(x1, x1 - 0.6, p[:, 0])
+    within = within * st(y0, y0 + 0.5, p[:, 1]) * st(y1 - 0.5, y1 - 1.1, p[:, 1])
+    within = within * st(z0, z0 + 0.4, p[:, 2])
+    grip = noise(p, (1.3, 2.6, 1.3), 2, 0.5, 51)
+    d = d - 0.10 * within * np.clip(grip + 0.15, -0.3, 0.6)
+    d = np.minimum(d, _strips(p, w))
+    d = smin(d, _slide(p) + 0.03 * noise(p, 0.9, 2, 0.5, 63), 0.12)
+    e = np.minimum(np.minimum(_bolt(p, w), _needle(p) + w), _shore(p, w))
+    d = np.minimum(np.minimum(d, e), _chunk(p, w))
+    return d + 0.018 * noise(p, 2.6, 3, 0.55, 71)

@@ -1,0 +1,8 @@
+# ---------------- The intruder. The garrison comes from scripts/ai/crew.luau
+[[entity]]
+name = "hero"
+character = "ai_hero"
+pos = [13, 0, 36]
+rot = [20, 0, 0]
+ground = true
+paint = { ai_w_cloak = "ai_night", ai_w_scarf = "ai_night", ai_w_tunic = "ai_night", ai_w_fur = "ai_fur" }

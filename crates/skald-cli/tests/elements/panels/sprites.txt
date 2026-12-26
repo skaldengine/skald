@@ -1,6 +1,8 @@
 bar "Sprites"
   button "Scene"
   button "Close"
+  button "Game"
+  button "Close"
   button "Tile set"
   button "Close"
   button "Sprites" on

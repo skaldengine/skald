@@ -31,8 +31,8 @@ const KEYS: &[(&str, &str)] = &[
     ("view.focus", "Look at the selection"),
     ("edit.twice", "Duplicate"),
     ("edit.undo", "Undo, however far back"),
-    ("play.start", "Play, and pause"),
-    ("play.stop", "Stop: everything is as it was"),
+    ("play.start", "Play, and stop: everything is as it was"),
+    ("play.pause", "Pause, and go on"),
     ("palette", "Search commands, things, scenes and files"),
     ("manual.about", "Explain the selection"),
 ];

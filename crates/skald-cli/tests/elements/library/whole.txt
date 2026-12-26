@@ -3,18 +3,20 @@ bar "Files"
   button "Close"
   button "Console"
   button "Close"
+  button "Play changes"
+  button "Close"
   button "Animation"
   button "Close"
 panel "Files"
   section "Kinds" open
-  row "Everything" = "148" on
+  row "Everything" = "104" on
   row "Models" = "2"
   row "Sprites" = "0"
   row "Prefabs" = "1"
   row "Characters" = "0"
   row "Materials" = "2"
   row "Textures" = "3"
-  row "Effects" = "140"
+  row "Effects" = "96"
   row "Sounds" = "0"
   row "Skies" = "0"
   section "Folders" open hidden
@@ -29,7 +31,6 @@ panel "Files"
   tile "paint"
   tile "steel"
   tile "ash"
-  tile "aura"
   tile "blood"
   tile "brazier"
   tile "bubbles"
@@ -37,11 +38,12 @@ panel "Files"
   tile "burning"
   tile "candle"
   tile "casing"
-  tile "charge" hidden
-  tile "chimney" hidden
+  tile "chimney"
   tile "chunks" hidden
   tile "cinders" hidden
   tile "crash" hidden
   tile "crumble" hidden
   tile "drip" hidden
   tile "dust" hidden
+  tile "embers" hidden
+  tile "exhaust" hidden

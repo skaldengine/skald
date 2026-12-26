@@ -1,0 +1,26 @@
+# Lives by the clock: works, eats, spends the evening in the tavern and sleeps at home. Runs for the watch instead of
+# shouting, and farther than 45 m from the camera it is only worked out where they would be
+like = "villager"
+team = "village"
+friends = ["player"]
+reports = true
+far = 45                    # a small village: in an open world 150 to 250
+safe = "eat"
+call = 25
+spread = 0.2
+plan = [
+    [6.5, "work"],
+    [12, "eat"],
+    [13.5, "work"],
+    { hour = 13.5, kind = "eat", weather = "rain" },
+    [18, "talk", "tavern"],
+    [22, "sleep", "house_west"],
+]
+[ties]
+ada = 0.4                   # whatever happens to her counts more
+[clips]
+talk = "talk"
+[lines]
+talk = ["Cold today.", "Is the tavern open yet?", "We need more wood."]
+greet = ["Good day."]
+greet_theft = ["Keep away from my things."]

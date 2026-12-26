@@ -43,6 +43,7 @@ pub enum Ask {
     Pause(bool),
     Step(u32),
     Rewind(f32),
+    Go(skald_core::script::debug::Go),
     Again,
     Stop,
     Code(String),
@@ -90,6 +91,7 @@ pub struct Editor {
     pub story: crate::story::Story,
     pub data: crate::data::Data,
     pub code: crate::code::Code,
+    pub debug: crate::debug::Debug,
     pub material: crate::material::Open,
     pub shaders: crate::shaders::Shaders,
     pub effects: crate::effects::Open,
@@ -138,6 +140,7 @@ impl Editor {
             story: Default::default(),
             data: Default::default(),
             code: Default::default(),
+            debug: Default::default(),
             material: Default::default(),
             shaders: Default::default(),
             effects: Default::default(),
@@ -209,7 +212,7 @@ impl Editor {
         let marks = if l.show.outline { self.marks() } else { HashMap::new() };
         EditView { marks, grid, pick }
     }
-    fn marks(&self) -> HashMap<u32, u32> {
+    pub(crate) fn marks(&self) -> HashMap<u32, u32> {
         let mut m: HashMap<u32, u32> = HashMap::new();
         let mut add = |i: Item, k: u32| self.docs.map.ids(i).into_iter().for_each(|id| *m.entry(id).or_default() |= k);
         self.sync.foreign.keys().for_each(|t| add((*t).into(), MARK_AGENT));
@@ -224,13 +227,13 @@ impl Editor {
         m
     }
     pub fn picked(&mut self, p: Picked, w: &World) {
-        let free = |i: &Item| !self.select.locked.contains(&i.thing);
+        let free = |i: &Item| !self.select.is_locked(*i);
         let one = p.id.and_then(|id| self.docs.item_of(id, w)).filter(free);
         match p.tag {
             tools::HOVER => self.select.hover = one,
             tools::CLICK => {
                 self.part_clicked(one, p.id);
-                let one = self.deeper(one, p.id);
+                let one = self.deeper(one, p.id).filter(|i| !self.select.is_locked(*i));
                 self.select.click(one, false);
             }
             tools::MORE => self.select.click(one, true),

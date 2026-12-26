@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_ruin --like ruin --seed 1 --wear 0.8 --group vorrat
-# Broken walls of a stone house with a window
-[[entity]]
-name = "vorrat_ruin"
-model = "vorrat_ruin"
-collider = { shape = "mesh", material = "stone" }

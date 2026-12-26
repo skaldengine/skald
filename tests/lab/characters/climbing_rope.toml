@@ -1,0 +1,5 @@
+# A rope: any chain of bones named in `body`. The entity needs `rope = {}` as well, then the engine moves it.
+model = "climbing_rope"
+body = "spine"
+radius = 0.02
+height = 0.1

@@ -20,7 +20,7 @@ def load(i):
 
 with ThreadPoolExecutor(8) as p:
     A = np.stack(list(p.map(load, range(F0 - X, F0 + N))))
-print("Flamme max", A[..., 0].max(), "Rauch p99.9", np.percentile(A[..., 1], 99.9))
+print("Flame max", A[..., 0].max(), "Smoke p99.9", np.percentile(A[..., 1], 99.9))
 L = A[X:].copy()
 for k in range(X):
     t = (k + 1) / (X + 1)
@@ -42,6 +42,6 @@ h = json.dumps(
         max=[float(b[0]), float(b[2]), float(-a[1])],
     )
 ).encode()
-daten = zstandard.ZstdCompressor(level=19, write_checksum=True).compress(V.tobytes())
-open(ROOT + "/assets/fire.vol", "wb").write(b"SKVL" + struct.pack("<I", len(h)) + h + daten)
+data = zstandard.ZstdCompressor(level=19, write_checksum=True).compress(V.tobytes())
+open(ROOT + "/assets/fire.vol", "wb").write(b"SKVL" + struct.pack("<I", len(h)) + h + data)
 print(h, V.shape)

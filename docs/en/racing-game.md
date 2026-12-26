@@ -16,7 +16,7 @@ All of it is TOML and a few lines of Luau. What a game does not load costs nothi
 | [`race.strategy`](#pit-strategy), [`race.sky`](#weather-in-a-race) | Fuel, tyres and weather in a race, part of `skald/race` |
 | [`drive.aids`](#driving-aids), [`drive.dash`](#cockpit), `drive.mirror` | Part of `skald/drive` |
 
-`skald recipe fahrzeug_werkstatt` shows most of it in one scene.
+`skald recipe vehicle_workshop` shows most of it in one scene.
 
 ## Money, parts and opponents in one evening
 

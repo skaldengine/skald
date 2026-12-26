@@ -2,7 +2,37 @@
 
 When a script does something else than you meant, stop it in the middle and look. A stop shows the line that comes next, every value the script knows there, and which function called which. Then you go on line by line until you see where it goes wrong.
 
-There are two ways: with the mouse in VS Code, or with commands beside the running game. Both do the same.
+There are three ways: with the mouse in the [editor](editor.md) of Skald or in VS Code, or with commands beside the running game. All three do the same.
+
+## In the editor
+
+1. Open a script in the panel *Scripts*.
+2. Click left of a line number. A red dot appears: the breakpoint. A line without code gives it to the next line that has some.
+3. Press F5 to play.
+
+As soon as a script comes to this line, everything stands still. The line is marked, it has not run yet. Beside the text you now see:
+
+| Where | What you see |
+|---|---|
+| The buttons at the top | Go on (F6), next line (F10), into the function that this line calls (F11), on until this function ends (Shift+F11) |
+| *Calculate or change* | Write a piece of Luau and press Enter: `hp * 2` shows the result, `hp = 100` changes the value |
+| *Locals* | Variables of this function, made with `local`, and its arguments |
+| *Captured* | Variables from further out in the file that this function uses |
+| *Globals* | Variables of your scripts without `local` |
+| *Called from* | Which function called which, the innermost first. Click one to see its line and its values |
+| *What waits meanwhile* | Everything `go` started that waits at the moment. Click one to see where |
+
+Click a table or a thing of the engine to open it, double-click a value to change it.
+
+Right-click a red dot, or the place where one should be:
+
+- *Stop only when …* takes a condition, for example `hp < 10`.
+- *Stop from the nth time on …* `5` lets the script pass four times.
+- *Write instead of stopping …* `hp is {hp}` writes into the console, with the value in the place of `{hp}`, and the game goes on.
+
+*Tools* › *Play* has the rest: *Stop where a script goes wrong* stops at a mistake before anything is cleaned up, so you see the values that led to it. *Stop at the next line of a script* is for a game that runs and never comes by your breakpoint. *Remove all breakpoints* removes them in every file. F9 sets or removes one in the line with the cursor.
+
+The dots stay when you close the editor, and they move with their line while you write. The first one you set counts from the next start of the game: only then the scripts run in a way that can be stopped, which is slower. A ring instead of a dot says that it does not count yet. With several players at once nothing stops.
 
 ## In VS Code
 
@@ -45,6 +75,8 @@ If the game already runs with `skald dev`, F5 uses that one and begins its scene
   ]
 }
 ```
+
+So far the extension was only tested through the protocol it speaks, not in a running VS Code. If something is odd there, use the editor of Skald or the commands below, and tell us.
 
 Other editors work too if they speak the Debug Adapter Protocol: `skald debug` without anything else is the server, over standard input and output, started in the folder of the game.
 

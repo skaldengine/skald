@@ -1,0 +1,113 @@
+# Riding with skald/mount: a horse with weight that jumps, swims, comes when called and carries a fighter, and a serpent
+# that flies with a rider on its neck. E = mount and dismount, Shift = gallop, Ctrl = jump or climb in the air,
+# Space = down in the air, mouse = strike, Q = call the horse. Page: skald docs riding
+height = "climbing_ground.hgt"
+[env]
+sun_angle = 300
+sun_height = 34
+sun_color = [1.0, 0.86, 0.68]
+sun_strength = 11.0
+sun_size = 1.0
+moon = false
+sky = 1.6
+sky_image = "climbing_sky"
+sky_turn = 220.4
+fog = 0.0016
+fog_height = 14
+fog_far = 120
+exposure = 1.1
+contrast = 1.2
+vignette = 0.2
+wind = 0.6
+snow_cover = 0
+snowfall = 0
+
+[camera]
+pos = [-20, 2.4, -3]
+target = [-10, 1.2, -8]
+fov = 52
+
+[[entity]]
+name = "ground"
+model = "climbing_ground"
+[[entity]]
+name = "hero"
+character = "ai_hero"
+pos = [-15.5, 0, -7]
+rot = [-90, 0, 0]
+ground = true
+[[entity]]
+name = "horse"
+character = "quadruped_horse"
+pos = [-13, 0, -8.5]
+rot = [-90, 0, 0]
+ground = true
+[[entity]]
+name = "guard"              # stands where the ride leads past
+character = "ai_sword"
+pos = [6, 0, 31]
+rot = [-90, 0, 0]
+ground = true
+[[entity]]
+name = "serpent"
+character = "riding_dragon"
+pos = [-14, 1.2, 30]
+rot = [0, 0, 0]
+snow = 0
+
+# ---------------- Two jumps: one trunk, then two on top of each other
+[[place]]
+name = "jumps"
+ground = true
+collider = { shape = "mesh" }
+columns = "model x y z yaw"
+rows = """
+climbing_beam -3 0.38 -8.5 90
+climbing_beam 9 0.38 -8.5 90
+climbing_beam 9 0.74 -8.5 93
+"""
+
+[[water]]
+name = "lake"
+pos = [18, -0.6, 19]
+size = [32, 32]
+flow = 0.1
+waves = 0.3
+clear = 5.0
+color = [0.030, 0.105, 0.095]
+[[water]]
+name = "river"
+path = [[7.5, -0.61, 5.6, 6], [2, -0.63, 5.4, 5.5], [-9, -0.66, 5.4, 5.5], [-20, -0.8, 6.5, 8], [-40, -1.0, 4, 11], [-94, -1.6, 10, 14]]
+flow = 1.0
+waves = 0.3
+clear = 3.5
+
+# ---------------- Meadow
+[[scatter]]
+models = ["climbing_meadow0", "climbing_meadow1", "climbing_meadow2", "climbing_meadow0", "climbing_high0", "climbing_herb0"]
+count = 9000
+seed = 3
+center = [2, 0]
+radius = [0, 46]
+scale = [0.8, 1.5]
+spacing = 0.34
+clump = 0.35
+align = 0.7
+height = [-0.25, 9]
+max_slope = 34
+path = [[-20, -8.5], [16, -8.5], [20, 0], [20, 5]]
+path_width = 1.4
+wind = true
+rt = false
+far = 50
+[[scatter]]
+models = ["climbing_shrub_01_a", "quadruped_shrub"]
+count = 90
+seed = 9
+center = [2, 0]
+radius = [22, 70]
+scale = [0.7, 1.5]
+spacing = 2
+clump = 0.6
+height = [0, 12]
+wind = true

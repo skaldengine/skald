@@ -203,7 +203,7 @@ pub fn preview(ui: &mut Ui, cx: &mut Cx, e: &Entry, file: &str) {
 #[cfg(test)]
 mod tests {
     use super::{super::fields::fields, *};
-    const FILE: &str = "sprites/knochen/knight.toml";
+    const FILE: &str = "sprites/bone/knight.toml";
     fn knight() -> Project {
         let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab");
         let mut p = Project::new(game);
