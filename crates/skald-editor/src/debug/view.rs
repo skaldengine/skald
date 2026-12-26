@@ -11,7 +11,7 @@ use crate::{
     named::Named,
     theme::{self, ROW, icons, widgets},
 };
-use egui::{Align2, FontId, Label, Rect, RichText, Role, ScrollArea, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, FontId, Key, Label, Rect, RichText, Role, ScrollArea, Sense, Stroke, TextEdit, Ui, pos2, vec2};
 use skald_core::script::debug::{Go, Item, Stop, Why};
 
 const WIDE: f32 = 640.0;
@@ -76,7 +76,11 @@ fn head(ui: &mut Ui, cx: &mut Cx, stop: &Stop) {
 }
 fn ask(ui: &mut Ui, cx: &mut Cx) {
     let d = &mut cx.ed.debug;
-    if widgets::line(ui, "Calculate or change", &mut d.ask, "hp * 2, or hp = 100") && !d.ask.trim().is_empty() {
+    let field = TextEdit::singleline(&mut d.ask).hint_text("Calculate or change: hp * 2, or hp = 100");
+    let field = ui.add(field.desired_width(f32::INFINITY).margin(vec2(8.0, 5.0)));
+    field.named(Role::TextInput, "Calculate or change");
+    let done = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+    if done && !d.ask.trim().is_empty() {
         let text = d.ask.trim().to_string();
         if d.seen.calculate(&text) {
             d.ask.clear();

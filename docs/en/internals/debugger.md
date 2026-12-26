@@ -18,6 +18,7 @@ A script is called by `Game::tick`, deep inside the world step. To stop there an
 - A breakpoint belongs to a line of the text you see. The game may still play an older text. `marks::moved` translates between the two by what is equal at the beginning and at the end of both.
 - `debug::open` keeps every value it hands out until the script goes on. The window therefore asks once per stop and value (`Seen`), not once per frame.
 - The line of a stop is shown without giving the text the keyboard: whoever still holds W while the game stops would otherwise write into the script.
+- Going back in time while a script stands still first runs the held tick to its end, then winds back and leaves the game paused. The world then says `cut`, so that the picture forgets what it has gathered. Only a tick takes that word back, and a paused game has none: every picture started from nothing and stayed grainy. `Session::seen` takes it back once the picture is drawn, after the second view beside it. In a held tick it stays, because the rest of that tick still reads it.
 - `cache/editor/<game>/breaks.json` keeps the breakpoints. Editors that a script steers neither read nor write it.
 
 ## The way to an editor

@@ -19,11 +19,11 @@ pos = [3.4, 3.0, 5.0]
 target = [0, 0.5, 0]
 fov = 42
 
-[[entity]]
+[[object]]
 name = "plain"
 model = "plain"
 
-[[entity]]
+[[object]]
 name = "cube"
 model = "cube"
 pos = [0, 0.4, 0]

@@ -39,6 +39,7 @@ pub struct Session {
     pub record: Option<Recorder>,
     pub auto_scale: bool,
     pub paused: bool,
+    pub unsigned: bool,
     pub overlay: u32,
     pub error: Option<String>,
     pub banner: Option<String>,
@@ -77,6 +78,7 @@ impl Session {
             record: Some(Recorder::default()),
             auto_scale: true,
             paused: false,
+            unsigned: false,
             overlay: 0,
             error: None,
             banner,
@@ -96,7 +98,9 @@ impl Session {
         }
     }
     pub fn frame(&mut self, input: Input, swap: Option<&Swapchain>) -> Result<bool> {
-        self.frame_with(input, swap, None)
+        let stale = self.frame_with(input, swap, None);
+        self.seen();
+        stale
     }
     pub fn frame_with(
         &mut self,
@@ -172,6 +176,12 @@ impl Session {
             None => {}
         }
         Ok(stale)
+    }
+    pub fn seen(&mut self) {
+        let rests = self.error.is_some() || self.halts();
+        if rests && !self.e.is_stopped() {
+            self.e.game.world.borrow_mut().cut_all(false);
+        }
     }
     pub fn halts(&self) -> bool {
         self.e.is_stopped() || self.paused && !self.e.game.is_online()
