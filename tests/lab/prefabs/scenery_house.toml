@@ -1,5 +1,5 @@
 # A house with everything around it. The door is at +z.
-[[entity]]
+[[object]]
 name = "house"
 model = "scenery_house1"
 pos = [0, 0.1, 0]
@@ -23,7 +23,7 @@ scenery_crate 3.3 0.68 1.95 65 0.8 0.6      # on top of the other one
 scenery_barrel -3.5 0 1.2  200 1    0.5
 """
 
-[[entity]]
+[[object]]
 name = "wood"
 model = "scenery_woodpile"
 pos = [-3.6, 0, -0.6]
@@ -32,7 +32,7 @@ scale = 1.7
 snow = 0.3
 
 # A prefab inside a prefab
-[[prefab]]
+[[object]]
 prefab = "scenery_lantern"
 name = "light"
 pos = [2.9, 0, 5.0]

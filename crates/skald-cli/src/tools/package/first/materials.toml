@@ -8,4 +8,4 @@ a = { set = "stone", size = 1.2, bump = 1.2 }
 a = { set = "steel", size = 0.5, tint = [0.22, 0.23, 0.25], rough = 1.2 }
 [lit]
 a = { set = "paint", size = 0.8, tint = [1.2, 0.9, 0.6] }
-emissive = [9.0, 5.2, 2.2]                # times the `glow` of the entity
+emissive = [9.0, 5.2, 2.2]                # times the `glow` of the object

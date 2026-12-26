@@ -9,7 +9,6 @@ use crate::{
     fuzzy,
     inspector::{form, hints::Hint, schema::row},
     theme::{self, ROW, icons, widgets},
-    toast::Tone,
 };
 use anyhow::Result;
 use egui::{Button, Popup, PopupCloseBehavior, RichText, ScrollArea, Sense, Ui, UiBuilder, vec2};
@@ -23,21 +22,9 @@ use skald_edit::{Project, ThingId};
 pub const FILE: &str = "input.toml";
 
 pub fn create(cx: &mut Cx, name: &str) {
-    let name = name.trim().to_lowercase().replace([' ', '-'], "_");
-    let known = Actions::builtin().get(&name).is_some() || entry(&cx.ed.docs.p, &name).is_some();
-    let ok = name.starts_with(|c: char| c.is_ascii_alphabetic())
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-    if known || !ok {
-        let e = if known { "This action exists already" } else { "An action is called like open_glider" };
-        return cx.ed.toasts.add(Tone::Bad, e);
-    }
-    let v = json!({ "name": name, "label": super::label(&name), "group": "world", "keys": [] });
-    cx.ed.edit(&format!("New action {name}"), |p| {
-        p.open_or_create(FILE)?;
-        p.add_table(FILE, "action", true, v)
-    });
+    let Some(made) = cx.ed.begin_new("action", name) else { return };
     let k = &mut cx.ed.player;
-    (k.options, k.pick, k.find, k.reveal) = (false, name, String::new(), true);
+    (k.options, k.pick, k.find, k.reveal) = (false, made.name, String::new(), true);
     cx.ed.show.push("player".into());
 }
 fn entry(p: &Project, name: &str) -> Option<ThingId> {

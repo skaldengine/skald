@@ -244,7 +244,29 @@ Texts, displays and menus of the game are drawn by one large shader that reads i
 | `2` | Only boxes, letters and pictures made of triangles | The same, and round corners and soft edges |
 | `3` | The processor paints the menus into one picture | The same. It costs time of the processor whenever a menu changes |
 
-You need not choose. When the card stops working while a menu is drawn, Skald notes the next way for this card and this driver, says so in the message, and the next start uses it. Each way is tried once, the one that works stays. A new driver begins from the front. The note is `menus.txt` in the folder of Skald for your user (`%APPDATA%\Skald` on Windows): delete it to begin again. When the message could not name the step, the note is a guess: it is taken back if the next message names another step, and after 20 starts Skald tries the way before once more. A loss in any other step changes nothing.
+You need not choose. When the card stops working while a menu is drawn, Skald notes the next way for this card and this driver, says so in the message, and the next start uses it. Each way is tried once, the one that works stays. A new driver begins from the front. The note is `menus.txt` in the folder of Skald for your user (`%APPDATA%\Skald` on Windows): delete it to begin again. When the message could not name the step, the note is a guess: it is taken back if the next message names another step, and after 20 starts Skald tries the way before once more. When another step loses the card, it is not the menus that change, see [below](#what-lost-the-card-is-left-out).
+
+## What lost the card is left out
+
+When the card stops working in a step that draws no menu, the next start of a game with a window, or of the editor, leaves out the part that step belongs to, and the message says which one:
+
+| Word | Steps | What is missing then |
+|---|---|---|
+| `stars` | `stars` | The stars |
+| `weather` | `particles` | Falling rain and snow. The ground still gets wet |
+| `water` | `water`, `wave_tile` | The surface of all water |
+| `clouds` | `clouds`, `cloud maps`, `cloud_…`, `dome_part`, `dark_part` | Clouds and their shadows |
+| `glow` | `glow`, `pack`, `shrink`, `cascade`, `collect` | Reflected light of 2D scenes |
+| `light` | `light`, `clear`, `cast` | Lamps and shadows of 2D scenes: everything is evenly bright |
+| `extras` | `sprites` | Sparks, water, mist and shaders of the game in 2D scenes |
+| `plants` | `portraits`, `shrink_sheet` | Everything from [`[[scatter]]`](scene-format.md): trees, grass, stones |
+| `quality` | Every other step | Nothing is missing, but the [quality](settings.md#quality) is `low`, whatever the settings say. The settings themselves stay as they are |
+
+The first time this is a guess, because a card can also be lost by chance. So the part is back after 20 starts, and if the card is lost over it again, it stays away. If the card is lost in the same step without that part, the quality goes down, and if it is low already, nothing changes any more: the message only names the step. Losses while the texts, the panels of the editor or the window are drawn, and those where the step is not known, leave nothing out.
+
+The note is `left-out.txt` in the folder of Skald for your user, beside `menus.txt`, one line for each part: the word, the starts that remain or `known`, the card and its driver. A new driver begins from the front. Delete the file to have everything back at once. Commands without a window, such as `skald shot`, `skald compare` and `skald dev --headless`, neither read nor write it, so their pictures are always whole.
+
+`SKALD_LEAVE_OUT=clouds,water` leaves parts out by hand, in every command, and notes nothing. An empty one brings everything back for one start.
 
 ## Work beside drawing
 

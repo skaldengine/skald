@@ -94,11 +94,11 @@ impl Panel for Review {
         let tasks = cx.ed.review.tasks();
         if tasks.len() > 1 {
             head(ui, &count(n), |ui| {
-                if ui.button("Accept all").clicked() {
-                    cx.ed.run("review.keep");
-                }
                 if ui.button("Reject all").clicked() {
                     cx.ed.run("review.back");
+                }
+                if ui.button("Accept all").clicked() {
+                    cx.ed.run("review.keep");
                 }
             });
         }

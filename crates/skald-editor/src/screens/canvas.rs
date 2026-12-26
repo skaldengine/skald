@@ -25,7 +25,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Shown) {
     r.named(egui::Role::Canvas, "Picture of the screen");
     let whole = Rect::from_min_size(Pos2::ZERO, vec2(s.frame.size.units() as f32, 1080.0));
     let pans = r.dragged_by(PointerButton::Middle) || r.dragged_by(PointerButton::Secondary);
-    let v = cx.ed.screens.view.with(ui, &r, whole, pans);
+    let own = &mut cx.ed.screens;
+    let shown = own.near.frame(whole, &s.frame.blocks, own.grip.is_none() && !own.trying);
+    let v = own.view.with(ui, &r, shown, pans);
     let g = ui.painter_at(area);
     g.rect_filled(area, 0.0, theme::GAP);
     let bright = cx.ed.screens.bright;

@@ -2,6 +2,7 @@ mod authors;
 mod own;
 mod swap;
 
+pub use authors::Voice;
 pub use own::{Left, Over, Turned, clash, left_alone};
 
 use super::{

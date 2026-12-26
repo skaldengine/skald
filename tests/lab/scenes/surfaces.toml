@@ -35,14 +35,14 @@ pos = [-4.4, 1.7, 7.6]
 target = [0.4, 0.9, 0]
 fov = 46
 
-[[entity]]
+[[object]]
 name = "ground"
 model = "surfaces_ground"
-[[entity]]
+[[object]]
 name = "wall"
 model = "surfaces_rampart"
 collider = { shape = "mesh" }
-[[entity]]
+[[object]]
 name = "plain"
 model = "surfaces_rampart_alt"
 visible = false

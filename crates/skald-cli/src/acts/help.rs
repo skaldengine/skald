@@ -3,7 +3,7 @@ use skald_edit::actions::{Action, Arg, Kind};
 
 fn word(kind: Kind) -> String {
     match kind {
-        Kind::Address | Kind::Addresses => "OBJECT".into(),
+        Kind::Address | Kind::Several | Kind::Addresses => "OBJECT".into(),
         Kind::Text | Kind::Texts => "TEXT".into(),
         Kind::Number => "NUMBER".into(),
         Kind::YesNo => "yes|no".into(),

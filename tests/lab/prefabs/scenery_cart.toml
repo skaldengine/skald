@@ -1,5 +1,5 @@
 # Loaded cart. scripts/scenery.luau spawns it and pulls it along, all of this follows. Forward is -z
-[[entity]]
+[[object]]
 name = "cart"
 model = "scenery_cart"
 rot = [90, 0, 0]
@@ -17,7 +17,7 @@ scenery_barrel   0.36 0.80 -0.50 110 0.85
 scenery_crate -0.05 0.80  0.42  96 1.15
 """
 
-[[entity]]
+[[object]]
 name = "lamp"
 model = "scenery_handlantern"
 pos = [0.74, 1.42, -1.28]

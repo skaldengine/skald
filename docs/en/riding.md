@@ -48,7 +48,7 @@ at = [0, 0.17, 0]             # the seat, seen from that bone, in metres
 
 ```toml
 # scenes/start.toml, add at the end
-[[entity]]
+[[object]]
 name = "horse"
 character = "horse"
 pos = [3, 0, 2]

@@ -4,6 +4,7 @@ use crate::named::Named;
 use crate::{
     editor::Cx,
     panel::{Home, Panel, PanelInfo},
+    quality,
     theme::{self, icons, widgets},
 };
 use egui::{Align2, DragValue, FontId, ScrollArea, Sense, Ui, vec2};
@@ -61,6 +62,7 @@ fn prefs(ui: &mut Ui, cx: &mut Cx) {
     row(ui, "Frames per second", "At most, while editing", &mut |ui| {
         ui.add(DragValue::new(&mut p.fps).range(15..=240));
     });
+    row(ui, "Quality of the pictures", quality::TIP, &mut |ui| quality::choice(ui, p));
     row(ui, "Mouse when looking around", "Degrees per pixel", &mut |ui| {
         ui.add(DragValue::new(&mut p.turn).range(0.02..=1.0).speed(0.005).max_decimals(3).suffix("°"))
             .node(|n| n.clear_label());

@@ -1,5 +1,5 @@
 # Breaks under the sword. Some hold a heart
-[[entity]]
+[root]
 tags = ["cut", "pot"]
 sprite = "pot"
-body = { size = [0.7, 0.4] }
+body2d = { size = [0.7, 0.4] }

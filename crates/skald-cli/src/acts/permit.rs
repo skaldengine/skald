@@ -28,6 +28,9 @@ pub fn ask(root: &Workspace, wish: Wish, more: &[&str]) -> Result<Option<Value>>
     let words = voice::words().into_iter().skip(1).map(|w| w.to_string_lossy().into_owned());
     let words = words.chain(more.iter().map(|w| w.to_string())).collect();
     let errand = Errand { words, at: std::env::current_dir()? };
-    let answer = dev::ask(root, NAME, Args::from(json!(Wish { errand, ..wish })).0)?;
+    send(root, Wish { errand, ..wish })
+}
+pub(super) fn send(root: &Workspace, wish: Wish) -> Result<Option<Value>> {
+    let answer = dev::ask(root, NAME, Args::from(json!(wish)).0)?;
     Ok(Some(answer).filter(|a| a["review"] == "waiting"))
 }

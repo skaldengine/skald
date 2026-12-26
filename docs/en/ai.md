@@ -377,16 +377,16 @@ hurt = 0.5
 ```
 ```toml
 # scenes/yard.toml
-[[entity]]
+[[object]]
 name = "captain"
 character = "soldier"
 pos = [2, 0, 5]
-parts.mind = { is = "captain", route = ["gate", "well", [3, 0, 4]] }
+mind = { is = "captain", route = ["gate", "well", [3, 0, 4]] }
 ```
 
 A file takes everything from the one it is like; tables are mixed, lists replaced, `[[do]]` and `drop` are added to. Places are three numbers, the name of a thing or the name of a `[[nav.spot]]`. All files of the folder are checked as soon as one is used, and an unknown key is an error with the name of the file.
 
-`parts.mind` takes `is`, `team`, `squad`, `hp`, `route`, `post`, `yaw`, `home`, and in `set = { … }` everything else a file may say. From a script it is `ai.make(e, "captain", { route = { … } })`.
+`mind` takes `is`, `team`, `squad`, `hp`, `route`, `post`, `yaw`, `home`, and in `set = { … }` everything else a file may say. From a script it is `ai.make(e, "captain", { route = { … } })`.
 
 As soon as one mind comes from a file, players without a team belong to `"player"`, so that somebody notices them. A player with the part [`health`](building-blocks.md#health) is hurt by blows and arrows too.
 
@@ -414,6 +414,31 @@ These keys go with every archetype. Those of the [archetype](#archetypes) itself
 | `help` | none | Kind of spot it runs to when it is alone, to call the others |
 | `drop` | none | Options of the archetype it does without (texts) |
 | `data` | none | Starting values of `me.data` |
+
+#### What a blow needs
+
+`attacks` names a clip, and a clip alone only looks like a blow. Three things make it hit:
+
+- **When.** The clip in `anims/` has the [events](animation.md#events) `on` and `off`: only between them does it hurt. `free` says from when the next blow may begin.
+- **With what.** The character holds a [weapon](scene-format.md#characters) with a `blade`, or the attack names a `bone` and a `radius` in metres: a fist, a paw, a jaw.
+- **Whom.** The other one has `hurt` in its character file, the parts of its body that can be hit, and [`health`](building-blocks.md#health).
+
+```toml
+# anims/wanderer.toml, below the key of the clip [strike]
+event = [{ t = 0.20, name = "on" }, { t = 0.40, name = "off" }, { t = 0.60, name = "free" }]
+```
+```toml
+# minds/captain.toml
+like = "guard"
+[[attacks]]
+clip = "strike"
+damage = 13
+reach = [0, 1.3]            # metres between the two at which it begins
+bone = "hand_r"             # without a weapon: this bone hits
+radius = 0.4
+```
+
+[Your first character](first-character.md) builds such a blow from the first pose to the opponent who strikes back. All keys of an attack: [`skald/combat`](scripting.md#skaldcombat).
 
 #### `[tactics]`
 

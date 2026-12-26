@@ -46,6 +46,7 @@
 - A finished program stays in the list of Linux until somebody asks for it. `skald-editor/src/files.rs`
 - Files from a web page may not start on Linux until one allows it. `skald-cli/src/tools/build/mod.rs`
 - A folder on the network that does not answer would stop the window every three seconds, so it is asked beside. `skald-editor/src/projects/mod.rs`
+- **Windows does not rename a folder while a file in it is open**, and a virus scanner opens every new one. Three seconds were too short for a package of 20 files and a slow scanner, so the finished folder is tried for 30. Whoever loads it can stop meanwhile. `skald-fetch/src/disk.rs`
 - Git may check files out with `\r\n`. They are always written with `\n`. `skald-edit/src/effect.rs`
 - The C++ parts are compiled with `NDEBUG`. Without it they run all inner checks, and every check carries the path of its source file. `.cargo/config.toml`
 

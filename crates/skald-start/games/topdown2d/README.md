@@ -20,7 +20,8 @@ Keep `skald dev` running: every file you save appears at once.
 | how the hero moves | `topdown.new` in `scripts/start.luau` |
 | the ground, the pond, the walls | the maps in `scenes/start.toml`, one character per tile |
 | trees, bushes, flowers | `scenes/start/` |
-| the slimes | `KINDS` in `scripts/slimes.luau` |
+| how strong and fast the slimes and their king are | `slime` in `prefabs/slime.toml` and `prefabs/king.toml` |
+| what a slime does | `scripts/components/slime.luau` |
 | pots, lanterns, crystals | `prefabs/` |
 | the pictures | `sprites/` and `tiles/`: paint over them, the size stays. `_n` is the relief of a picture, `_g` what shines |
 | other keys | `input.toml`. Players change them in the settings too |

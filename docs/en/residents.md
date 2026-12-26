@@ -77,11 +77,11 @@ pos = [4, 0, 2]
 kind = "sleep"
 pos = [6, 0, 9]
 inside = true
-[[entity]]
+[[object]]
 name = "ada"
 character = "ada"
 pos = [0, 0, 3]
-parts.mind = { is = "ada" }
+mind = { is = "ada" }
 ```
 
 | Step | Add | What you see |
@@ -336,12 +336,12 @@ refuse = ["Not for thieves."]
 ```
 ```toml
 # scenes/village.toml, add at the end
-[[entity]]
+[[object]]
 name = "loaf"
 model = "bread"
 pos = [5, 1, -7]
 tags = ["village"]          # belongs to them: taking it is theft
-parts.pickup = {}
+pickup = {}
 ```
 ```lua
 -- scripts/village.luau, in addition to what moves the player

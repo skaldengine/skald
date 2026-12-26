@@ -79,16 +79,16 @@ impl Store {
     pub(crate) fn list(&self, name: &str) -> Result<PathBuf> {
         self.within(&format!("{LISTS}/{name}.json"))
     }
-    pub(crate) fn settle(&self, staged: &Path, slot: &Slot) -> Result<PathBuf> {
+    pub(crate) fn settle(&self, staged: &Path, slot: &Slot, watch: Watch) -> Result<PathBuf> {
         if let Some(dir) = self.have(slot)? {
             disk::remove(staged)?;
             return Ok(dir);
         }
         let dir = self.within(&slot.folder)?;
-        if let Err(e) = disk::patient(|| fs::rename(staged, &dir)) {
-            let there = self.have(slot)?;
-            disk::remove(staged)?;
-            return there.ok_or_else(|| Fail::file(&e, &dir));
+        if let Err(e) = disk::move_folder(staged, &dir, watch) {
+            let (there, tidy) = (self.have(slot)?, disk::remove(staged));
+            let dir = there.ok_or(e)?;
+            return tidy.map(|()| dir);
         }
         let note = self.within(&format!("{SUMS}/{}", slot.folder))?;
         disk::write_whole(&note, slot.sum.to_string().as_bytes())?;

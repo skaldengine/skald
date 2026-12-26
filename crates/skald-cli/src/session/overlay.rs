@@ -18,10 +18,9 @@ impl Session {
         if self.overlay > 1 {
             self.show_passes(ui);
         }
-        if let Some(s) = stopped(&self.e) {
-            line(ui, 24.0, 1050.0, &s, [1.0, 0.8, 0.4, 1.0], 18.0);
-        } else if self.halts() {
-            line(ui, 24.0, 1050.0, "PAUSED", [1.0, 0.8, 0.4, 1.0], 18.0);
+        if self.halts() && !self.unsigned {
+            let sign = stopped(&self.e).unwrap_or_else(|| "PAUSED".into());
+            line(ui, 24.0, 1050.0, &sign, [1.0, 0.8, 0.4, 1.0], 18.0);
         }
         if self.error.is_some() || self.banner.is_some() {
             self.show_error(ui);

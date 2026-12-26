@@ -43,7 +43,7 @@ pub const PANEL: PanelInfo = PanelInfo {
 };
 const ACTIONS: &[Action] = &[Action::new("sprites.new", "New sprite …", "", |cx| {
     let hint = "Its picture has the same name and lies beside it: sprites/<name>.png, or .aseprite";
-    cx.ed.prompt = Some(Prompt::new("New sprite", hint, "", create));
+    cx.ed.prompt = Some(Prompt::new("New sprite", hint, "", begin));
 })
 .icon(icons::PERSON_ARMS_SPREAD)
 .menu("Create")];
@@ -91,15 +91,9 @@ impl crate::Editor {
         true
     }
 }
-fn create(cx: &mut Cx, name: &str) {
-    if let Some(name) = file_name(name) {
-        begin(cx, &name);
-    }
-}
 fn begin(cx: &mut Cx, name: &str) {
-    let file = format!("sprites/{name}.toml");
-    if cx.ed.edit(&format!("New sprite {name}"), |p| p.create(&file)).is_some() {
-        cx.ed.open_figure(&file, "", "");
+    if let Some(made) = cx.ed.begin_new("sprite", name) {
+        cx.ed.open_figure(&made.file, "", "");
     }
 }
 fn create_piece(cx: &mut Cx, name: &str) {

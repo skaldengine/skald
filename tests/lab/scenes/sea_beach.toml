@@ -35,10 +35,10 @@ clear = 4.5
 color = [0.020, 0.070, 0.075]
 sea = { wind = 9, dir = 88 }
 
-[[entity]]
+[[object]]
 name = "ground"
 model = "water_coast"
-[[entity]]
+[[object]]
 name = "lighthouse"
 model = "water_tower"
 pos = [47, 0, -22]
@@ -46,14 +46,14 @@ ground = true
 collider = { shape = "cylinder", size = [2.3, 7], offset = [0, 7, 0] }
 light = { pos = [0, 14.5, 0], color = [1.0, 0.82, 0.5], power = 260, radius = 0.35, range = 90 }
 glow = 6
-[[entity]]
+[[object]]
 name = "boat"
 model = "water_boat"
 pos = [2, 0.2, -52]
 rot = [10, 0, 0]
 boat = { size = [5.2, 1.75, 0.8], bow = 2.2, mass = 750, ballast = 0.3 }
 collider = { shape = "box", size = [0.62, 0.03, 1.9], offset = [0, -0.31, 0] }
-[[entity]]
+[[object]]
 name = "hero"
 character = "wanderer"
 pos = [5.5, 0, 15.5]

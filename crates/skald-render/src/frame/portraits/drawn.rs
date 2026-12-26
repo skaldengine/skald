@@ -125,7 +125,7 @@ pub fn shrink() -> Result<Pass> {
     let from = ["colour", "shape", "inside"].map(|n| p.image(n, Format::Rgba8));
     let color = p.image("sheet colour", Format::Rgba16F);
     let [shape, inner] = ["sheet shape", "sheet inside"].map(|n| p.image(n, Format::Rgba8));
-    let step = Step::compute("raster_far_shrink.slang", "shrink", [8, 8, 1]);
+    let step = Step::compute("raster_far_shrink.slang", "shrink_sheet", [8, 8, 1]);
     p.step(step.reads(&from).writes(&[color, shape, inner]));
     p.done()
 }

@@ -226,31 +226,31 @@ name = "bell"
 kind = "bell"
 pos = [6, 0, -14]
 clip = "ring"
-[[entity]]
+[[object]]
 name = "raider1"
 character = "raider"
 pos = [-2, 0, -4]
-parts.mind = { is = "raider" }
-[[entity]]
+mind = { is = "raider" }
+[[object]]
 name = "raider2"
 character = "raider"
 pos = [2, 0, -4]
-parts.mind = { is = "raider" }
-[[entity]]
+mind = { is = "raider" }
+[[object]]
 name = "archer1"
 character = "archer"
 pos = [-6, 0, -8]
-parts.mind = { is = "raider_archer" }
-[[entity]]
+mind = { is = "raider_archer" }
+[[object]]
 name = "archer2"
 character = "archer"
 pos = [6, 0, -8]
-parts.mind = { is = "raider_archer" }
-[[entity]]
+mind = { is = "raider_archer" }
+[[object]]
 name = "archer3"
 character = "archer"
 pos = [0, 0, -11]
-parts.mind = { is = "raider_archer" }
+mind = { is = "raider_archer" }
 ```
 ```lua
 -- scripts/camp.luau, in addition to what moves the player
@@ -277,7 +277,7 @@ What the player hears is what they do. That is the cheapest way to make enemies 
 | They run into the open | There is no cover from which they could shoot. `skald ai show cover` draws what the mesh knows |
 | The squad runs away at the first loss | `morale` is a share: with two members and 0.5 one death is enough |
 | They run to a place behind the enemy | Set `rally`. Without it that is where the first one stood at the start |
-| Two camps act as one | They have the same word under `squad`. Every camp needs its own: `parts.mind = { is = "raider", set = { squad = "camp2" } }` |
+| Two camps act as one | They have the same word under `squad`. Every camp needs its own: `mind = { is = "raider", set = { squad = "camp2" } }` |
 | Somebody far away does not come | A call reaches 30 m. For more use `help` with a bell (70 m) or `ai.alarm(me, radius)` |
 
 Limits: a squad has one main enemy, the one most of its members fight. Whoever has another one fights alone, with the task `has an enemy of its own`. There are no orders from a leader who gives a plan: tasks follow from where everybody stands. Beyond 60 m from every camera a squad plans every 1.5 s instead of every 0.5 s.
