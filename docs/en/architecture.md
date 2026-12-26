@@ -451,6 +451,7 @@ Lamps do not light the drops yet. How many drops there are follows `graphics.wea
 | Rule | Why |
 |---|---|
 | The maps lie around the camera, not around what it sees | Turning the camera draws nothing anew |
+| Only the finest one moves forward by its own reach when the camera looks down by more than 27 to 49 degrees (`heart` in `cascades.rs`) | Seen from 14 m above, it would otherwise hang in the air, and the shadow of the hero would be four times as coarse and half washed out |
 | A map stands still until the camera leaves its margin, and moves by whole texels | Edges do not crawl |
 | Each map has two images, one for what stands still, one for what moves. The shader takes the higher of both | What stands still is drawn once. `memory.rs` knows which things are in the image and has it drawn again when one is gone or has come to rest |
 | At most one image of still things per frame, the far maps take turns with what moves | No frame has to pay for all |

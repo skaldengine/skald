@@ -123,7 +123,8 @@ impl Renderer {
                 r.clouds.follow(&self.gpu, v, eye.pos, self.origin)?;
                 let (arrived, fresh) = (self.res.stream.arrived(), reset == 1);
                 let (meshes, lamps) = (&self.res.meshes[..], common.lamps.table());
-                let stage = shade::Stage { meshes, arrived, things, table: inst, eye: eye.pos, fresh, lamps };
+                let look = -eye.view.row(2).truncate();
+                let stage = shade::Stage { meshes, arrived, things, table: inst, eye: eye.pos, look, fresh, lamps };
                 if v.air.shelter && Weather::falls(v, things) {
                     r.shadows.roofs.aim(&self.gpu, v.air.gpu.rain_dir.into(), &stage, self.live)?;
                 } else {

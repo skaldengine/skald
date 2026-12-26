@@ -6,12 +6,12 @@ struct Cascade {
     float4 down;
     float4 near;
     float4 busy;
+    float3 heart;
     float texel;
     float reach;
     float range;
     uint still;
     uint moving;
-    uint3 pad;
 };
 struct LampMap {
     float3 side;
