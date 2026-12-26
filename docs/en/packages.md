@@ -85,7 +85,7 @@ skald package show racing
 skald package add racing
 ```
 
-`search` looks through the list of Skald and shows only what suits your version. The list is still empty: the packages of Skald move there one after the other. `add` takes the newest version that suits and everything it needs, and names in `read` the text that says how to use it. In a terminal it first says what is about to come:
+`search` looks through the list of Skald and shows only what suits your version. The packages of Skald move there one after the other, `effects` is the first. `add` takes the newest version that suits and everything it needs, and names in `read` the text that says how to use it. In a terminal it first says what is about to come:
 
 ```text
 racing 1.1.0 by Skald (official)

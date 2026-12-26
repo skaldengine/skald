@@ -1,5 +1,5 @@
 #pragma once
-#include "composite_surface.slang"
+#include "surface_light.slang"
 #include "fabric_types.slang"
 
 float d_threads(float3 n, float3 h, float3 t, float at, float ab) {
@@ -7,12 +7,12 @@ float d_threads(float3 n, float3 h, float3 t, float at, float ab) {
     return 1 / max(PI * at * ab * sq(x * x + y * y + z * z), 1e-6);
 }
 
-float3 fabric(Frame* f, Pixel s, float3 sheen) {
+float3 fabric(Scene f, Pixel s, float3 sheen) {
     float soft = saturate((s.special - K_FABRIC) / (K_FABRIC_SOFT - K_FABRIC));
-    float nv = max(dot(s.n, s.v), .02), nl = dot(s.n, f->sun_dir);
+    float nv = max(dot(s.n, s.v), .02), nl = dot(s.n, f.sun_dir);
     float rim = pow(saturate(1 - nv), lerp(5, 3.5, soft));
     bool neutral = s.sss > .998, satin = s.sss > 0 && !neutral;
-    float3 light = f->sun_color;
+    float3 light = f.sun_color;
     if (neutral) s.diff = lum(s.diff), s.spec = lum(s.spec), light = lum(light);
     float3 below = (1 - sheen * rim * .6) * (satin ? .8 : 1);
     float3 c = s.albedo * s.diff * lerp(float3(s.ao), float3(1), s.albedo * .45 * (1 - s.ao)) * below;
@@ -25,7 +25,7 @@ float3 fabric(Frame* f, Pixel s, float3 sheen) {
     float3 sun = light * s.sun * saturate(nl * 1.35 + 2.1 * s.ao * s.ao - 1);
     float e = 1 - .45 * soft;
     c += s.albedo * (1 - s.metal) * sun * pow(nl, e) * (e + 1) * .5 / PI * below;
-    float3 h = normalize(s.v + f->sun_dir);
+    float3 h = normalize(s.v + f.sun_dir);
     float nh = saturate(dot(s.n, h)), r = lerp(7, 4.5, soft);
     float fluff = (2 + r) * pow(max(1 - nh * nh, 1e-4), r * .5) / (2 * PI) / (4 * (nl + nv - nl * nv));
     c += sun * nl * sheen * fluff;

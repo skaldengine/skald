@@ -85,23 +85,27 @@ impl World {
         let h = self.height.clone();
         let ground = |x: f32, z: f32| h.as_ref().map_or(0.0, |h| h.at(x, z));
         s.settle(ground);
-        let root = self.add(&d.name, "");
-        let y = if d.ground { ground(d.pos.x, d.pos.z) } else { 0.0 };
-        let e = self.entities.last_mut().unwrap();
-        (e.pos, e.rot, e.scale) = (d.pos + Vec3::Y * y, quat_deg(d.rot), Vec3::splat(d.scale));
-        e.prev = e.xform();
         let first = self.next;
-        let things = self.furnish_prefab(&s).inspect_err(|_| self.take_back(root))?;
+        let has_root = p.entity.first().and_then(|e| e.hang.as_ref()).is_some_and(|h| h.is_root);
+        if !has_root {
+            self.add(&d.name, "");
+            let y = if d.ground { ground(d.pos.x, d.pos.z) } else { 0.0 };
+            let e = self.entities.last_mut().unwrap();
+            (e.pos, e.rot, e.scale) = (d.pos + Vec3::Y * y, quat_deg(d.rot), Vec3::splat(d.scale));
+            e.prev = e.xform();
+        }
+        let things = self.furnish_prefab(&s).inspect_err(|_| self.take_back(first))?;
+        let root = if has_root { things[0] } else { first };
         let free = |e: &Entity| {
             let loose = e.is_free2() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
             e.is_child() || e.char.is_some() || e.parts.is_some() || loose
         };
         for i in self.entities.partition_point(|e| e.id < first)..self.entities.len() {
-            if !free(&self.entities[i]) {
+            if self.entities[i].id != root && !free(&self.entities[i]) {
                 self.hang_as_one(self.entities[i].id, root)?;
             }
         }
-        self.furnish_prefab_yard(&s, &things, root).inspect_err(|_| self.take_back(root))?;
+        self.furnish_prefab_yard(&s, &things, root).inspect_err(|_| self.take_back(first))?;
         Ok(root)
     }
     pub(super) fn hang_as_one(&mut self, id: u32, root: u32) -> Result<()> {
@@ -115,6 +119,7 @@ impl World {
     fn furnish_prefab(&mut self, s: &SceneDesc) -> Result<Vec<u32>> {
         let one = |e: &EntityDesc| self.spawn(e).with_context(|| format!("entity '{}'", e.name));
         let things: Vec<u32> = s.entity.iter().map(one).collect::<Result<_>>()?;
+        self.hang_objects(&s.entity, &things.iter().copied().map(Some).collect::<Vec<_>>())?;
         for p in &s.place {
             self.place(p)?;
         }
