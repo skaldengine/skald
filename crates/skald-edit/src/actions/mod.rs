@@ -4,15 +4,17 @@ mod args;
 mod arrange;
 mod author;
 mod component;
+mod files;
 mod history;
 mod known;
+mod materials;
 mod object;
 mod others;
 mod prefab;
 mod scene;
 mod table;
 
-pub use action::{Action, Effect, act, find};
+pub use action::{Action, Effect, act, find, meant};
 pub use answer::{Answer, Change};
 pub use args::{Arg, Args, Kind};
 pub use author::{Agents, Author, Fate, Review, Who};
@@ -24,7 +26,7 @@ use anyhow::Result;
 impl Project {
     pub fn act(&mut self, name: &str, args: &Args) -> Result<Answer> {
         let action = find(ALL, name)?;
-        if action.effect == Effect::Changes && action.group() != "edit" {
+        if action.effect == Effect::Changes && !matches!(action.group(), "edit" | "file") {
             action.check(args)?;
             return self.attempt(args.yes("dry"), |p| act(ALL, p, name, args));
         }

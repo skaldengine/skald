@@ -1,6 +1,4 @@
 bar "Keys and options"
-  button "Library"
-  button "Close"
   button "Files"
   button "Close"
   button "Console"

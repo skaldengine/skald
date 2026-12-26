@@ -1,8 +1,7 @@
 use super::{GROUPS, call, help, in_group, words};
 use crate::{boot, client, place::Place};
 use anyhow::{Result, anyhow};
-use skald_core::scene::object::closest;
-use skald_edit::actions::{Action, Kind};
+use skald_edit::actions::{ALL, Action, Kind, meant};
 
 const SHARED: [&str; 2] = ["edit", "land"];
 
@@ -28,7 +27,12 @@ impl Line {
         let known = |group: &str, name: &String| in_group(group).any(|a| a.name[group.len() + 1..] == **name);
         match &self.words[..] {
             [group, name, rest @ ..] if group == "scene" => {
-                let Some(action) = in_group(group).find(|a| a.name[group.len() + 1..] == **name) else { return false };
+                let Some(action) = in_group(group).find(|a| a.name[group.len() + 1..] == **name) else {
+                    return name == "rename";
+                };
+                if action.name == "scene.new" {
+                    return true;
+                }
                 let loose = loose(action, rest);
                 loose.len() == 1 && is_scene(loose[0])
             }
@@ -50,8 +54,8 @@ impl Line {
         let (group, name) = (&self.words[0], &self.words[1]);
         let short = |a: &'static Action| &a.name[group.len() + 1..];
         in_group(group).find(|a| short(a) == name).ok_or_else(|| {
-            let near = closest(name, in_group(group).map(short));
-            let near = near.map(|n| format!(", did you mean 'skald {group} {n}'?")).unwrap_or(".".into());
+            let near = meant(&format!("{group}.{name}"), ALL.iter().map(|a| a.name));
+            let near = near.map(|n| format!(", did you mean '{}'?", help::spoken(n))).unwrap_or(".".into());
             anyhow!("there is no command 'skald {group} {name}'{near} 'skald {group}' lists all of them")
         })
     }
