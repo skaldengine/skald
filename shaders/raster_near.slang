@@ -55,7 +55,9 @@ float3 seen(Eye e, int2 px) {
     float2 uv = (float2(px) + .5) * e.texel;
     return (e.first + e.across * uv.x + e.down * uv.y) * (e.near / max(depth_at(px), 1e-6));
 }
-float3 flatter(float3 a, float3 mid, float3 b) { return dot(b - mid, b - mid) < dot(mid - a, mid - a) ? b - mid : mid - a; }
+float3 flatter(float3 a, float3 mid, float3 b) {
+    return dot(b - mid, b - mid) < dot(mid - a, mid - a) ? b - mid : mid - a;
+}
 float angle(float c) {
     float x = abs(c), a = (-.156583 * x + PI * .5) * sqrt(max(1 - x, 0));
     return c >= 0 ? a : PI - a;
