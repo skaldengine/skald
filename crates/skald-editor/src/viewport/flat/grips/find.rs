@@ -2,7 +2,7 @@ use super::{
     Grip,
     write::{Axes, Sets, Side},
 };
-use crate::{inside::View, pose};
+use crate::{edits::objects, inside::View, pose};
 use glam::{EulerRot, Vec2};
 use skald_core::scene::flat2d::{BodyDesc, BodyKind, BodyShape};
 use skald_edit::{Item, Kind, Project, ThingKind, Value};
@@ -31,15 +31,18 @@ impl Found {
                     self.lamp(p, i, "", Axes { at, ..Default::default() });
                 }
             }
-            (Kind::Thing(ThingKind::Entity), _) => {
+            (Kind::Thing(ThingKind::Entity | ThingKind::Object), _) => {
+                let is_object = info.kind == Kind::Thing(ThingKind::Object);
+                let part = |name: &str| if is_object { objects::component(p, i, name) } else { p.get(i, name) };
                 let Some(o) = pose::get(p, i) else { return };
                 let turn = o.rot.to_euler(EulerRot::YXZ).2;
                 let axes = Axes { at: o.pos.truncate(), turn, scale: o.scale.truncate() };
-                if p.get(i, "body").is_some() {
-                    self.body(p, i, axes);
+                let body = if is_object { "body2d" } else { "body" };
+                if let Some(d) = part(body).and_then(|v| serde_json::from_value(v).ok()) {
+                    self.body(&d, i, body, axes);
                 }
-                if p.get(i, "light").is_some() {
-                    let own = pair(p.get(i, "light.pos"));
+                if let Some(light) = part("light") {
+                    let own = pair(light.get("pos").cloned());
                     let (at, high) = own.unwrap_or_default();
                     let mid = axes.out(at);
                     self.put(i, "Lamp", "light.pos".into(), mid, Sets::Spot { axes, high });
@@ -80,9 +83,7 @@ impl Found {
         self.lines.push(vec![a.at, to]);
         self.put(i, "Shines towards", path("dir"), to, Sets::Way { from: a.at, turn: a.turn });
     }
-    fn body(&mut self, p: &Project, i: Item, axes: Axes) {
-        let read = |v: Value| serde_json::from_value::<BodyDesc>(v).ok();
-        let Some(d) = p.get(i, "body").and_then(read) else { return };
+    fn body(&mut self, d: &BodyDesc, i: Item, path: &str, axes: Axes) {
         let axes = Axes { turn: if d.kind == BodyKind::Loose { axes.turn } else { 0.0 }, ..axes };
         let axes = Axes { scale: axes.scale.abs(), ..axes };
         let (mid, half) = (d.mid(Vec2::ONE), d.half(Vec2::ONE));
@@ -104,7 +105,7 @@ impl Found {
                 round: d.shape == BodyShape::Circle,
                 free: d.offset.is_some(),
             };
-            self.put(i, name, "body".into(), axes.out(mid + side * half), sets);
+            self.put(i, name, path.into(), axes.out(mid + side * half), sets);
         }
     }
     fn area(&mut self, p: &Project, i: Item, path: &str) {

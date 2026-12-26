@@ -2,7 +2,7 @@ use super::{
     Layer, Stage,
     keys::is_own,
     spot::{Stand, World, like},
-    values::{deep, usual},
+    values::{deep, own_field, usual},
     view::entry,
 };
 use crate::{Item, Value, json, project::Project, schema::equal, text::Path};
@@ -40,6 +40,18 @@ impl Project {
         let (all, at) = self.object_at(i).context("the object does not exist any more")?;
         let stage = Stage::of(&all.file()).context("the object is not part of a scene")?;
         Ok((stage, all, at))
+    }
+    pub(in crate::project) fn is_short(&self, i: Item, path: &str) -> bool {
+        let Some((word, _)) = path.split_once('.') else { return false };
+        let is_object = self.sort(i.thing).is_some_and(|s| matches!(s.key, "object" | "root"));
+        let Some(values) = self.values(i.thing).filter(|_| is_object && own_field(word).is_none()) else {
+            return false;
+        };
+        match values.get(word) {
+            Some(v) => !v.is_object() && !v.is_array(),
+            None if values.get("prefab").is_none() => false,
+            None => self.object_at(i).is_some_and(|(all, at)| self.full(entry(&all, at)).components.contains_key(word)),
+        }
     }
     pub(in crate::project) fn write_part(&mut self, i: Item, path: &str, value: Value) -> Result<()> {
         let (stage, all, at) = self.found(i)?;
