@@ -9,5 +9,6 @@
   {"await": "Pivot"},
   {"settle": 120},
   {"shot": "cache/editor/test/2_back.png"},
-  {"miss": "The game could not be loaded"}
+  {"miss": "The game could not be loaded"},
+  {"miss": "Bring the game up to date"}
 ]
