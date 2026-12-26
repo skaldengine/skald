@@ -17,13 +17,27 @@ pub fn drops(s: &Space, things: &[Thing]) -> Vec<Option<f32>> {
     let own: Vec<Own> = things.iter().map(|t| Own::of(s, t)).collect();
     let mut order: Vec<usize> = (0..own.len()).collect();
     order.sort_by(|a, b| own[*a].lo.y.total_cmp(&own[*b].lo.y));
+    let whose: HashMap<u32, usize> =
+        own.iter().enumerate().flat_map(|(i, o)| o.bodies.iter().map(move |b| (b.id, i))).collect();
     let (mut out, mut moved) = (vec![None; own.len()], HashMap::new());
+    let mut on: Vec<Option<usize>> = vec![None; own.len()];
     for i in order {
-        out[i] = own[i].drop(s, &moved);
-        let down = out[i].unwrap_or(0.0);
-        moved.extend(own[i].bodies.iter().map(|b| (b.id, down)));
+        let above: Vec<usize> = (0..own.len()).filter(|k| rests(&on, *k, i)).collect();
+        let free = |b: &Body| whose.get(&b.id).is_none_or(|k| !above.contains(k));
+        let Some((down, by)) = own[i].drop(s, &moved, free) else { continue };
+        out[i] = Some(down);
+        on[i] = by.and_then(|id| whose.get(&id).copied());
+        for k in above {
+            out[k] = out[k].map(|d| d + down);
+        }
+        for (o, down) in own.iter().zip(&out) {
+            moved.extend(o.bodies.iter().filter_map(|b| Some((b.id, (*down)?))));
+        }
     }
     out
+}
+fn rests(on: &[Option<usize>], thing: usize, below: usize) -> bool {
+    std::iter::successors(on[thing], |k| on[*k]).take(on.len()).any(|k| k == below)
 }
 
 struct Own<'s> {
@@ -51,32 +65,36 @@ impl<'s> Own<'s> {
     fn is_above(&self, p: Vec3) -> bool {
         p.y <= self.hi.y && [0, 2].iter().all(|k| (self.lo[*k]..=self.hi[*k]).contains(&p[*k]))
     }
-    fn drop(&self, s: &Space, moved: &HashMap<u32, f32>) -> Option<f32> {
+    fn drop(&self, s: &Space, moved: &HashMap<u32, f32>, free: impl Fn(&Body) -> bool) -> Option<(f32, Option<u32>)> {
         let below: Vec<(&Body, f32)> = s
             .near(self.lo - Vec3::Y * REACH, self.hi)
             .into_iter()
             .map(|i| &s.bodies[i])
-            .filter(|b| !b.shape.cards && !self.holds(b))
+            .filter(|b| !b.shape.cards && !self.holds(b) && free(b))
             .map(|b| (b, moved.get(&b.id).copied().unwrap_or(0.0)))
             .collect();
-        let mut least: Option<f32> = None;
-        let mut count = |gap: f32| least = Some(least.map_or(gap, |l| l.min(gap)));
+        let mut least: Option<(f32, Option<u32>)> = None;
+        let mut count = |gap: f32, by: Option<u32>| {
+            if least.is_none_or(|l| gap < l.0) {
+                least = Some((gap, by));
+            }
+        };
         for p in self.points() {
             let foot = p.y <= self.lo.y + CLOSE;
             let up = (if foot { LIFT } else { CLOSE }).min(self.hi.y + CLOSE - p.y);
             for (b, by) in &below {
                 if let Some((dist, _)) = b.ray(p + Vec3::Y * up, Vec3::NEG_Y, REACH + up) {
-                    count(dist - up + by);
+                    count(dist - up + by, Some(b.id));
                 }
             }
             if let Some(soil) = s.soil(p).filter(|soil| *soil < self.hi.y + LIFT && p.y - soil < REACH) {
-                count(p.y - soil);
+                count(p.y - soil, None);
             }
         }
         for (b, by) in &below {
             for q in b.samples(SAMPLES).into_iter().map(|q| q.0).filter(|q| self.is_above(*q)) {
                 if let Some(gap) = self.gap_above(q) {
-                    count(gap + by);
+                    count(gap + by, Some(b.id));
                 }
             }
         }
@@ -126,6 +144,13 @@ mod tests {
     fn a_pile_comes_down_together_in_any_order() {
         let all = vec![floor(), block(2, at(0.0, 2.0), Vec3::ONE), block(3, at(0.2, 5.0), Vec3::ONE)];
         assert_eq!(down(all, &[&[3], &[2]]), [Some(4.0), Some(2.0)]);
+    }
+    #[test]
+    fn a_floor_does_not_climb_onto_what_sank_into_it() {
+        let slab = |y: f32| block(4, at(0.0, y), Vec3::new(8.0, 0.2, 8.0));
+        let sunk = |y: f32| block(2, at(0.0, y), Vec3::ONE);
+        assert_eq!(down(vec![sunk(-0.3), slab(-0.2)], &[&[4], &[2]]), [None, Some(-0.3)]);
+        assert_eq!(down(vec![floor(), sunk(1.7), slab(1.8)], &[&[2], &[4]]), [Some(1.5), Some(1.8)]);
     }
     #[test]
     fn a_board_lies_on_posts_that_none_of_its_corners_meet() {

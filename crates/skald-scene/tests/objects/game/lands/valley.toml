@@ -9,4 +9,4 @@ size = 180
 
 [[ground]]
 name = "gravel"
-material = { color = [0.4, 0.36, 0.3], rough = 0.9 }
+material = { set = "gravel", tint = [0.4, 0.36, 0.3] }
