@@ -665,7 +665,7 @@ The panel *Sprites* plays what is in `sprites/<name>.toml`, also when no scene u
 
 ## Play
 
-F5 plays the scene, Alt+F5 starts at the camera. F5 again or Shift+F5 stops and brings back exactly the state from before. F6 pauses and goes on, F7 goes one frame ahead. The game has mouse and keyboard from the start, Shift+F1 takes them back, and a click into the picture returns them.
+F5 plays the scene, Alt+F5 starts at the camera. Pressed while the game is still loading, it begins as soon as everything is there. F5 again or Shift+F5 stops and brings back exactly the state from before. F6 pauses and goes on, F7 goes one frame ahead. The game has mouse and keyboard from the start, Shift+F1 takes them back, and a click into the picture returns them.
 
 ### Scene and Game
 
