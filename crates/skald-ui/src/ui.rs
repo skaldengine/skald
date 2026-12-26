@@ -23,6 +23,7 @@ fn space() -> f32 {
     0.34
 }
 const SMALL: f32 = 0.78;
+const REACH: f32 = 0.32;
 
 impl Font {
     pub fn parse(json: &str) -> anyhow::Result<Self> {
@@ -171,8 +172,9 @@ impl Ui {
             let z = s.size * k;
             let (r, uv, adv) =
                 ([at + self.font.x0 * z, y - self.font.y0 * z, g.w * z, self.font.h * z], g.uv, g.adv * z);
+            let slope = 1.0 / (REACH * z * self.k);
             let i = self.item(r, s.color, 1);
-            (i.uv, i.soft, i.param) = (uv, s.shadow, s.weight);
+            (i.uv, i.soft, i.param, i.radius) = (uv, s.shadow, s.weight, slope);
             at += adv + s.spacing;
         }
         w

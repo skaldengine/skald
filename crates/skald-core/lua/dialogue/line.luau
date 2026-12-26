@@ -18,7 +18,7 @@ local function frame(t, line, e, other, secs)
     local blend = nil
     if not last then
         want = want or "over"
-        blend = if vector.magnitude(cam.pos - view.head(e)) < 7 then 1.1 else nil
+        blend = t.o.blend
     elseif not want then
         local same = last.a == e
         local tense = false

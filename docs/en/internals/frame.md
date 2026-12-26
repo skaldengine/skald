@@ -17,6 +17,7 @@ These pairs compute the same thing twice. Change both or neither.
 | `frame/weather/clouds.rs` | `cloud_shade.slang` | The shadow of the clouds jumps |
 | `skald-gpu/src/device/bindless.rs` | Samplers in `common.slang` | Wrong sampler |
 | `land/look.rs` | `LandLook` in `land_types.slang` | It stands where other things have their list of materials, so it has to begin with the numbers of the materials |
+| `letter` in `skald-cli/src/window/canvas.rs` | `letter_edge` in `ui_shapes.slang` | Text of the loading screen looks different without a card, and the test for lost strokes proves nothing |
 | `water/sea`, `water/swell.rs` | Same spectrum, same waves | A boat floats on another wave than the one that is drawn |
 
 ## Levels of detail
@@ -44,6 +45,7 @@ These pairs compute the same thing twice. Change both or neither.
 - **Light sinks as fast as it rises only when the mean of the last frames is compared.** One frame without a ray through the window does not mean that the light is gone. `denoise_temporal.slang`
 - **A NaN starts the exposure anew**, or it stays forever. `expose_meter.slang`
 - **What is smaller than a pixel gets paler, not smaller.** This holds for particles, hair, sparks, lines and noise, everything else flickers. `own_specks_step.slang`, `hair_draw.slang`, `flat_air.slang`, `noise.slang`
+- **The soft edge of letters, lines and boxes is as wide as a pixel, never as `fwidth` of the distance.** Two neighbours on both sides of a thin stroke are equally far from its middle, so their difference is 0, and a stroke thinner than a pixel vanishes. Whether it happens depends on the row in which the text stands. `radius` of a letter says how much its field rises per unit. Letters are not moved onto whole pixels, moving text would jerk. `ui_shapes.slang`
 - **Where the normal turns within a pixel, the surface counts as rougher.** Scales and rivets would flash in the distance. `geometry_resolve.slang`
 - **Grids are fixed in the world and wrap at their edge.** If they moved with the camera, light and shadows would crawl. The same for the grid of glow in 2D and the rays of its sun. `lamps/store.rs`, `cloud_shade.slang`, `frame/flat/mod.rs`, `flat_light.slang`
 - **When the world is moved, the table of lamps moves along.** Otherwise every lamp counts as moved and everything is noisy again. `lamps/store.rs`
