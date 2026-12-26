@@ -49,6 +49,7 @@ fn format(pass: &Pass, slot: Slot) -> Format {
 pub(super) fn vk_format(f: Format) -> vk::Format {
     match f {
         Format::R8 => vk::Format::R8_UNORM,
+        Format::Rg8 => vk::Format::R8G8_UNORM,
         Format::Rgba8 => vk::Format::R8G8B8A8_UNORM,
         Format::Rg16F => vk::Format::R16G16_SFLOAT,
         Format::Rgba16F => vk::Format::R16G16B16A16_SFLOAT,

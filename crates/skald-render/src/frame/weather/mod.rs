@@ -43,7 +43,7 @@ impl Weather {
         if a.gpu.on & AIR_CLOUDS != 0 {
             self.clouds.prepare(gpu, sight)?;
         }
-        if a.shelter {
+        if a.shelter && sight.is_none() {
             self.roof.prepare(gpu)?;
         }
         if let Some(s) = a.soil.as_ref().filter(|s| self.soil.as_ref().is_none_or(|o| !Arc::ptr_eq(&o.0, s))) {
@@ -73,12 +73,15 @@ impl Weather {
             self.luts.ambient(cmd, x);
         }
     }
-    pub fn needs_roof(&mut self, v: &View, things: &[Instance]) -> bool {
+    pub fn falls(v: &View, things: &[Instance]) -> bool {
         let a = &v.air.gpu;
         let weather =
             a.rain.max(a.snow).max(a.hail) > 0.0 || a.wet.max(a.pool).max(a.snow_depth) > 0.0 || a.drip > 0.01;
         let snowy = || things.iter().any(|i| i.snow > 0.0) || v.fields.iter().any(|f| f.looks.snow > 0.0);
-        let on = v.air.shelter && (!self.roof.filled || weather || snowy());
+        weather || snowy()
+    }
+    pub fn needs_roof(&mut self, v: &View, things: &[Instance]) -> bool {
+        let on = v.air.shelter && (!self.roof.filled || Self::falls(v, things));
         if !on {
             self.roof.rest();
         }

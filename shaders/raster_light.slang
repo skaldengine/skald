@@ -5,9 +5,8 @@
 #include "composite_paint.slang"
 #include "material_pixel.slang"
 #include "sky.slang"
+#include "sun_shadow.slang"
 #include "surface_light.slang"
-
-float sun_open(Scene f, float3 p) { return 1 - indoor_at(f, p); }
 
 float3 mirrored(Scene f, float3 p, float3 d, float rough) {
     float mip = clamp(log2(max(sq(rough), 1e-3) * 90), 0, 6);
@@ -31,8 +30,9 @@ float3 lit(Scene f, GOut o, float3 p, int2 px, float2 close, float4 mirror) {
     s.sss = o.material.z;
     s.special = o.material.w;
     s.diff = ambient_at(f, p, s.n) * bounced(close.x, s.albedo * (1 - s.metal));
-    s.sun = sun_open(f, p) * cloud_shade(f, p) * close.y;
     float3 e = o.emissive.rgb, g = oct_dec(o.normal.zw * 2 - 1);
+    bool shown = dot(s.n, f.sun_dir) > 0 || s.special > .01 || s.sss > 0;
+    s.sun = shown ? sun_shadow(f, p, g, float2(px)) * cloud_shade(f, p) * close.y : 0;
     bool skin = is_kind(s.special, K_SKIN), only_lamps = skin || is_kind(s.special, K_HAIR);
     s.spec = only_lamps ? float3(0) : mirrored(f, p, reflect(-s.v, s.n), s.rough);
     float nv = saturate(dot(s.n, s.v));

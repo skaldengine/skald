@@ -87,6 +87,8 @@ pub struct AirGpu {
     pub dome_y: f32,
     pub cloud_lean: [f32; 2],
     pub dome_now: [f32; 2],
+    pub roof_at: [f32; 4],
+    pub roof_far_at: [f32; 4],
 }
 impl Default for AirGpu {
     fn default() -> Self {
@@ -96,5 +98,5 @@ impl Default for AirGpu {
 const _: () = {
     assert!(std::mem::offset_of!(AirGpu, sun_dir) == 64);
     assert!(std::mem::offset_of!(AirGpu, front) == 224);
-    assert!(std::mem::offset_of!(AirGpu, cloud_lean) + 16 == std::mem::size_of::<AirGpu>());
+    assert!(std::mem::offset_of!(AirGpu, roof_far_at) + 16 == std::mem::size_of::<AirGpu>());
 };

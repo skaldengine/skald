@@ -1,4 +1,6 @@
-use super::{Lists, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, things};
+use super::{
+    Lists, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things, weather::Weather,
+};
 use crate::{Renderer, View};
 use anyhow::{Context, Result};
 use skald_gpu::Cmd;
@@ -57,7 +59,8 @@ impl Renderer {
             Some(r) => r.hair.begin(&mut self.pipelines, &self.res, things, &eye, self.quality.hair)?,
             None => Default::default(),
         };
-        let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn), &hairy, self.n)?;
+        let round = self.passes.raster.as_ref().map_or(0.0, |r| r.shadows.figures());
+        let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn, round), &hairy, self.n)?;
         let rich = self.res.is_rich(things, v);
         let mut grids = self.passes.compute.plan(&self.gpu, v)?;
         let whole = [&t.hdr[cur], &t.full.ldr].map(|i| [i.w(), i.h()]);
@@ -112,10 +115,23 @@ impl Renderer {
         }
         self.passes.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;
-        if let Some(r) = &mut self.passes.raster {
-            r.clouds.follow(&self.gpu, v, eye.pos, self.origin)?;
-        }
+        let shades = match &mut self.passes.raster {
+            Some(r) => {
+                r.clouds.follow(&self.gpu, v, eye.pos, self.origin)?;
+                let (arrived, fresh) = (self.res.stream.arrived(), reset == 1);
+                let stage =
+                    shade::Stage { meshes: &self.res.meshes, arrived, things, table: inst, eye: eye.pos, fresh };
+                if v.air.shelter && Weather::falls(v, things) {
+                    r.shadows.roofs.aim(&self.gpu, v.air.gpu.rain_dir.into(), &stage, self.live)?;
+                } else {
+                    r.shadows.roofs.forget();
+                }
+                r.shadows.aim(&self.gpu, cmd, &v.env, &stage, (self.live, now))?
+            }
+            None => 0,
+        };
         let mut data = self.data(cmd, v, &eye, table, reset);
+        data.shades = shades;
         let seen = match rays.clear.is_empty() {
             true => Default::default(),
             false => glass::scan(&self.res, things, inst, &skins, &eye, &self.fields.near.balls),

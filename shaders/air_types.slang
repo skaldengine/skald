@@ -60,4 +60,8 @@ struct Air {
     float dome_y;
     float2 cloud_lean;
     float2 dome_now;
+#ifdef RASTER
+    float4 roof_at;
+    float4 roof_far_at;
+#endif
 };
