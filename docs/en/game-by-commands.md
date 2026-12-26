@@ -1,6 +1,6 @@
 # A small game only with commands
 
-Everything the [editor](editor.md) can do has a command: `skald …` in a terminal, or a tool over [MCP](agents.md#mcp-server). This page builds a small game that way, from the empty folder to a bot that wins it, and opens no file by hand. A stone with a steering component wakes three lanterns.
+What the [editor](editor.md) can do has a command, `skald …` in a terminal or a tool over [MCP](agents.md#mcp-server), except for a few things that stay with the human. `skald editor commands` names both. This page builds a small game that way, from the empty folder to a bot that wins it, and opens no file by hand. A stone with a steering component wakes three lanterns.
 
 It is written for agents, and for everybody who wants to see how the commands fit together. A test of the engine types every line up to *See it* and plays the result, without a graphics card, so what stands here works.
 
