@@ -179,6 +179,8 @@ sudo mv /opt/the-quiet-mill-server.old /opt/the-quiet-mill-server
 sudo systemctl start the-quiet-mill-server
 ```
 
+Use Skald 0.2.2 or newer, also for `skald host` and for games that players open themselves. 0.2.2 made servers, hosts and relays more robust: with older versions, a player who joined could stop a game for everybody.
+
 The system itself wants updates too: `sudo apt update && sudo apt upgrade`, on Ubuntu and Debian also by itself with the package `unattended-upgrades`.
 
 ## Back it up
