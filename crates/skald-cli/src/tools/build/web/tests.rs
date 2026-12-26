@@ -75,6 +75,10 @@ fn a_page_brings_the_whole_game_and_every_name_changes_with_its_content() {
     assert!(!inside.iter().any(|n| n.contains("shaders") || n.contains("/bots/")), "{inside:?}");
     assert!(site.first > 0 && site.first < 15_000_000, "{} of {}", site.first, site.packs);
 
+    let told = Site { engine: 10_600_000, first: 11_100_000, packs: 30_000_000, ..t.site().unwrap() }.sizes();
+    let numbers: Vec<_> = told.split(' ').filter(|w| w.contains('.') && w.parse::<f64>().is_ok()).collect();
+    assert_eq!(numbers, ["11.1", "10.6", "30.0"], "{told}");
+
     let dist = t.dir.join("dist/My 1.5 web");
     site.write(&dist).unwrap();
     std::fs::write(t.dir.join("game/cover.jpg"), "another picture").unwrap();

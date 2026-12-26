@@ -1,4 +1,4 @@
-use super::{GROUPS, call, help, in_group, words};
+use super::{GROUPS, call, help, in_group, voice, words};
 use crate::{boot, client, place::Place};
 use anyhow::{Result, anyhow};
 use skald_edit::actions::{ALL, Action, Kind, meant};
@@ -73,7 +73,7 @@ fn loose<'a>(action: &Action, words: &'a [String]) -> Vec<&'a str> {
     out
 }
 pub fn run() -> Option<Result<()>> {
-    let line = Line::read(std::env::args_os().skip(1).map(|w| w.to_string_lossy().into_owned()));
+    let line = Line::read(voice::words().into_iter().skip(1).map(|w| w.to_string_lossy().into_owned()));
     if !line.is_ours(|name| place(&line).is_ok_and(|p| has_scene(&p, name))) {
         return None;
     }

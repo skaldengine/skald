@@ -2,6 +2,7 @@ use crate::{
     editor::Cx,
     inspector::cell::{NARROW, Slots},
     named::Named,
+    review::Told,
     theme::{self, ROW, icons, widgets},
 };
 use egui::{Align2, FontId, Rect, RichText, Sense, Ui, vec2};
@@ -20,6 +21,7 @@ pub struct Row<'a> {
     pub many: bool,
     pub below: Option<String>,
     pub back: Option<String>,
+    pub by: Option<&'a Told>,
 }
 
 pub fn show(
@@ -36,9 +38,9 @@ pub fn show(
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         let (r, resp) = ui.allocate_exact_size(vec2(slots.name, ROW), Sense::click());
-        if row.differs {
+        if row.differs || row.by.is_some() {
             let bar = Rect::from_min_size(r.min + vec2(1.0, 3.0), vec2(3.0, ROW - 6.0));
-            ui.painter().rect_filled(bar, 1.0, theme::ACCENT);
+            ui.painter().rect_filled(bar, 1.0, if row.by.is_some() { theme::AGENT } else { theme::ACCENT });
         }
         let ink = if row.own { theme::BRIGHT } else { theme::WEAK };
         let front = 10.0 + 10.0 * row.level as f32;
@@ -46,16 +48,19 @@ pub fn show(
         ui.painter().galley(r.left_center() + vec2(front, -name.size().y / 2.0), name, ink);
         let resp = resp.on_hover_ui(|ui| tip(ui, row));
         resp.says(row.title);
+        if let Some(told) = row.by {
+            resp.by(&told.by).was(&told.was);
+        }
         resp.context_menu(|ui| menu(ui, cx));
         slots.show(ui, r.min, |ui| {
             ui.push_id(row.path, |ui| ui.label_inputs_by(resp.id, |ui| body(ui, cx)));
         });
-        if let Some(text) = &row.below {
+        if let Some(below) = &row.below {
             let r = Slots::at(slots.note, r.min);
-            let text = widgets::cut(ui, &format!("({text})"), 11.0, theme::FAINT, NOTE - 4.0);
+            let text = widgets::cut(ui, &format!("({below})"), 11.0, theme::FAINT, NOTE - 4.0);
             let hover = ui.interact(r, ui.scope_id().with((row.path, "prefab")), Sense::hover());
             ui.painter().galley(r.left_center() + vec2(2.0, -text.size().y / 2.0), text, theme::FAINT);
-            hover.on_hover_text(format!("The prefab says {}", row.below.as_deref().unwrap_or_default()));
+            hover.on_hover_text(format!("The prefab says {below}"));
         }
         if let Some(what) = &row.back {
             let r = Slots::at(slots.back, r.min);

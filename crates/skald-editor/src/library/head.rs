@@ -10,7 +10,7 @@ use crate::{
     theme::{self, icons, widgets},
 };
 use egui::{
-    Align, Button, Frame, Layout, Margin, PopupCloseBehavior, RichText, Role, Slider, Ui,
+    Align, Button, Frame, Label, Layout, Margin, PopupCloseBehavior, RichText, Role, Slider, Ui,
     containers::menu::{MenuButton, MenuConfig},
 };
 
@@ -42,9 +42,10 @@ impl Files {
     }
     fn places(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let (icon, text) = match &self.spot {
-            Spot::All => (icons::SQUARES_FOUR, "Everything"),
-            Spot::Kind(kind) => (kind.icon(), kind.title()),
-            Spot::Folder(_) => (icons::FOLDER_OPEN, "Folders"),
+            Spot::All => (icons::SQUARES_FOUR, "Everything".to_string()),
+            Spot::Kind(kind) => (kind.icon(), kind.title().to_string()),
+            Spot::Folder(_) => (icons::FOLDER_OPEN, "Folders".to_string()),
+            Spot::Pack(name) => (icons::PACKAGE, name.clone()),
         };
         let before = self.spot.clone();
         let stay = MenuConfig::new().close_behavior(PopupCloseBehavior::CloseOnClickOutside);
@@ -57,7 +58,7 @@ impl Files {
                 ui.close();
             }
         });
-        button.named(Role::Button, "Kinds and folders").holds(text);
+        button.named(Role::Button, "Kinds and folders").holds(&text);
         button.on_hover_text("Kinds and folders of the files");
     }
     fn keep(&mut self, ui: &mut Ui) {
@@ -79,6 +80,7 @@ impl Files {
         let dir = match &self.spot {
             _ if !file.is_empty() => parent(&file).to_string(),
             Spot::Folder(dir) => dir.clone(),
+            Spot::Pack(name) => return pack(ui, cx, name),
             _ => return,
         };
         let ends = dir.match_indices('/').map(|m| m.0).chain((!dir.is_empty()).then_some(dir.len()));
@@ -108,6 +110,18 @@ impl Files {
             });
         });
     }
+}
+fn pack(ui: &mut Ui, cx: &Cx, name: &str) {
+    let Some(p) = cx.ed.library.packs.iter().find(|p| p.name == name) else { return };
+    let about = p.about.trim_end_matches('.');
+    let about = if about.is_empty() { String::new() } else { format!("{about}. ") };
+    Frame::new().inner_margin(Margin { left: 8, right: 8, top: 2, bottom: 3 }).show(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(format!("{} {}", p.name, p.version)).size(12.0).color(theme::BRIGHT));
+            let text = RichText::new(format!("{about}Read only")).size(12.0).color(theme::WEAK);
+            ui.add(Label::new(text).truncate());
+        });
+    });
 }
 fn new(ui: &mut Ui, cx: &mut Cx) {
     let menu = ui.menu_button(icons::PLUS, |ui| {

@@ -9,6 +9,7 @@ mod front;
 mod halt;
 mod hands;
 mod headless;
+mod held;
 mod input;
 mod pace;
 mod perform;

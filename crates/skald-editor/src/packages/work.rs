@@ -133,12 +133,20 @@ pub struct Packages {
     want: Option<Order>,
     look: Option<Job>,
     stand: Option<Stand>,
+    behind: bool,
 }
 type Stand = [Option<SystemTime>; 4];
 
 impl Packages {
     pub fn is_busy(&self) -> bool {
         self.now.is_some() || self.want.is_some()
+    }
+    pub fn is_behind(&self) -> bool {
+        self.behind
+    }
+    fn looked(&mut self, told: Result<Told, String>) {
+        (self.look, self.seen) = (None, Some(told));
+        self.behind &= self.stand.is_none();
     }
     pub fn wish(&mut self, order: Order) {
         if !self.is_busy() {
@@ -155,8 +163,8 @@ pub fn step(ctx: &Context, cx: &mut Cx) {
     if let Some(job) = &mut all.look
         && let Some((good, out)) = job.done()
     {
-        all.seen = Some(answer(good, &out, &job.err));
-        all.look = None;
+        let told = answer(good, &out, &job.err);
+        all.looked(told);
     }
     let done = all.now.as_mut().and_then(|(order, job)| {
         let (good, out) = job.done()?;
@@ -175,9 +183,9 @@ pub fn step(ctx: &Context, cx: &mut Cx) {
     let all = &mut cx.ed.projects.packages;
     if take(&mut all.shown) && all.look.is_none() && all.now.is_none() && all.stand != Some(now) {
         all.stand = Some(now);
-        match Job::start(&cx.ed.root, &cx.ed.game, &["package", "list"], ctx) {
+        match Job::awaited(&cx.ed.root, &cx.ed.game, &["package", "list"], ctx) {
             Ok(job) => cx.ed.projects.packages.look = Some(job),
-            Err(e) => cx.ed.projects.packages.seen = Some(Err(format!("{e:#}"))),
+            Err(e) => cx.ed.projects.packages.looked(Err(format!("{e:#}"))),
         }
     }
 }
@@ -195,7 +203,8 @@ fn begin(ctx: &Context, cx: &mut Cx, order: Order) {
             return cx.ed.toasts.add(Tone::Bad, "Not everything could be saved, so no package was touched");
         }
     }
-    match Job::start(&cx.ed.root, &cx.ed.game, &order.args(), ctx) {
+    let start = if order.what == "check" { Job::start } else { Job::awaited };
+    match start(&cx.ed.root, &cx.ed.game, &order.args(), ctx) {
         Ok(job) => cx.ed.projects.packages.now = Some((order, job)),
         Err(e) => finish(cx, order, Err(format!("{e:#}"))),
     }
@@ -219,6 +228,7 @@ fn finish(cx: &mut Cx, order: Order, told: Result<Told, String>) {
         [&mut all.place, &mut all.tag, &mut all.name].into_iter().for_each(String::clear);
     }
     all.again();
+    all.behind = true;
     let tone = if ended.good { Tone::Good } else { Tone::Bad };
     if ended.good {
         log::info!("{}", ended.text)

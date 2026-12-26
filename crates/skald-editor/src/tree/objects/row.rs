@@ -94,6 +94,11 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &Objects, i: usize, line: &Line, k: usi
     let over = resp.contains_pointer() || cx.ed.select.hover == Some(item);
     back(ui, r, (on, over, cx.ed.select.primary() == Some(item)), k, line);
     let foreign = cx.ed.review.has(item.thing) || cx.ed.sync.foreign.contains_key(&item.thing);
+    let asks = cx.ed.review.proposals.asks(item.thing).filter(|_| item.row.is_none());
+    if let Some(by) = cx.ed.review.by(item.thing).next().or(asks) {
+        resp.by(by);
+    }
+    let asks = asks.is_some();
     let ink = match (!row.works || !row.seen, all.is_lost(i), foreign, on) {
         (true, ..) => theme::FAINT,
         (_, true, ..) => theme::BAD,
@@ -113,8 +118,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &Objects, i: usize, line: &Line, k: usi
     };
     let more = if row.copy { format!("{} {}", icons::DIAMOND, row.more) } else { row.more };
     let faint = if row.copy { theme::ACCENT_DIM } else { theme::FAINT };
-    let (at, dot) = (pos2(left + 36.0, r.center().y), if row.changed { 9.0 } else { 0.0 });
-    let cut = words::pair(ui, at, r.right() - end, (&row.title, ink), (&more, faint), dot);
+    let at = pos2(left + 36.0, r.center().y);
+    let cut = words::pair(ui, at, r.right() - end, (&row.title, ink), (&more, faint), [row.changed, asks]);
     let resp = if cut { resp.on_hover_text(format!("{}  {more}", row.title)) } else { resp };
     if active(ui, r, item, &row.title, row.active, near || on) {
         cx.ed.act_on("object.set", &[item], json!({ "key": "active", "value": !row.active }));

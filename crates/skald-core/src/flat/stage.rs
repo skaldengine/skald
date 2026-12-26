@@ -9,6 +9,7 @@ use skald_scene::{
         tiles::{Edge, MapDesc, TileMap, edges, is_drawn, open, solids, triangles},
     },
 };
+use skald_work::rest;
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -116,19 +117,28 @@ impl Plane {
     }
 }
 impl World {
-    pub(crate) fn lay_maps(&mut self, born: impl FnMut(u32, &EntityDesc)) -> Result<()> {
+    pub(crate) async fn lay_maps(&mut self, mut born: impl FnMut(u32, &EntityDesc)) -> Result<()> {
         let Some(p) = &mut self.flat else { return Ok(()) };
         let mut guests = vec![];
         for (i, m) in p.desc.maps.clone().iter().enumerate() {
             let at = || format!("scene {}, [[map]] no. {} '{}'", self.scene_name, i + 1, m.name);
             guests.extend(p.lay(m).with_context(at)?);
+            rest().await;
         }
         p.renew();
-        self.host(guests, born)?;
+        rest().await;
+        for g in guests {
+            self.host([g], &mut born)?;
+            rest().await;
+        }
         let joints = self.flat.as_ref().map(|p| p.desc.joints.clone()).unwrap_or_default();
         joints.iter().try_for_each(|j| self.join2(j))
     }
-    pub(crate) fn host(&mut self, guests: Vec<Guest>, mut born: impl FnMut(u32, &EntityDesc)) -> Result<()> {
+    pub(crate) fn host(
+        &mut self,
+        guests: impl IntoIterator<Item = Guest>,
+        mut born: impl FnMut(u32, &EntityDesc),
+    ) -> Result<()> {
         for (name, at, own) in guests {
             let put = || format!("'{name}' in a map at {}, {}", at.x, at.y);
             let prefab = self.scene.prefabs.get(&name).cloned();

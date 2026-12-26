@@ -30,13 +30,14 @@ pub fn list(root: &Path, nr: Option<u32>) -> Result<Value> {
     let hint = if v.is_empty() {
         "No hitches recorded. They are looked for while 'skald play' or 'skald dev' run in a window"
     } else {
-        "'skald perf hitches <nr>' shows every frame. 'skald replay load <game.replay>' goes to that moment"
+        "'skald perf hitches <nr>' shows every frame. 'skald replay load <game.replay>' goes to that moment, 'skald perf \
+         stutters --file <recording.json>' says what helps"
     };
     Ok(json!({"hitches": v, "hint": hint}))
 }
 fn files(p: &Path) -> Value {
     json!(
-        ["picture.png", "game.replay", "hitch.json"]
+        ["picture.png", "game.replay", "hitch.json", "recording.json"]
             .map(|n| p.join(n))
             .into_iter()
             .filter(|p| p.exists())

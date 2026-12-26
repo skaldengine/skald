@@ -7,6 +7,7 @@ mod head;
 mod index;
 mod looks;
 mod menu;
+mod packs;
 mod scan;
 mod sheet;
 mod side;
@@ -158,6 +159,10 @@ impl Files {
             while !index.busy() && !dir.is_empty() && index.folder(dir).is_none() {
                 *dir = parent(dir).into();
             }
+        }
+        let l = &cx.ed.library;
+        if matches!(&self.spot, Spot::Pack(name) if l.round > 0 && l.packs.iter().all(|p| p.name != *name)) {
+            self.spot = Spot::All;
         }
         cx.ed.library.desk.here = if let Spot::Folder(dir) = &self.spot { dir.clone() } else { String::new() };
     }

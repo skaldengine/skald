@@ -15,6 +15,10 @@ panel "Settings"
   number "Mouse when looking around" = "0.160°"
   text "Backup of unsaved work"
   number "Backup of unsaved work" = "20 s"
+  text "Changes of agents"
+  button "Review afterwards" on
+  button "Ask first"
+  button "Off"
   text "Text editor"
   field "Text editor" = "code --goto {file}:{line}"
   section "Shortcuts" open
@@ -55,8 +59,8 @@ panel "Settings"
   button "Usual keys of Check the game"
   row "Build the game"
   button "Usual keys of Build the game"
-  row "Show the project folder"
-  button "Usual keys of Show the project folder"
+  row "Show the project folder" hidden
+  button "Usual keys of Show the project folder" hidden
   row "Next open scene" = "Ctrl+Tab" hidden
   button "Usual keys of Next open scene" hidden
   row "Close this scene" = "Ctrl+W" hidden
@@ -435,8 +439,18 @@ panel "Settings"
   button "Usual keys of New test …" hidden
   row "Stop or continue the profiler" hidden
   button "Usual keys of Stop or continue the profiler" hidden
+  row "Show the next stutter" hidden
+  button "Usual keys of Show the next stutter" hidden
   row "Compare from now on" hidden
   button "Usual keys of Compare from now on" hidden
+  row "Switch the target between 60 and 30 pictures a second" hidden
+  button "Usual keys of Switch the target between 60 and 30 pictures a second" hidden
+  row "Save the recording of the profiler …" hidden
+  button "Usual keys of Save the recording of the profiler …" hidden
+  row "Open a recording in the profiler …" hidden
+  button "Usual keys of Open a recording in the profiler …" hidden
+  row "Compare with a recording …" hidden
+  button "Usual keys of Compare with a recording …" hidden
   row "New material …" hidden
   button "Usual keys of New material …" hidden
   row "Duplicate the material …" hidden
@@ -483,10 +497,16 @@ panel "Settings"
   button "Usual keys of New tile …" hidden
   row "New sprite …" hidden
   button "Usual keys of New sprite …" hidden
-  row "Keep everything others changed" hidden
-  button "Usual keys of Keep everything others changed" hidden
-  row "Take back everything others changed" hidden
-  button "Usual keys of Take back everything others changed" hidden
+  row "Accept everything others changed" hidden
+  button "Usual keys of Accept everything others changed" hidden
+  row "Reject everything others changed" hidden
+  button "Usual keys of Reject everything others changed" hidden
+  row "Look at changes of agents afterwards" hidden
+  button "Usual keys of Look at changes of agents afterwards" hidden
+  row "Agents ask before every change" hidden
+  button "Usual keys of Agents ask before every change" hidden
+  row "Changes of agents need no review" hidden
+  button "Usual keys of Changes of agents need no review" hidden
   row "Build the server" hidden
   button "Usual keys of Build the server" hidden
   row "Explain the selection" = "F1" hidden

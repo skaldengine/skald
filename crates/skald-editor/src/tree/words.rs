@@ -2,9 +2,11 @@ use crate::{
     pose,
     theme::{self, icons, widgets},
 };
-use egui::{Color32, Pos2, Ui, pos2, vec2};
+use egui::{Color32, Pos2, Stroke, Ui, pos2, vec2};
 use glam::Vec3;
 use skald_edit::{Info, Kind, ThingKind, Value};
+
+const DOT: f32 = 9.0;
 
 pub struct Words {
     pub title: String,
@@ -16,15 +18,20 @@ pub fn describe(i: &Info, v: Option<&Value>) -> Words {
     let (title, icon) = crate::beside::look(i, v).unwrap_or_else(|| look(i, v));
     Words { more: more(i, v, &title), tint: tint(i, v), title, icon }
 }
-pub fn pair(ui: &Ui, at: Pos2, end: f32, title: (&str, Color32), more: (&str, Color32), dot: f32) -> bool {
-    let front = if dot > 0.0 { dot + 8.0 } else { 0.0 };
+pub fn pair(ui: &Ui, at: Pos2, end: f32, title: (&str, Color32), more: (&str, Color32), dots: [bool; 2]) -> bool {
+    let count = dots.iter().filter(|on| **on).count() as f32;
+    let front = if count > 0.0 { count * DOT + 8.0 } else { 0.0 };
     let name = widgets::cut(ui, title.0, 12.5, title.1, end - at.x - front);
     let (size, mut cut) = (name.size(), name.elided);
     ui.painter().galley(at - vec2(0.0, size.y / 2.0), name, title.1);
     let mut x = at.x + size.x + 8.0;
-    if dot > 0.0 {
+    if dots[0] {
         ui.painter().circle_filled(pos2(x, at.y), 3.0, theme::ACCENT);
-        x += dot;
+        x += DOT;
+    }
+    if dots[1] {
+        ui.painter().circle_stroke(pos2(x, at.y), 3.0, Stroke::new(1.2, theme::AGENT));
+        x += DOT;
     }
     if more.0.is_empty() {
         return cut;

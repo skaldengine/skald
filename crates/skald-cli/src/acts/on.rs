@@ -1,5 +1,5 @@
 use super::{
-    checked,
+    checked, large,
     measure::{falls, measured},
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -11,12 +11,22 @@ use skald_core::{
 };
 use skald_edit::{
     Project,
-    actions::{ALL, Action, Answer, Args, Effect, Kind, find},
+    actions::{ALL, Action, Answer, Args, DELETES, Effect, Fate, Kind, Who, find},
 };
 
 const MOST: usize = 20;
 
 pub fn act(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, args: &Args) -> Result<Answer> {
+    act_as(p, folder, shown, name, args, |p, args| p.act(name, args)).map(|done| done.0)
+}
+pub fn act_as(
+    p: &mut Project,
+    folder: &Folder,
+    shown: Option<&str>,
+    name: &str,
+    args: &Args,
+    run: impl FnOnce(&mut Project, &Args) -> Result<Answer>,
+) -> Result<(Answer, Args)> {
     let action = checked(name, args)?;
     ensure!(!p.is_open(), "somebody is moving something in the editor at this moment, try again");
     let found = gather(&folder.packs);
@@ -28,9 +38,10 @@ pub fn act(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, ar
         open(p, folder, &scene)?;
         args.0.insert(key.into(), json!(scene));
     }
-    if action.group() == "edit" {
+    if action.group() == "edit" && action.effect == Effect::Changes {
         only_own_steps(p, action, &args)?;
     }
+    let said = args.clone();
     let unmeasured = match p.models_to_measure(name, &args)? {
         all if all.is_empty() => None,
         all => measured(folder, &all).map(|sizes| p.sizes = sizes).err(),
@@ -44,15 +55,19 @@ pub fn act(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, ar
         let down = falls(folder, &scene, &all).with_context(|| format!("the scene '{scene}' cannot be measured"))?;
         args.0.insert("with".into(), Value::Object(down));
     }
-    let mut answer = p.act(name, &args)?;
+    let mut answer = run(p, &args)?;
     answer.warnings.extend(unmeasured.map(|e| format!("the models cannot be measured: {e:#}")));
     if action.group() == "component" {
         answer.warnings.extend(found.failed);
     }
-    Ok(answer)
+    Ok((answer, said))
 }
 pub fn on_files(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, args: &Args) -> Result<Value> {
     let seen = p.refresh()?;
+    let is_agent = p.speaker().is_some_and(|by| by.kind == Who::Agent);
+    if is_agent && !args.yes("yes") && !args.yes("dry") && DELETES.contains(&name) {
+        large::may_go(p, folder, shown, name, args)?;
+    }
     let mut answer = act(p, folder, shown, name, args)?;
     if p.is_dirty() {
         let saved = p.save()?;
@@ -61,6 +76,11 @@ pub fn on_files(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &st
         }
     }
     answer.warnings.extend(seen.errors.iter().map(|(file, e)| format!("{file} cannot be read: {e}")));
+    let action = find(ALL, name)?;
+    let changes = action.effect == Effect::Changes && action.group() != "edit" && !args.yes("dry");
+    if changes && is_agent {
+        answer.more.insert("review".into(), json!(Fate::None));
+    }
     told(name, answer)
 }
 pub fn told(name: &str, answer: Answer) -> Result<Value> {
