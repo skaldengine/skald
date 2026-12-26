@@ -8,7 +8,6 @@ use crate::{
 use egui::{Align2, Color32, FontId, Painter, Pos2, Stroke};
 use glam::Vec3;
 use skald_edit::{Item, Kind, Project, ThingKind, Value};
-use std::collections::HashSet;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Sign {
