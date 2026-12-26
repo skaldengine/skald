@@ -11,10 +11,10 @@
 [[vk::binding(7, 1)]] SamplerState S_POINT;
 [[vk::binding(8, 1)]] SamplerState S_MIN;
 [[vk::binding(9, 1)]] SamplerState S_REPEAT;
-[[vk::binding(10, 1)]] Texture3D<float4> FOG;
-[[vk::binding(11, 1)]] Texture3D<float4> FAR_AIR;
-[[vk::binding(12, 1)]] Texture3D<float4> CLOUDS_LARGE;
-[[vk::binding(13, 1)]] Texture3D<float4> CLOUDS_FINE;
+[[vk::binding(11, 1)]] Texture3D<float4> FOG;
+[[vk::binding(12, 1)]] Texture3D<float4> FAR_AIR;
+[[vk::binding(13, 1)]] Texture3D<float4> CLOUDS_LARGE;
+[[vk::binding(14, 1)]] Texture3D<float4> CLOUDS_FINE;
 
 struct Image {
     uint size, layer;
