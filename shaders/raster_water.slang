@@ -98,8 +98,10 @@ float4 ripples(float2 p, float2 q, float px) {
     float4 b = tile_at(float2(q.y, -q.x) / NARROW, log2(max(px * TEXELS / NARROW, 1)));
     return float4(a.xy + float2(-b.y, b.x) * .8, (a.z + b.z) * .5, a.w);
 }
-float froth(float amount, float noise) {
-    return smoothstep(.95 - amount * .9, 1.25 - amount * .7, noise + .35) * saturate(amount * 2);
+float froth(float amount, float noise, float wide) {
+    float lost = .24 * smoothstep(.05, 1.2, wide);
+    float cover = smoothstep(1.02 - amount - lost, 1.5 - amount * .62 + lost, noise + .1);
+    return cover * sqrt(sqrt(cover)) * saturate(amount * 2);
 }
 
 [shader("fragment")]
@@ -126,9 +128,10 @@ float4 face_fs(Sheet v): SV_Target {
     float2 slope = r.xy * strong * (1 - steep * .7);
     float3 n = normalize(normalize(v.normal) + float3(-slope.x, 0, -slope.y));
     float way = bed > 0 ? f.near / bed - f.near / v.pos.z : 1e3;
-    float shore = smoothstep(.16, 0, way * dist * v.pos.z / f.near * down) * (.12 + min(speed, 2) * .34 + w.waves * .3);
+    float shore = smoothstep(.16, 0, way * dist * v.pos.z / f.near * down) * smoothstep(.3, .55, r.z);
+    shore *= .1 + min(speed, 2) * .34 + w.waves * .3;
     float fast = smoothstep(.06, .45, steep + (r.z - .5) * .2) * 1.15 + smoothstep(1.2, 3.5, speed) * .35;
-    float foam = froth(saturate((shore + fast + v.flow.w * 1.1) * w.foam), r.z);
+    float foam = froth(saturate((shore + fast + v.flow.w * 1.1) * w.foam), r.z, wide);
     return float4(oct_enc(n), foam, float(v.pool) + 1);
 }
 
@@ -168,6 +171,14 @@ Seen seen_at(Scene f, int2 px, float2 uv) {
 float3 swallowed(Pool w, Seen s) {
     return exp(-w.absorb * (s.under ? s.way : s.way + s.down * .7));
 }
+float3 haze(Scene f, Pool w, Seen s, float3 sun, float3 sky) {
+    float3 lost = w.absorb + w.murk * .6;
+    float toward = .25 + 1.9 * pow(saturate(dot(s.d, f.sun_dir) * .5 + .5), 6);
+    float3 above = exp(-w.absorb * max(w.level - f.cam.y, 0));
+    float3 light = (sun * (toward * .3 * saturate(f.sun_dir.y * 3)) + sky * .75) * above;
+    float3 tone = w.color / max(lum(w.color), .02) * .5 + w.color * 2;
+    return light * tone * w.murk * (1 - exp(-lost * s.way)) / max(lost, 1e-4);
+}
 float biggest(float3 c) { return max(c.x, max(c.y, c.z)); }
 
 [shader("fragment")]
@@ -206,11 +217,13 @@ Over paint_fs(float4 pos: SV_Position) {
     if (!s.wet && !s.under) discard;
     Pool w = pool_at(s.pool);
     float3 v = -s.d, t = swallowed(w, s), sky = ambient_down(f, s.p);
-    float murk = exp(-w.murk * (s.under ? s.way : s.way + s.down * .7)), keep = biggest(t) * murk;
+    float murk = exp(-w.murk * (s.under ? s.way * .8 : s.way + s.down * .7)), keep = biggest(t) * murk;
     float3 sun = f.sun_color * (sun_shadow(f, s.p, float3(0, 1, 0), pos.xy) * cloud_shade(f, s.p));
     float along = pow(saturate(dot(s.d, f.sun_dir)), 4);
     float3 c = w.color * (sun * (.18 + .48 * along) + sky) * (.4 + .6 * t) * (1 - murk);
-    if (!s.under) {
+    if (s.under) {
+        c = haze(f, w, s, sun, sky);
+    } else {
         if (dot(s.n, v) < .03) s.n = normalize(s.n + v * (.03 - dot(s.n, v)));
         float bent = .02 + .98 * pow(1 - saturate(dot(s.n, v)), 5), cover = s.foam * .88;
         c = lerp(c, reflected(f, s, w, uint2(px)), bent);
