@@ -18,14 +18,14 @@ def skald(*args):
 
 
 def expected():
-    with open(os.path.join(ROOT, "tests/lab/scripts/augen.luau"), encoding="utf8") as f:
+    with open(os.path.join(ROOT, "tests/lab/scripts/eyes.luau"), encoding="utf8") as f:
         table = re.search(r"EXPECTED = \{(.*?)\n\}", f.read(), re.S)[1]
     return set(re.findall(r'(\w+) = "(\w+)"', table))
 
 
 def main():
     dev = subprocess.Popen(
-        [SKALD, "--game", "lab", "dev", "--headless", "--mute", "--scene", "augen"],
+        [SKALD, "--game", "lab", "dev", "--headless", "--mute", "--scene", "eyes"],
         cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     found = {}

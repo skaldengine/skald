@@ -73,7 +73,12 @@ impl Thumbs {
             let ((to, jobs), (out, from)) = (channel::<Job>(), channel());
             let dir = dir.clone();
             let work = move || {
-                let _ = jobs.iter().all(|j| work(&dir, j).is_none_or(|a| out.send(a).is_ok()));
+                let send = |a| {
+                    let heard = out.send(a).is_ok();
+                    crate::wake::draw();
+                    heard
+                };
+                let _ = jobs.iter().all(|j| work(&dir, j).is_none_or(send));
             };
             if let Err(e) = std::thread::Builder::new().name("thumbs".into()).spawn(work) {
                 log::warn!("No previews: {e}");

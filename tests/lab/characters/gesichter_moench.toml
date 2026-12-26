@@ -1,8 +1,0 @@
-# An old monk. Movements only for the body, the face works by itself: skald docs faces
-model = "gesichter_moench"
-anims = "gesichter_moench"
-idle = "sleeves"
-face = "gesichter_moench"
-radius = 0.32
-height = 1.78
-print = [0, 0, 0]

@@ -35,7 +35,11 @@ fn step(p: &Pass, s: &Step) -> Result<()> {
         buffers <= BUFFERS,
         "{at} uses {buffers} buffers, a browser allows {BUFFERS}. Put some of them into one buffer or split the step."
     );
-    let read = s.reads.len() + s.writes.len() - buffers - written(s).count();
+    let sheets = match &s.does {
+        Does::Raster { draws, .. } => draws.iter().map(|d| d.sheets as usize).max().unwrap_or(0),
+        Does::Compute { .. } => 0,
+    };
+    let read = s.reads.len() + s.writes.len() - buffers - written(s).count() + sheets;
     ensure!(
         read <= READ_IMAGES,
         "{at} reads {read} images, a browser allows {READ_IMAGES}. Put some of them side by side or split the step."
@@ -114,12 +118,12 @@ fn raster(p: &Pass, s: &Step, at: &str) -> Result<()> {
     for t in targets {
         let Some((image, format)) = format(t.image) else { anyhow::bail!("{at} draws on a buffer.") };
         ensure!(
-            format.can_be_drawn(),
+            format.can_be_drawn() || p.also.contains(&format),
             "{at} draws on the image '{image}' as {format:?}, not every browser can. Use another format, such as Rgba16F."
         );
         let blends = draws.iter().any(|d| d.blend != Blend::Off);
         ensure!(
-            format.can_be_blended() || !blends,
+            format.can_be_blended() || p.also.contains(&format) || !blends,
             "{at} blends into the image '{image}', a browser cannot do that with {format:?}. Turn blending off or use \
              Rgba16F."
         );

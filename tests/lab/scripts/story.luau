@@ -19,8 +19,8 @@ function save.place() return tr("story.place", nil, "The camp below the pass") e
 
 function start()
     audio:loop("wind", "wind", 0.35, 2)
-    audio:loop("campfire", "feuer", 0.7, 1, { pos = fire.pos + UP * 0.4, range = 14 })
-    if facts.beacon.lit then audio:loop("beacon", "feuer", 0.8, 1, { pos = beacon.pos + UP * 1.4, range = 18 }) end
+    audio:loop("campfire", "fire", 0.7, 1, { pos = fire.pos + UP * 0.4, range = 14 })
+    if facts.beacon.lit then audio:loop("beacon", "fire", 0.8, 1, { pos = beacon.pos + UP * 1.4, range = 18 }) end
     -- After loading everything stands where it was, there is nothing left to do here
     if world.restored then return end
     bag.give("lantern")
@@ -40,8 +40,8 @@ on("lantern_down", function()
     lantern.glow = 1
 end)
 on("beacon_burns", function()
-    audio:loop("beacon", "feuer", 0.8, 1, { pos = beacon.pos + UP * 1.4, range = 18 })
-    audio:play("heilen", { vol = 0.5, pos = beacon.pos })
+    audio:loop("beacon", "fire", 0.8, 1, { pos = beacon.pos + UP * 1.4, range = 18 })
+    audio:play("heal", { vol = 0.5, pos = beacon.pos })
 end)
 on("quest_step", function(e) if e.state == "done" then save.auto() end end)
 
@@ -57,7 +57,7 @@ local function near()
                 busy = true
                 hero.vel = v3()
                 hero.yaw = yaw_to(hero.pos, b.pos)
-                hero:play("aufheben", { fade = 0.15 })
+                hero:play("pickup", { fade = 0.15 })
                 wait(0.7)
                 b.visible = false
                 bag.give("wood")

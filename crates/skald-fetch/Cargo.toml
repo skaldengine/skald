@@ -20,6 +20,6 @@ ureq = { version = "3.6", default-features = false, features = [
     "rustls-no-provider",
     "win-system-proxy",
 ] }
-zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip.workspace = true
 [dev-dependencies]
 log.workspace = true

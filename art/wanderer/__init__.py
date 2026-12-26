@@ -1,9 +1,9 @@
 import figure
 
-from .gestalt import CC, CR, R, SC, SR, TOP, TR, W_, all_, arm_d, body, cape_pos, folds, g, skirt_ring
-from .kleider import hemd, rock, wams
-from .gurtzeug import beschlag, gurte
-from .arme import armschienen, haende, schnallen
-from .beine import hose, stiefel
-from .haupt import augen, hood_d, kapuze, kopf, schal
-from .behang import kragen, stiefelfell, umhang
+from .guise import CC, CR, R, SC, SR, TOP, TR, W_, all_, arm_d, body, cape_pos, folds, g, skirt_ring
+from .clothes import shirt, rock, doublet
+from .harness import fitting, straps
+from .arms import vambraces, hands, buckles
+from .legs import hose, boot
+from .main import eyes, hood_d, cowl, head, scarf
+from .drapes import collar, bootfur, cloak

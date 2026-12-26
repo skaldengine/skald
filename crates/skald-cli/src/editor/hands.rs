@@ -75,7 +75,11 @@ impl dyn Hands + '_ {
     pub fn spot(&mut self, s: &Spot) -> Result<Pos2> {
         Ok(match s {
             Spot::At([x, y]) => Pos2::new(*x, *y),
-            Spot::View { view: [x, y] } => self.open()?.ed.look.rect.lerp_inside(vec2(*x, *y)),
+            Spot::View { view: [x, y] } => {
+                let ed = &self.open()?.ed;
+                let plays = ed.play.on() && ed.play.screen.at.is_some();
+                if plays { ed.play.screen.rect } else { ed.look.rect }.lerp_inside(vec2(*x, *y))
+            }
             Spot::World { world } => {
                 let at = self.open()?.ed.look.world().at((*world).into());
                 at.with_context(|| format!("{world:?} is behind the camera"))?

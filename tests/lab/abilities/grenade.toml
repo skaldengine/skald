@@ -7,7 +7,7 @@ cast = 0.35
 move = 0.8
 target = "ahead"
 clip = "throw"
-sound = "pvp_leder"
+sound = "pvp_leather"
 [[effect]]
 kind = "shot"
 speed = 17

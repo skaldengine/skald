@@ -122,6 +122,7 @@ impl Panel for Scripts {
             ui.painter().vline(left.right(), left.y_range(), egui::Stroke::new(1.0, theme::LINE));
             part(ui, left, |ui| self.shelf.list(ui, cx));
         }
+        let right = crate::debug::beside(ui, cx, right);
         part(ui, right, |ui| {
             if side == 0.0 {
                 self.shelf.choose(ui, cx);

@@ -1,0 +1,15 @@
+# Teams of the scene net
+[net_blue]
+a = { set = "cloth_tunic", size = 0.18, tint = [0.12, 0.24, 0.62] }
+cloth = true
+[net_green]
+a = { set = "cloth_tunic", size = 0.18, tint = [0.20, 0.42, 0.10] }
+cloth = true
+[net_flag_blue]
+a = { set = "cloth_tunic", size = 0.16, tint = [0.14, 0.32, 0.95] }
+cloth = true
+two_sided = true
+[net_flag_green]
+a = { set = "cloth_tunic", size = 0.16, tint = [0.26, 0.62, 0.12] }
+cloth = true
+two_sided = true

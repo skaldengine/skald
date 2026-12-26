@@ -20,7 +20,12 @@
   {"wait": 5},
   {"drag": {"from": {"element": "Shines towards", "kind": "mark"}, "to": {"element": "Shines towards", "kind": "mark", "by": [70, 0]}}},
   {"wait": 5},
+  {"click": {"element": "eye", "kind": "mark", "inside": "Symbols"}},
+  {"wait": 5},
+  {"check": {"element": "Points at", "kind": "mark", "inside": "Grips"}},
+  {"drag": {"from": {"world": [3.5, 1.5, 0]}, "to": {"world": [4.5, 1.5, 0]}}},
+  {"wait": 5},
   {"key": "Ctrl+S"},
   {"wait": 5},
-  {"file": {"path": "scenes/signs.toml", "has": ["light = { kind = \"spot\", power = 20, range = 6, dir = ["]}}
+  {"file": {"path": "scenes/signs.toml", "has": ["light = { kind = \"spot\"", "dir = [", "target = [2.5, 0.5, 0]"]}}
 ]

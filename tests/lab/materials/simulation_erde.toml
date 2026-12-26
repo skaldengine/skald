@@ -1,4 +1,0 @@
-# Crumbly soil with small stones
-[simulation_erde]
-a = { set = "simulation_erde", size = 2.0, depth = 0.05, relief = 0.05 }
-wear = 0

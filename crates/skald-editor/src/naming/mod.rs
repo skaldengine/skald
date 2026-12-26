@@ -112,6 +112,7 @@ pub(crate) fn follow(cx: &mut Cx, what: Named, from: &str, to: &str) {
             let file = |n: &str| format!("scripts/{n}.luau");
             if !cx.ed.docs.p.has(&file(from)) {
                 cx.ed.code.renamed(&file(from), &file(to));
+                cx.ed.debug.renamed(&file(from), &file(to));
             }
         }
         Named::Material if cx.ed.material.name == from => cx.ed.material.name = to.into(),

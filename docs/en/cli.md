@@ -159,6 +159,7 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--name TEXT`, `--password TEXT` | | Name of the player, password of the game to join or to host |
 | `--world NAME` | | With `--host`: keep the world and everybody in it under this name, and go on in it next time. See [A world that stays](worlds.md) |
 | `--watch`, `--token TEXT`, `--no-take-over` | | With `--join`: only watch, a ticket from `skald net token`, and do not become the server when the [host leaves](networking.md#when-the-host-leaves) |
+| `--web`, `--program FOLDER` | off | Play [in the browser](browser.md) instead of a window, only 2D games. The other options do not count then. `--program` names the folder of a player for browsers |
 | `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % and 0.1 % low, processor time per part, memory, time until the first picture, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
 | `--token TEXT`, `--port NUMBER`, `--local` | | A ticket for a server with `--tokens`, the UDP port, and only this computer |
 
@@ -168,6 +169,7 @@ Play as players see it. No reloading, no developer keys except the overlay.
 skald play --scene arena --size 1280x720 --mute
 skald play --set graphics.preset=low --set picture.motion_blur=0
 skald play --bench 20 --no-vsync --bot walk
+skald play --web                              # in the browser, only 2D games
 skald play --host --room --name Ada
 ```
 
@@ -406,7 +408,7 @@ skald material new wall --like brick --color 0.3,0.1,0.06 --wear 0.7
 
 ### `skald effect list|new`
 
-Effects in stock: slashes, blows, spells, shields, explosions, fire, water and more. `skald effect list slash` finds them and says how many particles live at once and for how long, `skald effect new cold_cut --like slash_sword --color 0.1,0.3,1` writes one into the game in another color. `--size`, `--power`, `--seed`, `--sound` and `--replace` are explained in [Make your own from one](effects.md#make-your-own-from-one).
+Effects in stock and those of the packages of the game: explosions, fire, water, dust, muzzle flashes and more. `skald effect list fire` finds them and says how many particles live at once and for how long, `skald effect new cold_blast --like explosion --color 0.1,0.3,1` writes one into the game in another color. `--size`, `--power`, `--seed`, `--sound` and `--replace` are explained in [Make your own from one](effects.md#make-your-own-from-one).
 
 | `effect new NAME` | Default | |
 |---|---|---|
@@ -682,7 +684,7 @@ skald scene split                                 # divide long files
 
 ### `skald upgrade [--objects] [--dry]`
 
-Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
+Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version, or `nightly`, into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
 
 Scenes, prefabs and scripts keep their form, unless you ask for the new one: `--objects` turns them into objects, see [From the old form](objects.md#from-the-old-form). Both forms run.
 
@@ -704,13 +706,15 @@ Runs `check`, builds the engine without its dev tools and puts the finished game
 | `--textures PIXELS` | `[build]` in `game.toml`, else 0 | Longest edge of the textures in the finished game, 0 leaves them alone, see [A smaller game](shipping.md#a-smaller-game) |
 | `--patch DIR` | – | Write only what changed since the finished game in this folder, see [Updates](shipping.md#updates) |
 | `--server [SYSTEM]` | off | Only a [server](shipping.md#a-server-by-itself) without picture and sound, into `dist/<title> Server`: `here`, `linux`, `linux-arm`, `windows`. Without SYSTEM for this one |
-| `--program FILE` | – | With `--server`: this server program instead of the one in `player/` |
+| `--web` | off | A page that plays the game [in a browser](browser.md), into `dist/<title> web` and `dist/<title> web.zip`. Only for 2D games |
+| `--program FILE` | – | With `--server`: this server program instead of the one in `player/`. With `--web`: the folder of a player for browsers |
 
 ```sh
 skald build                              # dist/<title>/
 skald build --out D:/release --split single
 skald build --patch dist/last            # only what changed since then
 skald build --server linux
+skald build --web
 ```
 
 ```console
@@ -718,7 +722,7 @@ Checked (… s).
 … files ready (… s). Writing …
 ```
 
-`--split` and `--patch` do not go together, `--server` and `--patch` neither.
+`--split` and `--patch` do not go together, `--server` and `--patch` neither. `--web` goes only with `--out` and `--program`.
 
 The finished executable starts in full screen, or as the player has set it. It knows only these arguments and refuses all others with a message and exit code 1:
 

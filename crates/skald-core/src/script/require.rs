@@ -75,6 +75,9 @@ fn homes(packs: &Packages) -> Homes {
     moved::modules().filter_map(brought).collect()
 }
 fn missing(asked: &str, n: &str, p: &Path, packs: &Packages) -> String {
+    if let Some(now) = moved::module(n) {
+        return now;
+    }
     let of = n.split_once('/').filter(|_| asked.starts_with('@'));
     let of = of.and_then(|(name, file)| Some((packs.list.iter().find(|p| p.info.name == name)?, file)));
     if let Some((p, file)) = of {

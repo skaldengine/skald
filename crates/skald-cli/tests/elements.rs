@@ -3,13 +3,15 @@ mod car;
 #[path = "elements/yard.rs"]
 mod yard;
 
+use skald_start::Once;
 use std::{
     io::Write,
     path::{Path, PathBuf},
     process::Command,
+    sync::Arc,
 };
 
-struct Project(PathBuf);
+struct Project(PathBuf, Arc<Once>);
 impl Project {
     fn at(name: &str) -> PathBuf {
         let top = std::env::temp_dir().join(format!("skald-elements-{}-{name}", std::process::id()));
@@ -18,15 +20,26 @@ impl Project {
         top.join("cellar")
     }
     fn new(name: &str, kind: &str) -> Self {
-        let dir = Self::at(name);
-        skald_start::create(&dir, "cellar", skald_start::kind(kind).unwrap()).unwrap();
-        Self(dir)
+        let p = Self(Self::at(name), Once::shared());
+        let kind = skald_start::kind(kind).unwrap();
+        skald_start::create_with(&p.0, "cellar", kind, &|dir, kind| p.1.assets(dir, kind)).unwrap();
+        p
+    }
+    fn with(self, package: &str) -> Self {
+        let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages").join(package);
+        assert!(from.is_dir(), "packages/{package} is missing. Run: python scripts/packages.py");
+        for f in files(&from) {
+            let to = self.0.join("packages").join(package).join(f.strip_prefix(&from).unwrap());
+            std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+            std::fs::copy(f, to).unwrap();
+        }
+        self
     }
     fn cellar(name: &str) -> Self {
-        let dir = Self::at(name);
-        skald_start::assets(&dir, skald_start::kind("empty").unwrap()).unwrap();
-        copy(&steps("game"), &dir);
-        Self(dir)
+        let p = Self(Self::at(name), Once::shared());
+        p.1.assets(&p.0, skald_start::kind("empty").unwrap()).unwrap();
+        copy(&steps("game"), &p.0);
+        p
     }
     fn run(&self, file: &str, more: &[&str]) -> String {
         let home = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -78,6 +91,10 @@ fn undo_goes_back_through_several_files() {
 #[test]
 fn playing_leaves_the_scene_as_it_was() {
     Project::cellar("play").run("play.json", &[]);
+}
+#[test]
+fn a_click_beside_a_line_stops_the_script_there_and_shows_its_values() {
+    Project::cellar("debug").run("debug.json", &[]);
 }
 #[test]
 fn a_click_in_the_picture_selects_what_is_there() {
@@ -143,7 +160,7 @@ fn every_panel_shows_what_it_did() {
 }
 #[test]
 fn both_panels_for_2d_show_what_they_did() {
-    Project::new("flat", "platformer2d").run("flat.json", &[]);
+    Project::new("flat", "platformer2d").with("platformer").run("flat.json", &[]);
 }
 #[test]
 fn a_project_opens_from_the_first_window() {
@@ -159,10 +176,15 @@ fn frames_at_rest_are_counted() {
     let v: serde_json::Value = serde_json::from_str(&said).unwrap();
     let all = v["rest"].as_array().unwrap();
     assert_eq!(all.len(), 3, "{said}");
-    for r in all {
+    for (nr, r) in all.iter().enumerate() {
         writeln!(std::io::stderr(), "The editor at rest: {r}").unwrap();
-        assert!(r["scene"].as_u64().unwrap() <= 610, "{r}");
-        assert!(r["surface"].as_u64().unwrap() <= 10, "{r}");
+        let [scene, surface, wakes] = ["scene", "surface", "wakes"].map(|k| r[k].as_u64().unwrap());
+        assert!(surface <= 10, "{r}");
+        if nr < 2 {
+            assert!(scene == 0 && wakes < 20, "{r}");
+        } else {
+            assert!((500..=610).contains(&scene), "{r}");
+        }
     }
 }
 #[test]

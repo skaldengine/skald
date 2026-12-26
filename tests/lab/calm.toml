@@ -2,7 +2,7 @@
 
 [[path]]                    # over the valley: far crowns, plants that come and go, rock faces, new tiles
 name = "valley"
-scene = "gelaende"
+scene = "terrain"
 at = 3
 eval = "store.quiet=true world.sky.speed=0"
 cam = [-330, 190, 300]
@@ -11,7 +11,7 @@ walk = [0, 0, 20]
 
 [[path]]                    # the same view, standing still, without wind: nothing may move
 name = "valley_still"
-scene = "gelaende"
+scene = "terrain"
 at = 3
 eval = "store.quiet=true world.sky.speed=0"
 cam = [-330, 190, 300]
@@ -21,7 +21,7 @@ still = true
 
 [[path]]                    # past the houses under the cliffs
 name = "village"
-scene = "gelaende"
+scene = "terrain"
 at = 3
 eval = "store.quiet=true world.sky.speed=0"
 cam = [-283, 39.9, 262]
@@ -30,7 +30,7 @@ walk = [1, 0, 1.5]
 
 [[path]]                    # away from the wall: moss, lichen, joints and hexagons get smaller than a pixel
 name = "wall"
-scene = "stoffe"
+scene = "surfaces"
 at = 2
 walk = [0.3, 0.2, -6]
 
@@ -42,6 +42,6 @@ walk = [1, 0, 0.5]
 
 [[path]]                    # past sprites in a 3D scene
 name = "sprites"
-scene = "flach_welt"
+scene = "flat_world"
 at = 2
 walk = [1, 0, 0.5]

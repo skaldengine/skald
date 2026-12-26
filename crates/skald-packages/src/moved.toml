@@ -44,6 +44,10 @@
 "skald/skills" = "@rpg/skills"
 "skald/skills/page" = "@rpg/skills/page"
 
+[page]
+platformer = "platformer"
+fight = "effects"
+
 [effect]
 effects = [
     "acid_spot", "aura", "blink_in", "blink_out", "burn_away", "charge", "dissolve", "fire_bolt",
