@@ -1,4 +1,4 @@
-use crate::frame::Ctx;
+use crate::{AIR_WEATHER, AirGpu, View, frame::Ctx};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_draw::{Blend, Draw, Format, Go, Pass, Plan, Step, Target};
@@ -21,11 +21,24 @@ impl Rain {
     }
     pub fn record(&self, cmd: &Cmd, x: &Ctx, fine: f32) {
         let a = &x.v.air.gpu;
+        let snow = if plain_snow(x.v) { x.v.env.snowfall } else { a.snow };
         let bound = Bound { buffers: &[x.f.into()], images: &[&x.t.hdr[x.cur], &x.t.mask, &x.t.depth[x.cur]] };
-        for (kind, counts) in falls([a.rain, a.hail, a.snow, a.sand], a.drip, fine).into_iter().enumerate() {
+        for (kind, counts) in falls([a.rain, a.hail, snow, a.sand], a.drip, fine).into_iter().enumerate() {
             let go = |n| if n > 0 { Go::Draw { corners: n * 6, copies: 1 } } else { Go::Skip };
             self.0.record(cmd, x.pl, &bound, &counts.map(|n| (go(n), RainValues { kind: kind as u32 })));
         }
+    }
+}
+fn plain_snow(v: &View) -> bool {
+    v.env.snowfall > 0.0 && v.air.gpu.on & AIR_WEATHER == 0
+}
+pub fn air_of(v: &View) -> u32 {
+    v.air.gpu.on | if plain_snow(v) { AIR_WEATHER } else { 0 }
+}
+pub fn blow(v: &View, a: &mut AirGpu) {
+    if plain_snow(v) {
+        a.wind = [v.env.wind * 0.9, v.env.wind * 0.4];
+        a.snow_path = [a.drift[0] * 0.5625, v.time * -0.775, a.drift[1] * 0.6252];
     }
 }
 fn falls([rain, hail, snow, sand]: [f32; 4], drip: f32, fine: f32) -> [[u32; 3]; 4] {

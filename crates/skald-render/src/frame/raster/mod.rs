@@ -12,6 +12,7 @@ mod stars;
 pub(super) mod tests;
 mod turn;
 
+pub use rain::{air_of, blow};
 pub use shade::Kinds;
 pub use smooth::Smooth;
 
@@ -134,7 +135,7 @@ impl Raster {
         cmd.scope("stars", |cmd| self.stars.record(cmd, x, stars, n));
     }
     pub(super) fn fall(&self, cmd: &mut Cmd, x: &Ctx, fine: f32) {
-        if x.v.air.gpu.on & AIR_WEATHER != 0 {
+        if air_of(x.v) & AIR_WEATHER != 0 {
             cmd.scope("particles", |cmd| self.rain.record(cmd, x, fine.min(1.5)));
         }
     }

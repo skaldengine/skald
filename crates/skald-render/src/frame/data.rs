@@ -1,4 +1,4 @@
-use super::{T_WIND, eye::Eye, indirect, tracks};
+use super::{T_WIND, eye::Eye, indirect, raster, tracks};
 use crate::{Env, MistGpu, Quality, Renderer, Tread, View, gpu_types::FrameGpu};
 use bytemuck::Zeroable;
 use glam::Vec3;
@@ -22,6 +22,7 @@ impl Renderer {
         let mut air = self.passes.weather.data(&v.air, (self.n & 1) as usize, at);
         if let Some(r) = &self.passes.raster {
             r.shadows.roofs.fill(&mut air);
+            raster::blow(v, &mut air);
             r.clouds.fill(&mut air);
             d.fog_tex = r.fog.made.tex;
             (d.water_map, d.damp_map) = (u32::MAX, u32::MAX);
