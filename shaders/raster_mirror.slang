@@ -57,7 +57,8 @@ float4 mirror_at(Scene f, float3 p, float3 n, float rough, uint2 px) {
             float4 was = mul(f.vp_prev, float4(hit, 1));
             float2 now = on_picture(from + way * hi), uv = on_picture(was);
             float2 rim = min(min(now, 1 - now), min(uv, 1 - uv));
-            float k0 = saturate(min(rim.x, rim.y) * 12) * smoothstep(SMOOTH_TO, .25, rough) * smoothstep(.01, .06, rise);
+            float k0 = saturate(min(rim.x, rim.y) * 12) * smoothstep(.01, .06, rise);
+            k0 *= 1 - smoothstep(.25, SMOOTH_TO, rough);
             if (was.w <= f.near || k0 <= 0) return 0;
             float cone = rough * rough * far * hi / was.w * .5;
             return float4(blurred(uv, max(float2(cone * f.res.y / f.res.x, cone), 1 / f.out_res)), k0);

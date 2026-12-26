@@ -376,7 +376,7 @@ The openness dims the light of the sky and its reflection, never the sun or lamp
 
 A smooth surface, roughness below 0.4, looks for its reflection in the picture before it takes that of the sky map. `raster_mirror.slang` follows one ray in 16 steps through the depth image, narrows the hit down in four more and takes the colour from the last finished frame at the place where that spot was. So a reflection is one frame old and may itself contain reflections. It passes into the sky map where the ray leaves the picture, ends behind something or the surface gets rougher. What is outside the picture, behind things or seen only from its back is missing in the reflection. The first frame after a cut has only the sky.
 
-It happens inside `raster shade`, only for such pixels and only if `graphics.reflections` is at least `half`. With `quarter`, as in the preset `low` meant for an HD 620, smooth surfaces show the sky map alone.
+It happens inside `raster shade`, only for such pixels and only if `graphics.reflections` is at least `medium`. With `low`, as in the preset `low` meant for an HD 620, smooth surfaces show the sky map alone.
 
 ### Characters
 
