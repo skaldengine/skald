@@ -77,13 +77,15 @@ set.lantern.parts.lanterns_glow = { reach = 9, power = 80 }
 
 ## Taking a package from somebody else
 
+In the editor *Window* › *Packages* does all of this with buttons, see [the editor](editor.md#packages). The same with commands:
+
 ```sh
 skald package search street lamp
 skald package show racing
 skald package add racing
 ```
 
-`search` looks through the list of Skald and shows only what suits your version. The list is still empty: the packages of Skald move there one after the other. `add` takes the newest version that suits and everything it needs, and names in `read` the text that says how to use it. In a terminal it first says what is about to come:
+`search` looks through the list of Skald and shows only what suits your version. The packages of Skald move there one after the other, `effects` is the first. `add` takes the newest version that suits and everything it needs, and names in `read` the text that says how to use it. In a terminal it first says what is about to come:
 
 ```text
 racing 1.1.0 by Skald (official)
@@ -538,7 +540,6 @@ The same holds for a repository. If yours has tools that a game does not need, p
 
 **Nothing in this section works yet.**
 
-- A window of the editor finds, adds and updates packages.
 - `skald package publish` puts a package into the list.
 - `skald check` warns when a version in `packages.lock` was withdrawn or blocked. Today only the commands of `skald package` do.
 

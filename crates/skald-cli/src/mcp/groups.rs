@@ -24,6 +24,10 @@ fn group(group: &str) -> Value {
         "component" => "What an object can have: model, light, body and the scripts of the game.",
         "prefab" => "Objects that stand in several places.",
         "edit" => "Take back steps of the editor and of these tools. Needs a running editor or dev mode.",
+        "git" => {
+            "Versions of the whole game, on this computer only: keep one, see what changed, go back. Going back keeps \
+             what is there first, and nothing is uploaded."
+        }
         _ => "The files of a scene.",
     };
     let names: Vec<&str> = in_group(group).map(short).collect();

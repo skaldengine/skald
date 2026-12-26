@@ -1,3 +1,4 @@
+mod rest;
 mod seat;
 
 use super::{Body, World};

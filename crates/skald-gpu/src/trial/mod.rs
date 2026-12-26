@@ -1,17 +1,25 @@
 mod bare;
+mod change;
+mod empty;
+mod engine;
 mod found;
+mod frame;
+mod kinds;
 mod make;
 mod numbers;
 mod report;
 mod step;
 mod ways;
 
+use crate::pipeline::order::types_first;
 use anyhow::{Context, Result};
+use change::Change;
 use report::Report;
 use std::{
     io::Read,
     path::Path,
     process::{Command, ExitStatus, Stdio},
+    thread::JoinHandle,
     time::{Duration, Instant},
 };
 use ways::{ALONE, EACH, FIRST, NEW, OLD, RESCUES};
@@ -31,6 +39,15 @@ pub fn step(words: &str, shaders: &Path, validate: bool) -> i32 {
             1
         }
     }
+}
+pub fn write(change: usize, from: &Path, to: &Path) -> Result<()> {
+    for f in std::fs::read_dir(from)? {
+        let f = f?;
+        let code = types_first(ash::util::read_spv(&mut std::io::Cursor::new(std::fs::read(f.path())?))?);
+        let new = Change::ALL.get(change).map_or_else(|| empty::empty(&code), |c| c.of(&code));
+        std::fs::write(to.join(f.file_name()), bytemuck::cast_slice(&new.unwrap_or(code)))?;
+    }
+    Ok(())
 }
 #[cfg(windows)]
 mod catch {
@@ -65,6 +82,7 @@ pub(crate) enum How {
     Fine,
     Error,
     Died(String),
+    Lost(String),
     Slow,
 }
 impl Ended {
@@ -77,13 +95,9 @@ fn child(c: Command) -> Result<Ended> {
 }
 fn child_for(mut c: Command, longest: Duration) -> Result<Ended> {
     let begin = Instant::now();
-    let mut p = c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
-    let mut out = p.stdout.take().context("a step has no output")?;
-    let reader = std::thread::spawn(move || {
-        let mut all = vec![];
-        out.read_to_end(&mut all).ok();
-        String::from_utf8_lossy(&all).lines().map(String::from).collect::<Vec<_>>()
-    });
+    let mut p = c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+    let out = listen(p.stdout.take().context("a step has no output")?);
+    let more = listen(p.stderr.take().context("a step has no output")?);
     let how = loop {
         if let Some(s) = p.try_wait()? {
             break ended(s);
@@ -95,7 +109,16 @@ fn child_for(mut c: Command, longest: Duration) -> Result<Ended> {
         }
         std::thread::sleep(Duration::from_millis(5));
     };
-    Ok(Ended { lines: reader.join().unwrap_or_default(), how, time: begin.elapsed() })
+    let time = begin.elapsed();
+    let lines = [out, more].into_iter().flat_map(|l| l.join().unwrap_or_default()).collect();
+    Ok(Ended { lines, how, time })
+}
+fn listen(mut from: impl Read + Send + 'static) -> JoinHandle<Vec<String>> {
+    std::thread::spawn(move || {
+        let mut all = vec![];
+        from.read_to_end(&mut all).ok();
+        String::from_utf8_lossy(&all).lines().map(String::from).collect()
+    })
 }
 fn ended(s: ExitStatus) -> How {
     match s.code() {
@@ -106,10 +129,15 @@ fn ended(s: ExitStatus) -> How {
     }
 }
 
-pub fn all(call: &dyn Fn(&str) -> Command, out: &Path) -> Result<()> {
-    let begin = Instant::now();
+pub fn all(call: &dyn Fn(&str) -> Command, out: &Path, engine: Option<(&Path, bool)>) -> Result<()> {
     let mut r = Report::new(out)?;
-    r.line("Skald tries the graphics driver. This takes about a minute, windows of the editor do not open.");
+    r.line(match engine {
+        None => "Skald tries the graphics driver. This takes about a minute.",
+        Some(_) => {
+            "Skald tries the graphics driver. This takes 2 to 15 minutes. The screen may go black for a moment, and a \
+             window may open and close. Please save your work first and do not play or draw meanwhile."
+        }
+    });
     r.line(
         "Every step runs in a program of its own and may die. Nothing is sent, and no names or folders are in here.",
     );
@@ -121,6 +149,13 @@ pub fn all(call: &dyn Fn(&str) -> Command, out: &Path) -> Result<()> {
     if card.how != How::Fine {
         return r.finish();
     }
+    if let Some((home, window)) = engine {
+        match frame::frames(home, window, &mut r) {
+            Ok(()) => return r.finish(),
+            Err(e) => r.line(&format!("  This part had to stop: {e:#}")),
+        }
+    }
+    let begin = Instant::now();
     r.title("The same small pipeline in several ways");
     let mut fine = vec![];
     for (i, w) in FIRST.iter().enumerate() {
