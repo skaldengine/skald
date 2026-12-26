@@ -1,4 +1,4 @@
-use super::{Action, Arg, Effect, Kind, arrange, component, history, known, object, others, prefab, scene};
+use super::{Action, Arg, Effect, Kind, arrange, component, files, history, known, object, others, prefab, scene};
 use crate::git;
 use Effect::{Changes, Reads};
 
@@ -224,6 +224,7 @@ pub static ALL: &[Action] = &[
         effect: Changes,
         run: Some(history::redo),
     },
+    files::SCENE,
     Action {
         name: "scene.format",
         help: "Put the files of a scene into one order: children behind their parents",
@@ -251,6 +252,12 @@ pub static ALL: &[Action] = &[
     others::LAND_ADD,
     others::MOVES_RENAME,
     others::CUTSCENE_KEY,
+    files::LIST,
+    files::USES,
+    files::MOVE,
+    files::COPY,
+    files::DELETE,
+    files::FOLDER,
     git::STATE,
     git::CHANGES,
     git::HISTORY,

@@ -23,5 +23,6 @@ A script is called by `Game::tick`, deep inside the world step. To stop there an
 - `lua_singlestep` is only read on entry into the interpreter. It is therefore always on in such a state, and stepping only hangs the callback `debugstep` in and out. That takes effect with the next instruction.
 - `lua_breakpoint` writes into the prototype of a function and answers with the line it really took. A breakpoint keeps the line that was asked for, and each load of the file finds the real one again (`Probe::learn`).
 - `debugprotectederror` does not come for errors on the main thread. Errors are caught by the handler of an `xpcall` around everything the engine calls (`shim.luau`, `kit.guard`) and by `_fault` in the prelude. Inside the handler the stack of the mistake still exists.
+- Components catch their mistakes themselves, so `skald/component/life` calls `_fault` in its own handler before it switches one off. The components of a scene start in the first tick too, right before the file of the scene.
 - `getfenv` in the shim would switch off the fast access to globals for the whole state. The table of globals is handed over from Rust instead.
 - The file of a scene and its `start` run in the first tick instead of in `Game::new` when the debugger is on. Otherwise no stop would be possible there.

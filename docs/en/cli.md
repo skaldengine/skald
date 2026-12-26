@@ -688,6 +688,10 @@ Brings a game of an older Skald up to this one, with the [names that changed in 
 
 The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
 
+### `skald types`
+
+Writes `types/skald.d.luau`: every name a script can use and every component of the game, for the completion of your editor. The answer says which lines the settings of VS Code need. Once the file is there, `skald dev` keeps it up to date. If the game uses packages, it also writes `.luaurc`, so that the editor finds `require("@name")`. See *Completion in your editor* in `docs/en/objects.md` of the engine.
+
 ### `skald build`
 
 Runs `check`, builds the engine without its dev tools and puts the finished game into `dist/<title>/`: the program and a few pack files. See [Shipping a game](shipping.md).
@@ -811,6 +815,24 @@ If several fit, it names them: `Several recipes use 'rate': …`. If none does: 
 
 Lists the [demo games](demos.md), how large they are and where to get them. They are not part of the engine.
 
+### `skald file`
+
+Finds, moves, copies and deletes files of the game and keeps every place right that names them: scenes, prefabs, materials, scripts, `game.toml`, all of it or nothing. What cannot be done, such as a model in a subfolder, is refused before anything changes. Works without a graphics card, also while the editor is open.
+
+```sh
+skald file uses model:rock                    # every line that names it
+skald file move model:rock boulder            # rename it, everywhere
+skald file move material:moss materials/plants.toml
+skald file copy scene:mill barn               # with its parts and its script
+skald file delete model:rock --instead fir    # into the trash, fir stands there from now on
+skald file folder prefabs/houses
+skald file list scenes --find mill
+```
+
+A file is named by its path from the folder of the game or by what it is: `scene:mill`, `model:rock`, `prefab:yard/cart`, `sound:wind`, `material:moss`. With `--dry` the answer says what would change and nothing does. `warnings` names the lines that are left alone because the word may mean something else there. What is deleted lies in the trash, `trash` in the answer says where. `skald edit undo` takes each of these steps back if the editor or `skald dev` ran before it.
+
+A new scene with its script comes from `skald scene new harbour`.
+
 ### `skald object`, `component`, `prefab`, `edit`, `git`
 
 Change a scene made of objects one by one, without touching comments, order or formatting. The table of these commands is in the program: `skald object` lists the commands of a group, `skald object move --help` the arguments of one, `skald docs commands` everything.
@@ -821,7 +843,7 @@ Change a scene made of objects one by one, without touching comments, order or f
 | `skald component` | `list`, `add`, `remove`, `new` |
 | `skald prefab` | `make`, `variant`, `changes`, `apply`, `revert`, `unpack` |
 | `skald edit` | `undo`, `redo`. Without one of these words it opens the [editor](#skald-edit) |
-| `skald scene` | `list`, `format`, `split` with the name of a scene. The other words belong to [the older form](#skald-scene) |
+| `skald scene` | `new`, `list`, `format`, `split` with the name of a scene. The other words belong to [the older form](#skald-scene) |
 | `skald git` | `state`, `changes`, `history`, `keep`, `back`, `start`, `name`: [versions](editor.md#versions) of the whole game |
 
 ```sh
@@ -966,7 +988,7 @@ More about some of them:
 | `set` | | `key` and `value`, after a change `old`, `new` and `note` |
 | `settings` | | All: `values`, `changed_keys`, `card`, `language`. One: `key`, `label`, `help`, `kind`, `value`, `default`, `range`, `step`, `allowed`, `blocked` |
 | `sim` | `--of`, `--when`, `--count` (10) | |
-| `state` | | `game`, `scene`, `time`, `paused`, `bot`, `error`, `file_error`, `fps`, `gpu_ms`, `cpu_ms`, `resolution`, `output`, `warnings`, `log` (the last 12 lines of `print`), `last_change` |
+| `state` | | `game`, `scene`, `time`, `paused`, `bot`, `error`, `file_error`, `components_off` (components that stopped with an error), `fps`, `gpu_ms`, `cpu_ms`, `resolution`, `output`, `warnings`, `log` (the last 12 lines of `print`), `last_change` |
 | `story` | | `facts`, `quests`, `following`, `bag`, `skills`, `codex`, `conversation`, `visited` |
 
 `error` is a script that failed, `file_error` a file that could not be loaded. While one of them is set, the game goes on in the last state that worked.

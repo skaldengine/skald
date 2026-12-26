@@ -1,7 +1,4 @@
 bar "Tests"
-  button "Scroll tabs left"
-  button "Library"
-  button "Close"
   button "Files"
   button "Close"
   button "Console"

@@ -36,6 +36,8 @@ const UNITY: &[(Context, &str, &str)] = &[
     (Hierarchy, "Ctrl+G", "edit.group"),
     (Scene, "Ctrl+Alt+F", "edit.to_view"),
     (Scene, "Ctrl+Shift+F", "edit.like_view"),
+    (Files, "F2", "files.rename"),
+    (Files, "Delete", "files.delete"),
     (Files, "Ctrl+Shift+F", "find.text"),
     (Scripts, "Ctrl+Shift+F", "find.text"),
     (Global, "Ctrl+Shift+F", "find.text"),
