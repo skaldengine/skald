@@ -29,11 +29,12 @@ jobs:
           shaders: "false"
       - name: Build both states
         run: |
+          set -o pipefail
           mkdir out
           for state in new old; do
             if [ $state = old ]; then git checkout "$OLD" -- crates/skald-asset/src/room.rs; touch crates/skald-asset/src/room.rs; fi
-            cargo test --locked -p skald-asset --lib --no-run
-            cp "$(ls -t target/debug/deps/skald_asset-*.exe | head -1)" out/$state.exe
+            cargo test --locked -p skald-asset --lib --no-run 2>&1 | tee out/$state.txt
+            cp "$(sed -n 's/.*Executable.*(\(.*\)).*/\1/p' out/$state.txt | tr '\\' /)" out/$state.exe
           done
           sha256sum out/*.exe
       - name: Run them

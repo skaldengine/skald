@@ -232,7 +232,7 @@ mod tests {
                 });
                 shared.install(move || {
                     let _room = room(LIMIT);
-                    let first = move || drop(begun.recv_timeout(Duration::from_secs(1)));
+                    let first = move || begun.recv_timeout(Duration::from_secs(1)).is_ok();
                     let second = move || {
                         begins.send(()).ok();
                         asks.send(()).unwrap();
