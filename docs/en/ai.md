@@ -377,16 +377,16 @@ hurt = 0.5
 ```
 ```toml
 # scenes/yard.toml
-[[entity]]
+[[object]]
 name = "captain"
 character = "soldier"
 pos = [2, 0, 5]
-parts.mind = { is = "captain", route = ["gate", "well", [3, 0, 4]] }
+mind = { is = "captain", route = ["gate", "well", [3, 0, 4]] }
 ```
 
 A file takes everything from the one it is like; tables are mixed, lists replaced, `[[do]]` and `drop` are added to. Places are three numbers, the name of a thing or the name of a `[[nav.spot]]`. All files of the folder are checked as soon as one is used, and an unknown key is an error with the name of the file.
 
-`parts.mind` takes `is`, `team`, `squad`, `hp`, `route`, `post`, `yaw`, `home`, and in `set = { … }` everything else a file may say. From a script it is `ai.make(e, "captain", { route = { … } })`.
+`mind` takes `is`, `team`, `squad`, `hp`, `route`, `post`, `yaw`, `home`, and in `set = { … }` everything else a file may say. From a script it is `ai.make(e, "captain", { route = { … } })`.
 
 As soon as one mind comes from a file, players without a team belong to `"player"`, so that somebody notices them. A player with the part [`health`](building-blocks.md#health) is hurt by blows and arrows too.
 

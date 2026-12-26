@@ -6,8 +6,8 @@ Read it once from top to bottom and keep the table for later. To see the engine 
 
 ## The three big differences
 
-1. **There is no tree of nodes.** A scene is a list of things in a TOML file. They have names and tags, and nobody asks for `$Player/Camera3D` or `get_parent()`. What belongs together is a [prefab](scene-format.md#prefab-a-group-of-things-as-one), what hangs on something else is attached with `e:attach(other)`.
-2. **Scripts do not sit on things.** One [Luau](scripting.md) script runs the scene. What a thing can do by itself is a [part](building-blocks.md#parts), a line in the scene, and you can write your own. Luau is as light as GDScript, but blocks end with `end`, a list begins at 1 and `~=` means "not equal".
+1. **The tree has only one kind of node.** A scene is a list of [objects](objects.md) in a TOML file. An object below another one is called `player/camera`. What it is, a mesh, a lamp, a body, says a component, not the class of the node. What belongs together and appears more than once is a [prefab](objects.md#prefabs).
+2. **An object has as many scripts as you like.** What it can do by itself is a [component](building-blocks.md#parts), a line in the scene: one of the engine or [your own](objects.md#your-own-components). The rules of the whole scene are in one [Luau](scripting.md) script. Luau is as light as GDScript, but blocks end with `end`, a list begins at 1 and `~=` means "not equal".
 3. **You can ask the engine.** `skald describe` says in words what stands where, `skald inspect` names what floats or flickers, `skald test` lets bots play the game to its end without a graphics card. There is an [editor](editor.md), but nothing needs it: a saved file is in the running game about a tenth of a second later.
 
 What feels like home: text files that git can show, metres, y up, forward −z, and an engine that starts in seconds.
@@ -19,8 +19,8 @@ What feels like home: text files that git can show, metres, y up, forward −z, 
 | `project.godot` | A folder with a `game.toml`, begun with [`skald new --kind`](kinds-of-games.md) |
 | Scene that is a level | `scenes/<name>.toml` and its script `scripts/<name>.luau` |
 | Scene that is a thing, instanced scene | `prefabs/<name>.toml` |
-| `Node3D`, `MeshInstance3D` | `[[entity]]` in a scene, `world:spawn{ … }` in a script |
-| A script on a node, `@export` | [A part of your own](building-blocks.md#a-part-of-your-own) and its `keys` |
+| `Node3D`, `MeshInstance3D` | `[[object]]` in a scene, `world:spawn{ … }` in a script |
+| A script on a node, `@export` | [A component of your own](objects.md#your-own-components) and its `keys` |
 | `_ready`, `_process`, drawing on a `CanvasLayer` | `start()`, `tick(dt)`, `draw()` |
 | `_physics_process` | Not needed: `tick` runs once per simulation step |
 | `$Door`, `%Door`, `get_nodes_in_group("doors")` | `world:find("door")`, `world:all("doors")` |
@@ -34,17 +34,17 @@ What feels like home: text files that git can show, metres, y up, forward −z, 
 | `CharacterBody3D`, `move_and_slide()` | [`skald/move`](building-blocks.md#skaldmove), with keys and camera [`skald/player`](building-blocks.md#skaldplayer) |
 | `RigidBody3D` | `mass = 12` at an [entity](scene-format.md#entity-a-thing) |
 | `StaticBody3D`, `CollisionShape3D` | `collider` of an [entity](scene-format.md#entity-a-thing) |
-| `AnimatableBody3D` | [`parts.mover`](building-blocks.md#mover), [`parts.door`](building-blocks.md#door) |
+| `AnimatableBody3D` | [`mover`](building-blocks.md#mover), [`door`](building-blocks.md#door) |
 | `HingeJoint3D`, `Generic6DOFJoint3D`, `VehicleBody3D` | [Joints](physics.md#joints), [vehicles](physics.md#vehicles), and [cars](cars.md) for racing |
-| `Area3D`, `body_entered` | [`parts.trigger`](building-blocks.md#trigger), events `entered` and `left` |
+| `Area3D`, `body_entered` | [`trigger`](building-blocks.md#trigger), events `entered` and `left` |
 | `PhysicalBone3D` | Nothing to set up: [ragdolls](physics.md#ragdolls) take the skeleton |
 | `SoftBody3D` | [Cloth](physics.md#cloth) and [soft bodies](physics.md#soft-all-the-way-through) |
 | Collision layers and masks | None. `solid`, `hurtable` and `team` of an entity decide, and rays take `ignore` |
-| `Path3D`, `PathFollow3D` | [`parts.mover`](building-blocks.md#mover) for things, `route` for [guards](ai.md#behaviour-as-a-text-file) |
+| `Path3D`, `PathFollow3D` | [`mover`](building-blocks.md#mover) for things, `route` for [guards](ai.md#behaviour-as-a-text-file) |
 | `RayCast3D`, `intersect_ray` | `world:ray(from, dir, max)` |
 | `Camera3D`, `SpringArm3D`, Phantom Camera | [`skald/view`](building-blocks.md#skaldview), [cutscenes](cutscenes.md) for shots |
 | `NavigationRegion3D`, `NavigationAgent3D` | `e:go_to(pos)`, see [Characters that think](ai.md). Nothing is baked by hand |
-| `AnimationPlayer` | `e:play(clip)` for characters, [`parts.clip`](building-blocks.md#clip) for things, [`cutscenes/<name>.toml`](cutscenes.md) for scenes with a camera |
+| `AnimationPlayer` | `e:play(clip)` for characters, [`clip`](building-blocks.md#clip) for things, [`cutscenes/<name>.toml`](cutscenes.md) for scenes with a camera |
 | `AnimationTree` | [`moves`](moves.md) |
 | `SkeletonIK3D`, `LookAtModifier3D` | Feet do it by themselves, hands with `e:reach("hand_r", pos)` |
 | `StandardMaterial3D` | [`materials.toml`](materials.md): layers, wear, wetness, snow |
@@ -53,7 +53,7 @@ What feels like home: text files that git can show, metres, y up, forward −z, 
 | `CompositorEffect`, shader over the whole screen | [`[[screen]]`](shaders.md#the-whole-picture) |
 | `RenderingDevice`, compute shaders | [`[[compute]]`](shaders.md#memory): a grid that all shaders can read |
 | `WorldEnvironment`, `CameraAttributes` | [`[env]`](scene-format.md#env-light-weather-look), [`[sky]`, `[weather]`](weather.md), [moods](picture.md#moods) |
-| `OmniLight3D`, `SpotLight3D` | [`[[light]]`](lights.md) |
+| `OmniLight3D`, `SpotLight3D` | [`light = { … }`](lights.md) on an object |
 | `LightmapGI`, `VoxelGI`, SDFGI, `ReflectionProbe` | Nothing to set up: all light is traced |
 | `FogVolume` | [`[[mist]]`](scene-format.md#mist-spray-and-haze) |
 | `Decal` | [`[[decal]]`](scene-format.md#decal-blood-moss-cracks-runes) |
@@ -89,7 +89,7 @@ What feels like home: text files that git can show, metres, y up, forward −z, 
 |---|---|
 | Open the project in the editor | `skald dev` in the folder of the game beside your text editor, or `skald edit` for the editor |
 | Put a `.glb` into the project | `skald import chair.glb`, or drop the file onto the editor. `--watch` imports again on every save |
-| Add a node, attach a script | An `[[entity]]` in the scene file. A script only if no [part](building-blocks.md#parts) does it already |
+| Add a node, attach a script | An `[[object]]` in the scene file. A [component of your own](objects.md#your-own-components) only if none of [the engine](building-blocks.md#parts) does it already |
 | F6, look, F8, change, F6 | The game never stops. A saved file is in it, at the same moment |
 | Set a value in the remote inspector | `skald set stone.scale 2`, or `skald variants env.fog 0.002,0.01` for a picture of several |
 | Breakpoints | There are none. `skald eval` asks the running game, `skald rewind 3` shows the last three seconds again |
@@ -99,7 +99,7 @@ What feels like home: text files that git can show, metres, y up, forward −z, 
 What takes a week to get used to:
 
 - **No scene per thing.** In Godot a coin is a scene with a root node, a mesh, a shape and a script. Here it is five lines, and only what appears in several scenes becomes a [prefab](scene-format.md#prefab-a-group-of-things-as-one).
-- **No node path.** Whoever needs a thing asks for its name, wherever it stands. Scenes, scripts, materials and prefabs can be renamed in the editor, which finds every place that uses the old [name](editor.md#names).
+- **No node path from here to there.** Whoever needs a thing asks for its name, wherever it stands. Scenes, scripts, materials and prefabs can be renamed in the editor, which finds every place that uses the old [name](editor.md#names).
 - **Signals without a sender.** `on("picked", f)` hears every coin of the scene, and `ev.who` says which one it was. There is nothing to connect and nothing to forget to disconnect.
 
 ## The same thing twice
@@ -125,11 +125,11 @@ func _on_body_entered(body):
 In Skald it is a line of the scene, and as many places as you like:
 
 ```toml
-[[entity]]
+[[object]]
 name = "coin"
 model = "coin"
 pos = [0, 1, -4]
-parts.pickup = { score = "coins", worth = 1, spin = 90 }
+pickup = { score = "coins", worth = 1, spin = 90 }
 ```
 
 What happens beyond that is in the script:
@@ -140,18 +140,25 @@ on("picked", function(ev)
 end)
 ```
 
-And if the engine had no such part, `scripts/parts/coin.luau` would be:
+And if the engine had no such component, `scripts/components/coin.luau` would be:
 
 ```lua
-local Coin = { keys = { worth = 1, reach = 0.9 } }
+local Coin = component({
+    worth = 1,
+    reach = 0.9,
+})
+
 function Coin:tick(dt)
-    if dist(world:find("hero").pos, self.e.pos) < self.o.reach then
-        store.coins = (store.coins or 0) + self.o.worth
-        self.e:remove()
+    if dist(world:find("hero").pos, self.object.pos) < self.reach then
+        store.coins = (store.coins or 0) + self.worth
+        self.object:remove()
     end
 end
+
 return Coin
 ```
+
+The keys at the top are what `@export` is, and `coin = { worth = 5 }` in the scene gives an object this component.
 
 ### A character that walks and jumps
 

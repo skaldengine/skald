@@ -36,7 +36,7 @@ Every step of a character now sounds like the ground below it: `steps` has writt
 2. What the place itself sounds like. This needs no script and no file, `synth:` sounds are computed:
 
 ```toml
-# scenes/<your scene>.toml, above the first [[entity]]
+# scenes/<your scene>.toml, above the first [[object]]
 [sound]
 
 [[sound.ambience]]

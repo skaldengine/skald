@@ -17,6 +17,7 @@ local Gate = component({
     way = v3(0, 2.1, 0),
     sides = { "left", "right" },
     more = {},
+    glow_color = { 1, 0.5, 0 },
     who = objects(),
     kind = one_of("iron", "wood"),
     colour = need("color"),           -- has to be given
@@ -40,7 +41,7 @@ fn gate(text: &str) -> Result<Component, String> {
 fn a_declaration_becomes_a_list_of_fields() {
     let c = gate(GATE).unwrap();
     let names: Vec<&str> = c.fields.iter().map(|f| f.name.as_str()).collect();
-    let order = "speed label open way sides more who kind colour horn after needs";
+    let order = "speed label open way sides more glow_color who kind colour horn after needs";
     assert_eq!(names.join(" "), order);
     assert_eq!((c.help.as_str(), c.main.as_deref()), ("Opens when somebody comes near", Some("open")));
     let field = |name: &str| c.field(name).unwrap().clone();
@@ -52,6 +53,7 @@ fn a_declaration_becomes_a_list_of_fields() {
     assert_eq!(field("open"), plain("open", Want::YesNo, json!(false)));
     assert_eq!(field("way"), plain("way", Want::Vector, json!([0, 2.1, 0])));
     assert_eq!(field("sides"), plain("sides", Want::List, json!(["left", "right"])));
+    assert_eq!(field("glow_color"), plain("glow_color", Want::Color, json!([1, 0.5, 0])));
     assert_eq!(field("more"), plain("more", Want::Table, json!({})));
     assert_eq!(field("who"), plain("who", Want::Objects, json!([])));
     let kinds = Want::Choice(vec!["iron".into(), "wood".into()]);
