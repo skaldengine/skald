@@ -185,6 +185,7 @@ impl Game {
         Ok((now || self.is_prepared()).then_some(Goto { scene, seam: None, store: None }))
     }
     pub(super) fn enter(&mut self, a: &Assets, g: Goto) -> Result<()> {
+        part!("change of scene");
         let ready = self.next.take().filter(|n| n.scene == g.scene);
         let mut w = match ready {
             Some(n) => n.job.join().unwrap_or_else(|_| anyhow::bail!("preparing the scene crashed")),

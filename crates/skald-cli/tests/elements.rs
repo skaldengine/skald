@@ -1,3 +1,6 @@
+#[path = "elements/car.rs"]
+mod car;
+
 use std::{
     io::Write,
     path::{Path, PathBuf},

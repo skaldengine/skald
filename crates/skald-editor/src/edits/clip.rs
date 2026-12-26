@@ -1,27 +1,35 @@
-use super::count;
+use super::{count, objects};
 use crate::{editor::Editor, inside, toast::Tone};
 use skald_edit::{Item, ThingId, without_heading};
 use std::collections::HashSet;
 
-pub fn copy(ed: &mut Editor) {
-    take(ed, |t| without_heading(t).trim_end());
+pub fn copy(ed: &mut Editor) -> bool {
+    take(ed, without_heading)
 }
 pub fn cut(ed: &mut Editor) {
-    take(ed, str::trim_end);
-    super::delete(ed);
+    if take(ed, str::trim_end) {
+        super::delete(ed);
+    }
 }
-fn take(ed: &mut Editor, part: fn(&str) -> &str) {
+fn take(ed: &mut Editor, part: fn(&str) -> &str) -> bool {
+    if super::on_objects(ed) {
+        return objects::copy(ed, part);
+    }
     let one = |t: &ThingId| {
         let rows = ed.select.items().iter().filter(|i| i.thing == *t).map(|i| i.row).collect::<Option<Vec<_>>>();
         rows.map_or_else(|| ed.docs.p.source(*t), |r| ed.docs.p.source_rows(*t, &r))
     };
     let all: Vec<String> = ed.select.things().iter().filter_map(one).collect();
-    ed.clip = all.iter().map(|t| part(t)).collect::<Vec<_>>().join("\n\n") + "\n";
+    ed.clip = all.iter().map(|t| part(t).trim_end()).collect::<Vec<_>>().join("\n\n") + "\n";
     ed.clip_at = ed.look.frame;
     ed.copied = Some(ed.clip.clone());
     ed.toasts.add(Tone::Info, format!("Copied {}", count(ed.select.len())));
+    true
 }
 pub fn paste(ed: &mut Editor) {
+    if objects::paste(ed) {
+        return;
+    }
     let (file, after) = ed.docs.target(ed.select.primary());
     let parts = pieces(&ed.clip);
     let to = inside::between(&ed.clip_at, &ed.look.frame);
@@ -48,7 +56,7 @@ pub fn paste(ed: &mut Editor) {
         ed.select.set(new);
     }
 }
-fn pieces(text: &str) -> Vec<String> {
+pub fn pieces(text: &str) -> Vec<String> {
     let mut out: Vec<String> = vec![];
     let mut head = String::new();
     let mut inside = false;

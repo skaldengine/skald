@@ -32,7 +32,7 @@ pub trait Upscaler {
 }
 
 pub struct Upscale {
-    own: own::Own,
+    own: Box<dyn Upscaler + Send + Sync>,
     fsr: fsr::Fsr,
     foreign: foreign::Foreign,
     pub last: Method,
@@ -42,9 +42,12 @@ pub struct Upscale {
 }
 impl Upscale {
     pub fn new(pl: &mut Pipelines, gpu: &Arc<Gpu>) -> Self {
-        let (own, fsr) = (own::Own::new(pl), fsr::Fsr::new(pl));
+        let (own, fsr) = (Box::new(own::Own::new(pl)), fsr::Fsr::new(pl));
         let foreign = foreign::Foreign::new(gpu);
         Self { own, fsr, foreign, last: Method::Skald, anew: false, lost: Default::default(), news: false }
+    }
+    pub fn smooth_with(&mut self, own: impl Upscaler + Send + Sync + 'static) {
+        self.own = Box::new(own);
     }
     pub fn forget(&mut self) {
         self.anew = true;
@@ -61,7 +64,7 @@ impl Upscale {
     }
     fn get(&mut self, m: Method) -> Option<&mut dyn Upscaler> {
         match m {
-            Method::Skald => Some(&mut self.own),
+            Method::Skald => Some(&mut *self.own),
             Method::Fsr => Some(&mut self.fsr),
             _ => self.foreign.get(m),
         }
