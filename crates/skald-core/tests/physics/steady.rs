@@ -46,3 +46,21 @@ fn what_would_never_end_is_refused_with_a_reason() {
     assert!(why.starts_with("false") && why.contains("every = 0"), "{why}");
     assert!(y.eval(&make("0.5")).starts_with("true"));
 }
+#[test]
+fn a_walker_of_a_crowd_stops_looks_and_reaches_its_end() {
+    let mut y = Yard::new("crowd_stops", &people(&["held"]));
+    y.run(0.2);
+    y.eval(
+        "crowd = require('skald/crowd') crowd.lens = 0 ends = 0 stood = 0\n\
+         way = { points = { v3(0, 0, 0), v3(0, 0, -2), v3(0, 0, -4) }, speed = 2, side = 0,\n\
+             stops = { [2] = { secs = 0.5, look = v3(3, 1, -2) } }, done = function() ends += 1 end }\n\
+         w = crowd.walk(held, way)\n\
+         function tick(dt) crowd.update(dt) if w.wait > 0 then stood += dt end end",
+    );
+    y.run(6.0);
+    assert!(y.num("stood") > 0.4 && y.num("ends") >= 1.0, "{}", y.eval("return stood, ends, held.pos"));
+    for (old, new) in [("halt = {}", "stops"), ("stops = { [1] = { gaze = held } }", "look")] {
+        let why = y.eval(&format!("return pcall(crowd.walk, held, {{ points = {{ held.pos }}, {old} }})"));
+        assert!(why.starts_with("false") && why.contains("has no key '") && why.contains(new), "{why}");
+    }
+}

@@ -61,7 +61,6 @@ pvp_village = "its soldiers move with recordings that only exist as a download"
 
 [known]
 collapse = "the ogre leaves 61 % of the footbridge standing since the repairs of the core (e157fb195)"
-crowd = "the scene says halt, gaze and finish, but crowd takes stops, look and done"
 heads_boss = "the boss never flees and never drinks since the repairs of the core (e157fb195)"
 sound = "brightness open against shut is 1.008 instead of 1.15 and more, already before the tree of objects (a2d138650)"
 vehicle_traffic = "on x86 the player gets 345 m far instead of 1858 m, since the merges e157fb195 and 81e70c3f1"
