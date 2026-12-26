@@ -16,7 +16,7 @@ Ketil: Then take wood.
 ";
 
 fn camp(name: &str) -> (Place, Hand) {
-    let (place, mut h) = street(name, &[("scenes/street.toml", ""), (FILE, TALK)]);
+    let (place, mut h) = street(name, &[("scenes/street.toml", "[[object]]\nname = \"one\"\n"), (FILE, TALK)]);
     assert!(h.shell.ed.open_story(FILE));
     h.frames(6);
     (place, h)
