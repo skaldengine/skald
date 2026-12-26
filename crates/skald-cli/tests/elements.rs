@@ -82,6 +82,10 @@ fn a_click_in_the_picture_selects_what_is_there() {
     Project::cellar("pick").run("pick.json", &[]);
 }
 #[test]
+fn eye_lock_symbols_and_grips_have_names() {
+    Project::cellar("marks").run("marks.json", &[]);
+}
+#[test]
 fn a_game_is_kept_changed_and_brought_back() {
     Project::cellar("versions").run("versions.json", &[]);
 }

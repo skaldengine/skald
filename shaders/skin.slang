@@ -71,7 +71,7 @@ void skin(uint3 id: SV_DispatchThreadID) {
     w /= max(dot(w, float4(1)), 1e-4);
     Dq a = mix_bones(sk.bones, s.joints, w);
     float3 n = unpack_n(v.normal), then = v.pos;
-    if (sk.face != nullptr) {
+    if (sk.face->slot != nullptr) {
         float2x3 m = face_move(sk.face->slot, sk.face->now, id.x);
         then += face_move(sk.face->slot, sk.face->prev, id.x)[0];
         v.pos += m[0];
@@ -84,7 +84,7 @@ void skin(uint3 id: SV_DispatchThreadID) {
     else
         o.prev = move(mix_bones(sk.prev, s.joints, w), then);
     float hair = float(v.color >> 24) / 255;
-    if (sk.fur != nullptr && hair > 0) {
+    if (sk.fur->dt > 0 && hair > 0) {
         Fur* u = sk.fur;
         float3 go = (o.pos - o.prev) / u->dt;
         o.pos += blow(u->wind, u->now, o.pos, go, hair * a.s);
