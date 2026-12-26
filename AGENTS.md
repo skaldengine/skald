@@ -43,6 +43,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | read state | `skald state`, `skald query boss`, `skald eval "return store"` |
 | ask a character why | `skald ai why guard`, `skald ai squads`, `skald ai show paths,senses` |
 | ask why it moves like that | `skald anim explain hero`, `skald anim slide hero` |
+| stop a script at a line and look at its values | `skald debug on`, `skald debug break scripts/start.luau:12`, `skald debug vars`, `skald debug over`, `skald docs debugging`. For people: `skald vscode`, then F5 |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
 | try the game with several players | `skald net sim --players 4 --loss 5 --delay 80`, `skald net stats`, `skald docs networking` |
 | keep the world of a server and everybody in it | `skald host --world FOLDER`, `skald docs worlds` |

@@ -173,6 +173,7 @@ A foot that slides although the character stands well is a matter of [moves](mov
 | Does it run at all? | `print("here")` in the first line. It appears in the terminal and in `skald state` |
 | Did it end with an error? | An error stops the game, and the last picture stays. The message has the file and the line |
 | Is it paused? | `skald state` says so. `skald resume`. In the editor nothing runs before *Play* |
+| What does it do step by step? | `skald debug on`, then `skald debug break scripts/start.luau:12`: the game [stops there](debugging.md) and shows all values |
 | Are the names right? | `function tick(dt)`, `function start()`, `function draw()` in small letters, and not `local` |
 
 | Message | What to do |
