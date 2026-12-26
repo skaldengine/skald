@@ -79,7 +79,10 @@ impl Signs {
             let off = sel.is_locked(s.item) || sel.is_hidden(s.item) || small(p, s) <= 0.35;
             let at = p.at(s.at).filter(|a| p.rect.contains(*a) && !off)?;
             let i = cx.ed.docs.p.info(s.item.thing)?;
-            let name = if i.name.is_empty() { i.label } else { i.name };
+            let name = match i.name.is_empty() || objects::is_object(&cx.ed.docs.p, s.item) {
+                true => cx.ed.docs.name(s.item),
+                false => i.name,
+            };
             Some(Mark { name, at, on: sel.has(s.item) })
         };
         self.all.iter().filter_map(mark).collect()
