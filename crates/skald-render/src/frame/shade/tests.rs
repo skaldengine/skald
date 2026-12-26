@@ -45,7 +45,7 @@ fn both_sides_agree() {
 }
 #[test]
 fn every_counted_step_has_an_order_of_its_own() {
-    let (pass, jobs) = (plan::pass().unwrap(), plan::jobs(9, 7, lists::SIGHTS));
+    let (pass, jobs) = (plan::pass().unwrap(), plan::jobs(9, 7, lists::SIGHTS, false));
     let (mut ready, mut at) = (HashSet::new(), 0);
     for step in &pass.steps {
         for c in step.counted() {
@@ -59,6 +59,13 @@ fn every_counted_step_has_an_order_of_its_own() {
     }
     assert_eq!(at, jobs.len());
     assert!(ready.iter().all(|q| *q < lists::ORDERS));
+}
+
+#[test]
+fn only_the_first_maps_of_a_frame_empty_the_list_of_what_is_asked_for() {
+    assert!(text("raster_shadow_choose.slang").unwrap().contains("if (pc.level == 0) set_ask(id.x, 0);"));
+    let first = |asked| plan::jobs(9, 7, 1, asked)[0].1.level;
+    assert_eq!([first(false), first(true)], [0, 1]);
 }
 
 fn suns() -> [Vec3; 4] {

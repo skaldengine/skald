@@ -48,9 +48,9 @@ pub fn pass() -> Result<Pass> {
     p.done()
 }
 
-pub fn jobs(seeds: u32, depth: u32, sights: usize) -> Vec<(Go, ShadowValues)> {
+pub fn jobs(seeds: u32, depth: u32, sights: usize, asked: bool) -> Vec<(Go, ShadowValues)> {
     let at = |level| ShadowValues { level, count: seeds };
-    let mut jobs = vec![(Go::Over([COUNTERS, 1, 1]), at(0)), (Go::Over([seeds, 1, 1]), at(0))];
+    let mut jobs = vec![(Go::Over([COUNTERS, 1, 1]), at(asked as u32)), (Go::Over([seeds, 1, 1]), at(0))];
     for level in 0..LEVELS {
         let there = level < depth;
         let go = |g| if there { g } else { Go::Skip };
