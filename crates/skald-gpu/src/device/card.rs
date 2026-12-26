@@ -13,6 +13,7 @@ pub struct Limits {
     pub vendor: u32,
     pub driver: String,
     pub vram: u64,
+    pub built_in: bool,
     pub scratch_align: u64,
     pub timestamp_ns: f64,
     pub ray_handle: [u64; 3],
@@ -105,6 +106,8 @@ impl Card {
             vendor: role.map_or(self.props.vendor_id, |r| r.vendor),
             driver: drv.driver_info_as_c_str()?.to_string_lossy().to_string(),
             vram: less(vram, std::env::var("SKALD_VRAM").ok().as_deref()),
+            built_in: role
+                .map_or(self.props.device_type != vk::PhysicalDeviceType::DISCRETE_GPU, |r| r.kind != "discrete"),
             scratch_align: asp.min_acceleration_structure_scratch_offset_alignment.max(1) as u64,
             timestamp_ns: self.props.limits.timestamp_period as f64,
             ray_handle: [

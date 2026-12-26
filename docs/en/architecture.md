@@ -337,19 +337,36 @@ Missing so far: grass and other copies from fields, relief, pictures of distant 
 
 ### Light without rays
 
-Material and light need nothing but what the [table above](#drawing-without-mesh-shaders) lists. A new kind of thing gets slots of its own in `surface_seen`, the light does not notice. There are three passes, all described with `skald-draw`:
+Material and light need nothing but what the [table above](#drawing-without-mesh-shaders) lists. A new kind of thing gets slots of its own in `surface_seen`, the light does not notice. There are four passes, all described with `skald-draw`:
 
 | Pass | File | What happens |
 |---|---|---|
 | `raster sky` | `raster_sky.slang` | The colours of the sky as a small map with mips, for reflections and fog |
 | `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky and fog in one step. There is no G-buffer |
+| `shadows` | `raster_shadow_choose.slang`, `raster_shadow_draw.slang` | What the sun sees, see [Shadows of the sun](#shadows-of-the-sun) |
 | `raster smooth` | `raster_smooth.slang` | Smooth edges and upscaling. Like `taa.slang`, with 5 neighbours instead of 9 and without the memory for thin things |
 
 `raster shade` writes the colour, the movement and `Inner::surface`: normal and roughness, for later passes. `put_motion` in `raster_pixels.slang` is the only place that knows the format of the movement.
 
 The shader of a material is large, so there are few variants, and a scene that needs only `shade_plain` never builds the others: `shade_rich` for paint, `fabric` and layers, `shade_marked` for the ground plan, `shade_land` for landscapes. If a scene has both kinds of materials, each variant leaves the pixels of the other one alone.
 
-These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: shadows of the sun, lamps, decals, remembered light, computed air, clouds, wet ground. Without a shadow, sunlight ends only at the [houses and caves](scene-format.md#indoor-houses-and-caves) of a scene.
+These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: lamps, decals, remembered light, computed air, clouds, wet ground.
+
+### Shadows of the sun
+
+`frame/shade/` draws the scene as the sun sees it, into three square maps around the camera on a weak card and four on others (`Grade` in `cascades.rs`). Each map reaches further than the one before and is coarser. `sun_shadow.slang` reads them with `sun_shadow(f, p, n, px)`: any shader may call it that has the `Frame`. Beyond the last map, sunlight ends only at the [houses and caves](scene-format.md#indoor-houses-and-caves) of a scene.
+
+| Rule | Why |
+|---|---|
+| The maps lie around the camera, not around what it sees | Turning the camera draws nothing anew |
+| A map stands still until the camera leaves its margin, and moves by whole texels | Edges do not crawl |
+| Each map has two images, one for what stands still, one for what moves. The shader takes the higher of both | What stands still is drawn once. `memory.rs` knows which things are in the image and has it drawn again when one is gone or has come to rest |
+| At most one image of still things per frame, the far maps take turns with what moves | No frame has to pay for all |
+| Pictures without a running game draw everything anew each time | The same picture every time |
+
+The choice of clusters is that of the picture, with one difference: the error of a level of detail is measured in texels of the map, not in pixels. All maps go through one pass, a cluster remembers in three bits which map it is for. It asks for missing pages like the picture does and before it, so `reset` of the picture is left out in such a frame. When a map takes more triangles than its card has time for, `keep_to_the_budget` makes its levels coarser.
+
+Weak cards smooth each shadow over four by four texels. Others look for what throws the shadow and make the edge wider with its distance, by the size of the sun.
 
 ### Characters
 

@@ -12,10 +12,10 @@ use std::collections::HashSet;
 const VALUES: Values = Values { phase: 7, level: 7, pyramid_size: [64, 32], pyramid_mips: 7 };
 const FRAME: u64 = 1 << 40;
 
-fn text(file: &str) -> Result<String> {
+pub fn text(file: &str) -> Result<String> {
     Ok(std::fs::read_to_string(format!("{}/../../shaders/{file}", env!("CARGO_MANIFEST_DIR")))?)
 }
-fn whole(file: &str, seen: &mut HashSet<String>) -> Result<String> {
+pub fn whole(file: &str, seen: &mut HashSet<String>) -> Result<String> {
     if !seen.insert(file.into()) {
         return Ok(String::new());
     }
@@ -26,7 +26,7 @@ fn whole(file: &str, seen: &mut HashSet<String>) -> Result<String> {
     }
     Ok(all)
 }
-fn number(text: &str, name: &str) -> u32 {
+pub fn number(text: &str, name: &str) -> u32 {
     let head = format!("static const uint {name} = ");
     let (rule, _) = text.split_once(&head).and_then(|t| t.1.split_once(';')).unwrap_or_else(|| panic!("no {name}"));
     let one = |w: &str| w.parse().unwrap_or_else(|_| number(text, w));
@@ -61,7 +61,6 @@ fn both_sides_divide_the_memory_alike() {
 #[test]
 fn the_shaders_read_the_blocks_as_they_are_written() {
     let (rust, slang) = (Code::read("src", "rs"), Code::read("../../shaders", "slang"));
-    let many = |n: usize, size, name: &str| vec![Cell { name: name.into(), size, float: false }; n];
     let choosing = || rust.cells("frame/raster/plan.rs", "Values");
     let all = [
         (plan::first().unwrap(), "raster_lists.slang", choosing()),
@@ -70,15 +69,16 @@ fn the_shaders_read_the_blocks_as_they_are_written() {
         (smooth::pass().unwrap(), "raster_smooth.slang", rust.cells("frame/raster/smooth.rs", "SmoothValues")),
         (sky::pass().unwrap(), "raster_sky.slang", rust.cells("frame/raster/sky.rs", "SkyValues")),
     ];
-    for (pass, file, values) in all {
-        let mut block = many(pass.buffers.len(), 8, "address");
-        block.extend(values);
-        block.extend(many(pass.numbers().len(), 4, "image"));
-        let read = slang.cells(file, "Push");
-        assert_eq!(block.len(), read.len(), "{}", pass.name);
-        for (a, b) in block.iter().zip(&read) {
-            assert_eq!((a.size, a.float), (b.size, b.float), "'{}' does not fit '{}'", a.name, b.name);
-        }
+    all.iter().for_each(|(pass, file, values)| fits(pass, slang.cells(file, "Push"), values));
+}
+pub fn fits(pass: &Pass, read: Vec<Cell>, values: &[Cell]) {
+    let many = |n: usize, size, name: &str| vec![Cell { name: name.into(), size, float: false }; n];
+    let mut block = many(pass.buffers.len(), 8, "address");
+    block.extend_from_slice(values);
+    block.extend(many(pass.numbers().len(), 4, "image"));
+    assert_eq!(block.len(), read.len(), "{}", pass.name);
+    for (a, b) in block.iter().zip(&read) {
+        assert_eq!((a.size, a.float), (b.size, b.float), "'{}' does not fit '{}'", a.name, b.name);
     }
 }
 #[test]
@@ -129,7 +129,7 @@ fn a_tree_is_followed_as_far_as_it_reaches() {
     let (first, second) = (plan::first().unwrap(), plan::second().unwrap());
     let runs = |depth: u32| {
         let s = Stage::new();
-        let a = s.run(&first, &plan::first_jobs(100, depth, VALUES)).len();
+        let a = s.run(&first, &plan::first_jobs(100, depth, false, VALUES)).len();
         (a, s.run(&second, &plan::second_jobs(depth, VALUES)).len())
     };
     let (none, three) = (runs(0), runs(3));
@@ -139,7 +139,7 @@ fn a_tree_is_followed_as_far_as_it_reaches() {
 #[test]
 fn every_counted_step_has_an_order_of_its_own() {
     for (pass, jobs) in [
-        (plan::first().unwrap(), plan::first_jobs(1, 7, VALUES)),
+        (plan::first().unwrap(), plan::first_jobs(1, 7, false, VALUES)),
         (plan::second().unwrap(), plan::second_jobs(7, VALUES)),
     ] {
         let mut ready = HashSet::new();

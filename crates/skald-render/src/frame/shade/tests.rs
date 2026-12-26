@@ -1,0 +1,149 @@
+use super::{
+    cascades::{BASIC, Fit, MODEST},
+    casters::{Caster, stamp},
+    lists, memory,
+    memory::Memory,
+    plan,
+};
+use crate::{
+    Instance,
+    frame::raster::tests::{fits, number, text, whole},
+    gpu_layout::read::Code,
+};
+use glam::{Mat4, Vec3, Vec4Swizzles};
+use skald_draw::Go;
+use std::collections::HashSet;
+
+#[test]
+fn both_sides_agree() {
+    let pass = plan::pass().unwrap();
+    let (rust, slang) = (Code::read("src", "rs"), Code::read("../../shaders", "slang"));
+    fits(&pass, slang.cells("raster_shadow_lists.slang", "Push"), &rust.cells("frame/shade/plan.rs", "ShadowValues"));
+    pass.agrees_with(|file| whole(file, &mut HashSet::new())).unwrap();
+    let (mine, asked) = (text("raster_shadow_lists.slang").unwrap(), text("raster_lists.slang").unwrap());
+    let all = [
+        ("S_NODES", plan::S_NODES),
+        ("S_CLUSTERS", plan::S_CLUSTERS),
+        ("S_SOLID", plan::S_SOLID),
+        ("S_CUT", plan::S_CUT),
+        ("S_TRIS", plan::S_TRIS),
+        ("COUNTERS", lists::COUNTERS),
+        ("NODES", lists::NODES),
+        ("CLUSTERS", lists::CLUSTERS),
+        ("ROOM", lists::ROOM),
+    ];
+    for (name, n) in all {
+        assert_eq!(number(&mine, name), n, "{name}");
+    }
+    for name in ["PAGES", "AT_FEED", "AT_ASKED", "COUNTERS"] {
+        assert_eq!(
+            number(&mine, name),
+            number(&asked, name),
+            "{name} is where the drawing of the picture looks for it"
+        );
+    }
+}
+#[test]
+fn every_counted_step_has_an_order_of_its_own() {
+    let (pass, jobs) = (plan::pass().unwrap(), plan::jobs(9, 7, lists::SIGHTS));
+    let (mut ready, mut at) = (HashSet::new(), 0);
+    for step in &pass.steps {
+        for c in step.counted() {
+            assert!(ready.contains(&(c.offset / plan::ORDER)), "{}: nobody made its order", step.name());
+        }
+        if step.name() == "order_shadows" {
+            let Go::Over(points) = jobs[at].0 else { panic!("order_shadows is told how many") };
+            ready.extend((0..points[0]).map(|k| (jobs[at].1.level + k) as u64));
+        }
+        at += step.jobs();
+    }
+    assert_eq!(at, jobs.len());
+    assert!(ready.iter().all(|q| *q < lists::ORDERS));
+}
+
+fn suns() -> [Vec3; 4] {
+    [Vec3::Y, Vec3::new(0.3, 0.6, -0.5), Vec3::new(-0.9, 0.1, 0.2), Vec3::new(0.1, 0.4, 0.9)].map(Vec3::normalize)
+}
+#[test]
+fn a_map_holds_everything_around_the_eye_until_it_is_placed_anew() {
+    for (sun, grade) in suns().into_iter().flat_map(|s| [(s, BASIC), (s, MODEST)]) {
+        for reach in grade.reach {
+            let eye = Vec3::new(130.0, 12.0, -77.0);
+            let f = Fit::new(sun, eye, Vec3::X, *reach, grade.size);
+            assert!(f.holds(eye), "{sun} {reach}");
+            let far = (0..99).map(|k| eye + Vec3::X * (k as f32 * *reach * 0.01)).take_while(|e| f.holds(*e)).last();
+            for eye in [eye, far.unwrap()] {
+                for d in [Vec3::X, Vec3::Y, Vec3::Z, Vec3::ONE.normalize()].into_iter().flat_map(|d| [d, -d]) {
+                    let p = (eye + d * *reach).extend(1.0);
+                    let c = f.matrix() * p;
+                    assert!(c.xy().abs().max_element() <= 1.001 && (0.0..=1.0).contains(&c.z), "{sun} {reach}: {c}");
+                    let [x, y, z] = f.on_map().map(|r| r.dot(p));
+                    assert!(
+                        (x - c.x * 0.5 - 0.5).abs() < 1e-4
+                            && (y - c.y * 0.5 - 0.5).abs() < 1e-4
+                            && (z - c.z).abs() < 1e-4
+                    );
+                    assert!(f.sides().iter().all(|s| s.dot(p) >= -0.01 * reach));
+                    assert!(f.meets(p.xyz(), *reach));
+                }
+            }
+            let aside = sun.any_orthonormal_vector() * *reach;
+            assert!(!f.holds(eye + aside) && !f.meets(eye + aside * 3.0, 1.0));
+        }
+    }
+}
+#[test]
+fn a_map_moves_by_whole_texels() {
+    let sun = suns()[1];
+    let at = |x: f32| Fit::new(sun, Vec3::new(x, 1.0, x * 0.3), Vec3::ZERO, 12.0, 1024);
+    let p = Vec3::new(3.0, 0.5, 2.0).extend(1.0);
+    let texel = |f: Fit| (f.on_map()[0].dot(p) * 1024.0, f.on_map()[1].dot(p) * 1024.0);
+    let (a, b) = (texel(at(0.0)), texel(at(2.345)));
+    let off = |a: f32, b: f32| ((a - b) - (a - b).round()).abs();
+    assert!((a.0 - b.0).abs() > 5.0 && off(a.0, b.0) < 0.01 && off(a.1, b.1) < 0.01, "{a:?} {b:?}");
+    let corner = |f: Fit| f.corner(1024).map(|c| c as i32);
+    assert_eq!(
+        (corner(at(2.345))[0] - corner(at(0.0))[0]).rem_euclid(1024),
+        ((a.0 - b.0).round() as i32).rem_euclid(1024)
+    );
+}
+
+fn caster(thing: u32, x: f32) -> Caster {
+    let i = Instance::new(thing, Mat4::from_translation(Vec3::X * x));
+    Caster { thing, stamp: stamp(&i), near: 0b11, mid: Vec3::X * x, r: 1.0 }
+}
+#[test]
+fn what_stands_still_is_drawn_once() {
+    let (tree, stone, mut door) = (caster(1, 0.0), caster(2, 5.0), caster(3, 2.0));
+    let mut m = Memory::default();
+    m.forget();
+    let start = 1000;
+    assert_eq!(m.look(start, &[tree, stone, door]).gone, [false; 4]);
+    m.draw(0, &[tree, stone, door]);
+    assert_eq!([tree, stone, door].map(|c| m.drawn(&c)), [1; 3], "at the start nobody waits");
+    let seen = m.look(start + 1, &[tree, stone, door]);
+    assert!(!seen.gone[0] && !seen.gone[1] && seen.waits[1] > 0, "the second map lacks them");
+    door.stamp = 0;
+    let seen = m.look(start + 2, &[tree, stone, door]);
+    assert!(seen.gone[0] && !seen.gone[1], "the door has left its place");
+    m.draw(0, &[tree, stone, door]);
+    assert_eq!([tree, stone, door].map(|c| m.drawn(&c)), [1, 1, 0]);
+    assert!(!m.look(start + 3, &[tree, stone, door]).gone[0]);
+    door = caster(3, 2.5);
+    m.look(start + 4, &[tree, stone, door]);
+    m.draw(0, &[tree, stone, door]);
+    assert_eq!(m.drawn(&door), 0, "it may move on at once");
+    let last = (5..5 + memory::CALM).map(|k| m.look(start + k, &[tree, stone, door])).last().unwrap();
+    assert!(last.waits[0] >= memory::CALM - 1 && !last.gone[0]);
+    m.draw(0, &[tree, stone, door]);
+    assert_eq!(m.drawn(&door), 1);
+}
+#[test]
+fn only_what_changes_the_shadow_gives_a_thing_another_stamp() {
+    let i = Instance::new(4, Mat4::from_translation(Vec3::ONE));
+    let same = Instance { glow: 3.0, tint: [0.5; 4], ..i.clone() };
+    let turned = Instance::new(4, Mat4::from_rotation_y(0.001) * i.xform);
+    assert!(stamp(&i) != 0 && stamp(&i) == stamp(&same) && stamp(&i) != stamp(&turned));
+    assert_eq!(stamp(&Instance { prev: Mat4::IDENTITY, ..i.clone() }), 0);
+    assert_eq!(stamp(&Instance { dissolve: 0.2, ..i }), 0);
+}
