@@ -487,7 +487,7 @@ Trees from a `[[scatter]]` or a biome are too many for the choice of clusters, s
 | Cards lie only in the image of what stands still, and do not sway | The wood is drawn with the map, not in every frame |
 | `fields/tall.rs` gives each block of 64 trees a stamp. When the sum of the stamps within a map is another one than when it was drawn, the map is drawn anew, one per frame, each at most every 8 frames | New ground arrives while you walk |
 | They are drawn after the pictures of the trees are taken | A single picture has its shadows at once |
-| A card takes the shadow 5% of the width of its tree further back | The leaves you see are not those of the picture, and would darken each other |
+| A card moves the shadow back by 2% of the width of its tree | The leaves you see are not those of the picture, and would darken each other |
 
 A shadow is as fine as the picture: 80 texels for a whole tree, about 12 cm for one 10 m high. One map holds up to 16384 trees. Within the last map a distant tree takes its shadow from there, beyond it still darkens its own lower part.
 
