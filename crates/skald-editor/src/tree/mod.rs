@@ -58,7 +58,7 @@ impl Panel for Tree {
         egui::Frame::new().inner_margin(egui::Margin { left: 6, right: 6, top: 6, bottom: 4 }).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.scope(|ui| {
-                    ui.set_width(ui.available_width() - if all.is_some() { 62.0 } else { 92.0 });
+                    ui.set_width(ui.available_width() - if all.is_some() { 74.0 } else { 106.0 });
                     let wide = ui.available_width() > 200.0;
                     let hint = if wide { "Name, model, tag, kind:light …" } else { "Search" };
                     widgets::search(ui, &mut self.model.search, hint);

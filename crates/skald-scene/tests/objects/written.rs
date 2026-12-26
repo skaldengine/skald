@@ -2,7 +2,7 @@ use crate::folder;
 use serde_json::{Map, Value, json};
 use skald_scene::{
     EntityDesc, SceneDesc,
-    object::{changed, written},
+    object::{Components, changed, written},
 };
 
 const ALL: &str = r#"
@@ -66,23 +66,25 @@ fn an_object_says_what_its_file_said() {
     for (e, block) in made.iter().zip(blocks) {
         let mut said: Map<String, Value> = serde_json::from_value(json!(block)).unwrap();
         let name = said.remove("name").unwrap();
-        assert_eq!(plain(Value::Object(written(e))), plain(Value::Object(said)), "{name}");
+        assert_eq!(plain(Value::Object(written(e, &Components::engine()))), plain(Value::Object(said)), "{name}");
     }
 }
 #[test]
 fn what_is_as_usual_is_not_said() {
+    let known = Components::engine();
     let all = load("[[object]]\nname = \"a\"\n[[object]]\nname = \"b\"\nlight = true\nbody = 1\ncollider = \"box\"\n");
-    assert_eq!(Value::Object(written(&all[0])), json!({}));
-    assert_eq!(Value::Object(written(&all[1])), json!({ "light": true, "body": true, "collider": "box" }));
+    assert_eq!(Value::Object(written(&all[0], &known)), json!({}));
+    assert_eq!(Value::Object(written(&all[1], &known)), json!({ "light": true, "body": true, "collider": "box" }));
 }
 #[test]
 fn only_what_differs_is_a_change() {
+    let known = Components::engine();
     let texts = [
         "model = \"crate\"\nglow = 2\nlight = { power = 160, range = 70 }\nclimb = true\n",
         "model = \"crate\"\nlight = { power = 90 }\ncollider = \"box\"\n",
     ];
     let [before, now] = texts.map(|text| load(&format!("[[object]]\nname = \"a\"\n{text}")).remove(0));
     let told = json!({ "glow": 0.0, "light.power": 90.0, "light.range": 18.0, "climb": false, "collider": "box" });
-    assert_eq!(plain(Value::Object(changed(&now, &before))), plain(told));
-    assert_eq!(Value::Object(changed(&now, &now)), json!({}));
+    assert_eq!(plain(Value::Object(changed(&now, &before, &known))), plain(told));
+    assert_eq!(Value::Object(changed(&now, &now, &known)), json!({}));
 }

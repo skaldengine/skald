@@ -106,6 +106,7 @@ impl Engine {
             part!("world");
             wait(world)?
         };
+        a.upload_example(r, &world.scene_name)?;
         let (mut need, next) = world.zone_needs();
         need.add(&base);
         stock.enter(need, next);

@@ -57,6 +57,12 @@ impl Renderer {
         swap(&mut self.flat, &mut a.flat);
         a.on = !a.on;
         self.aside = a;
+        self.share_art();
+    }
+    pub(crate) fn share_art(&mut self) {
+        if let (Some(now), Some(other)) = (&mut self.flat, &mut self.aside.flat) {
+            now.trade_art(other);
+        }
     }
     pub(super) fn each_aside(&mut self, f: &mut impl FnMut(&mut Self)) {
         if self.aside.used {

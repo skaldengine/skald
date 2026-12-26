@@ -21,7 +21,9 @@ impl Toasts {
         crate::wake::draw();
         let text = text.into();
         self.0.retain(|t| t.text != text);
-        self.0.push(Toast { tone, text, left: if tone == Tone::Bad { 8.0 } else { 3.5 } });
+        let least = if tone == Tone::Bad { 8.0 } else { 3.5 };
+        let left = (text.chars().count() as f32 * 0.06).clamp(least, 14.0);
+        self.0.push(Toast { tone, text, left });
         if self.0.len() > 5 {
             self.0.remove(0);
         }

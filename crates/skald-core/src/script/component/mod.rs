@@ -3,6 +3,7 @@ mod fault;
 mod hints;
 mod known;
 mod part;
+mod told;
 
 use super::{
     R, Script,
@@ -20,6 +21,7 @@ use skald_packages::Packages;
 
 pub(super) use known::{BUILT, is_own};
 pub(super) use part::{give, lose};
+pub use told::Told;
 
 const MODULE: &str = "skald/component";
 

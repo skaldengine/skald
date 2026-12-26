@@ -1,0 +1,13 @@
+[[prefab]]
+prefab = "house"
+name = "mill"
+
+[[entity]]
+name = "gate"
+group = "yard"
+model = "gate"
+
+[[entity]]
+name = "well"
+group = "yard"
+model = "well"

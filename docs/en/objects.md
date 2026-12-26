@@ -1,6 +1,6 @@
 # Objects
 
-> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new` still writes games in [the older form](scene-format.md), which keeps running, and `skald upgrade --objects` turns such a game into objects when you ask for it: wait with that if you build scenes in the editor, whose menu *Create* [does not know objects yet](editor.md#objects).
+> The source of the engine and its nightly builds run everything on this page, no released version does yet. `skald new` still writes games in [the older form](scene-format.md), which keeps running, and `skald upgrade --objects` turns such a game into objects when you ask for it: wait with that if you build scenes in the editor, whose picture [shows no signs for lamps and empty objects yet](editor.md#objects).
 
 Everything in a scene is an object. An object has a name, a place, objects below it, and components that say what it is: a model, a lamp, a body for the physics, a camera, or a script of yours.
 
@@ -180,6 +180,7 @@ The keys are read without the game running. Their values have to be fixed ones: 
 - A scene starts from parents to children, and what goes away goes from children to parents.
 - `tick` runs in the order in which the objects came into the world, before `tick` of the scene script. The order is the same on every run.
 - `start` may `wait`, and what it begins with `go` belongs to the component: it rests while the component is off and ends with it.
+- `on`, `on_tick`, `on_draw`, `net.on` and `net.after` in a component end with it as well. An error in such a function is one of the component. What a module does while `require` reads it for the first time belongs to nobody and stays.
 - An error switches off the one component in which it happened and is reported with object, file and line. The game goes on. `disable` and `removed` are not called for it any more, `get` no longer finds it. `skald check`, `skald test` and `skald state` list such components.
 - In dev mode a saved file replaces the old functions at once. The values stay as they are, `start` does not run again, and a component that had stopped tries again. If the file has a mistake, the last working one keeps running. A component whose values you change in the scene file starts anew with them.
 
@@ -211,7 +212,7 @@ car:remove()                  -- with everything below
 | Scale | `e.world_scale`, only to read | `e.scale` |
 
 - `flag.parent = car` hangs the flag on the car and leaves it where it is. `flag.parent = nil` takes it off again. `flag:hang(car, v3(0, 2, 0))` says the new place as well. Below a parent whose scale is 0, `flag.parent = car` cannot keep place and scale: both become 0 and stay so when the parent grows, so use `flag:hang` there.
-- `world:find("lamp_l")` takes the exact path first, then the first object whose path ends in `/lamp_l`. So do `world:near`, `world:vehicle`, `who` of a trigger and `match = "name:…"` in `net.toml`: an object that moves into a group keeps answering to its own name. `near`, `who` and `match` take all that are called so, not only the first.
+- `world:find("lamp_l")` takes the exact path first. Otherwise it takes, of all objects whose path ends in `/lamp_l`, the one nearest to the top, and of several equally near the one that came into the world first. `car:find` does the same below the car. Write `world:find("taxi/lamp_l")` to mean a certain one. The same names count for `world:near`, `world:vehicle`, `who` of a trigger and `match = "name:…"` in `net.toml`: an object that moves into a group keeps answering to its own name. `near`, `who` and `match` take all that are called so, not only the first.
 - `flag:hang(hero, v3(), v3(), "hand_r")` hangs it on a bone, as `at` does in a file. The third value is the turn.
 - `e.name` is the last part of the path, `e.path` the whole. An object with a parent or children cannot get a name with `/`.
 - `world:spawn` takes every key of an object and every component. It returns when everything below has started. If a value is wrong, nothing is created. Give a car its wheels first and then `car:add("vehicle", { … })`.
@@ -277,7 +278,13 @@ Three keys have a new name, because `start` and `play` are now functions: `start
 
 A script that still asks `skald/parts` for a door, for example in a package, finds the old names there too.
 
-What players saved before the upgrade loads, but a thing with a part starts anew: its door is as in the scene, its health is full. So upgrade between two versions of a published game only if that does no harm.
+Where a script asks for a part of something that can be missing, such as `parts.of(ev.by, "health")`, the new line asks for the thing first: `ev.by and ev.by:get("health")`. `.name` only becomes `.path` where a scene has an object with this path, a table of your own keeps its `name`. If several objects have the name in `world:find("gate")`, the scene script gets the whole path of the one it meant.
+
+A package keeps its form and goes on working. `look_at` names each one that is still in the old form.
+
+`skald upgrade --undo` takes the upgrade back as long as you did not change its files.
+
+**Games that players saved before the upgrade lose the state of old parts.** They still load, but a thing with a part starts anew: its door is as in the scene, its health is full. `skald upgrade --objects` says so before it writes, and so does `--dry`. So upgrade between two versions of a published game only if that does no harm.
 
 A part whose name an object already uses gets `part_` in front: `parts.light` becomes `part_light`. What a program cannot decide is listed in `look_at`: scenes that a program writes, a hand whose name comes from a variable, `parts.on` in scripts, tables that a script puts together while running.
 

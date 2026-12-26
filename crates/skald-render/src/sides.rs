@@ -114,6 +114,7 @@ impl Renderer {
             self.pipelines.refresh()?;
             f.paint.effects(&mut self.pipelines)?;
             self.flat = Some(Box::new(f));
+            self.share_art();
         }
         Ok(())
     }

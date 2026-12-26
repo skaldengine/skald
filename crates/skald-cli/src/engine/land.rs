@@ -95,6 +95,7 @@ impl Ground {
         let shown = LandShown {
             amount: r.quality.plants,
             share: r.plants_left(),
+            near: r.grass_near(),
             cut: w.scape.as_ref().map_or(&none, |s| &s.gone),
         };
         self.stream.frame(&mut r.res, views, &shown)?;

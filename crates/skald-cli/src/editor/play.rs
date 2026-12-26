@@ -3,6 +3,7 @@ use super::{
     halt::follow,
     rewind::Rewind,
     sound,
+    views::is_weak,
 };
 use crate::{engine::Engine, record::Recorder, see::hero::by_name, session::Session};
 use anyhow::Result;
@@ -143,6 +144,9 @@ impl Desk {
         (s.paused, s.error) = (false, None);
         s.record.iter_mut().for_each(Recorder::fresh);
         self.shell.ed.profile.begin();
+        if is_weak(&s.e) {
+            self.studio.rest(&self.gpu, &mut self.shell.ed);
+        }
         self.dev.still = self.together.is_some();
         playing(&mut self.shell.ed, &s.e.game.world.borrow(), from);
         self.rewind = Rewind::default();

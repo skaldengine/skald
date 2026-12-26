@@ -20,7 +20,7 @@ pub fn does(h: &mut Hand, by: &Author, item: Item, key: &str, value: Value) {
     ed.heed_others(before);
     h.frames(4);
 }
-fn find(h: &Hand, window: &str, kind: &str, name: &str) -> Option<Element> {
+pub fn find(h: &Hand, window: &str, kind: &str, name: &str) -> Option<Element> {
     panel(h, window).all(name, Some(kind)).first().map(|e| (*e).clone())
 }
 fn search(h: &mut Hand, text: &str) {
@@ -82,18 +82,18 @@ fn the_mark_goes_with_the_change() {
     let of = |h: &Hand, name: &str| find(h, "Inspector", "text", name).unwrap().by;
     assert_eq!((of(&h, "Power").as_deref(), of(&h, "Pos")), (Some("agent"), None));
 }
-fn press(h: &mut Hand, window: &str, button: &str) {
+pub fn press(h: &mut Hand, window: &str, button: &str) {
     let all = panel(h, window);
     let found = find(h, window, "button", button);
     let at = found.unwrap_or_else(|| panic!("no button '{button}' in\n{all}")).rect.center();
     h.click_at(at, PointerButton::Primary);
     h.frames(4);
 }
-fn shows(h: &mut Hand, panel: &'static str) {
+pub fn shows(h: &mut Hand, panel: &'static str) {
     h.shell.ed.show.push(panel.into());
     h.frames(8);
 }
-fn warmer() -> Author {
+pub fn warmer() -> Author {
     Author::agent("Claude").within("Warmer lamps")
 }
 
@@ -195,7 +195,7 @@ fn what_a_human_hung_onto_an_object_of_an_agent_can_stay() {
     h.key("Ctrl+Z");
     assert!(is(&h, "car/flag"));
 }
-fn asks(h: &mut Hand, by: &Author, name: &str, with: Value) -> String {
+pub fn asks(h: &mut Hand, by: &Author, name: &str, with: Value) -> String {
     let (ed, args) = (&mut h.shell.ed, Args::from(with));
     let answer = ed.docs.p.rehearse(&[], name, &args).unwrap();
     let large = answer.deleted() > 0;
@@ -204,7 +204,7 @@ fn asks(h: &mut Hand, by: &Author, name: &str, with: Value) -> String {
     h.frames(4);
     id
 }
-fn state(h: &Hand, id: &str) -> Value {
+pub fn state(h: &Hand, id: &str) -> Value {
     h.shell.ed.review.proposals.tell(id).unwrap()["state"].clone()
 }
 

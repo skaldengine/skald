@@ -11,6 +11,7 @@ pub(super) mod value;
 mod voice;
 
 pub use heap::Heap;
+pub(super) use heap::Plain;
 #[cfg(feature = "debug")]
 pub(super) use player::InputOf;
 pub(super) use sim::fields as sim_fields;

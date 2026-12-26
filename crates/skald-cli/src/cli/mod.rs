@@ -157,6 +157,11 @@ enum Cmd {
     Text(tools::text::Cmd),
     #[command(subcommand, about = "Packages: folders with parts, scripts and models that several games use")]
     Package(tools::package::Cmd),
+    #[command(
+        subcommand,
+        about = "Models, surfaces and skies from Poly Haven, free for every use: search them, take them into the game"
+    )]
+    Assets(tools::assets::Cmd),
     #[command(subcommand, about = "Look into the pack files (.skp) of a finished game")]
     Pack(tools::pack::Cmd),
     #[command(about = "Speak a text with a simple synthetic voice, as a placeholder for a recording")]

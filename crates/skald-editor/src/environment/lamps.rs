@@ -1,5 +1,6 @@
 use crate::{
     editor::Cx,
+    edits::objects,
     named::Named,
     theme::{self, icons, widgets},
     viewport::place_of,
@@ -89,12 +90,18 @@ fn gather(cx: &mut Cx) -> Vec<Lamp> {
     let list = cx.ed.docs.list();
     let place = |i: &Info| place_of(cx, i.id.into()).map(|p| p.pos);
     let things = || list.iter().filter(|i| matches!(i.kind, Kind::Thing(_)));
-    let lit: Vec<Vec3> = things().filter(|i| i.kind == Kind::Thing(ThingKind::Entity)).filter_map(place).collect();
+    let p = &cx.ed.docs.p;
+    let stands = |i: &&Info| i.kind == Kind::Thing(ThingKind::Entity);
+    let mut lit: Vec<Vec3> = things().filter(stands).filter_map(place).collect();
+    let (seen, lamps) = objects::seen_and_lit(p, &cx.ed.stage_file());
+    lit.extend(seen.into_iter().filter_map(|i| place_of(cx, i)).map(|q| q.pos));
     let mut all: Vec<Lamp> = vec![];
-    for i in things() {
-        let Some(values) = cx.ed.docs.p.values(i.id).and_then(|v| light(i, v)) else { continue };
-        let at = place(i);
-        let mut lamp = read(values, i);
+    let old = things().filter(|i| !objects::is_object(p, i.id.into())).filter_map(|i| {
+        let values = p.values(i.id).and_then(|v| light(i, v))?;
+        Some((place(i), read(values, i.id.into(), &i.label)))
+    });
+    let new = lamps.iter().map(|(i, name, v)| (place_of(cx, *i).map(|q| q.pos), read(v, *i, name)));
+    for (at, mut lamp) in old.chain(new) {
         let near = |p: &&Vec3| at.is_some_and(|at| at.distance(**p) <= lamp.range);
         lamp.reach = lit.iter().filter(near).count();
         all.push(lamp);
@@ -105,7 +112,7 @@ fn gather(cx: &mut Cx) -> Vec<Lamp> {
 fn light<'v>(i: &Info, values: &'v Value) -> Option<&'v Value> {
     if i.kind == Kind::Thing(ThingKind::Light) { Some(values) } else { values.get("light") }
 }
-fn read(v: &Value, i: &Info) -> Lamp {
+fn read(v: &Value, item: Item, name: &str) -> Lamp {
     let usual = LightDesc::default();
     let number = |k: &str, usual: f32| v.get(k).and_then(Value::as_f64).map_or(usual, |n| n as f32);
     let part = |k: usize| v.get("color").and_then(|c| c.get(k)).and_then(Value::as_f64).unwrap_or(1.0) as f32;
@@ -113,8 +120,8 @@ fn read(v: &Value, i: &Info) -> Lamp {
     let most = color.into_iter().fold(1e-3, f32::max);
     let [r, g, b] = color.map(|c| ((c.max(0.0) / most).powf(1.0 / 2.2) * 255.0) as u8);
     Lamp {
-        item: i.id.into(),
-        name: i.label.clone(),
+        item,
+        name: name.into(),
         ink: Color32::from_rgb(r, g, b),
         power: number("power", usual.strength()),
         range: number("range", usual.range),
@@ -136,13 +143,13 @@ mod tests {
     fn a_lamp_stands_alone_or_belongs_to_an_object() {
         let own = json!({"power": 40, "range": 6.5, "color": [1.0, 0.5, 0.0], "shadow": false});
         let alone = info(ThingKind::Light);
-        let l = read(light(&alone, &own).unwrap(), &alone);
+        let l = read(light(&alone, &own).unwrap(), alone.id.into(), "lamp");
         assert_eq!((l.power, l.range, l.shadow), (40.0, 6.5, false));
         assert_eq!((l.ink.r(), l.ink.b()), (255, 0));
         let carried = info(ThingKind::Entity);
         assert!(light(&carried, &own).is_none());
         let held = json!({"model": "lantern", "light": {}});
-        let l = read(light(&carried, &held).unwrap(), &carried);
+        let l = read(light(&carried, &held).unwrap(), carried.id.into(), "lantern");
         assert_eq!((l.power, l.range, l.shadow), (10.0, 18.0, true));
     }
 }

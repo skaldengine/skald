@@ -262,7 +262,7 @@ pub fn running(ui: &mut Ui, cx: &mut Cx, id: u32, line: &Line, k: usize) -> Opti
     ui.painter().galley(pos2(left + 36.0, r.center().y - text.size().y / 2.0), text, theme::WEAK);
     resp.context_menu(|ui| {
         if ui.button("Keep in the scene").clicked() {
-            live::keep(cx, id);
+            super::keep::keep(cx, id);
             ui.close();
         }
     });

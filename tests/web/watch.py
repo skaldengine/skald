@@ -90,9 +90,12 @@ def recorded(base, number, native):
             print(json.dumps({"flags": way, "seen": seen, "console": tab.console()}, indent=1), flush=True)
             if seen.get("stage") != "done" or seen.get("error"):
                 continue
-            look.WAYS = [way]
             mine = tab.canvas()
             mine.save(OUT / f"picture_{number}.png")
+            if mine.getcolors(1):
+                print("The card in software drew nothing this way, on to the next.", flush=True)
+                continue
+            look.WAYS = [way]
             both = [numpy.asarray(i, dtype=int) for i in (mine, Image.open(native).convert("RGB"))]
             apart = abs(both[0] - both[1])
             other = 100 * (apart.max(2) > 8).mean()
@@ -108,7 +111,8 @@ def played(base):
         if seen.get("stage") != "ready" or seen.get("error"):
             print(json.dumps({"seen": seen, "console": tab.console()}, indent=1))
             return tell("The game loads", False, str(seen))
-        tell("The game loads", True, f"{seen['load_ms']:.0f} ms loading, {seen['open_ms']:.0f} ms opening")
+        parts = ", ".join(f"{seen[k + '_ms']:.0f} ms {k}" for k in ("load", "open", "warm"))
+        tell("The game loads", True, parts)
         tab.click("#play")
         tab.until(lambda s: s["pictures"] > 30)
         time.sleep(4)

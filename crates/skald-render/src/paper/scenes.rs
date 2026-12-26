@@ -1,7 +1,7 @@
-use super::stage::Stage;
+use super::{stage::Stage, state::state};
 use crate::{
-    AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirGpu, AirView, Decal, FOREVER, Fit, FlatLook, FlatView, I_TERRAIN, Lamp,
-    LayerGpu, MistGpu, Quality, RibbonVert, SparkView, Stamp, Tread, UiItem, View, WaterDesc, WaterSet,
+    AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirGpu, AirView, Art, Decal, FOREVER, Fit, FlatLook, FlatView, I_TERRAIN, Lamp,
+    LayerGpu, Levels, MistGpu, Quality, RibbonVert, SparkView, Stamp, Tread, UiItem, View, WaterDesc, WaterSet,
 };
 use anyhow::{Context, Result};
 use bytemuck::Zeroable;
@@ -186,6 +186,25 @@ fn a_flat_scene_before_and_after_a_solid_one() -> Result<()> {
     s.check("flat", &[])
 }
 #[test]
+fn two_views_of_a_flat_scene_share_its_pictures() -> Result<()> {
+    let mut s = Stage::plain()?;
+    let color = Levels { px: vec![255; 13 * 7 * 4], offsets: vec![0] };
+    let leaf = Art { id: 1, name: "leaf".into(), size: [13, 7], color, normal: None, glow: None };
+    s.view().flat = Some(Box::new(FlatView { art: vec![Arc::new(leaf)], ..flat(s.out) }));
+    let loaded = || state().numbers.get("r8g8b8a8_srgb 13x7").copied();
+    for _ in 0..3 {
+        s.frames(1)?;
+        s.r.turn_aside(true);
+        s.frames(1)?;
+        s.r.turn_back();
+    }
+    assert_eq!(loaded(), Some(1));
+    s.r.rest_aside();
+    s.frames(2)?;
+    assert_eq!(loaded(), Some(1), "the view that stays keeps them");
+    Ok(())
+}
+#[test]
 fn a_card_without_mesh_shaders_and_rays() -> Result<()> {
     let mut s = Stage::weak()?;
     s.figure("skin", Vec3::new(-1.0, 1.0, 2.0))?;
@@ -215,6 +234,19 @@ fn a_meadow_without_mesh_shaders_and_rays() -> Result<()> {
     s.view().cam.target = Vec3::new(0.0, 2.0, 50.0);
     s.frames(3)?;
     assert_eq!(s.does("cull_seeds"), 0, "nothing of it is in the picture");
+    Ok(())
+}
+#[test]
+fn the_lowest_quality_draws_no_grass_far_away() -> Result<()> {
+    let mut s = Stage::weak()?;
+    s.meadow("stone", 0.5);
+    s.view().cam.target = Vec3::NEG_Z * 2.0;
+    for (name, away, groups) in [("medium", 15.0, 1), ("low", 15.0, 0), ("low", 3.0, 1)] {
+        s.r.quality = Quality::preset(name).unwrap();
+        s.view().cam.pos = Vec3::new(0.0, 1.0, away);
+        s.frames(3)?;
+        assert_eq!(s.does("raster_fields.slang:cull_seeds"), groups, "{name}, {away} m away");
+    }
     Ok(())
 }
 #[test]

@@ -33,6 +33,25 @@ fn one_bad_file_does_not_stop_the_others() {
     assert!(t.contains("pos = [1, 2, 3]"), "{t}");
 }
 #[test]
+fn what_belongs_together_is_saved_whole_or_not_at_all() {
+    let (g, mut p) = changed("whole");
+    let read = |file: &str| std::fs::read_to_string(g.game().join(file)).ok();
+    p.open_or_create("scenes/valley/new.toml").unwrap();
+    p.set_text("scenes/valley/new.toml", ROCKS).unwrap();
+    block(&g, "scenes/valley.toml");
+    let e = format!("{:#}", p.save_whole().unwrap_err());
+    assert!(e.contains("scenes/valley.toml") && e.ends_with("Saved: nothing"), "{e}");
+    assert_eq!((read("scenes/valley/rocks.toml").as_deref(), read("scenes/valley/new.toml")), (Some(ROCKS), None));
+    assert_eq!(p.unsaved_files().len(), 3);
+    std::fs::remove_dir(g.game().join("scenes/valley.toml")).unwrap();
+    std::fs::write(g.game().join("scenes/valley.toml"), SCENE).unwrap();
+    assert_eq!(p.save_whole().unwrap().files.len(), 3);
+    assert!(!p.is_dirty() && read("scenes/valley/new.toml").as_deref() == Some(ROCKS));
+    for file in ["scenes/valley.toml", "scenes/valley/rocks.toml"] {
+        assert!(read(file).unwrap().contains("pos = [1, 2, 3]"), "{file}");
+    }
+}
+#[test]
 fn restored_work_is_one_step() {
     let (g, p) = changed("take_back");
     let side = g.0.join("side.json");
