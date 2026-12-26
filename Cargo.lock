@@ -300,6 +300,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "argon2"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "134c52ddac6d63c576bef8168db10c83c49c26444ecbc68060fef078925a901c"
+dependencies = [
+ "base64ct",
+ "blake2",
+ "cpufeatures",
+ "password-hash",
+]
+
+[[package]]
 name = "arrayref"
 version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1009,6 +1021,19 @@ dependencies = [
  "objc2-core-audio",
  "objc2-core-audio-types",
  "objc2-core-foundation",
+]
+
+[[package]]
+name = "corosensei"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6886a0c0f263965933c438626e7179139a62b978a33aa18281cbf0cd5a975f34"
+dependencies = [
+ "autocfg",
+ "cfg-if",
+ "libc",
+ "scopeguard",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3258,6 +3283,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "password-hash"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aab41826031698d6ffcd9cff78ef56ef998e39dc7e5067cdfebe373842d4723b"
+dependencies = [
+ "phc",
+]
+
+[[package]]
 name = "peniko"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3275,6 +3309,16 @@ name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
+
+[[package]]
+name = "phc"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44dc769b75f93afdddd8c7fa12d685292ddeff1e66f7f0f3a234cf1818afe892"
+dependencies = [
+ "base64ct",
+ "ctutils",
+]
 
 [[package]]
 name = "phf"
@@ -4111,7 +4155,7 @@ checksum = "54b968a05db2b6e4775083dace666558c5ebb5fce602385006c48dfe8d68454e"
 
 [[package]]
 name = "skald-2d"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4126,7 +4170,7 @@ dependencies = [
 
 [[package]]
 name = "skald-asset"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -4146,7 +4190,7 @@ dependencies = [
 
 [[package]]
 name = "skald-blocks"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "glam 0.30.10",
@@ -4157,7 +4201,7 @@ dependencies = [
 
 [[package]]
 name = "skald-body"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "glam 0.30.10",
  "serde",
@@ -4165,7 +4209,7 @@ dependencies = [
 
 [[package]]
 name = "skald-cli"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -4210,10 +4254,11 @@ dependencies = [
 
 [[package]]
 name = "skald-core"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "bytemuck",
+ "corosensei",
  "glam 0.30.10",
  "harfrust 0.16.2",
  "log",
@@ -4225,6 +4270,7 @@ dependencies = [
  "skald-asset",
  "skald-blocks",
  "skald-body",
+ "skald-core",
  "skald-drive",
  "skald-files",
  "skald-land",
@@ -4247,14 +4293,14 @@ dependencies = [
 
 [[package]]
 name = "skald-draw"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
 ]
 
 [[package]]
 name = "skald-drive"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "glam 0.30.10",
@@ -4264,7 +4310,7 @@ dependencies = [
 
 [[package]]
 name = "skald-edit"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "glam 0.30.10",
@@ -4279,7 +4325,7 @@ dependencies = [
 
 [[package]]
 name = "skald-editor"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -4312,7 +4358,7 @@ dependencies = [
 
 [[package]]
 name = "skald-fetch"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "log",
@@ -4328,7 +4374,7 @@ dependencies = [
 
 [[package]]
 name = "skald-files"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "rayon",
@@ -4341,7 +4387,7 @@ dependencies = [
 
 [[package]]
 name = "skald-gpu"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "ash",
@@ -4361,7 +4407,7 @@ dependencies = [
 
 [[package]]
 name = "skald-land"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -4377,7 +4423,7 @@ dependencies = [
 
 [[package]]
 name = "skald-matter"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "glam 0.30.10",
@@ -4387,7 +4433,7 @@ dependencies = [
 
 [[package]]
 name = "skald-nav"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -4397,8 +4443,9 @@ dependencies = [
 
 [[package]]
 name = "skald-net"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
+ "argon2",
  "blake2",
  "getrandom 0.4.4",
  "glam 0.30.10",
@@ -4408,7 +4455,7 @@ dependencies = [
 
 [[package]]
 name = "skald-packages"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -4420,7 +4467,7 @@ dependencies = [
 
 [[package]]
 name = "skald-props"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "glam 0.30.10",
@@ -4430,7 +4477,7 @@ dependencies = [
 
 [[package]]
 name = "skald-read"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "basisu",
@@ -4447,7 +4494,7 @@ dependencies = [
 
 [[package]]
 name = "skald-render"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "ash",
@@ -4471,7 +4518,7 @@ dependencies = [
 
 [[package]]
 name = "skald-scene"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "glam 0.30.10",
@@ -4491,7 +4538,7 @@ dependencies = [
 
 [[package]]
 name = "skald-screen"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -4506,7 +4553,7 @@ dependencies = [
 
 [[package]]
 name = "skald-server"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "log",
@@ -4519,7 +4566,7 @@ dependencies = [
 
 [[package]]
 name = "skald-sim"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -4534,7 +4581,7 @@ dependencies = [
 
 [[package]]
 name = "skald-sound"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "cpal",
@@ -4552,7 +4599,7 @@ dependencies = [
 
 [[package]]
 name = "skald-start"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "glam 0.30.10",
@@ -4566,7 +4613,7 @@ dependencies = [
 
 [[package]]
 name = "skald-tones"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "rayon",
@@ -4575,7 +4622,7 @@ dependencies = [
 
 [[package]]
 name = "skald-ui"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -4599,7 +4646,7 @@ dependencies = [
 
 [[package]]
 name = "skald-upgrade"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "glam 0.30.10",
@@ -4614,7 +4661,7 @@ dependencies = [
 
 [[package]]
 name = "skald-work"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "serde",

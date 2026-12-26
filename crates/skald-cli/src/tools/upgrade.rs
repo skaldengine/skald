@@ -1,11 +1,13 @@
 use crate::crash;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
-use skald_core::{assets::Folder, files::Workspace, scene::SceneDesc};
+use skald_core::{
+    assets::Folder,
+    files::{RELEASE as ENGINE, Workspace},
+    scene::SceneDesc,
+};
 use skald_upgrade::{OBJECTS, Plan, files, plan, recover, speaks_old, write};
 use std::time::{SystemTime, UNIX_EPOCH};
-
-const ENGINE: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(clap::Args)]
 pub struct Opts {

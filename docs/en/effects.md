@@ -187,10 +187,10 @@ In a game over the network with `model = "rollback"`, moments that are computed 
 | Blows | `stone_hit` `metal_hit` `wood_hit` `blood` `explosion` `collapse` `stone_dust` |
 | Steps | `dust_step` `snow_step` `water_step` `dust_puff` |
 | Water | `splash` `splash_drop` `drip` `waterfall_mist` `ground_mist` |
-| Air | `dust_motes` `pollen` `leaves` `whirl` `flies` `fireflies` `magic` `charge` |
-| On a thing | `burning` `dissolve` `crumble` come off the surface of the entity in `follow` |
+| Air | `dust_motes` `pollen` `leaves` `whirl` `flies` `fireflies` |
+| On a thing | `burning` `crumble` come off the surface of the entity in `follow` |
 | For `fx:burst` | `dust`, `cinders`, `chunks`, `sparks`, `flames`, `spray` |
-| Stains that drops leave | `blood_spot` `acid_spot`, for `child` |
+| Stains that drops leave | `blood_spot`, for `child` |
 
 Weapons, vehicles and games:
 
@@ -203,9 +203,12 @@ Weapons, vehicles and games:
 | `tyre` + `_earth` `_gravel` `_grass` `_snow` `_water` | up | On the car, at the foot of a wheel. `rate` = slip |
 | `exhaust` `backfire` `nitro` `scrape` `boat_spray` | up | Leave along z, which is behind the car |
 | `crash` `engine_smoke` | up | `crash` with `vel` |
-| `heal` `shield_hit` `plasma_hit` `teleport` | up | Other colors through `color` |
+| `plasma_hit` | up | Other colors through `color` |
 | `pickup` `sparkle` `confetti` `firework` | up | |
 | `welding` `steam` `water_leak` `sawdust` `bubbles` `building_dust` | where it comes out | `sawdust` leaves along z |
+| `muzzle_shotgun` `muzzle_cannon` `muzzle_plasma` | along the barrel | |
+| `explosion_small` `explosion_large` `ground_crack` `ground_slam` | up | |
+| `leaf_whirl` `snow_whirl` `sand_whirl` `splash_big` `coin_rain` `confetti_rain` | up | |
 
 ```lua
 -- One source per wheel, once. Then every frame:
@@ -213,59 +216,34 @@ local smoke = fx:play("tyre", { follow = car, pos = v3(-0.8, 0, 1.3), rate = 0 }
 fx:rate(smoke, math.clamp(slip * 2 - 0.3, 0, 2))
 ```
 
-### Ready for a fight
+### Slashes, blows and spells
 
-Slashes, blows, spells and explosions with all their layers: core, sparks, smoke, light, bent air, a mark on the ground. The wind-up, the moment of the strike and the end have fixed times, written in the first lines of each file, so an animation and the damage can rely on them.
+Slashes, blows on flesh, metal, wood and stone, spells, shields and magic circles are in the package [`effects`](https://github.com/skaldengine/packages/tree/main/packages/effects), whose page lists all of them. In the folder of your game:
 
-| | |
-|---|---|
-| Blades | `slash_sword` `slash_heavy` `slash_dagger` `slash_spear` `slash_staff` `slash_claws`. y stands on the plane of the cut, the last number of `rot` rolls it |
-| Blows | `strike` + `_flesh` `_metal` `_wood` `_stone`. y points away from what is struck, `on` picks the variant |
-| Force | `power_up` full after 1 s, `shockwave`, `ground_crack`, `ground_slam` |
-| Spells | `fire` `ice` `lightning` `poison` `light`, each as `_cast` in the hand with a wind-up of 0.5 s, `_bolt` in flight, `_burst` at the target |
-| On a figure | `shield` `shield_break` `aura` `burn_away` |
-| Magic | `heal_circle` `portal` `summon` after 1.5 s, `blink_out` `blink_in` |
-| Barrels | `muzzle_shotgun` `muzzle_cannon` `muzzle_plasma`. y points along the barrel |
-| Explosions | `explosion_small`, `explosion`, `explosion_large` |
-| Whirls and water | `leaf_whirl` `snow_whirl` `sand_whirl` `splash_big` |
-| Rewards | `coin_rain` `confetti_rain` |
-
-```lua
--- A cut from the upper right, on the frame on which the blade moves
-fx:play("slash_sword", { follow = hero, pos = v3(0, 1.15, 0), rot = { 0, 0, 30 } })
-
--- A fireball: wind-up in the hand, then flight, then impact
-fx:play("fire_cast", { follow = hero, pos = v3(0.1, 1.25, -0.55), rot = { 0, -90, 0 } })
-wait(0.5)
-local ball = fx:play("fire_bolt", { pos = from })
-while dist(from, to) > 0.3 do
-    from += vector.normalize(to - from) * math.min(18 * time.dt, dist(from, to))
-    fx:move(ball, from)
-    wait(0)
-end
-fx:stop(ball)
-fx:play("fire_burst", { pos = to })
+```sh
+skald package add effects
+skald effect list slash           # now finds those of the package too
 ```
 
-None of them has a sound of its own, because sounds belong to a game: write `[sound]` into a copy, or give `--sound` to the command below. The scene `spell` in `tests/lab` shows all of them one after the other.
+They are then called by their names like the ones above, `fx:play("slash_sword", { pos = p })`. None of them has a sound of its own, because sounds belong to a game: write `[sound]` into a copy, or give `--sound` to the command below.
 
 ### Make your own from one
 
 ```sh
 skald effect list                 # all, with particles alive at once and seconds
-skald effect list slash           # those with this word
-skald effect new cold_cut --like slash_sword --color 0.1,0.3,1 --size 1.3
-skald effect new witch_fire --like fire_burst --color 0.3,1,0.2 --power 1.5 --seed 4 --sound whoosh
+skald effect list explosion       # those with this word
+skald effect new cold_blast --like explosion_small --color 0.1,0.3,1 --size 1.3
+skald effect new witch_fire --like fire_pool --color 0.3,1,0.2 --power 1.5 --seed 4 --sound whoosh
 ```
 
 This writes `effects/<name>.toml` into the game, an ordinary file to change further.
 
-`list` says what an effect costs before it runs. `particles` is how many live at once at most, `seconds` when the last one is gone, `from` marks those of your game:
+`list` says what an effect costs before it runs. `particles` is how many live at once at most, `seconds` when the last one is gone, `from` marks those of your game and its packages:
 
 ```json
 {
-  "cold_cut": { "about": "…", "particles": 120, "seconds": 0.9, "lamps": 1, "from": "this game" },
-  "shield": { "about": "…", "particles": 90, "seconds": "until stopped" }
+  "cold_blast": { "about": "…", "particles": 120, "seconds": 0.9, "lamps": 1, "from": "this game" },
+  "slash_sword": { "about": "…", "particles": 90, "seconds": 0.9, "from": "package effects" }
 }
 ```
 
@@ -432,7 +410,7 @@ drag = 0.3
 spin = 500
 hit = "bounce"
 
-[[emitter]]                   # drops, each leaves a spot
+[[emitter]]                   # drops, each splashes
 name = "drops"
 look = "drop"
 burst = 26
@@ -444,7 +422,7 @@ color = [0.15, 0.6, 0.1, 0.9]
 gravity = 9.8
 drag = 0.2
 hit = "die"
-child = "acid_spot"
+child = "splash_drop"
 
 [[emitter]]                   # the cloud
 name = "cloud"
@@ -511,7 +489,7 @@ Three more face the camera: `shell` is a dome of force that is bright at its out
 
 ## Forces, trails and what a shock wave does
 
-A source can hold on to its particles. With `pull` they fall towards it, with `orbit` they circle it, with `follow` they come along when it moves. The source stays in force until its last particle is gone, also after `fx:stop`. `charge` and `whirl` of the library are examples:
+A source can hold on to its particles. With `pull` they fall towards it, with `orbit` they circle it, with `follow` they come along when it moves. The source stays in force until its last particle is gone, also after `fx:stop`. So light gathers in a hand:
 
 ```toml
 [[emitter]]

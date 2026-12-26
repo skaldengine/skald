@@ -423,7 +423,7 @@ Below are the parts of the effect: sources of particles, smoke computed in advan
 
 An effect of the engine can be looked at, *Change it for this game* writes it to `effects/` of the game, where it takes the place of the original. Things of the scene that have the effect show every change at once, so do their copies.
 
-The library holds everything that `skald effect list` names, such as slashes, hits and spells. Choose one, press *Change it for this game*, and it is a file of your own. In another color or size it comes from [`skald effect new`](effects.md#make-your-own-from-one).
+The library holds everything that `skald effect list` names, such as explosions, fire and dust, and what [packages](packages.md) of the game bring along. Choose one, press *Change it for this game*, and it is a file of your own. In another color or size it comes from [`skald effect new`](effects.md#make-your-own-from-one).
 
 Drag an effect from the library into the picture to place it, with Shift it points away from the surface. Effects run in the picture while you edit. *Moving wind, water and effects* in the menu of the eye stops them. A new file in `volumes/` is read when the game is opened again.
 

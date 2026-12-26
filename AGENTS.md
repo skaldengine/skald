@@ -45,6 +45,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | read state | `skald state`, `skald query boss`, `skald eval "return store"` |
 | ask a character why | `skald ai why guard`, `skald ai squads`, `skald ai show paths,senses` |
 | ask why it moves like that | `skald anim explain hero`, `skald anim slide hero` |
+| stop a script at a line and look at its values | `skald debug on`, `skald debug break scripts/start.luau:12`, `skald debug vars`, `skald debug over`, `skald docs debugging`. For people: `skald vscode`, then F5 |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
 | try the game with several players | `skald net sim --players 4 --loss 5 --delay 80`, `skald net stats`, `skald docs networking` |
 | keep the world of a server and everybody in it | `skald host --world FOLDER`, `skald docs worlds` |
@@ -60,7 +61,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land add river -200,40 200,-30`, `skald land describe`, `skald land map` |
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
 | get a model without a download | `skald model list`, `skald --game mygame model new box --like crate --wear 0.7` |
-| get a slash, a spell, an explosion | `skald effect list slash`, `skald --game mygame effect new cold_cut --like slash_sword --color 0.1,0.3,1` |
+| get an explosion, fire, dust | `skald effect list fire`, `skald --game mygame effect new cold_blast --like explosion --color 0.1,0.3,1` |
 | bring in a model, a folder of them or a whole scene | `skald --game mygame import chair.glb`, `skald import downloads/pack`, `skald import village.glb --scene winter` |
 | import again on every save, also straight from Blender | `skald import chair.glb --watch`, `skald blender` |
 | draw something the engine cannot | a shader of the game in `shaders/`: `skald docs first-shader`, `skald docs shaders`, ready ones with `skald recipe hologram --save` |
@@ -99,7 +100,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 |---|---|
 | `tests/lab/` | A game with a scene for every feature: `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `minds/`, `effects/`, `lands/`, `biomes/`, `sims/`, `dialogue/`, `quests/`, `texts/`, `screens/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml`, `calm.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
-| `crates/skald-core/lua/` | Luau modules: building blocks for any game (`skald/player`, `move`, `view`, `parts`, `health`, `spawn`, `phase`, `score`, `grid`, `players`, … see `docs/en/building-blocks.md`), then `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `mount`, `menu`, `glyphs`, `traverse`, `ai`, `drive`, `race`, `fly`, `overview`, `builder`, `charts`, for 2D `platformer`, `topdown` |
+| `crates/skald-core/lua/` | Luau modules: building blocks for any game (`skald/player`, `move`, `view`, `parts`, `health`, `spawn`, `phase`, `score`, `grid`, `players`, … see `docs/en/building-blocks.md`), then `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `mount`, `menu`, `glyphs`, `traverse`, `ai`, `drive`, `race`, `fly`, `overview`, `builder`, `charts`, for 2D `topdown` |
 | `crates/skald-2d/`, `crates/skald-core/src/flat/`, `skald-render/src/frame/flat/` | 2D scenes (`[canvas]`): data and rules, world side, frame. `docs/en/2d.md`. Their pictures come from `scripts/flat_art/` |
 | `crates/skald-nav/`, `crates/skald-core/src/ai/` | Navigation mesh and avoidance; walking, senses, doors |
 | `crates/skald-drive/`, `crates/skald-core/src/cars/` | Physics of cars, tracks, drivers without the engine; cars in the world |

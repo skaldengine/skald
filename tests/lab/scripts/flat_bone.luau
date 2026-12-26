@@ -1,5 +1,5 @@
 -- 2D: figures made of parts on bones. Motions turn the bones, the script adds gaze, grip and standing leg on top.
-local hero = require("skald/platformer").new(world:find("hero"), {
+local hero = require("@platformer").new(world:find("hero"), {
     speed = 1.6,
     accel = 12,
     brake = 16,

@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-static PACKAGES: [(&str, &str, &[&str]); 16] = [
+static PACKAGES: [(&str, &str, &[&str]); 15] = [
     (
         "core",
         "board camera carry combat component glyphs grid health logic menu motion move net panes parts phase player \
@@ -25,7 +25,6 @@ static PACKAGES: [(&str, &str, &[&str]); 16] = [
     ),
     ("climbing", "traverse", &[]),
     ("simulation", "builder charts lines overview", &[]),
-    ("platformer", "platformer", &[]),
     ("cards", "deck hand", &[]),
     ("rhythm", "beat", &[]),
     ("dropped", "goods", &["rpg", "story", "matches", "weapons", "ai"]),
@@ -135,7 +134,13 @@ fn every_module_of_a_moving_package_says_where_it_goes() {
         }
     }
     assert!(wrong.is_empty(), "write into crates/skald-packages/src/moved.toml:\n{}", wrong.join("\n"));
-    assert!(moved.keys().all(|m| all.contains_key(&format!("{}.luau", &m[6..]))), "{moved:?}");
+    let mut left: BTreeMap<&str, Vec<bool>> = BTreeMap::new();
+    for (old, new) in &moved {
+        let package = new[1..].split('/').next().unwrap();
+        left.entry(package).or_default().push(all.contains_key(&format!("{}.luau", &old[6..])));
+    }
+    let half: Vec<_> = left.iter().filter(|(_, here)| here.contains(&true) && here.contains(&false)).collect();
+    assert!(half.is_empty(), "these packages are only half in the engine: {half:?}");
 }
 #[test]
 fn a_wrong_line_is_named() {

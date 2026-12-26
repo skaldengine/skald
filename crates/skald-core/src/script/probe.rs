@@ -5,6 +5,7 @@ use serde_json::json;
 
 impl Script {
     pub fn ask(&self, code: &str) -> Result<serde_json::Value> {
+        self.ready()?;
         self.read(code).map_err(clean)
     }
     fn read(&self, code: &str) -> R<serde_json::Value> {

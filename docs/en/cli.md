@@ -114,6 +114,10 @@ It prints lines, no JSON: one for the model, one for the materials, `Note:` line
 
 **Motions.** A file with a skeleton and animations brings both. `--motions`, a `.bvh` or `.vrma` file or a `.toml` recipe bring in only recorded animation, a folder with `--motions` those of all its files. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
 
+### `skald vscode`
+
+Installs the [extension for VS Code](debugging.md#in-vs-code) into every editor of this family it finds: VS Code, VSCodium, Cursor, Windsurf. `skald vscode --out skald.vsix` only writes the file. It works without a game.
+
 ### `skald blender`
 
 Writes the [add-on for Blender](importing.md#from-blender), `skald-blender.zip` or the file named with `-o`. Every save in Blender then brings the model into the game.
@@ -402,7 +406,7 @@ skald material new wall --like brick --color 0.3,0.1,0.06 --wear 0.7
 
 ### `skald effect list|new`
 
-Effects in stock: slashes, blows, spells, shields, explosions, fire, water and more. `skald effect list slash` finds them and says how many particles live at once and for how long, `skald effect new cold_cut --like slash_sword --color 0.1,0.3,1` writes one into the game in another color. `--size`, `--power`, `--seed`, `--sound` and `--replace` are explained in [Make your own from one](effects.md#make-your-own-from-one).
+Effects in stock and those of the packages of the game: explosions, fire, water, dust, muzzle flashes and more. `skald effect list fire` finds them and says how many particles live at once and for how long, `skald effect new cold_blast --like explosion --color 0.1,0.3,1` writes one into the game in another color. `--size`, `--power`, `--seed`, `--sound` and `--replace` are explained in [Make your own from one](effects.md#make-your-own-from-one).
 
 | `effect new NAME` | Default | |
 |---|---|---|
@@ -678,7 +682,7 @@ skald scene split                                 # divide long files
 
 ### `skald upgrade [--dry]`
 
-Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
+Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version, or `nightly`, into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
 
 The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
 
@@ -930,6 +934,7 @@ skald strip --auto --code "world:find('hero'):play('slash')" --at hero
 | `state` | Scene, time, pause, errors, frame rate, warnings, last `print` output |
 | `query [FILTER]` | Named entities with place, animation and speed, plus camera, counts and store. An object below another one also has its `path`, `car/lamp`, and every command finds it by that. Filters by name, path, model or tag. |
 | `eval CODE` | Runs Luau in the game and returns the result |
+| `debug DO [WHAT]` | [Stops scripts](debugging.md) at a line or a mistake: `on`, `break FILE:LINE`, `where`, `vars`, `eval CODE`, `set NAME VALUE`, `over`, `into`, `out`, `go`, `off` |
 | `set KEY [VALUE]` | Changes a value. Without a value, shows it. |
 | `ai [WHAT] [NAME]` | What characters are doing and [why](ai.md#asking-why): `list`, `who NAME`, `show paths,senses`, `mesh` |
 | `place WHAT` | Finds places for a model or an entity from relations: `--on`, `--against`, `--beside`, `--facing`, `--reachable`, `--near`. `--apply 1` writes the first into the scene file. See [Seeing](seeing.md#skald-place). |
@@ -946,6 +951,7 @@ More about some of them:
 | `ai` | `list`, `why NAME`, `who NAME`, `squads`, `opinions NAME`, `load`, `show LIST` (`mesh`, `paths`, `senses`, `places`, `cover`, `off`), `mesh` | `ai why: 'x' has no mind. 'skald ai list' names everybody who has one` if nobody decides for it |
 | `anim slide NAME` | `--seconds` (3) | `seconds`, `slid_cm`, `cm_per_second`, `worst_cm_per_second`, `worst_at`: how much standing feet slip |
 | `eval CODE` | | `result`. An error in the code is an error of the command |
+| `debug where` | | `on`, `stopped` with `file`, `line`, `why` and `text`, `stack`, `courses`, `notes`. Other commands that need the game to run are refused while a script is stopped |
 | `match PICTURE` | | Values for exposure, contrast, saturation, `grade`, vignette and fog, with pictures before and after |
 | `net` | | `server`, `online`, `me`, `players` with `name`, `ping`, `bot`, `watcher`, `figure`, and `numbers` |
 | `perf` | `WHAT`: `cpu`, `cores`, `scripts`, `memory`, `savings`, `budget`, `history`, `hitches` | Milliseconds per pass or part. `--frames` is 90 for the card, 240 for the processor, 120 for `cores`, 900 for `scripts` |

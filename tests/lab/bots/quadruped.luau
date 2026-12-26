@@ -53,7 +53,7 @@ return function()
     if four.howls == 0 then fail("the pack never howled") end
     local through = bad / legs * 100
     if through > 0.3 then fail(`{math.floor(through * 100) / 100} % of all lower legs pass through rock`) end
-    -- Absteigen, again aufsteigen
+    -- Get off, get on again
     if step == "down" and not rider.mounted then step = "up" end
     if step == "up" and rider.mounted then step = "on" end
     if step == "on" and rider.seated >= 1 then

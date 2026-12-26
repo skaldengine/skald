@@ -7,6 +7,9 @@ load = "scene"
 
 # The first language is the one the game is written in, the others are in texts/
 languages = ["en", "de", "ar", "zh"]
+[packages]
+effects = "0.1"
+platformer = "0.1"
 [save]
 version = 1
 autos = 3

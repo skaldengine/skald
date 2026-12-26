@@ -1,7 +1,7 @@
 -- 2D over the network: knights made of bones chase the same wisp. Who catches it gets a point, who strikes throws
 -- others back. The same script runs on the server and on the machine of every player.
 local net = require("skald/net")
-local platformer = require("skald/platformer")
+local platformer = require("@platformer")
 local SET = {
     speed = 1.9,
     accel = 14,

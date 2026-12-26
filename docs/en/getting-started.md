@@ -20,9 +20,9 @@ Unknown words are explained in [the glossary](glossary.md).
 
 ## Get Skald
 
-The engine is one folder. Unpack [skald-0.2.1-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.2.1/skald-0.2.1-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
+The engine is one folder. Unpack [skald-0.2.2-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.2.2/skald-0.2.2-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
 
-In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.2.1-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
+In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.2.2-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
 
 The program is not signed. Windows may therefore warn at the first start: choose "More info", then "Run anyway".
 
@@ -264,7 +264,7 @@ skald model list                               # all kinds: barrel, crate, hut, 
 skald model new box --like crate --wear 0.7
 skald material new wall --like brick
 skald sound new step --like steps
-skald effect new cold_cut --like slash_sword
+skald effect new cold_blast --like explosion
 ```
 
 The first writes `models/box.skraw`, a prefab with its collider and the lines for its materials, so that `prefab = "box"` works in a scene at once. See [models](models.md), [materials](materials.md), [making sounds](making-sounds.md) and [effects](effects.md).
