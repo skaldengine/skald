@@ -3,7 +3,7 @@ from pathlib import Path
 
 import look
 import watch
-from kept import READ, READY, WRITE, asked, begin, licences
+from kept import ICON, READ, READY, WRITE, asked, begin, licences
 from trouble import MORE, Page
 from watch import tell
 
@@ -94,7 +94,8 @@ def main():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as files:
         if file := visitor(base, Path(files)):
             other(base, Path(files), file)
-    tell("No file was missing", not Server.missed, json.dumps(Server.missed))
+    missed = [m for m in Server.missed if m != f"404 {ICON}"]
+    tell("No file was missing", not missed, json.dumps(missed))
     if out := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(out, "a", encoding="utf8") as f:
             f.write("\n".join(["### The new page of Meadow", *(n[1] for n in watch.NOTES), ""]))

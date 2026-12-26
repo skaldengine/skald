@@ -12,6 +12,7 @@ WRITE = "store.mark = 7 require('skald/save').write('one', { name = 'By the mill
 READ = "local save = require('skald/save') local s = save.list()[1] " \
     "return `{store.mark} {s and s.name} {s and s.scene} {s and save.picture(s.slot)}`"
 LICENCES = "#licences a"
+ICON = "/favicon.ico"
 SCRIPTS = "return [document.scripts.length, document.title, document.querySelector('h1').textContent]"
 SIZES = "return performance.getEntriesByType('resource').map((r) => [r.name.split('/').pop(), r.encodedBodySize])"
 
@@ -30,8 +31,13 @@ def begin(tab):
 
 def licences(tab):
     text = tab.opened(LICENCES)
-    fine = text.startswith("text/plain") and len(text) > 500_000 and "Sébastien Crozet" in text
-    tell("The page links the licences of the engine", fine, f"{len(text)} letters, {text[:60]!r}")
+    said, end = tab.console(), time.time() + 5
+    while not any(ICON in c for c in said) and time.time() < end:
+        time.sleep(0.5)
+        said += tab.console()
+    bad = [c for c in said if c.startswith("SEVERE") and ICON not in c]
+    fine = text.startswith("text/plain") and len(text) > 500_000 and "Sébastien Crozet" in text and not bad
+    tell("The page links the licences of the engine", fine, f"{len(text)} letters, {text[:60]!r}, {bad}")
 
 
 def works(base):
