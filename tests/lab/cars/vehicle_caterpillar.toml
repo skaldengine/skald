@@ -1,0 +1,11 @@
+# A bulldozer on belts, built by art/lab/vehicle/caterpillar.py
+preset = "tank"
+title = "Bulldozer"
+model = "vehicle_caterpillar"
+mass = 18500
+[belts]
+roller = "vehicle_caterpillar_roller"
+link = "vehicle_caterpillar_joint"
+links = 60
+front = { at = [-2.65, 0.80], radius = 0.33, model = "vehicle_caterpillar_front" }
+rear = { at = [2.60, 0.76], radius = 0.31, model = "vehicle_caterpillar_behind" }

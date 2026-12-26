@@ -109,7 +109,7 @@ mod tests {
         let c = clip(json!({ "key": [{ "t": 0 }, { "t": 0.2 }, { "t": 0.5 }, { "t": 0.9 }] }));
         assert_eq!(times(&c, 0.9, 0.5, 1), [(0.2, false, 0), (0.9, true, 0)]);
         assert_eq!(times(&c, 0.9, 0.0, 2), [(0.2, true, 0), (0.5, true, 1)]);
-        let c = clip(json!({ "motion": "held/strike1" }));
+        let c = clip(json!({ "motion": "hero/strike1" }));
         let all = times(&c, 1.0, 0.05, 1);
         assert!(all.len() == 1 && all[0].1 && (all[0].0 - 0.15).abs() < 1e-3, "{all:?}");
     }

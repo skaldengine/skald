@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_steps --like steps --seed 1 --wear 0.5 --size 2.2,1.75,2.6 --group vorrat
-# Stone steps, up towards −z
-[[entity]]
-name = "vorrat_steps"
-model = "vorrat_steps"
-collider = { shape = "mesh", material = "stone" }

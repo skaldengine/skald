@@ -569,7 +569,7 @@ Boats, swimmers and loose bodies ride on exactly the waves you see: picture and 
 - Low sun shines through the crests when you look against it.
 - `waves` scales the fine ripples, `foam` the foam, `swell` adds a swell from a storm far away. [`pool:sea`](scripting.md#water) calls a storm from a script.
 
-A scene has one sea state. Several waters may have `sea`, they all show the first one. Beyond the edge of a height map it is deep. The ground counts within 500 m of the camera, further out the sea is drawn as if it were deep. The cost does not depend on how far you see, see [performance](performance.md). `skald recipe meer` is a boat in rising wind, `skald recipe meer_strand` a beach.
+A scene has one sea state. Several waters may have `sea`, they all show the first one. Beyond the edge of a height map it is deep. The ground counts within 500 m of the camera, further out the sea is drawn as if it were deep. The cost does not depend on how far you see, see [performance](performance.md). `skald recipe sea` is a boat in rising wind, `skald recipe sea_beach` a beach.
 
 #### Boats and things that float
 
@@ -781,7 +781,7 @@ snow = 0.0
 | `fur` | false | Hair: highlights along the strands, light from behind, wind. See [Fur](beasts.md#fur). |
 | `groom` | – | Lets single hairs grow on the skin of figures: coat, head, beard, stubble. See [Hair and fur](hair.md) |
 | `skin` | – | Pores, fine lines, uneven blood and sweat, with `special = "skin"`. See [Skin](faces.md#skin) |
-| `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
+| `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/woodgrain.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains. On `terrain`, where it is 1 if not set: patches of old snow, ridges of hard crust and glazed ice, or old and fresh earth. 0 = everywhere the same |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
 | `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Its texture comes with the engine. Visible up to about 160 m. |
@@ -942,7 +942,7 @@ loop = true
 
 Without a line the creature stays where its position is, and a clip that is not a loop takes it along. With a line the spine follows the line, and the recording moves everything else.
 
-`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `himmel_flug` in the game `lab`, `skald recipe creature.fly` finds it.
+`e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `sky_flight` in the game `lab`, `skald recipe creature.fly` finds it.
 
 `[seat]` lets somebody ride on it, with [`skald/mount`](riding.md#flying):
 

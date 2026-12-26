@@ -7,7 +7,7 @@ for f in crates/skald-cli/tests/editor/*.json; do
   n=$(basename "$f" .json)
   [ $# -gt 0 ] && [[ " $* " != *" $n "* ]] && continue
   scene=editor
-  [[ $n == flat_* ]] && scene=flach_pixel
+  [[ $n == flat_* ]] && scene=flat_pixel
   where=(--game lab edit --scene "$scene")
   [[ $n == project ]] && where=(edit --projects)
   if out=$("$skald" "${where[@]}" --mute --script "$f" 2>&1); then

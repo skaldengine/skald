@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_tower --like tower --seed 1 --wear 0.6 --group vorrat
-# Round stone tower with stairs inside and battlements
-[[entity]]
-name = "vorrat_tower"
-model = "vorrat_tower"
-collider = { shape = "mesh", material = "stone" }

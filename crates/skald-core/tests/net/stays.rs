@@ -92,8 +92,12 @@ fn a_last_save_that_fails_is_told() {
     let (a, o, mut p) = begin("net_full", 1, false);
     let block = o.world.as_ref().unwrap().join("world.tmp");
     say(&mut p.host, "store.gold = 7");
+    let start = std::time::Instant::now();
     std::thread::sleep(std::time::Duration::from_millis(300));
-    std::fs::create_dir(&block).unwrap();
+    while let Err(e) = std::fs::create_dir(&block) {
+        assert!(start.elapsed().as_secs() < 20, "a save never ended: {e}");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
     let e = format!("{:#}", p.host.game.close_world(Halt::Stop).unwrap_err());
     assert!(e.contains("The world could not be saved") && e.contains("world.save"), "{e}");
     std::fs::remove_dir(&block).unwrap();

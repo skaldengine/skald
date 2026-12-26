@@ -35,7 +35,7 @@ pub fn remove(p: &mut Project, file: &str, m: &Machine, name: &str) -> Result<()
 #[cfg(test)]
 mod tests {
     use super::{super::read::read, *};
-    const FILE: &str = "moves/animation_held.toml";
+    const FILE: &str = "moves/animation_hero.toml";
     fn lab() -> Project {
         let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab");
         let mut p = Project::new(game);
@@ -51,7 +51,7 @@ mod tests {
         let before = p.text(FILE).unwrap();
         let m = read(&p, FILE);
         let n = m.states.len();
-        p.transact("add", |p| add(p, FILE, &m, "sit", "held/sit")).unwrap();
+        p.transact("add", |p| add(p, FILE, &m, "sit", "hero/sit")).unwrap();
         let m = read(&p, FILE);
         assert!(m.states.len() == n + 1 && add(&mut p, FILE, &m, "sit", "").is_err());
         p.transact("rename", |p| p.rename_state(FILE, "guard", "alert")).unwrap();

@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_pipe_bend --like pipe_bend --seed 1 --wear 0.4 --size 1.2,1.6,0.4 --group vorrat
-# Pipe that turns from x upwards
-[[entity]]
-name = "vorrat_pipe_bend"
-model = "vorrat_pipe_bend"
-collider = { shape = "mesh", material = "metal" }

@@ -1,0 +1,173 @@
+# The hero and his sword. Models: art/lab/animation/person.py
+[animation_blade]
+special = "runes"
+a = { set = "animation_steel", size = 0.25 }
+b = { set = "animation_engraving", uv = true }
+snow = 0.0
+[animation_gem]
+special = "gem"
+a = { set = "animation_ice", size = 0.1 }
+snow = 0.0
+[animation_gold]
+a = { set = "animation_gold", size = 0.09 }
+b = { set = "animation_enamel", size = 0.06 }
+blend = 8.0
+snow = 0.0
+[animation_grip]
+a = { set = "animation_leather", size = 0.14 }
+snow = 0.0
+[animation_eye]
+a = { set = "animation_leather", size = 0.3, tint = [0.05, 0.04, 0.03], rough = 0.2, bump = 0.0 }
+emissive = [0.8, 0.26, 0.045]
+glow_mask = -1.0
+wear = 0.0
+snow = 0.0
+[animation_trim]
+a = { set = "animation_trim", size = 1.0, uv = true, tint = [0.62, 0.6, 0.58] }
+b = { set = "animation_mud", size = 0.14, tint = [0.22, 0.185, 0.155] }
+cloth = false
+wear = 0.0
+two_sided = true
+folds = 0.0
+snow = 0.0
+[animation_brocade]
+a = { set = "animation_brocade", size = 1.0, uv = true, tint = [0.42, 0.39, 0.36] }
+b = { set = "animation_mud", size = 0.14, tint = [0.22, 0.185, 0.155] }
+cloth = false
+wear = 0.0
+two_sided = true
+folds = 0.0
+snow = 0.0
+[animation_bronze]
+a = { set = "animation_bronze", size = 0.3, bump = 1.0, tint = [0.7, 0.68, 0.64], rough = 1.12 }
+b = { set = "animation_patina", size = 0.12, tint = [0.42, 0.42, 0.38] }
+blend = 4.0
+wear = 0.55
+snow = 0.0
+[animation_dark]
+a = { set = "animation_leather", size = 0.3, tint = [0.1, 0.09, 0.09] }
+wear = 0.0
+snow = 0.0
+[animation_iron]
+a = { set = "animation_iron", size = 0.34, bump = 1.7, tint = [0.52, 0.505, 0.5], rough = 1.2 }
+b = { set = "animation_mud", size = 0.25, tint = [0.3, 0.255, 0.215] }
+blend = 4.0
+wear = 0.75
+snow = 0.0
+[animation_fur]
+a = { set = "animation_hair", size = 1.0, uv = true, tint = [0.075, 0.055, 0.04] }
+two_sided = true
+snow = 0.0
+[animation_fell2]
+a = { set = "animation_hair", size = 1.0, uv = true, tint = [0.17, 0.125, 0.088] }
+two_sided = true
+snow = 0.0
+[animation_furbase]
+a = { set = "animation_hair", size = 0.1, tint = [0.022, 0.017, 0.012], rough = 1.3 }
+snow = 0.0
+[animation_goldthread]
+a = { set = "animation_hair", size = 1.0, uv = true, tint = [0.4, 0.24, 0.1] }
+two_sided = true
+snow = 0.0
+[animation_wood]
+contact = 0.3
+a = { set = "animation_leather", size = 0.1, tint = [1.05, 0.8, 0.58], bump = 0.4 }
+wear = 0.5
+snow = 0.0
+[animation_pumpkin]
+a = { set = "animation_leather", size = 0.3, rough = 0.65, bump = 0.35, tint = [1.45, 0.88, 0.5] }
+wear = 0.5
+snow = 0.0
+[animation_slat]
+a = { set = "animation_slat", size = 1.0, uv = true, bump = 1.2, tint = [0.95, 0.93, 0.92] }
+b = { set = "animation_mud", size = 0.3, tint = [0.4, 0.36, 0.32] }
+wear = 0.0
+snow = 0.0
+[animation_leather]
+a = { set = "animation_leather", size = 0.16, tint = [0.24, 0.2, 0.175], bump = 0.38, rough = 0.8 }
+b = { set = "animation_mud", size = 0.25, tint = [0.5, 0.45, 0.4] }
+wear = 0.12
+snow = 0.0
+[animation_leather2]
+a = { set = "animation_leather", size = 0.11, tint = [0.17, 0.14, 0.125], bump = 0.38, rough = 0.8 }
+wear = 0.12
+snow = 0.0
+[animation_linen]
+a = { set = "animation_linen", size = 0.16, uv = true, tint = [0.42, 0.36, 0.33] }
+b = { set = "animation_mud", size = 0.14, tint = [0.2, 0.17, 0.14] }
+cloth = true
+folds = 0.0
+snow = 0.0
+[animation_mask]
+a = { set = "animation_bronze", size = 0.3, bump = 1.0, tint = [0.7, 0.68, 0.64], rough = 1.12 }
+b = { set = "animation_patina", size = 0.12, tint = [0.42, 0.42, 0.38] }
+blend = 4.0
+wear = 0.55
+snow = 0.0
+[animation_tassel]
+a = { set = "animation_hair", size = 1.0, uv = true, tint = [0.24, 0.045, 0.034] }
+two_sided = true
+snow = 0.0
+[animation_rock]
+a = { set = "animation_wool", size = 0.2, uv = true, tint = [0.3, 0.42, 0.52] }
+b = { set = "animation_mud", size = 0.14, tint = [0.22, 0.185, 0.155] }
+cloth = false
+wear = 0.0
+two_sided = true
+folds = 0.0
+snow = 0.0
+[animation_rockfaden]
+a = { set = "animation_hair", size = 1.0, uv = true, tint = [0.05, 0.035, 0.03] }
+two_sided = true
+snow = 0.0
+[animation_horsehair]
+a = { set = "animation_hair", size = 1.0, uv = true, tint = [0.045, 0.035, 0.032] }
+two_sided = true
+snow = 0.0
+[animation_cord]
+a = { set = "animation_cord", size = 1.0, uv = true, tint = [0.5, 0.4, 0.38] }
+wear = 0.35
+snow = 0.0
+[animation_cord3]
+a = { set = "animation_cord", size = 0.03 }
+wear = 0.35
+snow = 0.0
+[animation_sole]
+a = { set = "animation_leather", size = 0.16, bump = 1.4, tint = [0.34, 0.31, 0.28] }
+b = { set = "animation_mud", size = 0.25 }
+wear = 0.7
+snow = 0.0
+[animation_quilt]
+a = { set = "animation_quilt", size = 0.16, uv = true, tint = [0.55, 0.55, 0.52] }
+b = { set = "animation_mud", size = 0.25, tint = [0.5, 0.45, 0.4] }
+cloth = true
+folds = 0.0
+snow = 0.0
+[animation_quilt2]
+a = { set = "animation_quilt", size = 0.16, tint = [0.42, 0.42, 0.42] }
+cloth = true
+folds = 0.0
+snow = 0.0
+[animation_fabric]
+a = { set = "animation_wool", size = 0.17, uv = true, tint = [0.46, 0.36, 0.35] }
+b = { set = "animation_mud", size = 0.14, tint = [0.2, 0.16, 0.13] }
+cloth = true
+two_sided = true
+folds = 0.0
+snow = 0.0
+[animation_cloak]
+a = { set = "animation_wool", size = 0.2, uv = true, tint = [0.42, 0.35, 0.36] }
+b = { set = "animation_mud", size = 0.14, tint = [0.22, 0.185, 0.155] }
+cloth = false
+wear = 0.0
+two_sided = true
+folds = 0.0
+snow = 0.0
+[animation_woolthread]
+a = { set = "animation_hair", size = 1.0, uv = true, tint = [0.1, 0.016, 0.013] }
+two_sided = true
+snow = 0.0
+[animation_tooth]
+a = { set = "animation_bronze", size = 0.22, tint = [1.35, 1.4, 1.35], rough = 0.8, bump = 0.5 }
+wear = 0.5
+snow = 0.0

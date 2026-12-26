@@ -149,7 +149,7 @@ Panes and bottles whose model is listed in [`breakables.toml`](physics.md#panes)
 | Bottle, tumbler | Closed body with an inner and an outer wall | `color`, `depth` about twice the wall |
 | Ice, crystal, cut stone | Closed body | `flaws`, `haze`, for stones `dispersion` and `bounces = 12` |
 
-`scenes/glas.toml` and `scenes/glas_regen.toml` of the game `lab` show all of these.
+`scenes/glass.toml` and `scenes/glass_rain.toml` of the game `lab` show all of these.
 
 ## `veil`
 
@@ -353,7 +353,7 @@ A picture without glass, veils or decals pays nothing: none of the passes run, a
 | Wall of murky ice filling the picture | 15.7 |
 | Room with stained windows behind the camera, only their beams | 0.3 |
 
-Measured in the scenes `glas`, `glas_regen` and `glas_fahrt` of the lab on an Intel Arc A750 at 1600 × 900, upscaled from 1072 × 604, before the shortcuts below existed. The three passes are called `glass find`, `glass` and `glass beams` in `skald perf`.
+Measured in the scenes `glass`, `glass_rain` and `glass_drive` of the lab on an Intel Arc A750 at 1600 × 900, upscaled from 1072 × 604, before the shortcuts below existed. The three passes are called `glass find`, `glass` and `glass beams` in `skald perf`.
 
 - Thin windows, glass with `thin`, are the cheapest, they need no path through a body.
 - `haze` is the dearest key: light inside murky glass takes further rays, fewer once it has calmed down. A large wall of ice should fill the picture only for a moment.

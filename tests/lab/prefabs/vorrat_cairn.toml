@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_cairn --like cairn --seed 1 --wear 0.4 --group vorrat
-# Pile of flat stones, a waymark
-[[entity]]
-name = "vorrat_cairn"
-model = "vorrat_cairn"
-collider = { shape = "cylinder", size = [0.3, 0.55], offset = [0, 0.55, 0], material = "stone" }

@@ -1,3 +1,3 @@
 # What a step may cost, checked by `skald test`. See docs/en/performance.md, "Limits for a scene".
-[scene.takt]
+[scene.beat]
 allocs = 4000

@@ -24,7 +24,7 @@ def main():
         with urllib.request.urlopen(ask, timeout=120) as r:
             data = r.read()
         if not data.startswith(SIGNS):
-            sys.exit(f"{name}: das ist keine Schriftdatei")
+            sys.exit(f"{name}: das ist none Fontfile")
         to.with_suffix(".tmp").write_bytes(data)
         to.with_suffix(".tmp").replace(to)
         print(f"{name}: {len(data) / 1e6:.1f} MB")
