@@ -18,7 +18,6 @@ use skald_editor::{
     Ask, Cx, Editor, Live, Shell,
     egui::RawInput,
     play::{Mode, Start},
-    toast::Tone,
     viewport::aim,
 };
 use std::{
@@ -201,8 +200,7 @@ impl Table {
     }
     fn tell(&mut self, r: Result<()>) -> bool {
         if let Err(e) = &r {
-            log::error!("{e:#}");
-            self.shell.ed.toasts.add(Tone::Bad, format!("{e:#}"));
+            self.shell.ed.failed(format!("{e:#}"));
         }
         r.is_ok()
     }

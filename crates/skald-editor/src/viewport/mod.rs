@@ -36,6 +36,7 @@ pub use ways::{short, street};
 use crate::named::Named;
 use crate::{
     editor::Cx,
+    packages::repair,
     paint::PICTURE,
     panel::{Home, Panel, PanelInfo},
     theme::{self, icons},
@@ -101,23 +102,32 @@ impl Panel for Viewport {
         crate::play::screen::edge(ui, cx, rect);
     }
 }
-fn problem(ui: &Ui, cx: &mut Cx, r: Rect) {
-    let Some(t) = &cx.ed.problem else { return };
-    let place = crate::console::place(t);
+fn problem(ui: &mut Ui, cx: &mut Cx, r: Rect) {
+    let packages = &cx.ed.projects.packages;
+    let Some(t) = cx.ed.problem.clone().or(packages.hint().cloned()) else { return };
+    let (repair, is_hint) = (packages.repair(&t), cx.ed.problem.is_none());
+    let place = crate::console::place(&t);
     let text = format!("{}  {t}", icons::WARNING);
     let job = ui.painter().layout(text, egui::FontId::proportional(12.5), theme::BRIGHT, (r.width() - 120.0).max(80.0));
-    let size = job.size() + egui::vec2(24.0, 14.0);
+    let more = if repair.is_some() { repair::HIGH + 8.0 } else { 0.0 };
+    let size = egui::vec2(job.size().x.max(more * 10.0), job.size().y + more) + egui::vec2(24.0, 14.0);
     let at = Rect::from_min_size(pos2(r.center().x - size.x / 2.0, r.bottom() - size.y - 14.0), size);
     let line = egui::Stroke::new(1.0, theme::BAD);
     ui.painter().rect(at, 6.0, theme::POPUP.gamma_multiply(0.96), line, egui::StrokeKind::Inside);
     ui.painter().galley(at.min + egui::vec2(12.0, 7.0), job, theme::BRIGHT);
-    if let Some(p) = place {
+    if place.is_some() || repair.is_some() {
         cx.ed.look.over.push(at);
+    }
+    if let Some(p) = place {
         let hit = ui.interact(at, ui.scope_id().with("problem"), egui::Sense::click());
-        hit.named(egui::Role::Alert, t);
+        hit.named(egui::Role::Alert, &t);
         if hit.on_hover_text("Show this place").on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
             crate::code::go(cx, &p);
         }
+    }
+    if let Some(repair) = repair {
+        let foot = at.shrink2(egui::vec2(12.0, 7.0));
+        repair::banner(ui, cx, &repair, foot.with_min_y(foot.bottom() - repair::HIGH), is_hint);
     }
 }
 pub fn below(cx: &Cx, p: glam::Vec3, own: &std::collections::HashSet<u32>) -> Option<glam::Vec3> {

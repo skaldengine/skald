@@ -58,7 +58,7 @@ fn an_old_game_with_every_renamed_word_plays_on_after_the_upgrade() {
     let hinted = || hints(&root, &game).unwrap().iter().any(|h| h.contains("skald upgrade"));
     assert!(hinted(), "nobody says that the game is old");
 
-    let told = run(&root, &game, &Opts { dry: false, objects: false }).unwrap();
+    let told = run(&root, &game, &Opts { dry: false, objects: false, packages: false }).unwrap();
     let look = told["look_at"].as_array().unwrap();
     assert!(look.len() == 1 && look[0]["why"].as_str().unwrap().contains("migrate.luau"), "{told:#}");
     assert_eq!(place.left(), Vec::<String>::new());

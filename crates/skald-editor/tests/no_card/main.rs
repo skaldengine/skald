@@ -2,6 +2,7 @@ mod deeds;
 mod files;
 mod layouts;
 mod objects;
+mod packages;
 mod panels;
 mod playing;
 mod projects;

@@ -675,6 +675,8 @@ A [package](packages.md) brings finished parts, models, materials or scenes that
 
 Before something from somebody else comes into the game, the panel shows a card: who made it, where it is from, what it brings, whether it uses the network, and its licence. Only *Yes, take it* changes the game.
 
+Some parts of the engine became packages. If a game still uses one of them, the message in the console, in the picture and in the box of a stopped game has a button, for example *Add the package platformer*: one click, and the game runs again. A game from before Skald 0.3.0 also uses [names that have changed](changed-names.md). The editor says so when it opens the game, and *Bring the game up to date* converts it and adds the packages it needs, like [`skald upgrade --packages`](cli.md#skald-upgrade---objects---packages---dry). The old files stay in `cache/upgrade/`.
+
 While it is open, the panel asks the lists of the packages in the game for new versions. It uploads nothing.
 
 ## Building the finished game

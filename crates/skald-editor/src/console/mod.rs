@@ -10,8 +10,8 @@ use crate::{
     theme::{self, icons, widgets},
 };
 use egui::{
-    Align2, Color32, FontId, Frame, Margin, RichText, ScrollArea, Sense, TextFormat, Ui, UiBuilder, text::LayoutJob,
-    vec2,
+    Align2, Color32, FontId, Frame, Margin, Rect, RichText, ScrollArea, Sense, TextFormat, Ui, UiBuilder,
+    text::LayoutJob, vec2,
 };
 use pick::Want;
 use serde_json::{Value, json};
@@ -64,8 +64,8 @@ impl Panel for Console {
         let foot = all.with_min_y(all.bottom() - 31.0);
         ui.scope_builder(UiBuilder::new().max_rect(foot), |ui| self.input.ui(ui, cx));
         let body = UiBuilder::new().max_rect(all.with_max_y(foot.top()));
-        let mut open = None;
-        let lines = &cx.ed.log.lines;
+        let (mut open, mut fix) = (None, None);
+        let (lines, packages) = (&cx.ed.log.lines, &cx.ed.projects.packages);
         let hits = &self.hits;
         if hits.is_empty() {
             let more = "Errors in scripts and scenes appear here";
@@ -77,11 +77,18 @@ impl Panel for Console {
             let area = ScrollArea::vertical().auto_shrink(false).stick_to_bottom(true);
             area.show_rows(ui, HIGH, hits.len(), |ui, range| {
                 for i in range {
-                    open = row(ui, &lines[hits[i].0], hits[i].1, i % 2 == 1).or(open.take());
+                    let l = &lines[hits[i].0];
+                    let (line, clicked) = row(ui, l, hits[i].1, i % 2 == 1);
+                    open = clicked.or(open.take());
+                    let repair = packages.repair(&l.text).filter(|_| !packages.is_busy());
+                    let side = line.shrink2(vec2(6.0, 0.0));
+                    fix = repair.filter(|r| r.in_row(ui, side, i)).or(fix.take());
                 }
             });
         });
-        if let Some(at) = open {
+        if let Some(repair) = fix {
+            repair.press(cx);
+        } else if let Some(at) = open {
             crate::code::go(cx, &at);
         }
     }
@@ -159,7 +166,7 @@ pub fn watch(cx: &mut Cx) {
         cx.ed.bring(&["console"]);
     }
 }
-fn row(ui: &mut Ui, l: &Line, times: u32, odd: bool) -> Option<String> {
+fn row(ui: &mut Ui, l: &Line, times: u32, odd: bool) -> (Rect, Option<String>) {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     let (icon, ink, level) = match l.level {
         Level::Error => (icons::X_CIRCLE, theme::BAD, "error"),
@@ -194,7 +201,7 @@ fn row(ui: &mut Ui, l: &Line, times: u32, odd: bool) -> Option<String> {
     if l.text.len() > 100 || l.text.contains('\n') {
         resp.on_hover_text(RichText::new(&l.text).monospace().size(11.5));
     }
-    place.filter(|_| hit)
+    (r, place.filter(|_| hit))
 }
 fn job(l: &Line, times: u32, place: Option<&str>, body: Color32) -> LayoutJob {
     let text = l.text.replace('\n', "  ");

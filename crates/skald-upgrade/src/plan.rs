@@ -89,9 +89,17 @@ pub fn plan(files: &Files, engine: &str, objects: bool) -> Result<Plan> {
     Ok(done)
 }
 pub fn speaks_old(game: &Path) -> Result<bool> {
+    let head = std::fs::read(game.join(GAME)).context("no game.toml")?;
+    if !Head::read(&open(GAME, &head)?.0, "0")?.old_words {
+        return Ok(false);
+    }
     let files = files(game)?;
-    let head = Head::read(&open(GAME, files.get(GAME).context("no game.toml")?)?.0, "0")?;
-    Ok(head.old_words && words(&files)?.files != files)
+    Ok(words(&files)?.files != files)
+}
+pub fn hint(game: &Path) -> Option<String> {
+    speaks_old(game).unwrap_or(false).then(|| {
+        "This game still uses names from before Skald 0.3.0, which mean nothing any more: run skald upgrade".into()
+    })
 }
 
 fn everything(files: &Files, notes: &[Note]) -> Result<Plan> {

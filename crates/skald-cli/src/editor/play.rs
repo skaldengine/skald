@@ -27,8 +27,7 @@ use std::{mem::take, path::PathBuf};
 impl Desk {
     pub(super) fn tell(&mut self, r: Result<()>) -> bool {
         if let Err(e) = &r {
-            log::error!("{e:#}");
-            self.shell.ed.toasts.add(Tone::Bad, format!("{e:#}"));
+            self.shell.ed.failed(format!("{e:#}"));
         }
         r.is_ok()
     }
