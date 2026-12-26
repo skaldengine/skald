@@ -15,7 +15,7 @@ fire = true
 [[object]]
 name = "wall"
 pos = [-1, 1, 0]
-collider = "box"
+collider = { shape = "box", size = [0.5, 0.5, 0.5] }
 
 [[object]]
 name = "spot"
@@ -30,9 +30,14 @@ name = "folder/box"
 model = "crate"
 
 [[object]]
+name = "folder/eye"
+pos = [0, 1.5, 0]
+light = { kind = "spot", target = [1.5, 0.5, 0] }
+
+[[object]]
 name = "torch"
 prefab = "torch"
-pos = [2, 3, 0]
+pos = [2, 3.6, 0]
 
 [[object]]
 name = "wagon"

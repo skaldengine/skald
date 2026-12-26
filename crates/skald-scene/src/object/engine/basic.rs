@@ -78,7 +78,7 @@ fn light() -> Component {
         Row("radius", Number, range(0.0, 5.0, "m"), "Size of the source, larger makes softer shadows"),
         Row("pos", Vector, unit("m"), "Place of the lamp, measured from the object"),
         Row("dir", Vector, None, "Where it shines, turns with the object"),
-        Row("target", Vector, unit("m"), "Instead of dir: a point in the scene it looks at"),
+        Row("target", Vector, unit("m"), "Instead of dir: a point it looks at, measured like the pos of the object"),
         Row("roll", Number, range(-180.0, 180.0, "°"), "Turn around its own axis"),
         Row("inner", Number, range(0.0, 89.0, "°"), "Full light up to this angle"),
         Row("outer", Number, range(1.0, 89.0, "°"), "No light from this angle on"),
