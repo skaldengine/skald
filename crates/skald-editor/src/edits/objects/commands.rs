@@ -5,7 +5,7 @@ use crate::{
     theme::icons,
 };
 use anyhow::{Context, Result, ensure};
-use skald_edit::{Item, Project, ThingId, Value, actions::Args, json};
+use skald_edit::{Item, Project, Value, actions::Args, json};
 use std::collections::HashSet;
 
 pub const MAKE: &[Action] = &[
@@ -49,9 +49,20 @@ pub fn add(p: &mut Project, file: &str, parent: Option<Item>, more: Value) -> Re
     let answer = p.act("object.add", &args)?;
     found(p, file, &answer).first().copied().context("the new object cannot be found")
 }
-pub fn add_free(p: &mut Project, file: &str, parent: Option<Item>, stem: &str, with: Value) -> Result<Item> {
+pub fn add_free(
+    p: &mut Project,
+    file: &str,
+    parent: Option<Item>,
+    stem: &str,
+    prefab: Option<&str>,
+    with: Value,
+) -> Result<Item> {
     let name = free(p, file, parent, if stem.is_empty() { "object" } else { stem });
-    add(p, file, parent, json!({ "name": name, "with": with }))
+    let mut more = json!({ "name": name, "with": with });
+    if let Some(prefab) = prefab {
+        more["prefab"] = prefab.into();
+    }
+    add(p, file, parent, more)
 }
 fn make(cx: &mut Cx, child: bool) {
     let file = cx.ed.stage_file();
@@ -129,10 +140,10 @@ pub fn select_all(ed: &mut Editor) {
     let p = &ed.docs.p;
     let Some(all) = p.objects(&ed.stage_file()) else { return };
     let items = all.top().iter().filter_map(|i| p.object_item(&all, *i));
-    let free: Vec<Item> = items.filter(|i| !ed.select.locked.contains(&i.thing)).collect();
+    let free: Vec<Item> = items.filter(|i| !ed.select.is_locked(*i)).collect();
     ed.select.set(free);
 }
-pub fn others(ed: &Editor) -> HashSet<ThingId> {
+pub fn others(ed: &Editor) -> HashSet<Item> {
     let p = &ed.docs.p;
     let Some(all) = p.objects(&ed.stage_file()) else { return HashSet::new() };
     let mut kept: HashSet<usize> = HashSet::new();
@@ -144,6 +155,7 @@ pub fn others(ed: &Editor) -> HashSet<ThingId> {
         kept.insert(i);
         open.extend(all.below(i));
     }
-    let rest = (0..all.len()).filter(|i| !kept.contains(i) && !all.is_root(*i));
-    rest.filter_map(|i| all.own(i)).collect()
+    let above = |i: usize| all.parent(i).is_none_or(|up| kept.contains(&up) || all.is_root(up));
+    let rest = (0..all.len()).filter(|i| !kept.contains(i) && !all.is_root(*i) && above(*i));
+    rest.filter_map(|i| p.object_item(&all, i)).collect()
 }

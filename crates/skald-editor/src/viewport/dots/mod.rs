@@ -1,5 +1,6 @@
 mod beside;
 mod find;
+mod own;
 mod write;
 
 pub use beside::{flat, get, turned};
@@ -86,7 +87,7 @@ impl Dots {
         let Some(l) = &cx.live else { return vec![] };
         let (world, sel) = (l.game.world.borrow(), &cx.ed.select);
         let w = View::new(&world, cx.ed);
-        let mine = sel.items().iter().rev().take(6).filter(|i| !sel.locked.contains(&i.thing));
+        let mine = sel.items().iter().rev().take(6).filter(|i| !sel.is_locked(**i));
         mine.flat_map(|i| of(&w, &cx.ed.docs.p, *i, self.ways.road())).collect()
     }
     pub fn marks(&self, cx: &Cx, p: &Proj) -> Vec<Mark> {

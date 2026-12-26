@@ -1,0 +1,115 @@
+[env]
+sun_angle = 215
+sun_height = 21
+sun_color = [1.0, 0.80, 0.58]
+sun_strength = 7.0
+moon = false
+sky = 1.0
+clouds = 0.4
+aurora = 0.0
+zenith = [0.075, 0.180, 0.420]
+horizon = [0.56, 0.52, 0.52]
+fog = 0.005
+exposure = 1.0
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [6.5, 4.2, 10.5]
+target = [-0.4, 0.8, 0]
+fov = 42
+
+[[object]]
+name = "ground"
+model = "plain"
+
+[[object]]
+name = "buildings"
+
+[[object]]
+name = "buildings/hut"
+model = "hut"
+pos = [-5, 0, -5]
+rot = [205, 0, 0]
+collider = "mesh"
+
+[[object]]
+name = "buildings/well"
+model = "well"
+pos = [3.2, 0, -4.4]
+rot = [30, 0, 0]
+
+[[object]]
+name = "fence"
+pos = [0, 0, -8.5]
+
+[[object]]
+name = "fence/left"
+model = "fence"
+pos = [-2, 0, 0]
+
+[[object]]
+name = "fence/middle"
+model = "fence"
+pos = [2, 0, 0]
+
+[[object]]
+name = "fence/right"
+model = "fence"
+pos = [6, 0, 0]
+
+[[object]]
+name = "market"
+prefab = "stand"
+pos = [-3.6, 0, 1.6]
+rot = [150, 0, 0]
+
+[[object]]
+name = "lamp_west"
+prefab = "lamp"
+pos = [-6.4, 0, 0.2]
+
+[[object]]
+name = "lamp_east"
+prefab = "lamp"
+pos = [5, 0, -1.6]
+rot = [180, 0, 0]
+glow = 2
+set."flame".light = { power = 40, color = [1, 0.5, 0.2] }
+
+[[object]]
+name = "cart"
+model = "cart"
+pos = [1.4, 0, 0.6]
+rot = [38, 0, 0]
+tags = ["trade"]
+body = { mass = 240, drag = 0.2 }
+collider = { shape = "box", size = [0.8, 0.5, 1.1], offset = [0, 0.7, 0], material = "wood" }
+light = { power = 6, range = 5, color = [1, 0.7, 0.4], pos = [0, 1.6, -0.9] }
+
+[[object]]
+name = "cart/barrel"
+model = "barrel"
+pos = [-0.2, 0.72, 0.35]
+rot = [20, 0, 0]
+scale = 0.8
+
+[[object]]
+name = "cart/crate"
+model = "crate"
+pos = [0.2, 0.72, -0.4]
+rot = [-8, 0, 0]
+scale = 0.6
+
+[[object]]
+name = "cart/lantern"
+model = "lantern"
+pos = [0.75, 0.9, -0.9]
+light = { power = 8, range = 6, color = [1, 0.6, 0.3] }
+
+[[object]]
+name = "old_crate"
+model = "crate"
+pos = [3.6, 0, 1.6]
+rot = [25, 0, 0]
+active = false

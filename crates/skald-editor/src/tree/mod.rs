@@ -224,8 +224,8 @@ fn seen<'a>(cx: &'a Cx, info: &'a Info) -> filter::Seen<'a> {
         info,
         values: cx.ed.docs.p.values(info.id),
         selected: cx.ed.select.items().iter().any(|i| i.thing == info.id),
-        hidden: cx.ed.select.hidden.contains(&info.id),
-        locked: cx.ed.select.locked.contains(&info.id),
+        hidden: cx.ed.select.is_hidden(info.id),
+        locked: cx.ed.select.is_locked(info.id),
         agent: cx.ed.review.has(info.id),
     }
 }

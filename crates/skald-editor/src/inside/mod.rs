@@ -68,6 +68,7 @@ impl Editor {
         }
         self.docs.map = WorldMap::build(&self.docs.p, w, self.docs.way_in());
         self.map_objects(w);
+        self.map_kept(w);
         self.look.frame = self.docs.inside.as_ref().map(|i| i.frame(&self.docs.p, Some(w))).unwrap_or_default();
     }
 }

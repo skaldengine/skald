@@ -20,7 +20,7 @@ pub fn wheels(p: &mut Project, item: Item) -> Result<Item> {
     put("vehicle", json!(true))?;
     for (name, x, z) in PLACES {
         let wheel = if z < 0.0 { json!({ "steer": true }) } else { json!(true) };
-        add_free(p, &file, Some(item), &format!("wheel_{name}"), json!({ "pos": [x, 0.35, z], "wheel": wheel }))?;
+        add_free(p, &file, Some(item), &format!("wheel_{name}"), None, json!({ "pos": [x, 0.35, z], "wheel": wheel }))?;
     }
     Ok(find(p))
 }
