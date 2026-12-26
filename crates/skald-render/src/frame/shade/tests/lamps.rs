@@ -155,8 +155,12 @@ fn a_flame_that_trembles_does_not_draw_its_shadows_anew() {
     let mut seen = HashSet::new();
     for turn in 3..6 {
         let due = all.due(&lamp, &hero, turn, (6, 3));
-        assert!(due.contains(&(0, 0)) && due.len() <= 3, "the shadow of the hero never waits: {due:?}");
+        assert!(due[0] == (0, 0) && due.len() <= 4, "the shadow of the hero never waits: {due:?}");
         seen.extend(due);
     }
     assert_eq!(seen.len(), FACES, "nobody else waits for long");
+    let close = [(Vec3::from(lamp[0].pos) + Vec3::X * 0.2, true)];
+    for turn in 6..9 {
+        assert_eq!(all.due(&lamp, &close, turn, (8, 3)).len(), FACES, "whoever stands at the lamp is on every side");
+    }
 }

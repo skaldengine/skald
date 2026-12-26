@@ -30,7 +30,7 @@ pub const BASIC: Grade = Grade {
     size: 1024,
     soft: false,
     triangles: 150_000,
-    lamps: Lamps { most: 4, size: 256, faces: 6, again: 3, triangles: 50_000 },
+    lamps: Lamps { most: 4, size: 256, faces: 8, again: 3, triangles: 50_000 },
 };
 pub const MODEST: Grade = Grade {
     reach: &[10.0, 35.0, 120.0, 420.0],

@@ -12,7 +12,6 @@ const KEYED: u32 = 2048;
 const CHANNELS: u32 = 255;
 const KEEPS: f32 = 1.6;
 const PAGES_REST: u64 = 30;
-const HURRY: u64 = 3;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -70,14 +69,11 @@ impl Holder {
         }
         all
     }
-    fn urgency(&self, face: usize, m: Mark, (turn, arrived): (u64, u64)) -> Option<u64> {
+    fn urgency(&self, face: usize, m: Mark, (turn, arrived): (u64, u64)) -> Option<(bool, u64)> {
         let f = &self.faces[face];
         let age = turn - f.drawn;
-        if m.moves {
-            return Some(age * HURRY);
-        }
         let finer = arrived != f.arrived && age >= PAGES_REST;
-        (m.sum != f.mark || finer || self.look.has_left(f.pos)).then_some(age)
+        (m.moves || m.sum != f.mark || finer || self.look.has_left(f.pos)).then_some((m.moves, age))
     }
 }
 #[derive(Default)]
@@ -133,21 +129,21 @@ impl LampShadows {
             let marks = h.marks(who, k);
             if h.shown.is_none_or(|s| s.differs(&h.look)) {
                 let first = h.look.all().next().unwrap_or(FACES);
-                asked.push(((h.shown.is_none(), now.0 - h.faces[first].drawn), k, None, marks));
+                asked.push(((h.shown.is_none(), true, now.0 - h.faces[first].drawn), k, None, marks));
                 continue;
             }
             let wants = h.look.all().filter_map(|face| Some((h.urgency(face, marks[face], now)?, face)));
-            asked.extend(wants.map(|(age, face)| ((false, age), k, Some(face), marks)));
+            asked.extend(wants.map(|((moves, age), face)| ((false, moves, age), k, Some(face), marks)));
         }
         asked.sort_by(|a, b| b.0.cmp(&a.0).then((a.1, a.2).cmp(&(b.1, b.2))));
-        for (_, k, face, marks) in asked {
+        for ((_, moves, _), k, face, marks) in asked {
             let Some(h) = &mut self.all[k] else { continue };
             let faces: Vec<usize> = face.map_or_else(|| h.look.all().collect(), |f| vec![f]);
-            if faces.len() > left || face.is_some() && again == 0 {
+            if faces.len() > left || !moves && again == 0 {
                 continue;
             }
             left -= faces.len();
-            again -= face.is_some() as usize;
+            again -= !moves as usize;
             h.shown = Some(h.look);
             for f in faces {
                 let mark = if marks[f].moves { 0 } else { marks[f].sum };
