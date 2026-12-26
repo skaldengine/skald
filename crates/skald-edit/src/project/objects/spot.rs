@@ -47,14 +47,16 @@ impl Stand {
     fn turn(&self) -> DQuat {
         turn(self.deg.to_array())
     }
+    pub fn point(&self, local: DVec3) -> DVec3 {
+        self.pos + self.turn() * (self.scale * local)
+    }
     pub fn below(&self, local: &Self) -> Self {
         let deg = match () {
             _ if upright(self.deg) => local.deg + self.deg,
             _ if flat(self.deg) && flat(local.deg) => local.deg + self.deg,
             _ => DVec3::from_array(degrees(self.turn() * local.turn())),
         };
-        let pos = self.pos + self.turn() * (self.scale * local.pos);
-        Self { pos, deg, scale: self.scale * local.scale }
+        Self { pos: self.point(local.pos), deg, scale: self.scale * local.scale }
     }
     pub fn seen_from(&self, parent: &Self) -> Self {
         let back = parent.turn().inverse();

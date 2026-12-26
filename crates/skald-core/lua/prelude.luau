@@ -40,8 +40,13 @@ local running = {}
 local current = {}
 local frozen = false
 local late = _late or function() return false end
+local fault = _fault or function() end
 
-local function trace(e) return debug.traceback(tostring(e), 2) end
+local function plain(e) return debug.traceback(tostring(e), 2) end
+local function trace(e)
+    fault(e)
+    return debug.traceback(tostring(e), 2)
+end
 local function add_to(wrong, why)
     if not why then return wrong end
     wrong = wrong or {}
@@ -64,6 +69,7 @@ local function resume(t, ...)
             return nil
         end
         t.dead = true
+        fault(kind, t.co)
         return debug.traceback(t.co, tostring(kind))
     end
     if coroutine.status(t.co) == "dead" then
@@ -75,7 +81,7 @@ local function resume(t, ...)
 end
 
 local function holds(t)
-    local ok, value = xpcall(t.arg, trace)
+    local ok, value = xpcall(t.arg, if t.excuse then plain else trace)
     if ok then return value, nil end
     t.dead = true
     if t.excuse and t.excuse(t) then return false, nil end

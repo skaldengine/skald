@@ -92,8 +92,7 @@ fn add(cx: &mut Cx, name: &str) {
 fn rename(cx: &mut Cx, new: &str) {
     let (file, new) = (path(cx), new.trim().to_string());
     let Some(old) = cx.ed.moves.pick.clone().filter(|o| *o != new) else { return };
-    let m = read::read(&cx.ed.docs.p, &file);
-    if cx.ed.edit(&format!("Rename state {old}"), |p| change::rename(p, &file, &m, &old, &new)).is_some() {
+    if cx.ed.edit(&format!("Rename state {old}"), |p| p.rename_state(&file, &old, &new)).is_some() {
         cx.ed.moves.pick = Some(new);
     }
 }
