@@ -41,7 +41,8 @@ jobs:
       - name: The laboratory as objects
         if: ${{ !cancelled() }}
         run: |
-          mkdir -p out && cp -r tests/lab lab && cd lab
+          python3 scripts/packages.py
+          mkdir -p out && cp -r tests/lab lab && cp -r packages lab/packages && cd lab
           ../target/fast/skald upgrade --objects > ../out/said.txt 2>&1 || true
           rm -rf cache && cd .. && diff -ru tests/lab lab > out/lab.diff || true
           cp -r lab/scenes lab/scripts lab/prefabs out/
