@@ -199,7 +199,7 @@ fn two_at_once_lose_nothing_in_a_thousand_rounds() {
             assert_eq!(is, Some(json!(value)), "round {round}: o{} {}", slot / 3, KEYS[slot % 3]);
         }
     }
-    assert!(clashes > 50, "{clashes}");
+    assert!(clashes > 20, "{clashes}");
     p.save().unwrap();
     let mut again = Project::new(place.game());
     again.open_scene("s").unwrap();

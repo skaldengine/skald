@@ -238,7 +238,7 @@ mod tests {
             (seed >> 33) % below
         };
         for round in 0..1000 {
-            let (who, at, n) = (roll(5), roll(4) as usize, roll(30) + 1);
+            let (who, at, n) = (roll(5), roll(4) as usize, roll(30) + 101);
             let (what, key) = places[at];
             let value = if key == "pos" { json!([n, 0, 0]) } else { json!(n) };
             if who == 4 {
