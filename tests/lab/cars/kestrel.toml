@@ -1,7 +1,7 @@
-# The lab's car, built by art/lab/fahrzeug/bauen.py: a coupé for the track with the engine at the back
+# The lab's car, built by art/lab/vehicle/make.py: a coupé for the track with the engine at the back
 preset = "gt"
 title = "Kestrel R"
-model = "fahrzeug_auto"
+model = "vehicle_auto"
 mass = 1420
 size = [4.52, 1.92, 1.19]
 wheelbase = 2.60
@@ -12,33 +12,33 @@ eyes = [-0.37, 0.975, 0.17]
 track = 1.62
 radius = 0.343
 width = 0.265
-wheel = "fahrzeug_rad_v"
-caliper = "fahrzeug_sattel_v"
+wheel = "vehicle_wheel_v"
+caliper = "vehicle_saddle_v"
 [rear]
 track = 1.60
 radius = 0.361
 width = 0.325
-wheel = "fahrzeug_rad_h"
-caliper = "fahrzeug_sattel_h"
+wheel = "vehicle_wheel_h"
+caliper = "vehicle_saddle_h"
 
 [cabin]
-wheel = "fahrzeug_lenkrad"
+wheel = "vehicle_steeringwheel"
 at = [-0.37, 0.715, -0.335]
 tilt = 24
-driver = "fahrzeug_fahrer"
-glass = "fahrzeug_scheiben"
+driver = "vehicle_driver"
+glass = "vehicle_discs"
 clear = true
 glass_holds = 14
 [lamps]
-brake = "fahrzeug_rueck"
-front = "fahrzeug_licht"
+brake = "vehicle_back"
+front = "vehicle_light"
 beam = 1500
 beam_at = [0, 0.52, -2.32]
 breaks = 9
 
 # One arm in the middle, as race cars have it
 [[wiper]]
-model = "glas_wischer"
+model = "glass_wiper"
 at = [0, 0.821, -0.874]
 rot = [180, -63.1, 0]
 reach = [0.095, 0.565]
@@ -46,7 +46,7 @@ swing = [22, 158]
 
 [[part]]
 name = "nose"
-model = "fahrzeug_bug"
+model = "vehicle_nose"
 side = "front"
 holds = 9
 mass = 11
@@ -54,7 +54,7 @@ half = [0.85, 0.22, 0.28]
 middle = [0, 0.36, -1.93]
 [[part]]
 name = "wing"
-model = "fahrzeug_fluegel"
+model = "vehicle_wing"
 side = "rear"
 holds = 7
 mass = 7
@@ -62,7 +62,7 @@ half = [0.80, 0.14, 0.18]
 middle = [0, 1.10, 1.95]
 [[part]]
 name = "left mirror"
-model = "fahrzeug_spiegel_l"
+model = "vehicle_mirror_l"
 side = "left"
 holds = 3.5
 mass = 1
@@ -70,7 +70,7 @@ half = [0.12, 0.06, 0.07]
 middle = [-0.93, 0.92, -0.42]
 [[part]]
 name = "right mirror"
-model = "fahrzeug_spiegel_r"
+model = "vehicle_mirror_r"
 side = "right"
 holds = 3.5
 mass = 1

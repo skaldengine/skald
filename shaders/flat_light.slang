@@ -1,14 +1,26 @@
 #include "flat_types.slang"
 
 struct Push {
-    Flat* f;
-    Glim* glims;
-    float4* walls;
-    float2* solid;
-    uint* depth;
+    Ref<Flat> f;
+    Ref<Glim> glims;
+    Ref<float4> walls;
+    Ref<float2> solid;
+    Ref<uint> depth;
     uint lamp_count, wall_count;
 };
-[[vk::push_constant]] Push pc;
+PASS(Push);
+
+#ifdef WEB
+[[vk::binding(20, 2)]] RWStructuredBuffer<Atomic<uint>> NEAREST;
+[[vk::binding(20, 2)]] StructuredBuffer<uint> NEAREST_KNOWN;
+void set_far(uint at) { NEAREST[at].store(asuint(1e9)); }
+void bring_near(uint at, float d) { NEAREST[at].min(asuint(d)); }
+float nearest(uint at) { return asfloat(NEAREST_KNOWN[at]); }
+#else
+#define set_far(at) pc.depth[at] = asuint(1e9)
+#define bring_near(at, d) InterlockedMin(pc.depth[at], asuint(d))
+#define nearest(at) asfloat(pc.depth[at])
+#endif
 
 static const float REACH = 14;
 
@@ -23,7 +35,7 @@ float meet(float2 dir, float2 a, float2 b) {
 
 [shader("compute")] [numthreads(64, 1, 1)]
 void clear(uint3 id: SV_DispatchThreadID) {
-    if (id.x < pc.lamp_count * RAYS) pc.depth[id.x] = asuint(1e9);
+    if (id.x < pc.lamp_count * RAYS) set_far(id.x);
 }
 
 float sun_shift(Glim g, float r) { return frac(dot(g.pos.xy, float2(-g.dir.y, g.dir.x)) * RAYS / (2 * r)); }
@@ -36,7 +48,7 @@ void cast(uint3 id: SV_DispatchThreadID) {
     uint row = id.y * RAYS;
     if (g.flags & G_SUN) {
         float2 d = g.dir, s = float2(-d.y, d.x);
-        float r = length(pc.f->half_size) * 1.5;
+        float r = length(FLAT.half_size) * 1.5;
         float2 a = float2(dot(w.xy, s), dot(w.xy, d)), b = float2(dot(w.zw, s), dot(w.zw, d));
         if (a.x > b.x) { float2 t = a; a = b; b = t; }
         float shift = sun_shift(g, r) - .5;
@@ -46,7 +58,7 @@ void cast(uint3 id: SV_DispatchThreadID) {
         for (int i = from; i <= to; i++) {
             float x = ((i - shift) / RAYS * 2 - 1) * r;
             float t = saturate((x - a.x) / max(b.x - a.x, 1e-6));
-            InterlockedMin(pc.depth[row + i], asuint(lerp(a.y, b.y, t) + 1000));
+            bring_near(row + i, lerp(a.y, b.y, t) + 1000);
         }
         return;
     }
@@ -62,8 +74,7 @@ void cast(uint3 id: SV_DispatchThreadID) {
     int from = int(ceil(s)), to = int(floor(s + da / (2 * PI) * RAYS));
     for (int i = from; i <= to; i++) {
         float ang = (i + .5) / RAYS * 2 * PI;
-        InterlockedMin(pc.depth[row + uint((i + int(RAYS) * 2) % int(RAYS))],
-            asuint(meet(float2(cos(ang), sin(ang)), a, b)));
+        bring_near(row + uint((i + int(RAYS) * 2) % int(RAYS)), meet(float2(cos(ang), sin(ang)), a, b));
     }
 }
 
@@ -71,7 +82,7 @@ struct M { float4 pos: SV_Position; };
 [shader("vertex")]
 M solid_vs(uint vi: SV_VertexID) {
     M o;
-    o.pos = float4(pc.solid[vi] / pc.f->half_size * float2(1, -1), 0, 1);
+    o.pos = PLACED(float4(pc.solid[vi] / FLAT.half_size * float2(1, -1), 0, 1));
     return o;
 }
 [shader("fragment")]
@@ -88,15 +99,15 @@ V lamp_vs(uint vi: SV_VertexID, uint id: SV_InstanceID) {
                                  float2(-1, -1), float2(1, 1), float2(-1, 1) };
     Glim g = pc.glims[id];
     V o;
-    o.at = g.flags & G_SUN ? Q[vi] * pc.f->half_size : g.pos.xy + Q[vi] * g.range;
-    o.pos = float4(o.at / pc.f->half_size * float2(1, -1), 0, 1);
+    o.at = g.flags & G_SUN ? Q[vi] * FLAT.half_size : g.pos.xy + Q[vi] * g.range;
+    o.pos = PLACED(float4(o.at / FLAT.half_size * float2(1, -1), 0, 1));
     o.id = id;
     return o;
 }
 
 float seen(uint row, float u) {
     uint i = uint(frac(u) * RAYS) % RAYS;
-    return asfloat(pc.depth[row + i]);
+    return nearest(row + i);
 }
 float shade(uint row, float u, float d, float r, bool sun, out float into, out float by) {
     float first = seen(row, u);
@@ -137,7 +148,7 @@ L lamp_fs(V v) {
     if (sun) {
         dir = normalize(float3(-g.dir, max(g.pos.z, .05)));
         float2 s = float2(-g.dir.y, g.dir.x);
-        float r = length(pc.f->half_size) * 1.5;
+        float r = length(FLAT.half_size) * 1.5;
         u = dot(v.at, s) / r * .5 + .5 + sun_shift(g, r) / RAYS;
         along = dot(v.at, g.dir) + 1000;
     } else {
@@ -156,11 +167,11 @@ L lamp_fs(V v) {
     if (g.flags & G_SHADOW) {
         float into, by;
         open = shade(v.id * RAYS, u, along, g.radius, sun, into, by);
-        float2 off = abs(sun ? v.at + g.dir * (by - along) : g.pos.xy - to / d * by) - pc.f->half_size;
+        float2 off = abs(sun ? v.at + g.dir * (by - along) : g.pos.xy - to / d * by) - FLAT.half_size;
         open = lerp(1, open, saturate((REACH - max(off.x, off.y)) / 4));
-        float2 uv = v.pos.xy / pc.f->size;
-        float hard = T2[pc.f->mask].SampleLevel(S_LINEAR, flat_uv(pc.f, v.at), 0).x;
-        float sunk = exp(-into / max(pc.f->soak, 1e-3) * 2.5);
+        float2 uv = v.pos.xy / FLAT.size;
+        float hard = HARD_OF(FLAT).SampleLevel(S_LINEAR, flat_uv(FLAT, v.at), 0).x;
+        float sunk = exp(-into / max(FLAT.soak, 1e-3) * 2.5);
         if (sun) sunk *= smoothstep(-.3, -.05, along - seen(v.id * RAYS, u));
         open = lerp(open, sunk, hard);
     }

@@ -1,0 +1,48 @@
+# ---------------- Course
+[[entity]]
+name = "wall0"
+model = "climbing_rampart0"
+pos = [0, 0, 19]
+collider = { shape = "mesh" }
+
+[[entity]]
+name = "wall1"
+model = "climbing_rampart1"
+pos = [0, 0, 19]
+collider = { shape = "mesh" }
+
+[[entity]]
+name = "trunk"
+model = "climbing_beam"
+pos = [-3.5, 5.97, -5.6]
+collider = { shape = "mesh" }
+
+[[entity]]
+name = "ladder"             # its foot stands on the lower terrace, people climb on its -z side
+model = "climbing_ladder"
+pos = [-6.02, 7.4, -11.4]
+rot = [-90, 0, 0]
+ladder = { height = 4.3, width = 0.46, step = 0.28, first = 0.30 }
+
+[[entity]]
+name = "swing"
+character = "climbing_rope"
+pos = [-0.2, 14.95, -11.6]
+rope = {}
+
+[[entity]]
+name = "swing_ring"
+model = "climbing_hook"
+pos = [-0.2, 14.97, -11.6]
+
+[[entity]]
+name = "abseil"
+character = "climbing_rope"
+pos = [11.0, 7.35, -7.55]
+rope = { length = 4.6 }
+
+[[entity]]
+name = "hook"
+model = "climbing_hook"
+pos = [7.4, 9.9, 28.7]
+tags = ["grapple"]

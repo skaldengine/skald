@@ -3,7 +3,7 @@ use crate::{EmitterDesc, EntityDesc};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
-const MOVES: [&str; 6] = ["fast", "gravity", "drag", "spin_drag", "lock", "center"];
+pub(super) const MOVES: [&str; 6] = ["fast", "gravity", "drag", "spin_drag", "lock", "center"];
 const SAME: [&str; 7] = ["sprite", "fire", "ladder", "rope", "boat", "plane", "collider"];
 const KEPT: [&str; 2] = ["wheel", "camera"];
 const ELSEWHERE: [&str; 2] = ["vehicle", "sound"];

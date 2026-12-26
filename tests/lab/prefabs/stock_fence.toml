@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new stock_fence --like fence --seed 1 --wear 0.5 --group stock
+# Pasture fence: posts and split rails
+[[entity]]
+name = "stock_fence"
+model = "stock_fence"
+collider = { shape = "box", size = [2, 0.575, 0.076], offset = [0, 0.575, 0], material = "wood" }

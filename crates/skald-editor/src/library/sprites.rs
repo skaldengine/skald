@@ -118,7 +118,7 @@ mod tests {
     #[test]
     fn a_figure_stands_on_its_picture() {
         let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab");
-        for n in ["cave/hero", "knochen/knight"] {
+        for n in ["cave/hero", "bone/knight"] {
             let i = picture(&game, n).unwrap();
             let (size, px) = (i.resolution(), i.pixels());
             let full = px.iter().filter(|c| c.a() > 128).count() as f32 / px.len() as f32;

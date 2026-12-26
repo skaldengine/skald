@@ -1,0 +1,184 @@
+# Glass, crystals, liquids, veils: everything light passes through. All keys: skald docs scene-format
+
+# ---------------- Vessels
+[glass_clear]                               # hand-blown glass
+glass = { color = [0.72, 0.86, 0.80], depth = 0.02, ior = 1.5, wavy = 0.05, wave_size = 0.03, dirt = 0.32, scratches = 0.35 }
+[glass_green]
+glass = { color = [0.10, 0.34, 0.12], depth = 0.006, ior = 1.5, wavy = 0.05, wave_size = 0.03, dirt = 0.4, scratches = 0.3 }
+[glass_brown]
+glass = { color = [0.50, 0.20, 0.03], depth = 0.005, ior = 1.5, wavy = 0.05, wave_size = 0.03, dirt = 0.35, scratches = 0.3 }
+[glass_crystalglass]
+glass = { color = [0.97, 0.99, 0.98], depth = 0.10, ior = 1.56, dispersion = 0.018, dirt = 0.10 }
+[glass_wine]
+glass = { color = [0.45, 0.012, 0.018], depth = 0.02, ior = 1.34 }
+[glass_absinth]
+glass = { color = [0.40, 0.80, 0.10], depth = 0.05, ior = 1.36, haze = 0.25, haze_color = [0.55, 0.95, 0.35] }
+[glass_tincture]
+glass = { color = [0.03, 0.22, 0.75], depth = 0.05, ior = 1.35 }
+[glass_oil]
+glass = { color = [0.95, 0.55, 0.06], depth = 0.04, ior = 1.47 }
+[glass_potion]                              # glows by itself
+glass = { color = [0.75, 0.15, 0.85], depth = 0.05, ior = 1.35, haze = 0.55, haze_color = [0.8, 0.35, 1.0] }
+emissive = [0.10, 0.015, 0.16]
+
+# ---------------- Cut stones
+[glass_diamond]
+glass = { color = [0.99, 0.995, 1.0], depth = 0.05, ior = 2.2, dispersion = 0.055, bounces = 12 }
+[glass_emerald]
+glass = { color = [0.04, 0.62, 0.24], depth = 0.03, ior = 1.58, dispersion = 0.014, flaws = 0.25, flaw_size = 0.02, bounces = 10 }
+[glass_ruby]
+glass = { color = [0.72, 0.015, 0.05], depth = 0.022, ior = 1.76, dispersion = 0.018, bounces = 10 }
+
+# ---------------- Grown
+[glass_quartz]
+glass = { color = [0.90, 0.94, 0.97], depth = 0.20, ior = 1.55, flaws = 0.45, flaw_size = 0.09, haze = 0.08, dirt = 0.12 }
+[glass_amethyst]
+glass = { color = [0.42, 0.13, 0.74], depth = 0.22, ior = 1.55, flaws = 0.55, flaw_size = 0.20, haze = 0.22, haze_color = [0.72, 0.45, 1.0], dirt = 0.10 }
+[glass_amber]
+glass = { color = [0.88, 0.36, 0.03], depth = 0.030, ior = 1.54, flaws = 0.35, flaw_size = 0.018, haze = 0.30, haze_color = [1.0, 0.62, 0.18] }
+[glass_jade]
+glass = { color = [0.22, 0.62, 0.34], depth = 0.016, ior = 1.62, haze = 0.95, haze_color = [0.62, 0.95, 0.72], rough = 0.22 }
+[glass_ice]
+glass = { color = [0.36, 0.74, 0.88], depth = 1.5, ior = 1.31, flaws = 0.62, flaw_size = 0.55, haze = 0.34, haze_color = [0.75, 0.92, 1.0], wavy = 0.16, wave_size = 0.34, rough = 0.06 }
+
+# ---------------- Panes
+[glass_disc]                            # old window glass
+glass = { color = [0.86, 0.94, 0.88], thin = 0.004, wavy = 0.05, wave_size = 0.22, dirt = 0.30, scratches = 0.2 }
+[glass_edge]                              # broken edge of a pane: the glass seen lengthwise
+a = { set = "", tint = [0.24, 0.46, 0.38], rough = 0.12, detail = 0 }
+wear = 0
+[glass_milk]
+glass = { color = [0.90, 0.95, 0.95], thin = 0.004, rough = 0.55, haze = 0.25 }
+[glass_window0]
+a = { set = "glass_window0", size = 1.0, bump = 1.0, uv = true }
+glass = { thin = 0.005, haze = 0.16, dirt = 0.25 }
+[glass_window1]
+a = { set = "glass_window1", size = 1.0, bump = 1.0, uv = true }
+glass = { thin = 0.005, haze = 0.16, dirt = 0.25 }
+[glass_window2]
+a = { set = "glass_window2", size = 1.0, bump = 1.0, uv = true }
+glass = { thin = 0.005, haze = 0.16, dirt = 0.25 }
+[glass_rose]
+a = { set = "glass_rose", size = 1.0, bump = 1.0, uv = true }
+glass = { thin = 0.005, haze = 0.16, dirt = 0.25 }
+
+[glass_flame]                             # flame of a candle: bends nothing, glows the more the thicker it is
+glass = { color = [1.0, 1.0, 1.0], depth = 1.0, ior = 1.0 }
+emissive = [900.0, 470.0, 130.0]
+
+# ---------------- Veils
+[glass_shield]                             # energy shield
+veil = { opacity = 0.03, rim = 0.75, rim_power = 2.4, add = true, soft = 0.12, edge = 1.6, distort = 0.05, pattern = "cells", scale = 0.42 }
+emissive = [0.35, 1.5, 3.2]
+[glass_ghost]                              # painted onto a character
+veil = { opacity = 0.10, rim = 0.85, rim_power = 2.0, ragged = 0.35, scale = 0.22, flow = [0.0, 0.18, 0.0], distort = 0.05 }
+emissive = [0.10, 0.42, 0.62]
+[glass_smoke]
+veil = { opacity = 0.75, ragged = 0.85, scale = 0.38, flow = [0.02, 0.16, 0.0], soft = 0.35, fade = 0.9 }
+[glass_heat]                              # only bends what is behind it
+veil = { opacity = 0.9, add = true, ragged = 0.3, scale = 0.07, flow = [0.0, 0.35, 0.0], distort = 0.035, fade = 0.9 }
+
+# ---------------- Around it
+[glass_rampart]
+a = { set = "sound_cave", size = 2.6, bump = 1.0, tint = [0.82, 0.78, 0.72] }
+wear = 0.7
+[glass_ground]
+a = { set = "water_slabs", size = 2.4, bump = 0.9, tint = [1.15, 1.12, 1.10] }
+wear = 0.4
+[glass_rock]
+a = { set = "sound_cave", size = 2.1, bump = 1.3, tint = [0.42, 0.44, 0.52] }
+wear = 0.5
+[glass_wood]
+a = { set = "story_wood", size = 0.6, uv = true, tint = [0.72, 0.62, 0.54], bump = 1.0 }
+wear = 0.5
+[glass_kork]
+a = { set = "wood", size = 0.05, tint = [1.1, 0.82, 0.55], rough = 1.1 }
+[glass_brass]
+a = { set = "animation_bronze", size = 0.5, tint = [2.4, 2.6, 2.2], bump = 0.5 }
+wear = 0.4
+[glass_iron]
+a = { set = "animation_iron", size = 0.4, tint = [1.6, 1.6, 1.6], bump = 0.8 }
+[glass_paper]
+a = { set = "eyes_stone", size = 0.3, tint = [3.4, 3.0, 2.3], rough = 1.0, bump = 0.2 }
+[glass_leather]
+a = { set = "animation_leather", size = 0.25, tint = [1.5, 0.95, 0.8], rough = 0.75, bump = 0.8 }
+[glass_wax]
+a = { set = "eyes_stone", size = 0.6, tint = [4.4, 3.9, 2.9], rough = 0.42, bump = 0.1 }
+sss = 0.5
+[glass_wick]
+a = { set = "cloth", size = 0.05, tint = [0.05, 0.04, 0.03] }
+[glass_beetle]
+a = { set = "eyes_stone", size = 0.05, tint = [0.16, 0.10, 0.07], rough = 0.35, bump = 0.2 }
+[glass_blade]
+a = { set = "animation_steel", size = 0.4, bump = 0.5 }
+wear = 0.8
+
+# ---------------- Decals. Textures: python art/lab/glass.py sticker
+[glass_blood]
+a = { set = "glass_blood", bump = 1.0 }
+decal = { cells = [2, 2], ragged = 0.15, angle = 80 }
+snow = 0
+[glass_moss]
+a = { set = "glass_moss", bump = 1.0 }
+decal = { cells = [2, 2], ragged = 0.35, normal = 0.9, angle = 78 }
+[glass_cracks]
+a = { set = "glass_cracks", bump = 1.0 }
+decal = { cells = [2, 2], angle = 60 }
+emissive = [2.6, 0.62, 0.08]
+glow_mask = 1.0
+[glass_puddle]                              # water on the floor: no colour of its own
+a = { set = "glass_puddle", bump = 0.0 }
+decal = { color = 0.0, normal = 0.0, rough = 0.0, metal = 0.0, wet = 1.0, cells = [2, 2], ragged = 0.2, angle = 40 }
+[glass_ban]                               # circle of runes, burnt into the floor
+a = { set = "glass_ban", bump = 1.0 }
+decal = { angle = 50, ragged = 0.2 }
+emissive = [0.35, 1.7, 3.0]
+glow_mask = 1.0
+
+# ---------------- Greenhouse in the rain (scenes/glass_rain.toml), lamp glass and windscreens
+[glass_house]                               # drawn glass, green at the edge, limed by years of rain
+glass = { color = [0.88, 0.95, 0.90], thin = 0.004, wavy = 0.03, wave_size = 0.35, dirt = 0.42, scratches = 0.15 }
+[glass_wagon]                              # windscreen of a car: flat, clean, a little green
+glass = { color = [0.80, 0.90, 0.84], thin = 0.005, dirt = 0.12, scratches = 0.25 }
+[glass_diffuseglass]                          # headlamp lens, the ribs are in the mesh
+glass = { color = [0.93, 0.96, 0.95], depth = 0.02, ior = 1.5, dirt = 0.15 }
+[glass_bulb]
+glass = { color = [0.97, 0.97, 0.95], thin = 0.0006 }
+[glass_thread]
+a = { set = "cloth", size = 0.05, tint = [1.0, 0.9, 0.7] }
+emissive = [90.0, 52.0, 22.0]
+[glass_frame]                             # white paint over iron
+a = { set = "eyes_stone", size = 0.6, tint = [3.0, 3.0, 2.85], rough = 0.62, metal = 0.0, bump = 0.35 }
+wear = 0.8
+[glass_brick]
+a = { set = "animation_rampart", size = 1.1, tint = [1.7, 1.15, 0.95], bump = 1.0 }
+wear = 0.7
+[glass_stone]
+a = { set = "eyes_stone", size = 0.8, tint = [1.6, 1.55, 1.42], bump = 0.8 }
+wear = 0.6
+[glass_earth]
+a = { set = "earth", size = 1.6, tint = [0.62, 0.55, 0.48], bump = 1.2 }
+[glass_clay]
+a = { set = "eyes_stone", size = 0.3, tint = [3.4, 1.65, 0.98], rough = 0.95, bump = 0.5 }
+wear = 0.6
+[glass_lacquer]                               # black enamel
+a = { set = "eyes_stone", size = 0.4, tint = [0.12, 0.12, 0.14], rough = 0.30, bump = 0.10 }
+wear = 0.4
+[glass_chrome]
+a = { set = "", tint = [0.58, 0.58, 0.57], rough = 0.08 }
+wear = 0.2
+[glass_fern]
+a = { set = "geometry_fern_02", uv = true, tint = [0.80, 0.92, 0.75], metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6
+[glass_herb]
+a = { set = "geometry_celandine_01", uv = true, metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6
+[glass_grass]
+a = { set = "geometry_grass_medium_01", uv = true, metal = 0 }
+wear = 0
+cutout = true
+sss = 0.6

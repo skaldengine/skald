@@ -31,10 +31,12 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet) {
     let mut act: Option<(&str, Option<&Value>)> = None;
     ui.separator();
     ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        ui.spacing_mut().button_padding.x = 5.0;
         let title = if n == 1 { "1 difference".to_string() } else { format!("{n} differences") };
         let list = ui.menu_button(RichText::new(format!("{title}  {}", icons::CARET_UP)).size(12.0), |ui| {
             ui.set_min_width(320.0);
-            ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+            ScrollArea::vertical().max_height(320.0).min_scrolled_height(320.0).show(ui, |ui| {
                 for change in &sheet.changes {
                     ui.horizontal(|ui| {
                         if !is_out(change) && ui.small_button("Apply").clicked() {

@@ -16,6 +16,9 @@ pub fn open(s: &Session) -> Option<Audio> {
 pub struct Sound(Option<Instant>);
 
 impl Sound {
+    pub fn rings(&self) -> bool {
+        self.0.is_some()
+    }
     pub fn play(&mut self, s: &mut Session, name: &str, mute: bool, ed: &mut Editor) {
         if mute {
             return ed.toasts.add(Tone::Info, "The sound is off, the editor was started with --mute");

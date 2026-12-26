@@ -238,7 +238,7 @@ radius = 6                         # default
 why = "the long walk is meant to be quiet"
 ```
 
-With `must = true` the playtest fails when the finding is *not* there. The lab game uses this to test the playtest itself: `skald --game lab playtest --scene spieltest` walks over a bridge with three built-in mistakes.
+With `must = true` the playtest fails when the finding is *not* there. The lab game uses this to test the playtest itself: `skald --game lab playtest --scene playtest` walks over a bridge with three built-in mistakes.
 
 `kind`, `scene`, `at` and `why` are required, and `kind` is a name from [What it reports](#what-it-reports). An accepted finding stays in the report, at its end.
 

@@ -3,19 +3,19 @@
 name = "Ketil"
 entity = "ketil"
 color = [0.93, 0.74, 0.44, 1]
-gestures = ["reden", "waermen"]
-anim = { nod = "nicken", no = "kopfschuetteln", point = "zeigen" }
+gestures = ["talk", "waermen"]
+anim = { nod = "nod", no = "headshake", point = "show" }
 [Hero]
 name = "You"
 entity = "hero"
 player = true
 color = [0.72, 0.82, 0.95, 1]
 gestures = []
-anim = { nod = "nicken" }
-# The scene erzaehlung. She takes her time: fewer letters per second stand longer
+anim = { nod = "nod" }
+# The scene tale. She takes her time: fewer letters per second stand longer
 [Warden]
 name = "Warden"
 entity = "warden"
 color = [0.72, 0.88, 0.74, 1]
 pace = 8
-gestures = ["reden"]
+gestures = ["talk"]

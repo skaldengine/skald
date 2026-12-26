@@ -1,0 +1,15 @@
+# The intruder. Sword and movements of the wanderer.
+model = "ai_wanderer"
+anims = "ai_hero"
+idle = "stand"
+radius = 0.32
+height = 1.8
+weight = 85
+accel = 22
+gap = 0.35
+print = [0, 0, 0]
+hurt = [["hips", "chest", 0.20], ["chest", "head", 0.17], ["leg_l", "foot_l", 0.10], ["leg_r", "foot_r", 0.10]]
+[weapon]
+model = "ai_sword"
+offset = [0.10, 0.0, 0.0]
+blade = [0.08, 0.86, 0.06]

@@ -52,8 +52,8 @@ pub fn object(cx: &Cx, unsaved: &[String], i: &Info, key: &str, word: &str) -> b
         "name" => part(&i.name),
         "is" => match word {
             "selected" => cx.ed.select.items().iter().any(|s| s.thing == i.id),
-            "hidden" => cx.ed.select.hidden.contains(&i.id),
-            "locked" => cx.ed.select.locked.contains(&i.id),
+            "hidden" => cx.ed.select.is_hidden(i.id),
+            "locked" => cx.ed.select.is_locked(i.id),
             "changed" => unsaved.contains(&i.file),
             "agent" => cx.ed.review.has(i.id),
             _ => false,

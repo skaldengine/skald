@@ -1,0 +1,26 @@
+# Fire with three logs to sit on
+[[entity]]
+name = "fire"
+model = "scenery_campfire"
+glow = 1
+snow = 0
+fire = { pos = [0, 0.18, 0], scale = 0.95, power = 15 }
+
+[[place]]
+name = "seats"
+model = "scenery_seatlog"
+snow = 0.4
+collider = { shape = "box", size = [0.95, 0.25, 0.2], offset = [0, 0.25, 0] }
+rows = """
+ 2.27 0  1.06  65
+-2.08 0  1.20 -60
+-0.36 0 -2.57 188
+"""
+
+[[entity]]
+name = "wood"
+model = "scenery_woodpile"
+pos = [1.5, 0, -1.7]
+rot = [40, 0, 0]
+scale = 1.3
+snow = 0.25

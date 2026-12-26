@@ -6,7 +6,7 @@ use super::{
 use crate::packed;
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
-use std::{io::Read, path::Path};
+use std::path::Path;
 
 pub const STRESS: usize = LIPS;
 const CHANNELS: usize = LIPS + 1;
@@ -52,8 +52,7 @@ impl Lips {
         let (mut z, head) = packed::open(path)?;
         let head: Head = serde_json::from_slice(&head)?;
         ensure!(head.version == LIPS_VERSION, "{}: outdated format", path.display());
-        let mut data = vec![[0; CHANNELS]; head.frames];
-        z.read_exact(data.as_flattened_mut())?;
+        let data = packed::list(&mut z, head.frames)?;
         Ok(Self { head, data })
     }
 

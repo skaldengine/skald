@@ -28,7 +28,7 @@ fn a_material_gets_layers_and_conditions() {
     p.unset(id, "layers.0").unwrap();
     assert_eq!(p.get(id, "layers").unwrap()[0]["a"]["set"], json!("moss"));
     h.frames(4);
-    h.picture("material_lagen");
+    h.picture("material_layers");
     while h.shell.ed.docs.p.steps().1 > n {
         h.shell.ed.docs.p.undo();
     }
@@ -57,7 +57,7 @@ fn an_effect_is_made_and_one_of_the_engine_taken_over() {
     let list = h.shell.ed.docs.p.list("effects/old_smoke.toml");
     assert!(list.iter().any(|i| i.key == "emitter" && i.name == "smoke"));
     assert!(h.shell.ed.effects.held() && h.sees("Kind of particle"));
-    h.picture("effekt");
+    h.picture("effect");
     h.shell.ed.open_effect("torch");
     h.frames(6);
     assert!(!h.shell.ed.effects.held() && h.sees("embers"));
@@ -85,7 +85,7 @@ fn a_prefab_is_opened_where_it_stands() {
     h.shell.ed.select.only(part);
     h.shell.ed.run("edit.copy");
     h.frames(2);
-    h.picture("prefab_offen");
+    h.picture("prefab_open");
     h.key("Escape");
     h.key("Escape");
     assert!(h.shell.ed.docs.way_in().is_empty() && h.shell.ed.select.primary() == Some(new.into()));
@@ -113,13 +113,13 @@ fn the_profiler_shows_the_slow_frame() {
         h.shell.ed.profile.push(f);
     }
     h.frames(4);
-    h.picture("zeiten");
+    h.picture("times");
     assert!(h.sees("script") && h.sees("shadows") && h.sees("target 60 fps, 16.7 ms"));
     h.click("longest");
     assert_eq!(h.shell.ed.profile.by, By::Longest);
     h.shell.ed.profile.pick = Some(201);
     h.frames(4);
-    h.picture("zeiten_gewaehlt");
+    h.picture("times_chosen");
     assert_eq!(h.shell.ed.profile.frame().unwrap().ms, 40.0);
     h.click("scripts/editor.luau:1 in tick");
     assert_eq!(h.shell.ed.code.file, "scripts/editor.luau");
@@ -127,8 +127,8 @@ fn the_profiler_shows_the_slow_frame() {
 #[test]
 fn a_pose_moves_in_time_and_a_new_one_changes_nothing() {
     let mut h = Hand::new();
-    assert!(h.shell.ed.open_clips("anims/ki_wache.toml"));
-    assert!(!h.shell.ed.open_clips("moves/ki_wache.toml"));
+    assert!(h.shell.ed.open_clips("anims/ai_sentry.toml"));
+    assert!(!h.shell.ed.open_clips("moves/ai_sentry.toml"));
     h.frames(6);
     h.picture("animation");
     let name = h.shell.ed.clips.name.clone();
@@ -139,14 +139,14 @@ fn a_pose_moves_in_time_and_a_new_one_changes_nothing() {
     h.key("Enter");
     h.frames(4);
     assert_eq!(h.shell.ed.clips.name, "wave_twice");
-    let id = h.shell.ed.docs.p.table("anims/ki_wache.toml", "wave_twice").unwrap();
+    let id = h.shell.ed.docs.p.table("anims/ai_sentry.toml", "wave_twice").unwrap();
     h.shell.ed.docs.p.set(id, "key.1.hand_r", json!([0.3, 0.2, 0])).unwrap();
     h.frames(3);
     let at = h.at("Poses");
     let at = skald_editor::egui::pos2(at.x + 200.0, at.y);
     h.double(at);
     h.frames(4);
-    h.picture("animation_haltung");
+    h.picture("animation_pose");
     let k = h.shell.ed.docs.p.get(id, "key").unwrap();
     assert_eq!(k.as_array().unwrap().len(), 3, "{k}");
     let (t, x) = (k[1]["t"].as_f64().unwrap(), k[1]["hand_r"][0].as_f64().unwrap());
@@ -155,9 +155,9 @@ fn a_pose_moves_in_time_and_a_new_one_changes_nothing() {
 #[test]
 fn states_of_a_movement_are_boxes() {
     let mut h = Hand::new();
-    assert!(h.shell.ed.open_moves("moves/animation_held.toml"));
+    assert!(h.shell.ed.open_moves("moves/animation_hero.toml"));
     h.frames(6);
-    h.picture("bewegung");
+    h.picture("motion");
     assert!(h.sees("free") && h.sees("idle"));
 }
 #[test]
@@ -168,14 +168,14 @@ fn an_action_gets_a_key_by_pressing_it() {
     h.write("Open glider");
     h.key("Enter");
     h.frames(60);
-    h.picture("tasten");
+    h.picture("keys");
     assert!(h.sees("Open glider"), "it is in the list");
     let row = h.shell.find_texts("Open glider").into_iter().find(|r| r.left() < 800.0).unwrap().center().y;
     let plus = h.shell.find_texts(skald_editor::theme::icons::PLUS);
     let plus = plus.into_iter().filter(|r| (r.center().y - row).abs() < 6.0);
     let plus = plus.min_by(|a, b| a.left().total_cmp(&b.left())).unwrap().center();
     h.click_at(plus, PointerButton::Primary);
-    h.picture("taste_gesucht");
+    h.picture("key_wanted");
     assert!(h.sees("Press a key"));
     h.key("F6");
     let text = h.shell.ed.docs.p.text("input.toml").unwrap();
@@ -186,7 +186,7 @@ fn an_action_gets_a_key_by_pressing_it() {
     h.write("difficulty");
     h.key("Enter");
     h.frames(6);
-    h.picture("optionen");
+    h.picture("options");
     let text = h.shell.ed.docs.p.text("settings.toml").unwrap();
     assert!(text.contains("key = \"game.difficulty\"") && text.contains("[[group]]"), "{text}");
 }
@@ -206,14 +206,14 @@ fn a_channel_of_the_mixer_is_written_and_read_by_the_engine() {
     h.write("swords");
     h.key("Enter");
     h.frames(6);
-    h.picture("mischpult");
+    h.picture("mixer");
     assert!(h.sees("swords") && h.sees("master"));
     let p = &mut h.shell.ed.docs.p;
     let id = p.table("sound.toml", "bus").unwrap();
     p.set(id, "swords.eq", json!([{ "kind": "highpass", "hz": 90 }])).unwrap();
     h.frames(4);
-    h.picture("mischpult_filter");
-    assert!(h.sees("-4.0"), "the volume of music from sound/klang.toml");
+    h.picture("mixer_filter");
+    assert!(h.sees("-4.0"), "the volume of music from sound/sound.toml");
     let a = skald_core::assets::Assets::open(&h.shell.ed.root, "lab").unwrap();
     h.shell.ed.docs.p.publish(&a);
     let b = skald_core::audio::book::Book::load(&a).unwrap();
@@ -234,7 +234,7 @@ fn a_scene_gets_a_source_of_sound() {
     assert!(t.contains("[[sound.emitter]]"), "{t}");
     h.shell.ed.sound.at = Some(("emitter", 0));
     h.frames(4);
-    h.picture("klang_szene");
+    h.picture("sound_scene");
     assert!(h.sees("synth:brook"));
 }
 #[test]
@@ -255,7 +255,7 @@ fn a_part_of_a_prefab_changes_in_one_copy_only() {
     h.picture("prefab");
     h.click("lamp");
     h.frames(4);
-    h.picture("prefab_teil");
+    h.picture("prefab_part");
     assert!(h.sees("Only this copy") && h.sees("All 2 copies"));
     let p = &mut h.shell.ed.docs.p;
     let lamp = p.parts(b)[0];
@@ -277,6 +277,6 @@ fn only_fields_that_fit_the_shape_are_shown() {
     let i = h.named("warm_left").unwrap();
     h.shell.ed.docs.p.set(i, "kind", json!("spot")).unwrap();
     h.frames(4);
-    h.picture("lampe_kegel");
+    h.picture("lamp_cone");
     assert!(h.sees("Cone") && h.sees("Points along") && !h.sees("Shines to both sides"));
 }

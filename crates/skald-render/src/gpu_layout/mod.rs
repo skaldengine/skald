@@ -39,6 +39,9 @@ frame/bend.rs Push own_bend.slang Push
 frame/compute.rs Push own_cells_step.slang Push
 frame/compute/specks.rs Push own_specks_step.slang Push
 frame/screens/mod.rs Push own_screen_step.slang Push
+frame/shade/mod.rs SightGpu raster_shadow_lists.slang Sight
+frame/shade/mod.rs CascadeGpu shadow_types.slang Cascade
+frame/shade/mod.rs ShadesGpu shadow_types.slang Shades
 frame/ui.rs UiPush ui_shapes.slang Push
 frame/volumes.rs Vol effect_volume.slang Vol
 frame/develop/data.rs DevelopGpu develop_data.slang Develop
@@ -138,7 +141,7 @@ fn flags_mean_the_same_on_both_sides() {
     }
 }
 
-const IN_A_BROWSER: [(&str, &str); 14] = [
+const IN_A_BROWSER: [(&str, &str); 15] = [
     ("scene_types.slang", "Frame"),
     ("scene_types.slang", "Instance"),
     ("scene_types.slang", "Tread"),
@@ -153,6 +156,7 @@ const IN_A_BROWSER: [(&str, &str); 14] = [
     ("lamp_types.slang", "Patch"),
     ("air_types.slang", "Air"),
     ("plan_types.slang", "Plan"),
+    ("flat_pool.slang", "Pool"),
 ];
 #[test]
 fn a_browser_reads_the_same_places_without_64_bit_numbers() {

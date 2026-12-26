@@ -1,4 +1,7 @@
-use super::{Cmd, shot, trial, win::open};
+use super::{
+    Cmd, shot, trial,
+    win::{open, play},
+};
 use crate::{calm, client, dev, doctor, film, import, mcp, net, place, tools, upscale};
 use anyhow::{Result, ensure};
 use skald_core::files::Workspace;
@@ -22,7 +25,7 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             println!("{}", client::pretty(&tools::breaks::run(root, game, &o)?));
             Ok(())
         }
-        Cmd::Play(w) => open(root, game, validate, w, false),
+        Cmd::Play(p) => play(root, game, validate, p),
         Cmd::Dev { win, headless: false } => open(root, game, validate, win, true),
         Cmd::Dev { win, .. } => {
             let size = win.size.unwrap_or([1920, 1080]);

@@ -1,0 +1,16 @@
+# Soldier of the arena. Team colours come from the match with `paint`
+model = "pvp_soldier"
+anims = "pvp_soldier"
+moves = "pvp_soldier"
+idle = "stand"
+radius = 0.32
+height = 1.82
+weight = 90
+accel = 22
+gap = 0.35
+print = [0, 0, 0]
+hurt = [
+  ["neck", "head", 0.125, "head"], ["hips", "spine", 0.17, "body"], ["spine", "chest", 0.185, "body"], ["chest", "neck", 0.17, "body"],
+  ["arm_l", "fore_l", 0.07, "arm"], ["fore_l", "hand_l", 0.06, "arm"], ["arm_r", "fore_r", 0.07, "arm"], ["fore_r", "hand_r", 0.06, "arm"],
+  ["leg_l", "shin_l", 0.095, "leg"], ["shin_l", "foot_l", 0.075, "leg"], ["leg_r", "shin_r", 0.095, "leg"], ["shin_r", "foot_r", 0.075, "leg"],
+]

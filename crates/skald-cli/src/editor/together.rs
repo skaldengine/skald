@@ -99,7 +99,7 @@ impl Together {
         keys: Input,
         steps: &mut u32,
         swap: Option<&Swapchain>,
-        top: &mut dyn Overlay,
+        top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
         let step = *steps > 0;
         *steps = steps.saturating_sub(1);
@@ -116,7 +116,7 @@ impl Together {
         }
         let cpu = t.elapsed().as_secs_f32() * 1000.0;
         let t = Instant::now();
-        let stale = s.e.draw_with(swap, &Eye::default(), Some(top))?;
+        let stale = if top.is_some() { s.e.draw_with(swap, &Eye::default(), top)? } else { false };
         let waited = s.e.gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
         s.spent = [cpu, (t.elapsed().as_secs_f32() * 1000.0 - waited).max(0.0), waited];
         self.tell(s, ed);

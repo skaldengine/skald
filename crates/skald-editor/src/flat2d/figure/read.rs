@@ -99,7 +99,7 @@ pub mod tests {
         let run = hero.find(Sort::Clip, "run").unwrap();
         assert_eq!(p.get(run.id, &run.path("speed")).and_then(|v| v.as_f64()), Some(17.0));
         assert_eq!(hero.pieces.len(), hero.desc.clip.len());
-        let (_, knight) = open("knochen/knight");
+        let (_, knight) = open("bone/knight");
         assert!(knight.moving("walk").is_some_and(|m| m.sort == Sort::Motion));
         assert!(knight.find(Sort::Part, "shield").is_some() && knight.moving("shield").is_none());
     }

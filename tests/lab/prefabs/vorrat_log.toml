@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_log --like log --seed 3 --wear 0.4 --group vorrat
-# Fallen trunk along x
-[[entity]]
-name = "vorrat_log"
-model = "vorrat_log"
-collider = { shape = "box", size = [1.8, 0.211, 0.2], offset = [0, 0.211, 0], material = "wood" }

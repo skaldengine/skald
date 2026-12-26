@@ -1,0 +1,45 @@
+# Materials of the scene 'effects': a bank with a burning mill
+[effects_ground]
+special = "terrain"
+moss = 0.4
+a = { set = "quadruped_forrest_ground_01", size = 2.6, depth = 0.04, tint = [0.60, 0.58, 0.40] }
+b = { set = "climbing_ganges_river_pebbles", size = 1.8, depth = 0.06, tint = [0.60, 0.58, 0.54] }
+c = { set = "quadruped_brown_mud_leaves_01", size = 2.2, depth = 0.05, tint = [0.24, 0.22, 0.20] }
+[effects_coal]
+special = "ember"
+a = { set = "bark", size = 0.6, tint = [0.20, 0.18, 0.17] }
+b = { set = "ash", size = 0.5, tint = [0.30, 0.28, 0.27] }
+blend = 3.0
+snow = 0.0
+[effects_beam]
+grain = true
+a = { set = "wood", size = 0.55, tint = [0.20, 0.165, 0.14] }
+snow = 0.0
+[effects_stab]
+grain = true
+a = { set = "wood", size = 0.3, tint = [0.46, 0.38, 0.30] }
+snow = 0.0
+
+# ---------------- Proving ground, scene 'effects_show'
+[effects_tar]
+a = { set = "climbing_ganges_river_pebbles", size = 0.45, tint = [0.21, 0.21, 0.22], bump = 0.5 }
+[effects_field]
+special = "terrain"
+a = { set = "quadruped_brown_mud_leaves_01", size = 2.2, depth = 0.05, tint = [0.60, 0.52, 0.42] }
+b = { set = "sky_gravel", size = 1.6, depth = 0.05, tint = [0.62, 0.58, 0.52] }
+c = { set = "climbing_ganges_river_pebbles", size = 1.4, depth = 0.05, tint = [0.60, 0.57, 0.53] }
+[effects_concrete]
+a = { set = "eyes_plaster", size = 1.6, tint = [0.62, 0.61, 0.59] }
+[effects_batten]
+grain = true
+a = { set = "wood", size = 0.6, tint = [0.80, 0.70, 0.56] }
+[effects_steel]
+a = { set = "animation_iron", size = 0.9, tint = [0.72, 0.73, 0.75] }
+[effects_disc]
+a = { set = "animation_iron", size = 2, tint = [0.05, 0.07, 0.08], rough = 0.12, metal = 0, bump = 0.1 }
+[effects_sack]
+a = { set = "cloth", size = 0.35, tint = [0.72, 0.62, 0.44] }
+[effects_lacquer]
+a = { set = "animation_iron", size = 2, tint = [0.36, 0.025, 0.02], rough = 0.5, metal = 0, bump = 0.1 }
+[effects_tyre]
+a = { set = "eyes_plaster", size = 0.5, tint = [0.03, 0.03, 0.032] }

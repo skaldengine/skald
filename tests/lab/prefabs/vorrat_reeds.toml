@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_reeds --like reeds --seed 1 --wear 0.4 --group vorrat
-# Clump of reeds or tall grass
-[[entity]]
-name = "vorrat_reeds"
-model = "vorrat_reeds"
-wind = true

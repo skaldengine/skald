@@ -1,6 +1,6 @@
 use crate::{
     disk::Disk,
-    format::{Entry, HEAD, Head, Index, sum},
+    format::{Entry, HEAD, Head, Index, LARGEST, sum},
 };
 use anyhow::{Result, anyhow, ensure};
 use std::{
@@ -91,7 +91,9 @@ fn index(f: &dyn Bytes) -> Result<(Head, Index)> {
     f.read_at(h.offset, &mut b)?;
     ensure!(sum(&b) == h.sum, "wrong checksum");
     let i: Index = serde_json::from_slice(&zstd::decode_all(&b[..])?)?;
-    ensure!(i.block > 0, "wrong block size");
+    ensure!((1..=LARGEST).contains(&i.block), "wrong block size");
+    let there = |e: &Entry| e.blocks.is_empty() || e.offset.checked_add(e.stored()).is_some_and(|end| end <= f.len());
+    ensure!(i.entries.iter().all(there), "a file in it is cut off");
     Ok((h, i))
 }
 pub(crate) fn file_name(p: &Path) -> std::borrow::Cow<'_, str> {

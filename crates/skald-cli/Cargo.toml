@@ -12,6 +12,7 @@ default = ["dev"]
 dev = [
     "dep:notify", "dep:skald-editor", "dep:skald-edit", "dep:skald-matter", "dep:skald-props", "dep:skald-tones",
     "dep:skald-read", "dep:skald-screen", "dep:skald-start", "dep:skald-upgrade", "dep:skald-fetch",
+    "dep:zip",
     "skald-core/debug",
 ]
 [dependencies]
@@ -55,5 +56,6 @@ log.workspace = true
 rayon.workspace = true
 memchr.workspace = true
 zstd.workspace = true
+zip = { workspace = true, optional = true }
 [dev-dependencies]
 skald-fetch = { workspace = true, features = ["trial"] }
