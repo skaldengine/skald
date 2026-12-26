@@ -57,6 +57,7 @@ console.warn = () => {};
 const { Saves } = await import("./draw/page/saves.js");
 const { Packs } = await import("./draw/page/packs.js");
 const { needs, plain } = await import("./draw/page/needs.js");
+const { lean, letters } = await import("./draw/page/thumbs.js");
 class Keep {
   static last;
   constructor() { this.files = []; Keep.last = this; }
@@ -226,6 +227,12 @@ test("a browser that cannot show the game says what to do", async () => {
   assert.equal(await said(true, { requestAdapter: async () => ({}) }), "");
   assert.match(plain(new WebAssembly.CompileError("x")), /cannot read the program of the game \(x\)\. Update/);
   assert.equal(plain(new Error("y")), "y");
+});
+test("a thumb leans the stick at most as far as it goes, and up is up", () => {
+  assert.deepEqual(lean([100, 100], [150, 100], 100), [0.5, -0]);
+  assert.deepEqual(lean([100, 100], [100, -200], 100), [0, 1]);
+  assert.equal(Math.hypot(...lean([0, 0], [500, 500], 60)).toFixed(6), "1.000000");
+  assert.ok(letters("Interact") < letters("Light attack") && letters("Up") === 0.26);
 });
 test("the page allows exactly the one script that stands in it", () => {
   const from = new URL("../../crates/skald-cli/src/tools/build/web/index.html", import.meta.url);

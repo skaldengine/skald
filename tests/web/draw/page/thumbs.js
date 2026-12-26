@@ -34,7 +34,7 @@ export const lean = (from, to, reach) => {
   const far = Math.max(1, Math.hypot(x, y));
   return [x / far, -y / far];
 };
-export const letters = (label) => Math.min(0.29, 1.5 / Math.max(...label.split(" ").map((word) => word.length), 1));
+export const letters = (label) => Math.min(0.26, 1.25 / Math.max(...label.split(" ").map((word) => word.length), 1));
 
 const made = (kind, text = "") => {
   const e = document.createElement("div");

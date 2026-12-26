@@ -1,4 +1,4 @@
-import hashlib, html, re, shutil, sys
+import hashlib, html, json, re, shutil, sys
 from pathlib import Path
 
 OLD, OUT, BUILT = map(Path, sys.argv[1:4])
@@ -74,6 +74,22 @@ def write(path, text):
     path.write_bytes(text.encode())
 
 
+def online(top):
+    page = (top / "index.html").read_text("utf8")
+    named = [n for n in files(top) if "-" in n.split("/")[0] and n.split("/")[0] in page]
+    listed = json.loads((top / re.search(r'data-game="([^"]+)"', page)[1]).read_text("utf8"))
+    return {*named, *(p["from"] for p in listed["packs"])} - {"index.html"}
+
+
+def keep(name):
+    top = OLD / name
+    for n in online(top) if top.is_dir() else []:
+        to = OUT / name / n
+        if not to.exists():
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(top / n, to)
+
+
 def game(name):
     title, about, keys = GAMES[name]
     to = OUT / name
@@ -84,10 +100,12 @@ def game(name):
     keys = "\n".join(f'    <p class="by-key">{k}</p>' for k in keys)
     page = swap(page, '<div id="keys" hidden></div>', KEYS.format(keys=keys, home=HOME))
     write(to / "index.html", swap(page, "  [hidden]", STYLE))
-    loaded = [p for n, p in files(to).items() if not n.endswith("licences.txt")]
+    made = files(BUILT / name)
+    loaded = [p for n, p in made.items() if not n.endswith(("licences.txt", "skald.pack"))]
     size = sum(p.stat().st_size for p in loaded) / 1e6
     licences = re.search(r'href="\./(player-[0-9a-f]+/licences\.txt)"', page)[1]
-    picture = f"{name}/{next(to.glob('cover-*')).name}"
+    picture = f"{name}/{next(n for n in made if n.startswith('cover-'))}"
+    keep(name)
     return CARD.format(name=name, picture=picture, title=title, about=html.escape(about), size=size), licences
 
 
