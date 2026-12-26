@@ -10,6 +10,7 @@ ENTRY = re.compile(r'\[shader\("(\w+)"\)\](?:\s*\[[^\]]*\])*\s*\w+\s+(\w+)\s*\('
 FILES = "flat_light flat_glow flat_paint flat_pool flat_spark flat_air flat_post ui post_display".split()
 OPTIONS = """-target wgsl -DWEB -O2 -matrix-layout-column-major
 -warnings-disable 39001,41012,39029,30856,41017""".split()
+LOOSE = re.compile(r"@interpolate\(\w+\)(?!\s*@location)")
 HEAD = "diagnostic(off, derivative_uniformity);\n"
 
 
@@ -28,6 +29,7 @@ def translate(slangc, to, name, stage, entry):
     if made.returncode or not made.stdout:
         return f"{name}.slang [{entry}]\n{made.stdout[:300]}{made.stderr[:3000]}"
     text = made.stdout if "derivative_uniformity" in made.stdout else HEAD + made.stdout
+    text = LOOSE.sub("", re.sub(rf"\bfn {entry}\(", "fn main(", text))
     (to / f"{name}_{entry}.wgsl").write_text(text, "utf8", newline="\n")
 
 

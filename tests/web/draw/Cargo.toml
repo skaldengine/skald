@@ -41,7 +41,6 @@ debug = false
 
 [profile.release]
 debug = false
-strip = true
 codegen-units = 16
 
 [profile.release.package."*"]

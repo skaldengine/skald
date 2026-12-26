@@ -196,7 +196,7 @@ A draw that needs another picture for every call, such as the sprites of a 2D sc
 `frame/flat/web/` in `skald-render` draws a 2D scene with these steps, `web::Drawing` is the door. The order of the passes, their values and their shaders are the ones of the way with Vulkan. What differs:
 
 - There are no pictures behind numbers. Sprites that follow each other and share a sheet are one draw, and signs of the interface likewise.
-- Shaders come as text in WGSL, made by `python scripts/web/wgsl.py FOLDER`, which writes `shaders.json`. `slangc` translates each entry point on its own.
+- Shaders come as text in WGSL, made by `python scripts/web/wgsl.py FOLDER`, which writes `shaders.json`. `slangc` translates each entry point on its own. The script calls every one of them `main`, because words such as `cast` are reserved in WGSL, and takes away an `@interpolate` that `slangc` leaves on a field without a place, which `wgpu` refuses.
 - [Effects of a game](shaders.md) are drawn as plain sprites. HDR is missing. A view that stands on its head, for two players at one table, answers with an error.
 - Where the browser cannot draw on `Rg11b10F`, the scene is `Rgba16F`.
 
