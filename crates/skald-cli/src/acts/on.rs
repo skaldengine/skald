@@ -49,7 +49,7 @@ pub fn on_files(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &st
 }
 pub fn told(name: &str, answer: Answer) -> Result<Value> {
     let (action, count) = (find(ALL, name)?, answer.changed.len());
-    let says_nothing = action.effect == Effect::Reads || action.group() == "edit";
+    let says_nothing = action.effect != Effect::Changes || action.group() == "edit";
     let mut out = serde_json::to_value(answer)?;
     if says_nothing && count == 0 {
         out.as_object_mut().into_iter().for_each(|o| drop(o.remove("changed")));

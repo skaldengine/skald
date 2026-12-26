@@ -14,13 +14,13 @@ pub(super) fn laps<F: UserDataFields<CarRef>>(f: &mut F) {
     f.add_field_method_get("along", |lua, t| {
         with(lua, |w| {
             let g = w.garage.as_ref()?;
-            let (r, v) = (g.road()?, g.cars.get(&t.0)?);
+            let (r, v) = (g.road()?, g.one(t.0)?);
             Some(r.from_start(v.place.or_else(|| v.lap.seen(r))?.s))
         })
     });
     f.add_field_method_get("off_track", |lua, t| {
         with(lua, |w| {
-            let Some((r, v)) = w.garage.as_ref().and_then(|g| Some((g.road()?, g.cars.get(&t.0)?))) else {
+            let Some((r, v)) = w.garage.as_ref().and_then(|g| Some((g.road()?, g.one(t.0)?))) else {
                 return false;
             };
             let half = v.make.desc.size[1] * 0.5;

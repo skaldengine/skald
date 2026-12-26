@@ -43,15 +43,15 @@ pub use walk::{Hush, Job};
 use crate::{scene::EntityDesc, world::World};
 use follow::Follow;
 use mates::Mates;
-use memory::Memory;
+pub use memory::Memory;
 use serve::Serve;
 use skald_net::{door::Pack, line::Time};
 use skald_packages::Packages;
+use skald_work::Instant;
 use std::{
     collections::{HashSet, VecDeque},
     path::{Path, PathBuf},
     sync::Arc,
-    time::Instant,
 };
 
 pub enum Role {

@@ -32,6 +32,7 @@ pub use named::{Named, Use, Uses};
 pub(crate) use objects::{Aim, Moved, New, Twins};
 pub use objects::{ObjectValues, Objects, WorldPlace};
 pub use query::{Info, Sort};
+pub(crate) use review::between;
 pub use review::{Foreign, KeyChange};
 
 use crate::{ThingId, text::Block};
