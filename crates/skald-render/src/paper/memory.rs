@@ -7,6 +7,9 @@ use std::{
 
 const KINDS: u32 = 0b111;
 const TEXEL: u64 = 16;
+const BOTH: vk::ImageUsageFlags = vk::ImageUsageFlags::from_raw(
+    vk::ImageUsageFlags::STORAGE.as_raw() | vk::ImageUsageFlags::COLOR_ATTACHMENT.as_raw(),
+);
 
 fn layout(size: usize) -> Layout {
     Layout::from_size_align(size.max(1), 4096).unwrap()
@@ -93,7 +96,7 @@ pub(super) unsafe extern "system" fn image(
     let mut s = state();
     let name = format!("{MARK}{kind} #{}{MARK}", s.number(&kind));
     let id = fresh();
-    s.images.insert(id, Picture { name, size: texels * TEXEL });
+    s.images.insert(id, Picture { name, size: texels * TEXEL, both: i.usage.contains(BOTH) });
     unsafe { *out = vk::Image::from_raw(id) };
     vk::Result::SUCCESS
 }

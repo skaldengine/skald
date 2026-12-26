@@ -55,9 +55,11 @@ impl Shade {
     ) -> Result<()> {
         let t = x.t;
         let surface = t.surface.as_ref().context("the way without rays has no image for its surfaces")?;
-        let images = [&t.vis, &t.hdr[x.cur], &t.motion, surface, close, &t.depth[x.cur], &t.full.taa[x.old]];
+        let color = t.made.as_ref().unwrap_or(&t.hdr[x.cur]);
+        let images = [&t.vis, color, &t.motion, surface, close, &t.depth[x.cur], &t.full.taa[x.old]];
         let bound = Bound { buffers: &[x.f.into(), visible.into()], images: &images };
         self.0.record(cmd, x.pl, &bound, &jobs(k, mirror && x.reset != 1, t.res));
+        t.made.iter().for_each(|made| cmd.blit(made, &t.hdr[x.cur]));
         Ok(())
     }
 }
