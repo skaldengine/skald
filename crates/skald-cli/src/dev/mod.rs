@@ -98,9 +98,6 @@ impl Dev {
     pub fn waits(&self) -> bool {
         !self.files.is_idle() || !self.kitchen.is_idle()
     }
-    pub fn is_settled(&self) -> bool {
-        self.files.is_idle()
-    }
     pub fn within<'a>(&self, p: &'a Path) -> Option<&'a Path> {
         self.files.within(p)
     }
