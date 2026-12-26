@@ -68,6 +68,7 @@ fn lay_out(from: &Path, dir: &Path, package: &Package) -> Result<()> {
     for d in ["scenes", "scripts", "bots"] {
         copy(&from.join(d), &dir.join(d))?;
     }
+    copy(&from.join("example"), dir)?;
     let first = files::list(dir.join("scenes")).into_iter().find(|f| f.extension().is_some_and(|x| x == "toml"));
     let first = first
         .with_context(|| format!("packages/{name}/scenes has no example. Without one nobody sees what it does"))?;

@@ -22,6 +22,7 @@ const QUOTED: [&str; 14] = [
 ];
 
 pub struct Names {
+    required: Vec<String>,
     front: Vec<String>,
     bare: BTreeSet<String>,
     quoted: BTreeSet<String>,
@@ -29,6 +30,7 @@ pub struct Names {
 impl Names {
     pub fn of(gone: &[&Package], rest: &Packages, game: &Path) -> Self {
         let front = gone.iter().flat_map(|p| ['"', '\'', '`'].map(|q| format!("{q}{}/", p.info.name))).collect();
+        let required = gone.iter().map(|p| format!("@{}", p.info.name)).collect();
         let stems = |dirs: &[&str]| {
             let mut out = BTreeSet::new();
             for (p, dir) in gone.iter().flat_map(|p| dirs.iter().map(move |dir| (p, dir))) {
@@ -46,7 +48,7 @@ impl Names {
         quoted.extend(gone.iter().flat_map(|p| tables(&p.dir)));
         let own = tables(game);
         quoted.retain(|name| !own.contains(name));
-        Self { front, bare: stems(&BARE), quoted }
+        Self { required, front, bare: stems(&BARE), quoted }
     }
     pub fn seen(&self, game: &Path) -> Vec<String> {
         let mut out = vec![];
@@ -71,7 +73,12 @@ impl Names {
     fn are_in(&self, line: &str) -> bool {
         let quoted = || line.split(['"', '\'', '`']).skip(1).any(|word| self.quoted.contains(word));
         let words = || line.split(|c: char| !c.is_alphanumeric() && c != '_');
-        self.front.iter().any(|f| line.contains(f)) || quoted() || words().any(|word| self.bare.contains(word))
+        let ends = |rest: &str| !rest.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_');
+        let required = self.required.iter().any(|name| line.split(name.as_str()).skip(1).any(ends));
+        required
+            || self.front.iter().any(|f| line.contains(f))
+            || quoted()
+            || words().any(|word| self.bare.contains(word))
     }
 }
 fn called(file: &Path, dir: &str) -> Vec<String> {

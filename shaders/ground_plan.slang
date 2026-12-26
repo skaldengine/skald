@@ -1,29 +1,29 @@
 #pragma once
 #include "material_pixel.slang"
 
-uint4 plan_quad(uint* g, uint w, uint2 c) {
+uint4 plan_quad(Ref<uint> g, uint w, uint2 c) {
     uint i = c.y * w + c.x;
     return uint4(g[i], g[i + 1], g[i + w], g[i + w + 1]);
 }
-float plan_edge(Plan* q, float2 xz, out uint strip) {
+float plan_edge(View<Plan> q, float2 xz, out uint strip) {
     strip = 0;
-    float2 g = (xz - q->from) * q->per_m;
-    if (any(g < 0) || g.x >= float(q->w - 1) || g.y >= float(q->h - 1)) return 8;
+    float2 g = (xz - q.from) * q.per_m;
+    if (any(g < 0) || g.x >= float(q.w - 1) || g.y >= float(q.h - 1)) return 8;
     uint2 c = uint2(g);
     float2 t = g - float2(c);
-    uint4 v = plan_quad(q->grid, q->w, c);
+    uint4 v = plan_quad(q.grid, q.w, c);
     float4 d = float4(v & 4095) / 256 - 8;
     uint2 a = d.x < d.y ? uint2(v.x, 0) : uint2(v.y, 1), b = d.z < d.w ? uint2(v.z, 2) : uint2(v.w, 3);
     strip = (d[a.y] < d[b.y] ? a.x : b.x) >> 12;
     return lerp(lerp(d.x, d.y, t.x), lerp(d.z, d.w, t.x), t.y);
 }
 void ground_plan(inout Work w, inout VOut v) {
-    if (w.f->plan == nullptr) return;
+    if (!given(w.f.plan)) return;
     uint id;
     float2 p = v.world.xz;
-    float d = plan_edge(w.f->plan, p, id);
+    float d = plan_edge(view(w.f.plan), p, id);
     if (d > .8) return;
-    Strip s = w.f->plan->strips[id];
+    Strip s = view(w.f.plan).strips[id];
     if (s.material == NONE) return;
     float rag = fbm3(float3(p * .55, 3), 3) - .5;
     float k = smoothstep(.55, -.45, d + rag * 1.5);
@@ -36,30 +36,30 @@ void ground_plan(inout Work w, inout VOut v) {
         k *= 1 - mid * saturate(.35 + rag * 1.6);
         v.color.r *= 1 - .22 * rut * k;
     }
-    w.m.b = w.f->materials[s.material].a;
+    w.m.b = w.f.materials[s.material].a;
     v.color.g = max(v.color.g * (1 - k), k);
     v.color.b *= 1 - k;
     v.color.a *= 1 - k;
 }
 void ground_colors(inout Work w, VOut v) {
-    Plan* q = w.f->plan;
-    if (q == nullptr) return;
+    View<Plan> q = view(w.f.plan);
+    if (!given(w.f.plan)) return;
     float2 p = v.world.xz;
     float4 c = 0;
-    if (q->colors != nullptr) {
-        float2 g = clamp((p - q->color_from) * q->color_per_m, 0, float2(q->cw - 1.001, q->ch - 1.001));
+    if (given(q.colors)) {
+        float2 g = clamp((p - q.color_from) * q.color_per_m, 0, float2(q.cw - 1.001, q.ch - 1.001));
         float2 t = frac(g);
-        uint4 n = plan_quad(q->colors, q->cw, uint2(g));
+        uint4 n = plan_quad(q.colors, q.cw, uint2(g));
         c = lerp(lerp(unpack_u8(n.x), unpack_u8(n.y), t.x), lerp(unpack_u8(n.z), unpack_u8(n.w), t.x), t.y);
         uint id;
         float d = plan_edge(q, p, id);
-        float4 road = d < 1 ? unpack_u8(q->strips[id].color) : float4(0);
+        float4 road = d < 1 ? unpack_u8(q.strips[id].color) : float4(0);
         c = lerp(c, road, road.a * smoothstep(.3, -.3, d));
     }
-    if (q->lines_n > 0 && all(p > q->lines_box.xy) && all(p < q->lines_box.zw)) {
+    if (q.lines_n > 0 && all(p > q.lines_box.xy) && all(p < q.lines_box.zw)) {
         float thin = max(.12, w.dist * .0022);
-        for (uint i = 0; i < q->lines_n; i++) {
-            PlanLine l = q->lines[i];
+        for (uint i = 0; i < q.lines_n; i++) {
+            PlanLine l = q.lines[i];
             float2 a = p - l.a, b = l.b - l.a;
             bool ring = dot(b, b) < 1e-4;
             float e = length(a - b * saturate(dot(a, b) / max(dot(b, b), 1e-4))) - l.width;
@@ -73,6 +73,6 @@ void ground_colors(inout Work w, VOut v) {
     float grey = dot(w.s.base, float3(.3, .6, .1));
     w.s.base = lerp(w.s.base, c.rgb * (.55 + grey), c.a * .8);
     w.s.rough = lerp(w.s.rough, .9, c.a);
-    w.emissive += c.rgb * c.a * dot(w.f->ambient, float3(.12));
+    w.emissive += c.rgb * c.a * dot(w.f.ambient, float3(.12));
     w.sparkle *= 1 - c.a;
 }

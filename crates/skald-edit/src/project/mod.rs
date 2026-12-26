@@ -29,6 +29,7 @@ pub use driver::{Merged, merge_texts};
 pub use history::Changes;
 pub use named::{Named, Use, Uses};
 pub(crate) use objects::{Aim, Moved, New, Twins};
+pub use objects::{ObjectValues, Objects, WorldPlace};
 pub use query::{Info, Sort};
 pub use review::{Foreign, KeyChange};
 
@@ -53,6 +54,7 @@ pub struct Project {
     shown: link::Shown,
     conflicts: Vec<Conflict>,
     index: index::Index,
+    held: objects::Held,
     pub components: Components,
 }
 
@@ -68,6 +70,7 @@ impl Project {
             shown: Default::default(),
             conflicts: vec![],
             index: Default::default(),
+            held: Default::default(),
             components: Components::engine(),
         }
     }

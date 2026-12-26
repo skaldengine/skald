@@ -1,4 +1,4 @@
-use super::Passes;
+use super::{Passes, raster::Kinds};
 use crate::{MaterialDesc, Quality, Renderer, View};
 use anyhow::Result;
 use skald_gpu::Pipe;
@@ -46,8 +46,8 @@ impl Renderer {
             }
         }
         self.passes.want_own(&mut self.pipelines, v, res)?;
-        if self.passes.rays.is_none() {
-            return Ok(());
+        if let Some(r) = &self.passes.raster {
+            return self.pipelines.wake(r.wanted(Kinds::of(v, res.rich)));
         }
         let need = Rare {
             decals: res.has_decals() || !v.decals.is_empty() || v.instances.iter().any(|i| i.decals.is_some()),
