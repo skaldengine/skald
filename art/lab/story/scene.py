@@ -43,10 +43,10 @@ for _ in range(150):
     put("story_grass0", x, z, random.randrange(360), random.uniform(0.7, 1.3),
         "wind = true\nrt = false\nfar = 45\nsnow = 0.3\n")
 sys.path.insert(0, str(HERE.parents[1] / "art"))
-import szenen
-szenen.schreibe(HERE, "story", (Path(__file__).parent / "scene_head.toml").read_text(encoding="utf-8"))
+import scenery
+scenery.emit(HERE, "story", (Path(__file__).parent / "scene_head.toml").read_text(encoding="utf-8"))
 out = ["# Trees, rocks and grass, scattered by art/lab/story/scene.py. Thicker trunks have wider colliders.\n"]
 for more, r in rows.items():
     out.append(f'[[place]]\nground = true\n{more}columns = "model x y z yaw scale"\nrows = """\n{"".join(r)}"""\n')
-szenen.schreibe(HERE, "story", "\n".join(out), teil="wood")
-print(sum(map(len, rows.values())), "Dinge")
+scenery.emit(HERE, "story", "\n".join(out), part="wood")
+print(sum(map(len, rows.values())), "Things")

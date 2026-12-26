@@ -1,3 +1,4 @@
+mod alone;
 #[cfg(test)]
 mod names;
 mod pages;
@@ -7,7 +8,7 @@ mod trial;
 pub mod values;
 mod win;
 
-use crate::{acts, boot, calm, client, doctor, editor, film, import, net, new, place, tools, upscale};
+use crate::{acts, boot, calm, client, dap, doctor, editor, film, import, net, new, place, tools, upscale};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use skald_core::files::Workspace;
@@ -56,6 +57,8 @@ enum Cmd {
     Import(import::Opts),
     #[command(about = "Write the add-on for Blender: every save there brings the model into the game")]
     Blender(tools::blender::Opts),
+    #[command(about = "Teach VS Code to stop scripts at a line and show their values: installs the extension")]
+    Vscode(tools::vscode::Opts),
     #[command(about = "List recorded motions, or draw them as a sheet")]
     Motions(tools::motions::Opts),
     #[command(subcommand, about = "List cars, measure them on a test field, compare them. No graphics card needed")]
@@ -67,7 +70,7 @@ enum Cmd {
     )]
     Break(tools::breaks::Opts),
     #[command(about = "Play the game as players see it")]
-    Play(Win),
+    Play(win::Play),
     #[command(about = "Develop: every saved file appears in the running game at once")]
     Dev {
         #[command(flatten)]
@@ -131,7 +134,7 @@ enum Cmd {
     #[command(about = "Merge two versions of a scene object by object, for git: skald merge-file --install")]
     MergeFile(tools::merge::Opts),
     #[command(
-        about = "Look at the landscapes in lands/, or start one from a sentence: describe, map, at, section, flat, sketch"
+        about = "Look at the landscapes in lands/, or start one from a sentence: describe, map, at, section, flat, sketch. Add one river or hill: skald land add"
     )]
     Land(tools::land::Opts),
     #[command(
@@ -143,6 +146,8 @@ enum Cmd {
         about = "Bring a game of an older Skald up to this one: scenes, prefabs and scripts. Keeps the old files in cache/upgrade/"
     )]
     Upgrade(tools::upgrade::Opts),
+    #[command(about = "Write types/skald.d.luau: the names of the engine and of your components, for your editor")]
+    Types,
     #[command(about = "Build the finished game into dist/")]
     Build(tools::BuildOpts),
     #[command(
@@ -191,7 +196,7 @@ enum Cmd {
     Material(tools::material::Cmd),
     #[command(
         subcommand,
-        about = "Effects in stock: slashes, hits, spells, explosions, … Write one into the game in another color or size"
+        about = "Effects in stock: explosions, fire, water, dust, … Write one into the game in another color or size"
     )]
     Effect(tools::effect::Cmd),
     #[command(
@@ -232,22 +237,8 @@ pub fn run() -> Result<()> {
         print!("{}", tools::docs(topic.as_deref(), &pages::brought(c.game.as_deref()))?);
         return Ok(());
     }
-    if let Cmd::Pack(p) = &c.cmd {
-        return tools::pack::run(p);
-    }
-    if let Cmd::Blender(o) = &c.cmd {
-        return tools::blender::run(o);
-    }
-    if let Cmd::MergeFile(o) = &c.cmd
-        && !o.install
-    {
-        return tools::merge::run(o);
-    }
-    if let Cmd::Directory(o) = &c.cmd {
-        return net::directory(o);
-    }
-    if let Cmd::Net(net::Cmd::Relay(o)) = &c.cmd {
-        return net::relay(o);
+    if let Some(done) = alone::run(&c.cmd) {
+        return done;
     }
     let (home, at) = (boot::home()?, std::env::current_dir()?);
     if let Cmd::New { name, kind, list } = &c.cmd {
@@ -284,16 +275,18 @@ pub fn run() -> Result<()> {
         return editor::open(&home, found, named.is_some(), c.validate, o.clone());
     }
     let here = place::Place::find(home, &at, named)?;
-    let root = here.root.clone();
     if let Cmd::Live(w) = &c.cmd {
         if tools::sound::wants(w) {
             return tools::sound::run(&here, w);
         }
-        return client::call(&root, here.game().ok(), w);
+        if w.len() == 1 && w[0] == "debug" {
+            return dap::run(&here.root, here.game()?);
+        }
+        return client::call(&here.root, here.game().ok(), w);
     }
     if let Cmd::Package(p) = &c.cmd {
         return tools::package::run(&here, p);
     }
-    let (game, validate) = (here.game()?, c.validate);
+    let (root, game, validate) = (here.root.clone(), here.game()?, c.validate);
     run::run(c.cmd, &root, game, validate)
 }

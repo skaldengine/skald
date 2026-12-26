@@ -1,0 +1,40 @@
+# A house with everything around it. The door is at +z.
+[[entity]]
+name = "house"
+model = "scenery_house1"
+pos = [0, 0.1, 0]
+glow = 1
+snow = 0.75
+tags = ["house"]
+collider = { shape = "box", size = [2.8, 2, 2.4], offset = [0, 2, 0] }
+light = { pos = [-1.2, 1.6, 3.5], color = [1, 0.47, 0.16], power = 3.2, radius = 0.35, range = 8, flicker = 0.1 }
+
+[[place]]
+name = "stores"
+group = "yard"
+snow = 0.6
+collider = { shape = "cylinder", size = [0.32, 0.4], offset = [0, 0.4, 0] }
+columns = "model x y z yaw scale variation"
+rows = """
+scenery_barrel  2.5 0 3.0   20 1.05 0.3
+scenery_barrel  3.2 0 2.8  140 0.9  0.7
+scenery_crate 3.3 0 1.9   84 1.1  0.4
+scenery_crate 3.3 0.68 1.95 65 0.8 0.6      # on top of the other one
+scenery_barrel -3.5 0 1.2  200 1    0.5
+"""
+
+[[entity]]
+name = "wood"
+model = "scenery_woodpile"
+pos = [-3.6, 0, -0.6]
+rot = [80, 0, 0]
+scale = 1.7
+snow = 0.3
+
+# A prefab inside a prefab
+[[prefab]]
+prefab = "scenery_lantern"
+name = "light"
+pos = [2.9, 0, 5.0]
+rot = [200, 0, 0]
+ground = true

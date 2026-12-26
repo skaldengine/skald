@@ -8,7 +8,7 @@ use crate::{
     theme::{self, ROW, icons},
 };
 use egui::{Align2, Color32, DragAndDrop, FontId, Rect, Sense, Stroke, Ui, pos2, vec2};
-use skald_edit::{Kind, ThingId};
+use skald_edit::{Item, Kind, ThingId};
 
 #[derive(Clone)]
 pub enum Act {
@@ -72,7 +72,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
         g.text(pos2(left + 7.0, r.center().y), Align2::CENTER_CENTER, c, FontId::proportional(10.5), theme::WEAK);
     }
     let foreign = item.is_some_and(|i| cx.ed.review.has(i.thing) || cx.ed.sync.foreign.contains_key(&i.thing));
-    let gone = item.is_some_and(|i| cx.ed.select.hidden.contains(&i.thing));
+    let gone = item.is_some_and(|i| cx.ed.select.is_hidden(i));
     let ink = match (gone, foreign, on) {
         (true, ..) => theme::FAINT,
         (_, true, _) => theme::AGENT,
@@ -95,11 +95,12 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
         theme::FAINT,
     );
     let mut side = false;
+    let near = resp.contains_pointer() && !DragAndDrop::has_any_payload(ui.ctx());
     if let Some(i) =
         item.filter(|i| i.row.is_none() && cx.ed.docs.p.sort(i.thing).is_some_and(|x| matches!(x.kind, Kind::Thing(_))))
     {
-        side |= switch(ui, cx, i.thing, r, 0, resp.hovered());
-        side |= switch(ui, cx, i.thing, r, 1, resp.hovered());
+        side |= switch(ui, cx, i.thing, r, 0, near, &n.title);
+        side |= switch(ui, cx, i.thing, r, 1, near, &n.title);
     }
     if let Some(i) = item.filter(|_| resp.hovered()) {
         cx.ed.select.hover = Some(i);
@@ -149,15 +150,18 @@ fn drag(ui: &Ui, cx: &Cx, n: &Node, resp: &egui::Response, r: Rect) -> Option<Ac
     }
     None
 }
-fn switch(ui: &mut Ui, cx: &mut Cx, t: ThingId, r: Rect, k: usize, over: bool) -> bool {
+fn switch(ui: &mut Ui, cx: &mut Cx, t: ThingId, r: Rect, k: usize, over: bool, title: &str) -> bool {
     let s = &mut cx.ed.select;
     let set = if k == 0 { &mut s.hidden } else { &mut s.locked };
+    let t = Item::from(t);
     let on = set.contains(&t);
     if !on && !over {
         return false;
     }
     let at = Rect::from_center_size(pos2(r.right() - 18.0 - 20.0 * (1 - k) as f32, r.center().y), vec2(18.0, ROW));
-    let hot = ui.rect_contains_pointer(at);
+    let hit = ui.interact(at, ui.scope_id().with((t, k)), Sense::click());
+    hit.named(egui::Role::Button, &format!("{} {title}", ["Hide", "Lock"][k])).on(on);
+    let hot = hit.contains_pointer();
     let icon = [[icons::EYE, icons::EYE_SLASH], [icons::LOCK_SIMPLE_OPEN, icons::LOCK_SIMPLE]][k][on as usize];
     let c = if hot {
         theme::BRIGHT
@@ -167,7 +171,7 @@ fn switch(ui: &mut Ui, cx: &mut Cx, t: ThingId, r: Rect, k: usize, over: bool) -
         theme::FAINT
     };
     ui.painter().text(at.center(), Align2::CENTER_CENTER, icon, FontId::proportional(13.0), c);
-    if hot && ui.input(|i| i.pointer.primary_clicked()) {
+    if hit.clicked() {
         if on {
             set.remove(&t)
         } else {

@@ -174,7 +174,7 @@ The command prints a shorter form of it: `report` with the path of the page, `ru
 The file is optional. Without it, the players follow open [quests](quests.md), talk to people and explore. It lies in the folder of the game. All expressions are Luau and see the same names as `skald eval`.
 
 ```toml
-hero = "hero"                      # default: hero, held, player, wanderer, or whoever the camera looks at
+hero = "hero"                      # default: hero, player, wanderer, or whoever the camera looks at
 enemies = ["wolf", "boss"]         # names or tags. Whoever hits the hero is added
 reach = 2.4                        # distance for a blow in metres
 aim = "pointer"                    # they aim on the picture with mouse or right stick, hold `attack` and keep away.
@@ -238,7 +238,7 @@ radius = 6                         # default
 why = "the long walk is meant to be quiet"
 ```
 
-With `must = true` the playtest fails when the finding is *not* there. The lab game uses this to test the playtest itself: `skald --game lab playtest --scene spieltest` walks over a bridge with three built-in mistakes.
+With `must = true` the playtest fails when the finding is *not* there. The lab game uses this to test the playtest itself: `skald --game lab playtest --scene playtest` walks over a bridge with three built-in mistakes.
 
 `kind`, `scene`, `at` and `why` are required, and `kind` is a name from [What it reports](#what-it-reports). An accepted finding stays in the report, at its end.
 
@@ -322,7 +322,7 @@ Taking pictures plays the recording of each finding again with the graphics card
 | Nobody fights | The enemy is not in `enemies`, or its name in the game is another one. Whoever hits the hero is added by itself, but only then |
 | They fight against thin air | `reach` is larger than that of the weapon |
 | Nobody uses a thing | The action has a name of its own. Make it a goal with `do` |
-| The wrong figure is followed | Without `hero` the players take `hero`, `held`, `player` or `wanderer`, else whoever the camera looks at. Name it |
+| The wrong figure is followed | Without `hero` the players take `hero`, `player` or `wanderer`, else whoever the camera looks at. Name it |
 | The page says a recording leads somewhere else | A file was changed while the playtest ran. Run it again. See [Rewind and replay](testing.md#rewind-and-replay) |
 
 ## What it cannot tell

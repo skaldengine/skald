@@ -2,7 +2,7 @@ use skald_core::world::{Entity, World};
 
 pub fn label(w: &World, e: &Entity) -> String {
     if named(e) {
-        return w.path_of(e);
+        return w.path_of(e.id);
     }
     short(e)
 }
@@ -32,5 +32,5 @@ fn by_path<'a>(w: &'a World, text: &str) -> Option<&'a Entity> {
     let last = text.rsplit('/').next().unwrap_or(text);
     let below = |path: &str| path.strip_suffix(text).is_some_and(|rest| rest.is_empty() || rest.ends_with('/'));
     let near = || w.entities.iter().filter(|e| !e.name.is_empty() && e.name.ends_with(last));
-    near().find(|e| w.path_of(e) == text).or_else(|| near().find(|e| below(&w.path_of(e))))
+    near().find(|e| w.path_of(e.id) == text).or_else(|| near().find(|e| below(&w.path_of(e.id))))
 }

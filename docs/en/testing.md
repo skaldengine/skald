@@ -49,7 +49,7 @@ It compiles every script and every [shader of the game](shaders.md), reads all s
 
 If models or texture sets are missing, no scene can start. The message then names the first five. `skald check --all` names every one, each in a line of its own.
 
-Lines that begin with `Hint:` are no errors: a scene file that has grown too long, scenes that put things on the ground although the game has no height map, effects whose smoke is missing, and sounds that a module such as `skald/combat` plays by itself but the game does not have.
+Lines that begin with `Hint:` are no errors: a game that still uses [names from before 0.3.0](changed-names.md), a scene file that has grown too long, scenes that put things on the ground although the game has no height map, effects whose smoke is missing, and sounds that a module such as `skald/combat` plays by itself but the game does not have.
 
 ```console
 $ skald check
@@ -83,9 +83,9 @@ A bot is a script in `bots/` that returns a function. The engine calls it every 
 -- time: 180
 -- Walks to the altar and fights.
 return function(dt)
-    local hero = world:find("held")
-    if store.gewonnen then pass("boss defeated") end
-    if hero.clip == "tod" then fail("the hero died") end
+    local hero = world:find("hero")
+    if store.won then pass("boss defeated") end
+    if hero.clip == "die" then fail("the hero died") end
     return { x = 0, y = 1, sprint = true, attack = math.floor(time.now * 8) % 2 == 0 }
 end
 ```
@@ -225,7 +225,7 @@ Randomness (`rand`, `math.random`), time (`time.now`, `os.clock`) and `wait` bel
 
 ## Finding mistakes
 
-`skald inspect` looks for floating, sunk or doubled things, holes, missing colliders, flicker and more in the running dev mode. See [Seeing, measured](seeing.md#skald-inspect). `python scripts/test_inspect.py` checks it against the scene `augen` of the game `lab`, a gallery of deliberate mistakes.
+`skald inspect` looks for floating, sunk or doubled things, holes, missing colliders, flicker and more in the running dev mode. See [Seeing, measured](seeing.md#skald-inspect). `python scripts/test_inspect.py` checks it against the scene `eyes` of the game `lab`, a gallery of deliberate mistakes.
 
 `python scripts/eyes/run.py` measures how well an agent solves twenty fixed tasks with and without these commands.
 

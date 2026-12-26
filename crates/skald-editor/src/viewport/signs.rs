@@ -1,4 +1,4 @@
-use super::Proj;
+use super::{Proj, marks::Mark};
 use crate::{
     editor::Cx,
     inside::View,
@@ -8,7 +8,6 @@ use crate::{
 use egui::{Align2, Color32, FontId, Painter, Pos2, Stroke};
 use glam::Vec3;
 use skald_edit::{Item, Kind, Project, ThingKind, Value};
-use std::collections::HashSet;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Sign {
@@ -64,17 +63,27 @@ impl Signs {
     pub fn find(&self, cx: &Cx, p: &Proj, m: Pos2) -> Option<Item> {
         let sel = &cx.ed.select;
         let near = |s: &&Sign| p.at(s.at).is_some_and(|a| (a - m).abs().max_elem() < HALF && small(p, s) > 0.35);
-        let free = |s: &&Sign| !sel.locked.contains(&s.item.thing) && !sel.hidden.contains(&s.item.thing);
+        let free = |s: &&Sign| !sel.is_locked(s.item) && !sel.is_hidden(s.item);
         let far = |s: &&Sign| p.cam.pos.distance_squared(s.at);
         self.all.iter().filter(near).filter(free).min_by(|a, b| far(a).total_cmp(&far(b))).map(|s| s.item)
+    }
+    pub fn marks(&self, cx: &Cx, p: &Proj) -> Vec<Mark> {
+        let mark = |s: &Sign| {
+            let sel = &cx.ed.select;
+            let off = sel.is_locked(s.item) || sel.is_hidden(s.item) || small(p, s) <= 0.35;
+            let at = p.at(s.at).filter(|a| p.rect.contains(*a) && !off)?;
+            let i = cx.ed.docs.p.info(s.item.thing)?;
+            let name = if i.name.is_empty() { i.label } else { i.name };
+            Some(Mark { name, at, on: sel.has(s.item) })
+        };
+        self.all.iter().filter_map(mark).collect()
     }
     pub fn inside(&self, p: &Proj, r: egui::Rect) -> impl Iterator<Item = Item> {
         self.all.iter().filter(move |s| p.at(s.at).is_some_and(|a| r.contains(a))).map(|s| s.item)
     }
     pub fn draw(&self, g: &Painter, cx: &Cx, p: &Proj) {
         let sel = &cx.ed.select;
-        let hidden: &HashSet<_> = &sel.hidden;
-        let mut all: Vec<&Sign> = self.all.iter().filter(|s| !hidden.contains(&s.item.thing)).collect();
+        let mut all: Vec<&Sign> = self.all.iter().filter(|s| !sel.is_hidden(s.item)).collect();
         let far = |s: &Sign| p.cam.pos.distance_squared(s.at);
         all.sort_by(|a, b| far(b).total_cmp(&far(a)));
         for s in all {

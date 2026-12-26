@@ -6,8 +6,6 @@ pub const STD: &[(&str, &str)] = &[
     ("skald/camera/moves", include_str!("../../lua/camera/moves.luau")),
     ("skald/traverse", include_str!("../../lua/traverse.luau")),
     ("skald/traverse/spray", include_str!("../../lua/traverse/spray.luau")),
-    ("skald/platformer", include_str!("../../lua/platformer.luau")),
-    ("skald/platformer/leap", include_str!("../../lua/platformer/leap.luau")),
     ("skald/topdown", include_str!("../../lua/topdown.luau")),
     ("skald/beast", include_str!("../../lua/beast.luau")),
     ("skald/mount", include_str!("../../lua/mount.luau")),
@@ -186,5 +184,5 @@ pub const STD: &[(&str, &str)] = &[
 ];
 
 pub fn all_std() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
-    STD.iter().chain(super::kit::KIT)
+    STD.iter().chain(super::kit::KIT).chain(super::object::OWN)
 }

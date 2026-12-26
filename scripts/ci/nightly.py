@@ -1,4 +1,4 @@
-import argparse, hashlib, json, os, re, shutil, subprocess, sys
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, tarfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -10,19 +10,32 @@ WANTED = {
     "skald-server-linux-x86_64",
     "skald-server-linux-aarch64",
 }
-TEXT = """The newest state of Skald, built automatically once a day when something has changed and every test is \
-green. It can be broken in ways no test sees. \
-The last finished version is [here](https://github.com/{repo}/releases/latest).
+TEXT = Path(__file__).with_suffix(".md")
+PLAYER = "2D games run in a browser: `skald play --web` tries it, `skald build --web` makes the page. It is a trial, \
+needs a browser with WebGPU, and 3D games cannot do it yet."
+NO_PLAYER = "The player for browsers is missing in this nightly, because it could not be built. `skald build --web` \
+does not work with it."
 
-Commit [`{short}`](https://github.com/{repo}/commit/{commit}) from {date}{since}.
 
-| File | |
-|---|---|
-| `skald-nightly-windows-x86_64.zip` | The engine with editor for Windows |
-| `skald-nightly-linux-x86_64.tar.gz` | The same for Linux |
-| `skald-server-…` | Only the server, without window and sound. The engine already contains all three |
-| `SHA256SUMS` | Checksums of the other files |
-"""
+def browser(file):
+    if file.suffix == ".zip":
+        with zipfile.ZipFile(file) as pack:
+            names = pack.namelist()
+    else:
+        with tarfile.open(file) as pack:
+            names = pack.getnames()
+    return any(name.endswith("/player/web/player.json") for name in names)
+
+
+def tests(folder):
+    file = folder / "forgiven.txt" if folder else None
+    if not file or not file.is_file():
+        return "Every test is green."
+    names = ", ".join(f"`{line.split()[-1]}`" for line in file.read_text("utf8").splitlines())
+    return (
+        "Every test is green, except these, which are known to be too slow or unreliable on the machines of "
+        f"GitHub: {names}."
+    )
 
 
 def call(*args, check=True):
@@ -58,14 +71,18 @@ def gather(source, to):
     (to / "SHA256SUMS").write_text("".join(sums), "utf8", newline="\n")
 
 
-def publish(repo, commit, source, dry):
+def publish(repo, commit, source, forgiven, dry):
     out = source.parent / "nightly"
     gather(source, out)
     old = published(repo)
     since = f", [what is new](https://github.com/{repo}/compare/{old}...{commit})" if old and old != commit else ""
     date = call("git", "show", "-s", "--format=%cd", "--date=format:%Y-%m-%d", commit)
     note = out.with_suffix(".md")
-    note.write_text(TEXT.format(repo=repo, short=commit[:9], commit=commit, date=date, since=since), "utf8")
+    player = PLAYER if all(browser(out / n) for n in sorted(WANTED) if n.startswith("skald-nightly-")) else NO_PLAYER
+    text = TEXT.read_text("utf8").format(
+        repo=repo, short=commit[:9], commit=commit, date=date, since=since, tests=tests(forgiven), player=player
+    )
+    note.write_text(text, "utf8")
     print(note.read_text("utf8"), (out / "SHA256SUMS").read_text("utf8"), sep="\n")
     if dry:
         return
@@ -88,13 +105,14 @@ def main():
     ask.add_argument("what", choices=("plan", "publish"))
     ask.add_argument("--daily", action="store_true", help="plan: only build when something has changed")
     ask.add_argument("--files", type=Path, help="publish: folder with the packed engines and servers")
+    ask.add_argument("--forgiven", type=Path, help="publish: folder with forgiven.txt, if tests were forgiven")
     ask.add_argument("--dry", action="store_true", help="publish: only show it")
     args = ask.parse_args()
     repo, commit = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"]
     if args.what == "plan":
         plan(repo, commit, args.daily)
     else:
-        publish(repo, commit, args.files.resolve(), args.dry)
+        publish(repo, commit, args.files.resolve(), args.forgiven, args.dry)
 
 
 main()

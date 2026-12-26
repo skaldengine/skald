@@ -73,7 +73,12 @@ impl Thumbs {
             let ((to, jobs), (out, from)) = (channel::<Job>(), channel());
             let dir = dir.clone();
             let work = move || {
-                let _ = jobs.iter().all(|j| work(&dir, j).is_none_or(|a| out.send(a).is_ok()));
+                let send = |a| {
+                    let heard = out.send(a).is_ok();
+                    crate::wake::draw();
+                    heard
+                };
+                let _ = jobs.iter().all(|j| work(&dir, j).is_none_or(send));
             };
             if let Err(e) = std::thread::Builder::new().name("thumbs".into()).spawn(work) {
                 log::warn!("No previews: {e}");
@@ -236,7 +241,8 @@ mod tests {
     #[test]
     fn a_picture_of_what_is_gone_is_not_shown() {
         let asset = Asset { kind: AssetKind::Material, name: "gold".into() };
-        let entry = |stamp| Entry { asset: asset.clone(), file: PathBuf::new(), bytes: 0, stamp, own: true };
+        let entry =
+            |stamp| Entry { asset: asset.clone(), file: PathBuf::new(), bytes: 0, stamp, own: true, path: None };
         let all = |stamp| BTreeMap::from([(asset.kind, BTreeMap::from([(asset.name.clone(), entry(stamp))]))]);
         let mut t = Thumbs::default();
         t.have.insert(asset.clone(), State::Asked(1));

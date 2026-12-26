@@ -1,6 +1,7 @@
 use super::{
     Ent, R,
     access::{V3, table_or, with},
+    entity::handle,
     error::bad,
 };
 use crate::{
@@ -54,7 +55,7 @@ fn surface(w: &World, at: Either<Ent, V3>) -> String {
         Some(e) => w.surface_of(s, e).map_or_else(|| w.scene.sound.walls.clone(), |i| s.get(i).name.clone()),
     }
 }
-struct AudioU;
+pub(super) struct AudioU;
 impl UserData for AudioU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("play", |lua, _, (name, o): (String, Option<Table>)| {
@@ -133,7 +134,7 @@ impl UserData for AudioU {
             for s in all {
                 let t = lua.create_table()?;
                 (t.set("name", s.name)?, t.set("pos", V3(s.pos))?, t.set("loud", s.loud)?);
-                (t.set("hidden", s.hidden)?, t.set("on", (s.on != 0).then_some(Ent(s.on)))?);
+                (t.set("hidden", s.hidden)?, t.set("on", (s.on != 0).then(|| handle(lua, s.on)).transpose()?)?);
                 list.push(t)?;
             }
             Ok(list)
@@ -161,7 +162,7 @@ struct Change {
 fn tune(lua: &Lua, t: Tune) -> R<()> {
     with(lua, |w| w.play_tune(t))
 }
-struct MusicU;
+pub(super) struct MusicU;
 impl UserData for MusicU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("play", |lua, _, (name, o): (String, Option<Table>)| {

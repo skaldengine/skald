@@ -20,14 +20,26 @@ An annotation changes no result: if something else arrives, the function goes on
 
 `script/hot.rs` counts which function runs whenever the watch knocks, once per millisecond of script. Ten knocks within 64 steps make a function machine code, and it stays that in the next scene. The first rule was three knocks at any time. That chose many short functions within the first seconds, and all 22 starter games were slower with machine code than without, by 5 % of the whole step on average and by up to 11 % (run 51869012551). The slowest step was twice as long because of the compiling. The likely reason: machine code is much larger than bytecode and every function lies on pages of its own, so a function that runs once per step has to be fetched from memory each time. Loops gain, everything else loses.
 
+With the new rule all 22 starter games are faster than before, 190 instead of 210 µs per step on average, and the slowest step is 0.52 instead of 1.02 ms (run 51873898749, together with the short way to fields). What machine code gives in the engine itself (run 51884162325, ns per turn or ms per step):
+
+| | Without | With |
+|---|---|---|
+| loop over numbers in tables | 50 | 34 |
+| loop over vectors in tables, one of two annotated and the other cast with `::` | 25 | 25 |
+| small AI that reads and writes entities | 433 | 447 |
+| 40 modules of mixed work, ms | 1.74 | 1.72 |
+| one module of mixed work, ms | 0.92 | 0.97 |
+
+So the way into the engine and lookups in tables decide how fast a script is, not machine code.
+
 ## Fields of an entity
 
 `e.pos` used to pass through a function in Luau that mlua generates, a table of getters, the frame that mlua puts around every call into Rust (room for an error, a net for panics), a search for the world and one for the entity. Hardly any of that is needed for a number that can be read. `script/quick/` puts itself in front of it for the fields that games use most, and for `time`. Before, `e.pos` cost 125 ns and `time.dt` 100 ns, while a turn of the loop around them cost 6 ns:
 
 - Luau keeps a small number next to every string (its *atom*). `atom` gives one to the names of the quick fields, so the name is not compared again.
-- The handle of an entity stays in one place in memory for as long as the script lives, because the table `Handles` holds it. That place leads to the number of the entity. Anything else, such as an `Ent` made without `handle`, is not in the list and takes the long way.
+- The place of a handle in memory leads to the number of the entity. `Handles` holds the handles only weakly, so one may be gone and something else may lie in its place. Therefore the quick way also asks `Handles` whether this very handle belongs to the number, and takes the long way if not. The list of places forgets the gone ones when it has doubled.
 - Whatever is not simple takes the long way too: another name, a value of the wrong kind, an entity that is gone, a world that is in use. So there is only one place where the errors come from.
 
-The quick way must read and write exactly what the long one does. The test `the_short_way_reads_and_writes_like_the_long_one` tries every quick field with values of every kind on both. A new quick field needs a name in `number_of`, a line in `read` and, if it can be written, one in `write` (all in `quick/fields.rs`), and its name in the test.
+The quick way must read and write exactly what the long one does. The test `the_short_way_reads_and_writes_like_the_long_one` tries every quick field with values of every kind on both, for an object on its own and for one that hangs below another. A new quick field needs a name in `number_of`, a line in `read` and, if it can be written, one in `write` (all in `quick/fields.rs`), and its name in the test.
 
 No borrow of the world may be alive while Luau can raise an error: an error leaves the function without running what Rust would do at its end, and the world would stay locked.

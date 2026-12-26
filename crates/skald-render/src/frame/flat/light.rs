@@ -7,12 +7,12 @@ use skald_gpu::{Bound, Buffer, Cmd, Gpu, Pipelines, Steps};
 #[cfg(test)]
 mod tests;
 
-const RAYS: u32 = 2048;
+pub(super) const RAYS: u32 = 2048;
 pub const MAX_GLIMS: usize = 256;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct LightValues {
+pub(super) struct LightValues {
     lamps: u32,
     edges: u32,
 }
@@ -20,7 +20,7 @@ pub struct Light {
     steps: Steps,
     depth: Buffer,
 }
-fn pass() -> Result<Pass> {
+pub(super) fn pass() -> Result<Pass> {
     let file = "flat_light.slang";
     let mut p = Plan::new::<LightValues>("flat light");
     let (scene, lamps, walls) = (p.buffer("scene"), p.buffer("lamps"), p.buffer("walls"));
@@ -36,7 +36,7 @@ fn pass() -> Result<Pass> {
     p.step(Step::raster(&light.map(empty), None, &[draw]).reads(&[scene, lamps, depth, mask]));
     p.done()
 }
-fn jobs(lamps: u32, edges: u32, corners: u32) -> [(Go, LightValues); 4] {
+pub(super) fn jobs(lamps: u32, edges: u32, corners: u32) -> [(Go, LightValues); 4] {
     let when = |on: bool, points| if on { Go::Over(points) } else { Go::Skip };
     [
         when(lamps > 0, [lamps * RAYS, 1, 1]),

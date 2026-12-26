@@ -1,0 +1,73 @@
+# ---------------- Things to hide behind
+[[entity]]
+model = "ai_crate"
+pos = [14.6, 0, -6.3]
+rot = [12, 0, 0]
+collider = { shape = "box", size = [0.42, 0.31, 0.3], offset = [0, 0.31, 0] }
+
+[[entity]]
+name = "seal"
+model = "ai_sealstone"
+pos = [11, 1.22, -10.5]
+rot = [50, 0, 0]
+glow = 1.4
+light = { pos = [0, 0.1, 0], color = [0.25, 0.85, 1.0], power = 0.35, radius = 0.1, range = 3 }
+
+[[entity]]
+model = "ai_cart"
+pos = [8.2, 0, -3.4]
+rot = [115, 0, 0]
+collider = { shape = "box", size = [1, 0.62, 0.7], offset = [0, 0.62, 0] }
+
+[[entity]]
+model = "ai_well"
+pos = [2.6, 0, -6.2]
+collider = { shape = "cylinder", size = [1.0, 0.45], offset = [0, 0.45, 0] }
+
+[[entity]]
+model = "ai_bundle"
+pos = [-8.2, 0.1, 5.9]
+rot = [60, 0, 0]
+
+[[place]]
+model = "ai_crate"
+collider = { offset = [0, 0.31, 0], shape = "box", size = [0.42, 0.31, 0.3] }
+rows = """
+14.5 0.62 -6.2 -8
+13.7 0 -6.6 -20
+12.9 0 -2.6 80
+13.6 0 -2.1 60
+-13.6 0 5.6 5
+-13.5 0.62 5.5 24
+-12.7 0 5.5 -6
+5.4 0 9.6 40
+-7 3.6 -15.9 10
+9.2 0 -10.2 80
+9.1 0 -11.1 96
+9.15 0.62 -10.6 84
+-9.2 0 5.7 3
+"""
+
+[[place]]
+model = "ai_barrel"
+collider = { offset = [0, 0.46, 0], shape = "cylinder", size = [0.34, 0.46] }
+rows = """
+12.4 0 -3.4
+15.3 0 -1.5 20
+15 0 -0.8 50
+-13.8 0 4.6
+5.9 0 10.4
+5.2 0 10.6 90
+-15.2 0 9.5
+-6.2 0 -6.2
+"""
+
+[[place]]
+ground = true
+columns = "model x y z yaw scale"
+collider = { shape = "mesh" }
+rows = """
+ai_rock2 23.4 -1.6 -9.5 30 1.5
+ai_rock1 25.8 0 6.5 80 1.6
+ai_rock0 12.2 0 30.5 10 1.8
+"""

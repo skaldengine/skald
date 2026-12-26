@@ -1,12 +1,15 @@
 mod disk;
 mod format;
+mod layer;
 mod manifest;
 mod names;
 mod pack;
 mod packs;
 pub mod personal;
+mod release;
 mod replace;
 mod stream;
+pub mod user;
 mod workspace;
 mod write;
 
@@ -14,10 +17,12 @@ mod write;
 mod tests;
 
 pub use format::{BLOCK, Entry, is_pack};
+pub use layer::File;
 pub use manifest::{MANIFEST, Manifest, PackId, own_pack, seal};
 pub use names::{check_name, place, stays, within};
 pub use pack::{Bytes, Pack};
-pub use packs::{File, Packs};
+pub use packs::Packs;
+pub use release::RELEASE;
 pub use replace::{keep_copy, replace, save};
 pub use stream::Stream;
 pub use workspace::{MARK, Workspace, children, games, is_game};
@@ -37,6 +42,13 @@ static FINISHED: AtomicBool = AtomicBool::new(false);
 
 pub fn mount(p: Packs) -> anyhow::Result<()> {
     PACKS.set(p).map_err(|_| anyhow::anyhow!("The game's pack files are already open"))
+}
+pub fn add(pack: (Pack, Vec<Entry>)) -> anyhow::Result<()> {
+    let packs = PACKS.get().ok_or_else(|| anyhow::anyhow!("The game's pack files are not open yet"))?;
+    packs.add(pack)
+}
+pub fn has_scene(name: &str) -> bool {
+    PACKS.get().is_none_or(|p| p.has_scene(name))
 }
 pub fn finish() {
     FINISHED.store(true, Ordering::Relaxed);
@@ -75,11 +87,19 @@ pub fn read_range(p: impl AsRef<Path>, offset: u64, len: usize) -> Result<Vec<u8
     match inside(p) {
         Some((k, n)) => k.read_range(&n, offset, len),
         None => {
+            let f = std::fs::File::open(p).map_err(named(p))?;
+            ends_before(&p.display(), f.metadata().map_err(named(p))?.len(), offset, len)?;
             let mut b = vec![0; len];
-            std::fs::File::open(p).and_then(|f| disk::read_at(&f, &mut b, offset)).map_err(named(p))?;
+            disk::read_at(&f, &mut b, offset).map_err(named(p))?;
             Ok(b)
         }
     }
+}
+fn ends_before(name: &dyn std::fmt::Display, size: u64, offset: u64, len: usize) -> Result<()> {
+    if offset.checked_add(len as u64).is_some_and(|end| end <= size) {
+        return Ok(());
+    }
+    Err(Error::new(ErrorKind::UnexpectedEof, format!("{name} has only {size} bytes")))
 }
 pub fn open(p: impl AsRef<Path>) -> Result<Stream<'static>> {
     let p = p.as_ref();
@@ -104,7 +124,8 @@ pub fn exists(p: impl AsRef<Path>) -> bool {
 }
 pub fn beside(p: impl AsRef<Path>) -> PathBuf {
     static NEXT: AtomicU32 = AtomicU32::new(0);
-    p.as_ref().with_extension(format!("{}-{}.tmp", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))
+    let own = if disk::HERE { std::process::id() } else { 0 };
+    p.as_ref().with_extension(format!("{own}-{}.tmp", NEXT.fetch_add(1, Ordering::Relaxed)))
 }
 pub fn list(dir: impl AsRef<Path>) -> Vec<PathBuf> {
     let dir = dir.as_ref();

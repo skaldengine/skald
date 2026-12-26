@@ -1,0 +1,6 @@
+# An archer of the same squad. One runs to the next cover, the others shoot
+like = "heads_bowman"
+team = "raiders"
+squad = "raiders"
+[tactics]
+advance = 9                 # no closer than this, m

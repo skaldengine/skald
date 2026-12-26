@@ -29,6 +29,7 @@ This page names everything a script can call, by object. A subject with a page o
 | find a way, hide, make noise | [`nav`](#nav) |
 | drive, race, fly | [Cars and planes](#cars-and-planes) |
 | play with others | [`skald/net`](#skaldnet) |
+| find a mistake, see it line by line | [Stopping a script](debugging.md) |
 
 ### The smallest script
 
@@ -332,7 +333,7 @@ Read only:
 
 | Method | Effect |
 |---|---|
-| `e:remove()` | |
+| `e:remove()` | Take it away, with every object below it |
 | `e:rotate(yaw, pitch, roll)` | Set the rotation |
 | `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle, and let go of what they hang on |
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
@@ -910,7 +911,7 @@ All of it is explained in [Playing together](networking.md#skaldnet). In a game 
 | `skald/hud`, `journal`, `menu`, `glyphs`, `ui`, `motion`, `lines`, `earshot` | Displays and menus | [Interface](ui.md), [Settings](settings.md), [Sound](sound.md#sounds-to-see) |
 | `skald/save` | Saving | [Saving](saving.md) |
 | `skald/traverse` | Climbing, swimming, ropes | [Traversal](traversal.md) |
-| `skald/platformer`, `skald/topdown` | 2D | [2D games](2d.md) |
+| package [`platformer`](2d.md#the-package-platformer), `skald/topdown` | 2D | [2D games](2d.md) |
 | `skald/drive`, `race`, `fly` | Cars, races, planes | [Cars](cars.md), [Racing](racing.md), [Planes](planes.md) |
 | `skald/beast`, `pack`, `mount`, `creature`, `crowd` | Animals, monsters, passers-by | [Animals](beasts.md), [Riding](riding.md) |
 | `skald/overview`, `builder`, `charts` | Building towns and factories | [Simulation](simulation.md#camera-tools-and-charts) |

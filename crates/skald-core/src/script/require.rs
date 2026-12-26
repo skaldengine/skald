@@ -75,6 +75,9 @@ fn homes(packs: &Packages) -> Homes {
     moved::modules().filter_map(brought).collect()
 }
 fn missing(asked: &str, n: &str, p: &Path, packs: &Packages) -> String {
+    if let Some(now) = moved::module(n) {
+        return now;
+    }
     let of = n.split_once('/').filter(|_| asked.starts_with('@'));
     let of = of.and_then(|(name, file)| Some((packs.list.iter().find(|p| p.info.name == name)?, file)));
     if let Some((p, file)) = of {
@@ -113,7 +116,7 @@ fn require(lua: &Lua, asked: String, loaded: &Table, packs: &Packages, homes: &H
     }
     let v: Value = if let Some((_, s)) = all_std().find(|(k, _)| *k == n) {
         let own = fresh(n, seen);
-        code::chunk(lua, &format!("{n}.luau"), own.as_deref().unwrap_or(s)).eval()?
+        code::run(lua, &format!("{n}.luau"), own.as_deref().unwrap_or(s))?
     } else {
         let p = match found(packs, n) {
             Ok(p) => p,
@@ -123,13 +126,13 @@ fn require(lua: &Lua, asked: String, loaded: &Table, packs: &Packages, homes: &H
             return bad(format!("require(\"{asked}\"): {}", missing(&asked, n, &p, packs)));
         };
         seen.borrow_mut().push(p);
-        code::chunk(lua, &code::module(n), &s).eval()?
+        code::run(lua, &code::module(n), &s)?
     };
     let v = if v.is_nil() { Value::Boolean(true) } else { v };
     loaded.set(n, &v)?;
     Ok(v)
 }
-fn found(packs: &Packages, n: &str) -> std::io::Result<PathBuf> {
+pub(super) fn found(packs: &Packages, n: &str) -> std::io::Result<PathBuf> {
     let p = packs.path(&code::module(n))?;
     if files::exists(&p) {
         return Ok(p);

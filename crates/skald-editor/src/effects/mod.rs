@@ -133,10 +133,7 @@ fn set_off(cx: &mut Cx) {
     let r = cx.live.as_ref().map(|l| l.game.world.borrow_mut().play_effect(&d, None));
     match r {
         Some(Err(e)) => cx.ed.toasts.add(Tone::Bad, format!("{e:#}")),
-        _ if !cx.ed.prefs.realtime && !cx.ed.play.on() => {
-            cx.ed.toasts.add(Tone::Info, "Time stands still: switch on moving wind, water and effects in the picture");
-        }
-        _ => {}
+        _ => cx.ed.breathe(),
     }
 }
 
@@ -163,7 +160,7 @@ impl Panel for Sheet {
             return widgets::empty(ui, icons::WARNING, "This file cannot be read", w);
         }
         let Some(text) = source(cx, &name).filter(|_| !name.is_empty()) else {
-            let more = "Choose one above, or right click an effect in the library and take Change it";
+            let more = "Choose one above, or right click an effect in the files and take Change it";
             return widgets::empty(ui, icons::SPARKLE, "No effect is open", more);
         };
         let asset = Asset { kind: AssetKind::Effect, name: name.clone() };

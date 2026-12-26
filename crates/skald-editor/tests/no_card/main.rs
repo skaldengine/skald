@@ -1,7 +1,9 @@
+mod deeds;
 mod files;
 mod layouts;
 mod objects;
 mod panels;
+mod playing;
 mod projects;
 mod raster;
 mod search;
@@ -92,7 +94,7 @@ impl Hand {
             self.events.push(Event::PointerMoved(from + by * (i as f32 / 11.0)));
             self.frames(1);
         }
-        self.picture("regler");
+        self.picture("sliders");
         self.events.push(Event::PointerButton { pos: from + by, button, pressed: false, modifiers });
         self.frames(3);
     }
@@ -112,7 +114,7 @@ impl Hand {
         self.frames(3);
     }
     fn picture(&mut self, name: &str) {
-        let Some(dir) = std::env::var_os("SKALD_BILDER") else { return };
+        let Some(dir) = std::env::var_os("SKALD_PICTURES") else { return };
         let px = self.frame(true);
         let p = Path::new(&dir).join(format!("{name}.png"));
         image::save_buffer(p, &px, self.size[0], self.size[1], image::ColorType::Rgba8).unwrap();
@@ -128,7 +130,7 @@ fn a_click_in_the_outline_selects_and_undo_brings_things_back() {
     h.click("pedestal");
     let it = h.named("pedestal").unwrap();
     assert_eq!(h.shell.ed.select.items(), [it]);
-    h.picture("auswahl");
+    h.picture("selection");
     h.key("Delete");
     assert!(h.named("pedestal").is_none());
     h.key("Ctrl+Z");
@@ -171,7 +173,7 @@ fn every_panel_opens() {
         h.shell.ed.show.push(p.id.into());
         h.frames(6);
         h.at(p.title);
-        h.picture(&format!("bereich_{}", p.id));
+        h.picture(&format!("area_{}", p.id));
     }
 }
 #[test]
@@ -180,16 +182,16 @@ fn a_dense_screen_stays_readable() {
     (h.size, h.scale) = ([2560, 1440], 1.5);
     h.frames(4);
     h.click("crystal");
-    h.picture("fein");
+    h.picture("fine");
 }
 #[test]
 fn menus_open() {
     let mut h = Hand::new();
     h.click("Edit");
-    h.picture("menue");
+    h.picture("menu");
     h.at("Duplicate");
     h.key("Escape");
     h.click_at(h.at("column"), PointerButton::Secondary);
-    h.picture("rechtsklick");
+    h.picture("right_click");
     h.at("Lock against clicks");
 }

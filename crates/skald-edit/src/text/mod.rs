@@ -1,6 +1,7 @@
 mod block;
 mod exact;
 mod format;
+mod heading;
 mod lines;
 mod list;
 mod parts;
@@ -13,9 +14,10 @@ mod words;
 
 pub(crate) use block::Block;
 pub(crate) use format::{key, write_value};
+pub use heading::without_heading;
 pub(crate) use lines::Style;
 pub(crate) use path::Path;
 pub(crate) use plain::{is_toml, sections};
 pub(crate) use rows::{Line, Rows};
 pub(crate) use scan::{Row, line, pieces};
-pub(crate) use words::{Word, bot_scene, words};
+pub(crate) use words::{Pattern, Word, bot_scene, words, words_of};

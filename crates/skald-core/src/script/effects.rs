@@ -42,7 +42,7 @@ impl StampOpts {
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("fx", FxU)
 }
-struct FxU;
+pub(super) struct FxU;
 impl UserData for FxU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         particles(m);
@@ -135,10 +135,12 @@ fn particles<M: UserDataMethods<FxU>>(m: &mut M) {
 }
 fn ribbons<M: UserDataMethods<FxU>>(m: &mut M) {
     m.add_method("trail", |lua, _, t: Table| {
-        let who: Ent = t.get("who")?;
+        let thing: Value = t.get("who")?;
+        let who = Ent::from_lua(thing.clone(), lua)?;
         t.set("who", Value::Nil)?;
-        let d: TrailDesc = lua.from_value(Value::Table(t.clone()))?;
-        t.set("who", who)?;
+        let d = lua.from_value(Value::Table(t.clone()));
+        t.set("who", thing)?;
+        let d: TrailDesc = d?;
         attempt(lua, |w| {
             w.check_ribbon(&d.shader, &d.values).map_err(|e| err(e.context("fx:trail")))?;
             let id = w.new_id();

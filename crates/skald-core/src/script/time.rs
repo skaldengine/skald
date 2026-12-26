@@ -6,7 +6,7 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     quick::clock(lua, &time)?;
     lua.globals().set("time", time)
 }
-struct TimeU;
+pub(super) struct TimeU;
 impl UserData for TimeU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("now", |lua, _| with(lua, |w| w.time));

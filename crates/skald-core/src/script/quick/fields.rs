@@ -1,6 +1,7 @@
 use super::super::{
     character::grounded,
     entity::{set_yaw, yaw},
+    object::name_of,
 };
 use crate::world::World;
 use glam::Vec3;
@@ -69,11 +70,11 @@ pub fn read(w: &World, id: u32, field: c_int) -> Option<Small> {
     }
     let e = w.get(id)?;
     Some(match field {
-        POS => Vector(e.pos),
-        YAW => Number(yaw(e) as f64),
+        POS => Vector(w.place_now(id).pos),
+        YAW => Number(yaw(w, id) as f64),
         VISIBLE => Truth(e.visible),
         GLOW => Number(e.glow as f64),
-        SCALE => Number(e.scale.x as f64),
+        SCALE => Number(w.local_place(id).scale.x as f64),
         VEL => Vector(match w.vel2(id) {
             Some(v) => v.extend(0.0),
             None => e.char.as_deref()?.vel,
@@ -86,8 +87,9 @@ pub fn read(w: &World, id: u32, field: c_int) -> Option<Small> {
         GROUNDED => Truth(grounded(Some(e))),
         NAME => {
             let mut text = [0; LONGEST];
-            text.get_mut(..e.name.len())?.copy_from_slice(e.name.as_bytes());
-            Text(text, e.name.len())
+            let name = name_of(w, id)?;
+            text.get_mut(..name.len())?.copy_from_slice(name.as_bytes());
+            Text(text, name.len())
         }
         _ => return None,
     })
@@ -99,14 +101,14 @@ pub fn write(w: &mut World, id: u32, field: c_int, v: Small) -> Option<()> {
         w.set_vel2(id, v.truncate());
         return Some(());
     }
-    let e = w.get_mut(id)?;
+    w.get(id)?;
     match (field, v) {
-        (POS, Vector(v)) => e.pos = v,
-        (YAW, Number(v)) => set_yaw(e, v as f32),
-        (VISIBLE, Truth(v)) => e.visible = v,
-        (GLOW, Number(v)) => e.glow = v as f32,
-        (SCALE, Number(v)) => e.scale = Vec3::splat(v as f32),
-        (VEL, Vector(v)) => e.char.as_deref_mut()?.want = v,
+        (POS, Vector(v)) => w.change_place(id, |p| p.pos = v),
+        (YAW, Number(v)) => set_yaw(w, id, v as f32),
+        (VISIBLE, Truth(v)) => w.get_mut(id)?.visible = v,
+        (GLOW, Number(v)) => w.get_mut(id)?.glow = v as f32,
+        (SCALE, Number(v)) => w.change_local(id, |p| p.scale = Vec3::splat(v as f32)),
+        (VEL, Vector(v)) => w.get_mut(id)?.char.as_deref_mut()?.want = v,
         _ => return None,
     }
     Some(())

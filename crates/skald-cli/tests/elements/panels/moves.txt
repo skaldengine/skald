@@ -1,8 +1,8 @@
 bar "Movement"
   button "Scroll tabs left"
-  button "Library" hidden
   button "Files" hidden
   button "Console" hidden
+  button "Play changes" hidden
   button "Animation"
   button "Close"
   button "Find"

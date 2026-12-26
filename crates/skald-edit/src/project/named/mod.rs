@@ -1,7 +1,12 @@
 mod act;
+mod fresh;
+mod kinds;
 mod left;
 mod uses;
+mod worn;
 
+pub use fresh::scene_texts;
+pub(super) use uses::{Form, means, part, replaced};
 pub use uses::{Use, Uses};
 
 use anyhow::{Result, ensure};
@@ -58,6 +63,6 @@ impl Named {
         Ok(())
     }
 }
-fn script_of(scene: &str) -> String {
+pub(super) fn script_of(scene: &str) -> String {
     format!("scripts/{scene}.luau")
 }

@@ -141,22 +141,6 @@ fn a_component_that_does_not_load_is_a_warning_of_the_scene() {
 }
 
 #[test]
-fn what_does_nothing_yet_says_so_once() {
-    let text = "[[object]]\nname = \"a\"\ndriver = true\n[[object]]\nname = \"b\"\ndriver = true\ncamera = true\n\
-                [[object]]\nname = \"c\"\nwheel = true\nlight.power = 3\n";
-    let s = load(&[("scenes/x.toml", text), ("prefabs/p.toml", "")]).unwrap();
-    let says = ["scenes/x.toml:4: a camera on an object", "scenes/x.toml:1: the component 'driver' does nothing yet"];
-    assert_eq!(s.warnings.len(), 2, "{:?}", s.warnings);
-    assert!(s.warnings.iter().zip(says).all(|(w, says)| w.starts_with(says)), "{:?}", s.warnings);
-    let off = text.replace("= true", "= { active = false }");
-    let s = load(&[("scenes/x.toml", &off)]).unwrap();
-    assert_eq!(s.warnings, Vec::<String>::new());
-    let inside = "[[object]]\nname = \"a\"\ndriver = true\n";
-    let s = load(&[("scenes/x.toml", "preload = [\"p\"]\n"), ("prefabs/p.toml", inside)]).unwrap();
-    assert!(s.warnings.len() == 1 && s.warnings[0].starts_with("prefabs/p.toml:1: "), "{:?}", s.warnings);
-}
-
-#[test]
 fn five_thousand_objects() {
     let mut text = String::new();
     for i in 0..1000 {

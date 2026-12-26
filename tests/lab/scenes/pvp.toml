@@ -2,10 +2,10 @@
 # Rules in matches/depot.toml, weapons in weapons/, models from art/lab/pvp/. How it works: skald docs matches
 height = ""
 preload = [
-    "weapons/*", "abilities/*", "matches/*", "pvp_loch_stein", "pvp_loch_metall", "pvp_loch_holz",
-    "pvp_loch_glas", "pvp_blut",
-    "pvp_team_amber", "pvp_team_teal", "pvp_farbe_amber", "pvp_farbe_teal", "pvp_tuch_amber",
-    "pvp_tuch_teal",
+    "weapons/*", "abilities/*", "matches/*", "pvp_hole_stone", "pvp_hole_metal", "pvp_hole_wood",
+    "pvp_hole_glass", "pvp_blood",
+    "pvp_team_amber", "pvp_team_teal", "pvp_colour_amber", "pvp_colour_teal", "pvp_fabric_amber",
+    "pvp_fabric_teal",
 ]
 
 [env]
@@ -65,7 +65,7 @@ dust = 0
 # ---------------- The hall. What feet and shots meet stands beside it, invisible
 [[entity]]
 name = "hall"
-model = "pvp_halle"
+model = "pvp_hall"
 glow = 1
 [[place]]
 visible = false
@@ -73,9 +73,9 @@ rt = false
 collider = { shape = "mesh" }
 columns = "model x y z"
 rows = """
-pvp_halle_stein 0 0 0
-pvp_halle_ziegel 0 0 0
-pvp_halle_metall 0 0 0
+pvp_hall_stone 0 0 0
+pvp_hall_brick 0 0 0
+pvp_hall_metal 0 0 0
 """
 
 # ---------------- Containers to walk through, one pair along the hall, one pair across
@@ -93,14 +93,14 @@ rt = false
 collider = { shape = "mesh" }
 columns = "model x y z yaw"
 rows = """
-pvp_container_a_metall -9.2 0 -5.2 0
-pvp_container_a_holz -9.2 0 -5.2 0
-pvp_container_b_metall 9.2 0 -5.2 180
-pvp_container_b_holz 9.2 0 -5.2 180
-pvp_container_b_metall -12.5 0 5.0 90
-pvp_container_b_holz -12.5 0 5.0 90
-pvp_container_a_metall 12.5 0 5.0 270
-pvp_container_a_holz 12.5 0 5.0 270
+pvp_container_a_metal -9.2 0 -5.2 0
+pvp_container_a_wood -9.2 0 -5.2 0
+pvp_container_b_metal 9.2 0 -5.2 180
+pvp_container_b_wood 9.2 0 -5.2 180
+pvp_container_b_metal -12.5 0 5.0 90
+pvp_container_b_wood -12.5 0 5.0 90
+pvp_container_a_metal 12.5 0 5.0 270
+pvp_container_a_wood 12.5 0 5.0 270
 """
 
 # ---------------- The middle: what is worth fighting for

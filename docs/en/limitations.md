@@ -1,6 +1,6 @@
 # Known limitations
 
-Skald 0.2.1 is an early version. Formats, script functions and commands can still change without notice.
+Skald 0.2.2 is an early version. Formats, script functions and commands can still change without notice.
 
 Read this page before you plan a game, not after half a year. It says what does not work, what has never been tried, and what works differently from what one expects. What the engine can do is on the other pages, and what costs time is under [performance](performance.md).
 
@@ -11,7 +11,8 @@ Read this page before you plan a game, not after half a year. It says what does 
 | A 3D game for players with a graphics card that traces rays, on Windows | This is what Skald is made for |
 | A 3D game for everybody's computer | No. Without mesh shaders and ray queries a 3D scene has no shadows, reflections, grass, water and effects yet |
 | A 2D game | Yes, on many more cards. Tried on a new one only |
-| Phones, consoles, a browser, a Mac, VR | No |
+| A browser | Only 2D games, as [a trial](browser.md) |
+| Phones, consoles, a Mac, VR | No |
 | Linux | It compiles and is not tried with a graphics card |
 | A game for one player, or two to four at one computer | Yes |
 | A game for a few friends over the network | Yes, tried on one computer only |

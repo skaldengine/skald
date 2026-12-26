@@ -1,6 +1,7 @@
 mod dock;
-mod focus;
+pub(crate) mod focus;
 mod layout;
+mod leave;
 pub(crate) mod menu;
 mod palette;
 mod status;
@@ -24,7 +25,7 @@ use crate::{
     toast::Tone,
 };
 use dock::{Dock, Pane};
-use egui::{CentralPanel, Context, Event, Frame, FullOutput, Key, Margin, Modifiers, PlatformOutput, RawInput};
+use egui::{CentralPanel, Context, Event, Frame, FullOutput, Id, Key, Margin, Modifiers, PlatformOutput, RawInput};
 use egui_tiles::Tree;
 use std::time::{Duration, Instant};
 
@@ -35,6 +36,8 @@ pub struct Win {
     later: Vec<Event>,
     under: Option<String>,
     full: Option<String>,
+    owes: bool,
+    closing: bool,
 }
 pub struct Shown {
     pub drawing: Drawing,
@@ -48,6 +51,7 @@ pub struct Shell {
     pub fixed: bool,
     stored: Instant,
     last: String,
+    leaving: Option<Instant>,
     texts: texts::Texts,
     tree: Option<egui::accesskit::TreeUpdate>,
 }
@@ -55,7 +59,7 @@ pub struct Shell {
 impl Shell {
     pub fn new(ed: Editor, fixed: bool) -> Self {
         let (stored, last, texts, tree) = (Instant::now(), String::new(), Default::default(), None);
-        let mut s = Self { ed, wins: vec![], fixed, stored, last, texts, tree };
+        let mut s = Self { ed, wins: vec![], fixed, stored, last, leaving: None, texts, tree };
         s.wins = s.load_layout();
         s
     }
@@ -73,6 +77,7 @@ impl Shell {
         if main {
             ed.watch_tabs();
         }
+        let had = ed.begin_window(win);
         let mut cx = Cx { ed, live };
         let ctx = w.ctx.clone();
         let waits = focus::first(&ctx, &mut raw, &mut w.later);
@@ -81,7 +86,7 @@ impl Shell {
                 ui.ctx().request_repaint();
             }
             focus::let_go(ui.ctx());
-            cx.shortcuts(ui.ctx());
+            let field = cx.shortcuts(ui.ctx());
             if main {
                 crate::bots::step(ui.ctx(), &mut cx);
                 crate::console::watch(&mut cx);
@@ -101,6 +106,7 @@ impl Shell {
                 crate::tour::ui(ui.ctx(), &mut cx);
                 crate::prompt::ui(ui.ctx(), &mut cx);
                 crate::naming::ui(ui.ctx(), &mut cx);
+                crate::library::step(ui.ctx(), &mut cx);
                 crate::import::step(ui.ctx(), &mut cx);
                 crate::sound::stock::step(ui.ctx(), &mut cx);
                 crate::projects::menu::ui(ui.ctx(), &mut cx);
@@ -112,7 +118,12 @@ impl Shell {
             for t in cx.ed.queued() {
                 cx.press(t);
             }
+            if let Some(f) = field.filter(|_| cx.ed.question.is_none()) {
+                ui.ctx().memory_mut(|m| m.request_focus(f));
+            }
         });
+        self.ed.end_window(had);
+        self.handed_over(win);
         if main {
             self.open_shown();
             self.store(false);
@@ -130,6 +141,7 @@ impl Shell {
                 Order::Layout(id) => self.arrange(&id),
                 Order::KeepLayout(owner, title) => self.keep_as(owner, &title),
                 Order::Full => self.fill(),
+                Order::Quit => self.quit(),
             }
         }
         for id in panels {
@@ -158,6 +170,7 @@ impl Shell {
         if win == 0 || win >= self.wins.len() {
             return;
         }
+        self.ed.forget_windows();
         let mut w = self.wins.remove(win);
         for id in layout::ids(&w.tree) {
             if let Some(p) = dock::take(&mut w.tree, &id) {
@@ -182,7 +195,7 @@ impl Win {
     fn new(tree: Tree<Pane>, place: Place) -> Self {
         let ctx = Context::default();
         theme::apply(&ctx);
-        Self { ctx, place, tree, later: vec![], under: None, full: None }
+        Self { ctx, place, tree, later: vec![], under: None, full: None, owes: false, closing: false }
     }
 }
 
@@ -222,16 +235,17 @@ impl Cx<'_> {
             }
         }
     }
-    fn shortcuts(&mut self, ctx: &Context) {
+    fn shortcuts(&mut self, ctx: &Context) -> Option<Id> {
         if self.ed.play.captured {
-            let all = self.ed.keys.pressed(ctx, false, false);
-            return all.into_iter().filter(|t| t.id().starts_with("play.")).for_each(|t| self.press(t));
+            let (all, more) = (self.ed.keys.pressed(ctx, false, false), self.ed.prefs.play_shortcuts);
+            all.into_iter().filter(|t| more || t.id().starts_with("play.")).for_each(|t| self.press(t));
+            return None;
         }
         if self.ed.look.busy || self.ed.question.is_some() {
-            return;
+            return None;
         }
         let menu = egui::Popup::is_any_open(ctx);
-        let named = self.ed.prompt.is_some() || self.ed.naming.window.is_some();
+        let named = self.ed.prompt.is_some() || self.ed.naming.window.is_some() || self.ed.library.desk.sheet.is_some();
         let asking = self.ed.palette.is_some()
             || named
             || self.ed.import.open()
@@ -248,7 +262,13 @@ impl Cx<'_> {
         if menu && !hit.is_empty() {
             egui::Popup::close_all(ctx);
         }
-        hit.into_iter().for_each(|t| self.press(t));
+        let field = if hit.is_empty() { None } else { focus::hand_over(ctx) };
+        if field.is_none() {
+            hit.into_iter().for_each(|t| self.press(t));
+            return None;
+        }
+        hit.iter().for_each(|t| self.ed.run(t.id()));
+        field.filter(|_| hit.iter().all(|t| t.id() == "file.save"))
     }
 }
 pub(crate) fn finish(ctx: &Context, o: FullOutput, size: [u32; 2]) -> Shown {
@@ -256,7 +276,4 @@ pub(crate) fn finish(ctx: &Context, o: FullOutput, size: [u32; 2]) -> Shown {
     let shapes = ctx.tessellate(o.shapes, o.pixels_per_point);
     let drawing = Drawing { shapes, textures: o.textures_delta, scale: o.pixels_per_point, size };
     Shown { drawing, platform: o.platform_output, again }
-}
-pub fn quit(ed: &mut Editor) {
-    ed.leave();
 }

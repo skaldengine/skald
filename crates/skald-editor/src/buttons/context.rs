@@ -52,7 +52,7 @@ impl Context {
         match panel {
             "viewport" => Self::Scene,
             "outline" => Self::Hierarchy,
-            "library" | "data" => Self::Files,
+            "library" => Self::Files,
             "scripts" | "shaders" => Self::Scripts,
             "sequence" | "clips" => Self::Sequence,
             "screens" => Self::Menus,

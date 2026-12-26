@@ -44,6 +44,10 @@ fn wrong_arguments_are_named() {
         says(&mut p, "object.mvoe", json!({})),
         "there is no command 'object.mvoe', did you mean 'object.move'?"
     );
+    for (word, meant) in [("file.rename", "file.move"), ("scene.rename", "file.move"), ("file.remove", "file.delete")] {
+        let hint = format!("there is no command '{word}', did you mean '{meant}'?");
+        assert_eq!(says(&mut p, word, json!({})), hint);
+    }
     let wrong = [
         (
             json!({"what": "car", "root": true, "kep": "world"}),

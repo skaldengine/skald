@@ -1,4 +1,4 @@
-use crate::tools::package;
+use crate::{boot, tools::package};
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use skald_core::files::{self, Workspace};
@@ -9,11 +9,20 @@ use std::{
 };
 
 pub fn create(home: &Path, at: &Path, name: &str, kind: &str) -> Result<()> {
+    make(home, at, [name, kind], &skald_start::assets, package::fetch_for)
+}
+fn make(
+    home: &Path,
+    at: &Path,
+    [name, kind]: [&str; 2],
+    assets: skald_start::Assets,
+    fetch: impl FnOnce(&Workspace, &str) -> Result<()>,
+) -> Result<()> {
     let kind = skald_start::kind(kind)?;
     let new = NewGame::at(at, name)?;
     println!("Creating {} ({}) …", new.dir.display(), kind.name);
-    new.create(kind)?;
-    load(home, &new.dir, package::fetch_for)?;
+    new.create_with(kind, assets)?;
+    load(home, &new.dir, &|text| println!("{text}"), fetch)?;
     let exe = std::env::current_exe()?;
     let long = full(&exe, std::env::var_os("PATH").as_deref(), std::env::var_os("MSYSTEM").is_some());
     println!("Done: {}\n{}", kind.about, new.next_steps(&kind.scene, long.as_deref().unwrap_or("skald")));
@@ -36,12 +45,15 @@ fn alone(kind: &Kind) -> bool {
     let game = kind.files.iter().find(|f| f.0 == "game.toml").and_then(|f| std::str::from_utf8(f.1).ok());
     game.is_some_and(|text| needs(text).is_ok_and(|n| n.is_empty()))
 }
-fn load(home: &Path, dir: &Path, fetch: impl FnOnce(&Workspace, &str) -> Result<()>) -> Result<()> {
+pub fn complete(dir: &Path, say: &dyn Fn(&str)) -> Result<()> {
+    load(&boot::home()?, dir, say, package::fetch_for)
+}
+fn load(home: &Path, dir: &Path, say: &dyn Fn(&str), fetch: impl FnOnce(&Workspace, &str) -> Result<()>) -> Result<()> {
     let needs = needs(&files::read_to_string(dir.join("game.toml"))?)?.join(", ");
     if needs.is_empty() {
         return Ok(());
     }
-    println!("Loading what it needs: {needs} …");
+    say(&format!("Loading what it needs: {needs} …"));
     let (root, name) = Workspace::of(home, dir);
     fetch(&root, &name).with_context(|| {
         let kinds: Vec<_> = KINDS.iter().filter(|k| alone(k)).map(|k| k.name).collect();
@@ -93,20 +105,23 @@ fn path_note(exe: &Path, call: &str) -> String {
 mod tests {
     use super::*;
     use skald_core::{anim::Rig, assets::Assets};
+    use skald_start::Once;
+    use std::collections::HashSet;
 
     #[test]
     fn every_kind_can_be_created() {
         let at = std::env::temp_dir().join(format!("skald Größe {}", std::process::id()));
         std::fs::create_dir_all(&at).unwrap();
         let home = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+        let (once, mut puppets) = (Once::default(), HashSet::new());
         for k in KINDS.iter() {
-            create(home, &at, k.name, k.name).unwrap();
+            make(home, &at, [k.name; 2], &|dir, k| once.assets(dir, k), |_, _| Ok(())).unwrap();
             let dir = at.join(k.name);
-            let (root, name) = Workspace::of(home, &dir);
-            Assets::open(&root, &name).unwrap_or_else(|e| panic!("{}: {e:#}", k.name));
+            let name = format!("../{}", dir.display());
+            Assets::open(&Workspace::flat(home), &name).unwrap_or_else(|e| panic!("{}: {e:#}", k.name));
             assert!(dir.join("AGENTS.md").is_file());
             let puppet = dir.join("models/wanderer.skraw");
-            if puppet.exists() {
+            if puppet.exists() && puppets.insert(std::fs::read(&puppet).unwrap()) {
                 let m = skald_asset::RawMesh::load(&puppet).unwrap().cook(&[], &[]).unwrap();
                 Rig::new(&m.info.bones).unwrap();
             }
@@ -120,16 +135,16 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         let game = |text: &str| std::fs::write(d.join("game.toml"), text).unwrap();
         game("title = \"T\"");
-        load(&d, &d, |_, _| panic!("it needs nothing")).unwrap();
+        load(&d, &d, &|_| {}, |_, _| panic!("it needs nothing")).unwrap();
         game("title = \"T\"\n[packages]\nplatformer = \"0.1\"\n");
         let mut asked = false;
-        load(&d, &d, |root, name| {
+        load(&d, &d, &|_| {}, |root, name| {
             asked = root.game(name).join("game.toml").is_file();
             Ok(())
         })
         .unwrap();
         assert!(asked);
-        let e = format!("{:#}", load(&d, &d, |_, _| anyhow::bail!("no network")).unwrap_err());
+        let e = format!("{:#}", load(&d, &d, &|_| {}, |_, _| anyhow::bail!("no network")).unwrap_err());
         assert!(e.contains("it needs platformer") && e.contains("skald package fetch"), "{e}");
         assert!(e.contains("empty") && e.ends_with("no network"), "{e}");
         std::fs::remove_dir_all(d).ok();

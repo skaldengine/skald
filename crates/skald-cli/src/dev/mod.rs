@@ -10,9 +10,9 @@ mod reload;
 mod server;
 mod world;
 
-pub use acts::running;
+pub use acts::{running, seen};
 pub use headless::headless;
-pub use link::{ask, ensure, runs};
+pub use link::{Line, ask, begin, ensure, runs};
 pub use lock::By;
 pub use server::Request;
 
@@ -46,6 +46,7 @@ pub struct Dev {
     pub still: bool,
     pub changed: Vec<PathBuf>,
     pub remade: bool,
+    pub heard: bool,
     pub shelf: Shelf,
     id: u64,
     files: Files,
@@ -80,6 +81,7 @@ impl Dev {
             still: false,
             changed: vec![],
             remade: false,
+            heard: false,
             shelf: Shelf::default(),
             id: 0,
             files: Files::watch(root, game)?,
@@ -92,6 +94,9 @@ impl Dev {
     }
     pub fn touched(&mut self) -> bool {
         self.files.touched()
+    }
+    pub fn waits(&self) -> bool {
+        !self.files.is_idle() || !self.kitchen.is_idle()
     }
     pub fn within<'a>(&self, p: &'a Path) -> Option<&'a Path> {
         self.files.within(p)
@@ -116,6 +121,7 @@ impl Dev {
             }
         }
         for r in self.others() {
+            self.heard = true;
             let t = Instant::now();
             let answer = commands::run(self, s, &r.cmd, &r.args);
             r.answer(answer, t);

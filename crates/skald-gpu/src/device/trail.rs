@@ -3,9 +3,20 @@ use anyhow::{Result, anyhow};
 use ash::vk;
 use gpu_allocator::MemoryLocation;
 use parking_lot::Mutex;
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::{
+    collections::{HashMap, HashSet, VecDeque},
+    sync::atomic::{AtomicBool, Ordering::Relaxed},
+};
 
 const KEEP: usize = 8192;
+static WATCHED: AtomicBool = AtomicBool::new(false);
+
+pub fn watch_steps() {
+    WATCHED.store(true, Relaxed);
+}
+pub(super) fn wanted() -> bool {
+    WATCHED.load(Relaxed) || std::env::var_os("SKALD_STEPS").is_some()
+}
 
 pub(crate) struct Trail {
     at: Buffer,
@@ -64,7 +75,7 @@ impl Gpu {
                 return e.into();
             }
             let Some(t) = &self.trail else {
-                return anyhow!("The graphics card stopped working. Set SKALD_STEPS=1 and run it again with --validate to see in which step");
+                return anyhow!("The graphics card stopped working. Start it once more: if it happens again, the message then names the step");
             };
             let at: &[u32] = bytemuck::cast_slice(&t.at.read()[..8]);
             let s = t.steps.lock();

@@ -3,7 +3,7 @@ local U = require("skald/ui")
 local save = require("skald/save")
 local settings_menu = require("skald/menu")
 local Menu = { page = "main" }
-local NAMES = { en = "English", de = "Deutsch", ar = "العربية", zh = "中文", xx = "Ẋẋ", xr = "xr" }
+local NAMES = { en = "English", de = "German", ar = "العربية", zh = "中文", xx = "Ẋẋ", xr = "xr" }
 local TITLES = {
     main = function() return tr("ui.title_pause", nil, "Pause") end,
     save = function() return tr("ui.save", nil, "Save") end,

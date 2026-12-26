@@ -374,11 +374,11 @@ end)
 
 ### Moving the own figure in 2D
 
-A figure with a [mover](2d.md#bodies) as its body goes once for every input of its player, on the server exactly as on the player's own computer. [`skald/platformer`](2d.md#skaldplatformer) and [`skald/topdown`](2d.md#skaldtopdown) fit in as they are:
+A figure with a [mover](2d.md#bodies) as its body goes once for every input of its player, on the server exactly as on the player's own computer. The package [`platformer`](2d.md#the-package-platformer) and [`skald/topdown`](2d.md#skaldtopdown) fit in as they are:
 
 ```lua
 local net = require("skald/net")
-local platformer = require("skald/platformer")
+local platformer = require("@platformer")
 local heroes = {}
 net.on("join", function(p)
     p.figure = world:spawn({ sprite = { image = "hero" }, body = { kind = "mover", size = { 0.6, 1.2 } },
@@ -589,7 +589,7 @@ The test ends with the first `fail`, or when all clients have passed.
 
 ## Safety
 
-Every connection is encrypted (Noise `NXpsk2` with X25519, ChaCha20-Poly1305 and BLAKE2s). An invitation, the local network and the directory carry the key of the server, so nobody in between can pretend to be it. With an address alone the connection is encrypted, but the client has to trust whoever answers. A password is part of the encryption and is never sent. The same goes for the secret half of the code of a [room](#rooms): whoever does not have the code cannot come in, and the relay cannot listen. What a relay could do with a lot of time stands under [Rooms](#rooms).
+Every connection is encrypted (Noise `NXpsk2` with X25519, ChaCha20-Poly1305 and BLAKE2s). An invitation, the local network and the directory carry the key of the server, so nobody in between can pretend to be it. With an address alone the connection is encrypted, but the client has to trust whoever answers. A password is part of the encryption and is never sent. Both sides turn it into a key with Argon2id (64 MB, three passes) and the key of the server, which takes about a tenth of a second and makes guessing slow, and the same password gives another key on every server. A short word can still be guessed by somebody who has enough time, so take something long for a server that stays open. The same goes for the secret half of the code of a [room](#rooms): whoever does not have the code cannot come in, and the relay cannot listen. What a relay could do with a lot of time stands under [Rooms](#rooms).
 
 Nothing speaks with the outside by itself. A relay is only called by who opens a room or joins with a code, a directory only by who looks for games or lists one.
 

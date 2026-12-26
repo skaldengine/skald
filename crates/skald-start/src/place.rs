@@ -1,4 +1,4 @@
-use crate::{Kind, free, names::check};
+use crate::{Assets, Kind, assets, free, names::check};
 use anyhow::Result;
 use skald_files::{Workspace, is_game};
 use std::path::{Path, PathBuf};
@@ -24,7 +24,10 @@ impl NewGame {
         Ok(Self { dir, name: name.into(), shared: shared.is_some() })
     }
     pub fn create(&self, kind: &Kind) -> Result<()> {
-        crate::create(&self.dir, &self.name, kind)?;
+        self.create_with(kind, &assets)
+    }
+    pub fn create_with(&self, kind: &Kind, assets: Assets) -> Result<()> {
+        crate::create_with(&self.dir, &self.name, kind, assets)?;
         let r = self.extras();
         if r.is_err() {
             std::fs::remove_dir_all(&self.dir).ok();

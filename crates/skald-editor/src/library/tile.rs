@@ -1,53 +1,95 @@
-use super::Entry;
+use super::{
+    Entry,
+    cards::{Card, last},
+    carry, deed, menu,
+};
 use crate::named::Named;
 use crate::{
-    asset::{Asset, AssetKind},
-    editor::{Ask, Cx},
+    asset::AssetKind,
+    drag::{self, Load},
+    editor::Cx,
     files::size_text,
-    theme::{self, icons},
-    toast::Tone,
-    viewport,
+    theme, viewport,
 };
 use egui::{
-    Align2, Area, Color32, CornerRadius, DragAndDrop, FontId, Id, Order, Rect, RichText, Sense, Stroke, StrokeKind, Ui,
+    Align2, Area, Color32, CornerRadius, FontId, Id, LayerId, Order, Rect, RichText, Sense, Stroke, StrokeKind, Ui,
     Vec2, pos2, vec2,
 };
-use skald_core::assets::Assets;
-use skald_edit::{Item, Value};
-use std::collections::{BTreeMap, HashSet};
+use skald_edit::Shelf;
 
-pub fn ui(ui: &mut Ui, cx: &mut Cx, e: &Entry, size: Vec2, on: bool) -> bool {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Did {
+    Nothing,
+    Click,
+    Over,
+}
+pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card, size: Vec2, on: bool) -> Did {
     let (r, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
-    resp.named(egui::Role::Cell, &e.asset.name).on(on);
+    resp.named(egui::Role::Cell, &c.name).on(on);
     if !ui.is_rect_visible(r) {
-        return false;
+        return Did::Nothing;
     }
     let hot = resp.hovered() || resp.dragged();
     let g = ui.painter().clone();
     g.rect_filled(r, 6.0, if hot { theme::HOVER } else { theme::RAISED });
     let pic = Rect::from_min_size(r.min, vec2(r.width(), r.width())).shrink(1.0);
-    picture(ui, cx, e, pic);
+    match &c.entry {
+        Some(e) => picture(ui, cx, e, pic),
+        None => sign(ui, c, pic),
+    }
     let name = Rect::from_min_max(pos2(r.left(), pic.bottom()), r.max).shrink2(vec2(7.0, 0.0));
     let ink = if hot { theme::BRIGHT } else { theme::TEXT };
-    g.text(name.left_center(), Align2::LEFT_CENTER, e.asset.kind.icon(), FontId::proportional(12.0), theme::FAINT);
-    let text = fitting(ui, &e.asset.name, name.width() - 17.0);
+    g.text(name.left_center(), Align2::LEFT_CENTER, c.icon(), FontId::proportional(12.0), theme::FAINT);
+    let text = fitting(ui, &c.name, name.width() - 17.0);
     g.text(name.left_center() + vec2(17.0, 0.0), Align2::LEFT_CENTER, text, FontId::proportional(11.5), ink);
     if hot || on {
         let ink = if on { theme::ACCENT } else { theme::ACCENT_DIM };
         g.rect_stroke(r, 6.0, Stroke::new(1.0, ink), StrokeKind::Inside);
     }
     if resp.drag_started() {
-        resp.dnd_set_drag_payload(e.asset.clone());
+        drag::start(ui.ctx(), carry::load(cx, c));
     }
     if resp.double_clicked() {
-        run(cx, &e.asset);
+        match &c.entry {
+            Some(e) => menu::run(cx, &e.asset),
+            None => deed::open(cx, c),
+        }
     }
-    resp.context_menu(|ui| menu(ui, cx, e));
+    if resp.secondary_clicked() && !cx.ed.library.desk.has(c) {
+        cx.ed.library.desk.picked = vec![c.clone()];
+    }
+    resp.context_menu(|ui| menu::ui(ui, cx, c));
+    if let Some(dir) = c.path.as_deref().filter(|_| c.folder)
+        && carry::target(ui, cx, r, dir)
+    {
+        return Did::Over;
+    }
     let hit = resp.clicked();
-    if DragAndDrop::payload::<Asset>(ui.ctx()).is_none() {
-        resp.on_hover_ui(|ui| facts(ui, cx, e));
+    if drag::held(ui.ctx()).is_none() {
+        resp.on_hover_ui(|ui| match &c.entry {
+            Some(e) => facts(ui, cx, e),
+            None => about(ui, c),
+        });
     }
-    hit
+    if hit { Did::Click } else { Did::Nothing }
+}
+fn sign(ui: &Ui, c: &Card, r: Rect) {
+    ui.painter().rect_filled(r, CornerRadius { nw: 5, ne: 5, sw: 0, se: 0 }, theme::WELL);
+    let ink = if c.folder { theme::WEAK } else { theme::EDGE };
+    let font = FontId::proportional(r.width() * 0.4);
+    ui.painter().text(r.center(), Align2::CENTER_CENTER, c.icon(), font, ink);
+}
+fn about(ui: &mut Ui, c: &Card) {
+    ui.label(theme::strong(&c.name));
+    let path = c.path.as_deref().unwrap_or_default();
+    let text = match Shelf::title_of(path) {
+        _ if c.folder => "folder".to_string(),
+        _ if path.ends_with(".toml") => format!("{}, {}", crate::data::title(path), size_text(c.bytes)),
+        what => format!("{what}, {}", size_text(c.bytes)),
+    };
+    ui.label(RichText::new(text).size(11.5).color(theme::WEAK));
+    ui.label(RichText::new(path).monospace().size(10.5).color(theme::FAINT));
+    ui.label(RichText::new("Double click: open it").size(11.0).color(theme::FAINT));
 }
 fn picture(ui: &Ui, cx: &mut Cx, e: &Entry, r: Rect) {
     let round = CornerRadius { nw: 5, ne: 5, sw: 0, se: 0 };
@@ -107,135 +149,20 @@ fn facts(ui: &mut Ui, cx: &Cx, e: &Entry) {
     };
     ui.label(RichText::new(what).size(11.0).color(theme::FAINT));
 }
-fn run(cx: &mut Cx, a: &Asset) {
-    match a.kind {
-        AssetKind::Material if viewport::stick::sticks(cx, &a.name) => viewport::stick::stick(cx, &a.name),
-        AssetKind::Material => {
-            for i in cx.ed.select.items().to_vec() {
-                if let Err(e) = viewport::put_on(cx, i, &a.name) {
-                    cx.ed.toasts.add(Tone::Bad, format!("{e:#}"));
-                }
-            }
-        }
-        AssetKind::Sound => cx.ed.ask(Ask::Listen(a.name.clone())),
-        k if k.stands() => viewport::place(cx, a),
-        _ => {}
-    }
-}
-fn menu(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
-    ui.set_min_width(220.0);
-    let row = |ui: &mut Ui, on: bool, i: &str, t: &str| {
-        let hit = ui.add_enabled(on, egui::Button::new(format!("{i}   {t}"))).clicked();
-        if hit {
-            ui.close();
-        }
-        hit
-    };
-    let k = e.asset.kind;
-    let sticks = k == AssetKind::Material && viewport::stick::sticks(cx, &e.asset.name);
-    let main = match k {
-        AssetKind::Material if sticks => Some((icons::STICKER, "Stick it where the camera looks")),
-        AssetKind::Material => Some((icons::PAINT_BUCKET, "Put on the selection")),
-        AssetKind::Sound => Some((icons::PLAY, "Listen")),
-        k if k.stands() => Some((icons::PLUS_CIRCLE, "Place where the camera looks")),
-        _ => None,
-    };
-    let on = k != AssetKind::Material || sticks || !cx.ed.select.is_empty();
-    if main.is_some_and(|(i, t)| row(ui, on, i, t)) {
-        run(cx, &e.asset);
-    }
-    if k == AssetKind::Material && row(ui, true, icons::PALETTE, "Change it") {
-        cx.ed.open_material(&e.asset.name);
-    }
-    if k == AssetKind::Effect {
-        if row(ui, !cx.ed.select.is_empty(), icons::HAND_ARROW_DOWN, "Give it to the selection") {
-            crate::effects::give(cx, &e.asset.name);
-        }
-        if row(ui, true, icons::SLIDERS_HORIZONTAL, "Change it") {
-            cx.ed.open_effect(&e.asset.name);
-        }
-    }
-    let moves = k == AssetKind::Sprite && e.file.extension().is_some_and(|x| x == "toml");
-    if moves && row(ui, true, icons::SLIDERS_HORIZONTAL, "Show it in motion") {
-        cx.ed.open_figure(&format!("sprites/{}.toml", e.asset.name), "", "");
-    }
-    if k == AssetKind::Prefab && row(ui, !cx.ed.play.on(), icons::SIGN_IN, "Open a copy in the scene") {
-        crate::inside::find(cx, &e.asset);
-    }
-    if row(ui, true, icons::SELECTION_ALL, "Select everything that uses it") {
-        let used = uses(cx, &e.asset);
-        cx.ed.toasts.add(Tone::Info, format!("Used by {}", crate::edits::count(used.len())));
-        cx.ed.select.set(used);
-    }
-    if row(ui, true, icons::FILE_MAGNIFYING_GLASS, "Find it in all files") {
-        cx.ed.find_in("find", &format!("\"{}\"", e.asset.name));
-    }
-    if k != AssetKind::Sound && row(ui, true, icons::EYEDROPPER, "Show what looks like it") {
-        cx.ed.find_in("library", &format!("{}{}", super::LIKE, e.asset.name));
-    }
-    if row(ui, true, icons::COPY, "Copy the name") {
-        ui.ctx().copy_text(e.asset.name.clone());
-    }
-    if let Some(what) = crate::naming::of(&e.asset).filter(|_| e.own) {
-        ui.separator();
-        crate::naming::menu(ui, cx, what, &e.asset.name);
-        ui.separator();
-    }
-    let text = e.file.extension().is_some_and(|x| x == "toml") && (e.own || k != AssetKind::Effect);
-    if text && row(ui, true, icons::FILE_TEXT, "Open the text") {
-        let line = if k == AssetKind::Material { line_of(&e.file, &e.asset.name) } else { 1 };
-        cx.ed.open_file(&format!("{}:{line}", e.file.display()));
-    }
-}
-fn line_of(f: &std::path::Path, name: &str) -> usize {
-    let t = std::fs::read_to_string(f).unwrap_or_default();
-    t.lines().position(|l| l.trim_start().starts_with(&format!("[{name}]"))).unwrap_or(0) + 1
-}
-pub fn uses(cx: &mut Cx, a: &Asset) -> Vec<Item> {
-    let is = |v: &Value| v.as_str() == Some(&a.name);
-    let made: HashSet<String> = match &cx.live {
-        Some(l) if a.kind == AssetKind::Material => {
-            let all = l.a.models.iter().filter(|m| m.1.materials.contains(&a.name));
-            all.map(|m| m.0.clone()).collect()
-        }
-        _ => HashSet::new(),
-    };
-    let made = |v: &Value| v.as_str().is_some_and(|m| made.contains(m));
-    let key = |v: &Value| match a.kind {
-        AssetKind::Model => is(&v["model"]) || v["models"].as_array().is_some_and(|m| m.iter().any(is)),
-        AssetKind::Prefab => is(&v["prefab"]),
-        AssetKind::Character => is(&v["character"]),
-        AssetKind::Sprite => is(&v["sprite"]) || is(&v["sprite"]["image"]),
-        AssetKind::Effect => is(&v["effect"]) || is(&v["effect"]["name"]),
-        AssetKind::Material if is(&v["material"]) => true,
-        AssetKind::Material => {
-            let paint = v["paint"].as_object();
-            paint.is_some_and(|p| p.values().any(is))
-                || made(&v["model"]) && !paint.is_some_and(|p| p.contains_key(&a.name))
-        }
-        _ => false,
-    };
-    let list = cx.ed.docs.list();
-    let p = &cx.ed.docs.p;
-    let mut out = vec![];
-    for i in list.iter() {
-        if p.values(i.id).is_some_and(key) {
-            out.push(i.id.into());
-        } else if matches!(a.kind, AssetKind::Model | AssetKind::Material) {
-            let rows = p.rows(i.id).into_iter().map(|r| Item::row(i.id, r));
-            out.extend(rows.filter(|r| p.get(*r, "model").is_some_and(|m| is(&m) || made(&m))));
-        }
-    }
-    out
-}
-pub fn wears(a: &Assets, model: &str, paint: Option<&BTreeMap<String, String>>, name: &str) -> bool {
-    let Some(m) = a.models.get(model) else { return false };
-    m.materials.iter().any(|m| paint.and_then(|p| p.get(m)).unwrap_or(m) == name)
-}
 pub fn ghost(ui: &Ui, cx: &mut Cx) {
-    let Some(a) = DragAndDrop::payload::<Asset>(ui.ctx()) else { return };
     let Some(m) = ui.ctx().pointer_latest_pos() else { return };
-    if cx.ed.look.rect.contains(m) && !ui.max_rect().contains(m) {
+    let many = match drag::held(ui.ctx()) {
+        Some(Load::Files(all)) if all.len() == 1 => last(&all[0]).to_string(),
+        Some(Load::Files(all)) => format!("{} files", all.len()),
+        Some(Load::Assets(all)) if all.len() > 1 => format!("{} things", all.len()),
+        _ => String::new(),
+    };
+    if !many.is_empty() {
+        let g = ui.ctx().layer_painter(LayerId::new(Order::Tooltip, Id::unique("dragged files")));
+        return viewport::label(&g, m + vec2(18.0, 6.0), &many);
+    }
+    let Some(a) = drag::asset(ui.ctx()) else { return };
+    if cx.ed.look.at.is_some() && cx.ed.look.rect.contains(m) && !ui.max_rect().contains(m) {
         return;
     }
     let Some(e) = cx.ed.library.get(&a).cloned() else { return };

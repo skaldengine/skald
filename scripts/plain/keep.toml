@@ -14,7 +14,7 @@ comments = [
     "tests/lab/**",
 ]
 german = [
-    "tests/lab/**",
-    "art/**",
+    "crates/skald-cli/tests/old/**",
+    "crates/skald-upgrade/tests/pairs/**",
 ]
 licence = '(?i)copyright|licen[cs]ed under|permission is hereby|SPDX-License|all rights reserved'

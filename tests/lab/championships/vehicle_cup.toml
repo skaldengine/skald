@@ -1,0 +1,26 @@
+# One round for the recipe. A real one lists several scenes, each with a race of its own
+title = "Foothill Cup"
+about = "One race, three opponents of the same class, and rain is on the way"
+class = "X"
+laps = 1
+damage = 0.5
+prize = [3000, 2000, 1000]
+bonus = [2000]
+[[rounds]]
+scene = "vehicle_workshop"
+weather = [{ at = 0.12, state = "rain", fade = 12 }, { at = 0.5, state = "fair", fade = 15 }]
+[[drivers]]
+name = "Ada"
+car = "kestrel"
+level = 0.8
+paint = { vehicle_paint = "vehicle_paint_red", vehicle_number = "vehicle_number_22" }
+[[drivers]]
+name = "Bruno"
+car = "kestrel"
+level = 0.7
+paint = { vehicle_paint = "vehicle_paint_green", vehicle_number = "vehicle_number_31" }
+[[drivers]]
+name = "Cleo"
+car = "kestrel"
+level = 0.6
+paint = { vehicle_paint = "vehicle_paint_orange", vehicle_number = "vehicle_number_46" }

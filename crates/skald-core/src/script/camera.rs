@@ -1,18 +1,82 @@
 use super::{
     R,
     access::{V3, attempt, table_or, with},
+    component,
     entity::Ent,
     error::{bad, err},
+    object::roll_of,
 };
-use crate::world::{Layout, MOST, World, merge};
+use crate::{
+    scene::CamDesc,
+    world::{Layout, MOST, World, merge},
+};
+use glam::Vec3;
 use mlua::{AnyUserData, FromLua, IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
 use serde::Deserialize;
 use skald_render::Camera;
 
 pub(super) fn register(lua: &Lua) -> R<()> {
+    lua.set_app_data(Through::default());
     lua.globals().set("cam", CamU(0, true))
 }
-struct CamU(usize, bool);
+#[derive(Default)]
+struct Through(Vec<(usize, u32)>);
+
+fn look(w: &mut World, k: usize, id: u32) -> Result<(), serde_json::Error> {
+    let Some(mut seen) = component::camera(w, id) else { return Ok(()) };
+    let on = seen.remove("active").is_none_or(|on| on != false);
+    if !on || !w.tree.is_active(id) {
+        return Ok(());
+    }
+    seen.remove("focus_on");
+    let desc: CamDesc = serde_json::from_value(seen.into())?;
+    let Some((pos, rot)) = w.get(id).map(|e| (e.pos, e.rot)) else { return Ok(()) };
+    let Some(cam) = w.cam_of(k) else { return Ok(()) };
+    (cam.pos, cam.target, cam.roll) = (pos, pos + rot * Vec3::NEG_Z, roll_of(rot));
+    (cam.fov, cam.aperture, cam.lens) = (desc.fov, desc.aperture, desc.lens);
+    if desc.focus > 0.0 {
+        cam.focus = desc.focus;
+    }
+    Ok(())
+}
+pub(super) fn follow(lua: &Lua) -> R<()> {
+    let Some(mut through) = lua.app_data_mut::<Through>().map(|mut t| std::mem::take(&mut t.0)) else { return Ok(()) };
+    for (k, id) in &through {
+        attempt(lua, |w| look(w, *k, *id).map_err(mlua::Error::external))?;
+    }
+    through.retain(|(k, id)| {
+        with(lua, |w| w.cam_of(*k).is_some() && component::camera(w, *id).is_some()).unwrap_or_default()
+    });
+    if let Some(mut t) = lua.app_data_mut::<Through>() {
+        t.0 = through;
+    }
+    Ok(())
+}
+fn see_from(lua: &Lua, k: usize, e: Option<Ent>) -> R<()> {
+    let Some(mut through) = lua.app_data_mut::<Through>() else { return Ok(()) };
+    through.0.retain(|t| t.0 != k);
+    let Some(e) = e else { return Ok(()) };
+    let focus = attempt(lua, |w| match component::camera(w, e.0) {
+        Some(seen) => Ok(seen.get("focus_on").and_then(|n| n.as_str()).unwrap_or_default().to_string()),
+        None if w.get(e.0).is_none() => bad("cam:use: this object no longer exists"),
+        None => bad(format!(
+            "cam:use: {} has no camera. Give it one: camera = {{ fov = 60 }} in the file or e:add(\"camera\")",
+            w.said(e.0)
+        )),
+    })?;
+    through.0.push((k, e.0));
+    drop(through);
+    with(lua, |w| w.cut_view(k))?;
+    follow(lua)?;
+    if focus.is_empty() || k > 0 {
+        return Ok(());
+    }
+    attempt(lua, |w| {
+        let to = w.find_near(Some(e.0), &focus).map_err(|p| mlua::Error::runtime(format!("camera.focus_on: {p}")))?;
+        w.focus_on(to, "", 0.0).map_err(err)
+    })
+}
+pub(super) struct CamU(usize, bool);
 
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -88,6 +152,7 @@ impl UserData for CamU {
         f.add_field_method_get("views", |lua, _| with(lua, |w| w.panes.shown()));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
+        m.add_method("use", |lua, c, e: Option<Ent>| see_from(lua, c.0, e));
         m.add_method("cut", |lua, c, ()| with(lua, |w| w.cut_view(c.0)));
         m.add_method("split", |lua, _, (n, o): (usize, Option<Table>)| {
             let o: SplitOpts = table_or(lua, o)?;

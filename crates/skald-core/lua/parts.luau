@@ -1,7 +1,8 @@
 local P = {}
+local comps = require("skald/signals")
 local kinds, by = {}, {}
 local order, drawn = {}, {}
-local signals, begun = {}, false
+local signals, begun = comps.list, false
 
 function P.need(what) return { must = true, what = what } end
 function P.may(what) return { may = true, what = what } end
@@ -194,7 +195,7 @@ end
 function P.of(e, name)
     if type(e) == "string" then e = world:find(e) end
     local l = e and by[e]
-    return l and l[name]
+    return l and l[name] or e and comps.part(e, name)
 end
 function P.remove(e, name)
     local p = by[e] and by[e][name]
@@ -208,6 +209,9 @@ function P.all(name)
     for e, l in by do
         if l[name] and e.alive then table.insert(out, l[name]) end
     end
+    for _, p in if name == "use" then {} else comps.parts(name) do
+        table.insert(out, p)
+    end
     table.sort(out, function(a, b) return a.e.id < b.e.id end)
     return out
 end
@@ -219,7 +223,7 @@ function P.signal(name, on)
     if new then emit("switched", { name = name, on = on }) end
 end
 function P.named(name, near)
-    local own = near and near.name:match("^(.*/)")
+    local own = near and near.path:match("^(.*/)")
     return own and world:find(own .. name) or world:find(name)
 end
 function P.on(name, near)
@@ -227,7 +231,7 @@ function P.on(name, near)
     if signals[name] ~= nil then return signals[name] end
     local e = P.named(name, near)
     local l = e and by[e]
-    if not l then return false end
+    if not l then return e and comps.on_object(e) or false end
     for _, n in { "switch", "trigger", "door" } do
         if l[n] then return l[n].on end
     end

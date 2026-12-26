@@ -1,11 +1,12 @@
 use crate::named::Named;
 use crate::{
-    asset::{Asset, AssetKind},
+    asset::AssetKind,
+    drag,
     editor::Cx,
     fuzzy,
     theme::{self, icons},
 };
-use egui::{Align2, Button, DragAndDrop, FontId, Id, Popup, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
+use egui::{Align2, Button, FontId, Id, Popup, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
 use skald_core::scene::AUTO;
 use skald_edit::{Item, Value, json};
 
@@ -13,7 +14,7 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), theme::ROW), Sense::click());
     resp.named(egui::Role::ComboBox, "").holds(if same { now } else { "—" });
     let r = r.shrink2(vec2(0.0, 1.0));
-    let drop = DragAndDrop::payload::<Asset>(ui.ctx()).filter(|a| a.kind == k);
+    let drop = drag::asset(ui.ctx()).filter(|a| a.kind == k);
     let hot = drop.is_some() && ui.rect_contains_pointer(r);
     let line = match (hot, drop.is_some(), resp.hovered()) {
         (true, ..) => Stroke::new(2.0, theme::ACCENT),
@@ -44,10 +45,11 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
         theme::FAINT,
     );
     if hot && ui.input(|i| i.pointer.any_released()) {
-        return DragAndDrop::take_payload::<Asset>(ui.ctx()).map(|a| a.name.clone());
+        drag::done(ui.ctx());
+        return drop.map(|a| a.name);
     }
     let mut out = None;
-    let tip = if known { "Choose, or drop something here from the library" } else { "This does not exist" };
+    let tip = if known { "Choose, or drop something here from the files" } else { "This does not exist" };
     let resp = resp.on_hover_text(tip);
     resp.node(|n| n.clear_label());
     if known && !now.is_empty() && matches!(k, AssetKind::Material | AssetKind::Effect) {

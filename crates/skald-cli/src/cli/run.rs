@@ -1,9 +1,15 @@
-use super::{Cmd, shot, trial, win::open};
+use super::{
+    Cmd, shot, trial,
+    win::{open, play},
+};
 use crate::{calm, client, dev, doctor, film, import, mcp, net, place, tools, upscale};
 use anyhow::{Result, ensure};
 use skald_core::files::Workspace;
 
 pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Result<()> {
+    if matches!(cmd, Cmd::Play(_) | Cmd::Dev { .. } | Cmd::Test { .. } | Cmd::Playtest(_) | Cmd::Build(_)) {
+        tools::upgrade::hint(root, game).iter().for_each(|h| log::warn!("{h}"));
+    }
     match cmd {
         Cmd::Import(o) => import::run(root, game, &o),
         Cmd::Motions(o) => tools::motions::run(root, game, &o),
@@ -19,7 +25,7 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             println!("{}", client::pretty(&tools::breaks::run(root, game, &o)?));
             Ok(())
         }
-        Cmd::Play(w) => open(root, game, validate, w, false),
+        Cmd::Play(p) => play(root, game, validate, p),
         Cmd::Dev { win, headless: false } => open(root, game, validate, win, true),
         Cmd::Dev { win, .. } => {
             let size = win.size.unwrap_or([1920, 1080]);
@@ -90,6 +96,10 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             println!("{}", client::pretty(&tools::upgrade::run(root, game, &o)?));
             Ok(())
         }
+        Cmd::Types => {
+            println!("{}", client::pretty(&tools::types::run(root, game)?));
+            Ok(())
+        }
         Cmd::Build(o) => tools::build(root, game, o),
         Cmd::Text(t) => tools::text::run(root, game, &t),
         Cmd::Host(o) => net::host(root, game, o),
@@ -99,7 +109,7 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             print!("{}", tools::recipe::save(root, game, &topic.unwrap_or_default())?);
             Ok(())
         }
-        Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) | Cmd::Blender(_) => Ok(()),
+        Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) | Cmd::Blender(_) | Cmd::Vscode(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(root, game, &o),
         Cmd::Lips { name } => tools::lips(root, game, &name),
         Cmd::Mcp => mcp::serve(root, game),

@@ -1,40 +1,40 @@
 import numpy as np
 
-from formen import rund
-from waffen_teile import BLANK, HOLZ, LEDER, MESSING, SCHWARZ, STAHL, abzug, buegel, kasten, patrone
+from shapes import circular
+from weapons_parts import BLANK, WOOD, LEATHER, BRASS, BLACK, STEEL, trigger, bracket, casing, cartridge
 
 
-def flinte_schaft(w, zu=(0, 0, 0)):
+def flinte_stem(w, shut=(0, 0, 0)):
     p = [(0.072, 0.0125), (0.072, 0.0185), (0.068, 0.0215), (0.060, 0.0228)]
     for k in range(9):
         z = 0.052 - k * 0.0125
         p += [(z, 0.0230), (z - 0.0045, 0.0230), (z - 0.0062, 0.0205), (z - 0.0100, 0.0205), (z - 0.0118, 0.0230)]
     p += [(-0.066, 0.0225), (-0.072, 0.0195), (-0.072, 0.0125)]
-    w.dreh(HOLZ, p, zu[:2], n=36, zu=np.array([0, 0, zu[2]], float))
+    w.turn(WOOD, p, shut[:2], n=36, shut=np.array([0, 0, shut[2]], float))
     for v in (-1, 1):
-        kasten(
+        casing(
             w,
             BLANK,
             *sorted((v * 0.0125, v * 0.0150)),
-            zu[1] - 0.002,
-            zu[1] + 0.008,
-            zu[2] + 0.068,
-            zu[2] + 0.170,
+            shut[1] - 0.002,
+            shut[1] + 0.008,
+            shut[2] + 0.068,
+            shut[2] + 0.170,
             0.0005,
         )
 
 
-def flinte_verschluss(w, zu=(0, 0, 0)):
-    x, y, z = zu
-    kasten(w, BLANK, x + 0.0090, x + 0.0180, y - 0.0085, y + 0.0085, z - 0.034, z + 0.034, 0.0015)
+def flinte_clasp(w, shut=(0, 0, 0)):
+    x, y, z = shut
+    casing(w, BLANK, x + 0.0090, x + 0.0180, y - 0.0085, y + 0.0085, z - 0.034, z + 0.034, 0.0015)
 
 
-FLINTE_SCHAFT, FLINTE_VERSCHLUSS = (0, 0.024, -0.400), (0, 0.062, -0.132)
+FLINTE_STEM, FLINTE_CLASP = (0, 0.024, -0.400), (0, 0.062, -0.132)
 
 
 def flinte(w):
-    w.zug(
-        HOLZ,
+    w.train(
+        WOOD,
         [
             (0.312, -0.047, 0.0185, 0.060, 3.2),
             (0.300, -0.046, 0.0205, 0.0635, 3.2),
@@ -47,17 +47,17 @@ def flinte(w):
             (-0.046, 0.040, 0.0172, 0.0310, 3.2),
         ],
     )
-    w.zug(
-        SCHWARZ,
+    w.train(
+        BLACK,
         [
             (0.331, -0.049, 0.0170, 0.058, 3.2),
             (0.328, -0.049, 0.0195, 0.0620, 3.2),
             (0.312, -0.047, 0.0205, 0.0630, 3.2),
         ],
     )
-    w.stanze(
-        STAHL,
-        rund(
+    w.punch(
+        STEEL,
+        circular(
             [
                 (-0.036, 0.074),
                 (-0.056, 0.080),
@@ -74,16 +74,16 @@ def flinte(w):
         0.0185,
         0.0045,
     )
-    kasten(w, SCHWARZ, 0.0150, 0.01868, 0.0525, 0.0715, -0.170, -0.096, 0.0004)
-    kasten(w, SCHWARZ, -0.0105, 0.0105, 0.0077, 0.0120, -0.176, -0.098, 0.0004)
-    kasten(w, BLANK, -0.0085, 0.0085, 0.0070, 0.0105, -0.170, -0.112, 0.0010)
+    casing(w, BLACK, 0.0150, 0.01868, 0.0525, 0.0715, -0.170, -0.096, 0.0004)
+    casing(w, BLACK, -0.0105, 0.0105, 0.0077, 0.0120, -0.176, -0.098, 0.0004)
+    casing(w, BLANK, -0.0085, 0.0085, 0.0070, 0.0105, -0.170, -0.112, 0.0010)
     for v in (-1, 1):
         q = np.array([[0, 0, -v], [0, 1, 0], [v, 0, 0]], float)
         for z, y in ((-0.066, 0.030), (-0.084, 0.022), (-0.222, 0.030)):
-            w.dreh(BLANK, [(0, 0.0036), (-0.0008, 0.0034), (-0.0008, 0)], n=12, R=q, zu=np.array([v * 0.0184, y, z]))
+            w.turn(BLANK, [(0, 0.0036), (-0.0008, 0.0034), (-0.0008, 0)], n=12, R=q, shut=np.array([v * 0.0184, y, z]))
     B, M = (0, 0.058), (0, 0.024)
-    w.dreh(
-        STAHL,
+    w.turn(
+        STEEL,
         [
             (-0.240, 0.0150),
             (-0.262, 0.0150),
@@ -96,15 +96,15 @@ def flinte(w):
         B,
         32,
     )
-    w.dreh(SCHWARZ, [(-0.720, 0.0087), (-0.690, 0.0080), (-0.690, 0)], B)
-    w.dreh(
-        STAHL,
+    w.turn(BLACK, [(-0.720, 0.0087), (-0.690, 0.0080), (-0.690, 0)], B)
+    w.turn(
+        STEEL,
         [(-0.240, 0.0120), (-0.585, 0.0120), (-0.586, 0.0132), (-0.600, 0.0132), (-0.604, 0.0100), (-0.604, 0)],
         M,
     )
-    w.stanze(
-        STAHL,
-        rund(
+    w.punch(
+        STEEL,
+        circular(
             [
                 (-0.0165, 0.058),
                 (-0.0125, 0.024),
@@ -122,17 +122,17 @@ def flinte(w):
         0.0015,
         R=np.array([[0, 0, 1], [0, 1, 0], [1, 0, 0]], float),
     )
-    w.dreh(
-        MESSING,
+    w.turn(
+        BRASS,
         [(0.0028, 0), (0.0022, 0.0018), (0, 0.0028), (-0.0022, 0.0018), (-0.0028, 0)],
         n=12,
-        zu=np.array([0, 0.0722, -0.708]),
+        shut=np.array([0, 0.0722, -0.708]),
     )
-    kasten(w, STAHL, -0.0018, 0.0018, 0.0670, 0.0705, -0.714, -0.700, 0.0005)
-    buegel(w, STAHL, -0.040, -0.098, 0.012, 0.034, 0.010)
-    abzug(w, BLANK, -0.066, 0.012)
-    w.zug(
-        LEDER,
+    casing(w, STEEL, -0.0018, 0.0018, 0.0670, 0.0705, -0.714, -0.700, 0.0005)
+    bracket(w, STEEL, -0.040, -0.098, 0.012, 0.034, 0.010)
+    trigger(w, BLANK, -0.066, 0.012)
+    w.train(
+        LEATHER,
         [
             (0.232, -0.0335, 0.0225, 0.0560, 3),
             (0.228, -0.033, 0.0236, 0.0565, 3),
@@ -145,10 +145,10 @@ def flinte(w):
     for k in range(5):
         z = 0.128 + k * 0.0208
         y = -0.004 - k * 0.0045
-        patrone(w, np.array([0.0318, y + 0.000, z]), R)
-        w.stanze(
-            LEDER,
-            rund(
+        cartridge(w, np.array([0.0318, y + 0.000, z]), R)
+        w.punch(
+            LEATHER,
+            circular(
                 [(z - 0.0104, y - 0.006), (z + 0.0104, y - 0.006), (z + 0.0104, y - 0.030), (z - 0.0104, y - 0.030)],
                 0.002,
             ),
@@ -156,4 +156,4 @@ def flinte(w):
             0.0416,
             0.0080,
         )
-    w.wickel(LEDER, 0.022, -0.022, (0, 0.0135), 0.0205, 0.014, 0.0014)
+    w.wrap(LEATHER, 0.022, -0.022, (0, 0.0135), 0.0205, 0.014, 0.0014)

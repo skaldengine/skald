@@ -1,8 +1,9 @@
 import argparse, json, os, re, subprocess, sys, threading, time
+from forgive import red, verdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-SLOWEST_FIRST = ("skald", "netz", "skald_land", "skald_props", "skald_tones", "skald_matter", "skald_asset")
+SLOWEST_FIRST = ("skald", "net", "skald_land", "skald_props", "skald_tones", "skald_matter", "skald_asset")
 TIMED = re.compile(r"^test (.+?)(?: - should panic)? \.\.\. \w+.* <([\d.]+)s>$", re.M)
 MOST = 10
 
@@ -25,6 +26,7 @@ def programs(cargo):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf8")
     ask = argparse.ArgumentParser(description="Runs the test programs of cargo test, several at the same time")
     ask.add_argument("--at-once", type=int, default=os.cpu_count(), help="how many programs")
     ask.add_argument("--threads", type=int, default=os.cpu_count(), help="how many tests at once in each program")
@@ -32,7 +34,7 @@ def main():
     ask.epilog = "The cargo test command follows after --"
     split = sys.argv.index("--")
     args, cargo = ask.parse_args(sys.argv[1:split]), sys.argv[split + 1 :]
-    talk, slow, bad = threading.Lock(), [], []
+    talk, slow, bad, failed = threading.Lock(), [], [], []
     env = os.environ | {"RUSTC_BOOTSTRAP": "1", "RUST_TEST_THREADS": str(args.threads)}
 
     def run(program):
@@ -52,6 +54,7 @@ def main():
             slow.extend((float(seconds), which, test) for test, seconds in TIMED.findall(text))
             if done.returncode:
                 bad.append(which)
+                failed.extend(red(which, done.returncode, text))
                 print(f"error: test failed, to rerun pass `{which}`\n")
             sys.stdout.flush()
 
@@ -61,6 +64,7 @@ def main():
         print(f"SLOW {seconds:.1f} s `{which} {test}`")
     sys.stdout.flush()
     docs = 0 if args.only else subprocess.run([*cargo, "--doc"]).returncode
+    print(verdict(failed, docs))
     sys.exit(1 if bad or docs else 0)
 
 

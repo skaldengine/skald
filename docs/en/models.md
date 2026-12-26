@@ -63,7 +63,7 @@ rows = """
 """
 ```
 
-In the editor it is *Object, New model from stock …*. The new model appears in the library, drag it into the picture from there.
+In the editor it is *Object, New model from stock …*. The new model appears in the panel *Files*, drag it into the picture from there.
 
 ## What there is
 
@@ -309,7 +309,7 @@ The door opens with E as soon as a character walks there with [`skald/player`](b
 
 ## Example
 
-`skald recipe modelle` is a yard with a hut, a well and a market stall, old masonry next to new, and a corner of a factory, all of it from stock. `art/lab/modelle/vorrat.py` in the repository holds the commands.
+`skald recipe models` is a yard with a hut, a well and a market stall, old masonry next to new, and a corner of a factory, all of it from stock. `art/lab/models/stock.py` in the repository holds the commands.
 
 For a model with a shape of its own, see [Models from other programs](importing.md).
 

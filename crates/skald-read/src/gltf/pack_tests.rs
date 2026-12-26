@@ -78,6 +78,9 @@ fn damaged_meshopt_reports_errors() {
     };
     assert!(one(&at[..at.len() - 1], "ATTRIBUTES", "NONE", 12, 4).contains("damaged"));
     assert!(one(&at, "ATTRIBUTES", "NONE", 12, 4000).contains("damaged"));
+    for mode in ["ATTRIBUTES", "TRIANGLES", "INDICES"] {
+        assert!(one(&at, mode, "NONE", 4, 3 << 27).contains("damaged"), "{mode}");
+    }
     assert!(one(&at, "ATTRIBUTES", "NONE", 12, usize::MAX >> 12).contains("2 GB"));
     assert!(one(&at, "ATTRIBUTES", "NONE", 13, 4).contains("13 bytes"));
     assert!(one(&at, "ATTRIBUTES", "MAGIC", 12, 4).contains("'MAGIC'"));

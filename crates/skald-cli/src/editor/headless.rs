@@ -84,7 +84,7 @@ impl Stage {
         (self.front, self.desk) = (None, None);
         self.canvas = Canvas::new(&self.gpu);
         let Some((root, game)) = project else {
-            let f = Front::new(self.gpu.clone(), &self.home, self.shelf.clone())?;
+            let mut f = Front::new(self.gpu.clone(), &self.home, self.shelf.clone())?;
             f.page.watch();
             self.front = Some(f);
             return self.frames(10);
@@ -150,7 +150,11 @@ impl Hands for Stage {
         let open = |d: &Desk| {
             let l = &d.shell.ed.library;
             let previews = !d.studio.plays() && (d.drawing || l.thumbs.missing());
-            let all = [(previews, "previews"), (d.busy > 1, "the picture"), (l.round == 0 || l.busy(), "the library")];
+            let all = [
+                (previews, "previews"),
+                (d.views.left() > 1, "the picture"),
+                (l.round == 0 || l.busy(), "the library"),
+            ];
             all.into_iter().find(|x| x.0).map(|x| x.1)
         };
         loop {

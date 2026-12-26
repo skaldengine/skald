@@ -4,6 +4,7 @@ use std::{
     env::consts::EXE_SUFFIX,
     path::{Path, PathBuf},
     process::Command,
+    sync::atomic::{AtomicUsize, Ordering::Relaxed},
     thread,
 };
 
@@ -204,7 +205,8 @@ fn wrong(entry: &Entry, check: Check) -> Vec<String> {
 fn shaders_of_the_light_path_run_in_a_browser() {
     let mut files = slang_files("crates/skald-render/tests/web", "");
     assert!(files.len() > 2, "the shaders of this test are missing");
-    files.extend(slang_files("shaders", "raster_"));
+    files.extend(["raster_", "flat_", "ui.", "post_display"].iter().flat_map(|start| slang_files("shaders", start)));
+    files.retain(|f| !f.ends_with("flat_effect.slang"));
     let all: Vec<Entry> = files.iter().flat_map(|f| entries(f, &["WEB"])).collect();
     assert_eq!(all.iter().filter(|e| e.name == "cull_nodes").count(), 1, "steps in included files are not found");
     nothing_wrong(&all, in_a_browser);
@@ -225,10 +227,20 @@ fn shaders_of_the_light_path_run_on_an_old_card() {
     nothing_wrong(&files.iter().flat_map(|f| entries(f, &[])).collect::<Vec<_>>(), on_an_old_card);
 }
 fn nothing_wrong(all: &[Entry], check: Check) {
-    let found: Vec<String> = thread::scope(|s| {
-        let running: Vec<_> = all.iter().map(|e| s.spawn(move || wrong(e, check))).collect();
+    let next = AtomicUsize::new(0);
+    let work = || {
+        let mut found = vec![];
+        while let Some(entry) = all.get(next.fetch_add(1, Relaxed)) {
+            found.extend(wrong(entry, check));
+        }
+        found
+    };
+    let mut found: Vec<String> = thread::scope(|s| {
+        let running: Vec<_> =
+            (0..thread::available_parallelism().map_or(1, |n| n.get())).map(|_| s.spawn(work)).collect();
         running.into_iter().flat_map(|r| r.join().unwrap()).collect()
     });
+    found.sort();
     assert!(found.is_empty(), "{}", found.join("\n"));
 }
 

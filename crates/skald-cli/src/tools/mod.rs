@@ -27,9 +27,11 @@ pub mod test;
 pub mod text;
 pub mod track;
 mod truth;
+pub mod types;
 pub mod upgrade;
+pub mod vscode;
 
-pub use build::{Opts as BuildOpts, build};
+pub use build::{Opts as BuildOpts, build, play};
 pub use check::{check, hints};
 pub use compare::compare;
 pub use docs::{DOCS, docs};

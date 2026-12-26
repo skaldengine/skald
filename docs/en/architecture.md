@@ -11,10 +11,11 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 
 | Crate | Responsibility |
 |---|---|
-| `skald-files` | The one way to read files: loose in the project, from pack files in a finished game. Also writes the packs. |
+| `skald-files` | The one way to read files: loose in the project, from pack files in a finished game. Also writes the packs, and keeps the files of the player. |
 | `skald-work` | The processor: measures parts of a frame, spreads work over the cores, holds limits and the history of measurements. Knows nothing about games. |
 | `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: [what a card must have](graphics-cards.md#what-a-card-must-have), memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-draw` | [Describes a pass](#describing-a-pass) of the light way to draw as data and checks the limits of browsers and old cards. Knows no graphics interface |
+| `skald-wgpu` | Carries out such a pass with `wgpu`, [in a browser](#a-2d-scene-in-a-browser) or on a card. `skald-render` uses it only with the feature `web`, no game for Windows or Linux contains it |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-sim` | [Simulations](simulation.md): tables, formulas, layers, flow fields, streets and the town. Knows nothing about graphics |
 | `skald-render` | The frame: resources, passes, limits, quality settings |
@@ -36,7 +37,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-scene` | The scene format with all keys and defaults, prefabs, zones, height maps |
 | `skald-cli` | The `skald` binary: window, dev mode, commands, tests, packaging, MCP server |
 
-Dependencies point one way: `skald-cli` → `skald-edit` and `skald-server` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-render` and `skald-gpu` share `skald-draw`, which uses none of the others. `skald-core` also uses `skald-sound`, `skald-net` and `skald-sim`, both it and `skald-render` use `skald-land`, and everything may use `skald-work`. `skald-read` uses none of them. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
+Dependencies point one way: `skald-cli` → `skald-edit` and `skald-server` → `skald-core` → `skald-scene` → `skald-ui` → `skald-render` → `skald-asset` and `skald-gpu` → `skald-files`. `skald-render`, `skald-gpu` and `skald-wgpu` share `skald-draw`, which uses none of the others. `skald-core` also uses `skald-sound`, `skald-net` and `skald-sim`, both it and `skald-render` use `skald-land`, and everything may use `skald-work`. `skald-read` uses none of them. The standard Luau modules are in `crates/skald-core/lua` and are compiled into the binary. `skald-core` passes `skald-scene` and `skald-ui` on under short names, `skald_core::scene`, `skald_core::text`, `skald_core::input` and so on. The shaders are in `shaders/`.
 
 Third-party libraries cover the parts that are not specific to this engine: `rapier3d` and `rapier2d` for physics, `cpal`, `symphonia` and `libopus` for reaching the sound device and unpacking sound files, `mlua` with Luau for scripting, `meshopt` for mesh simplification and clustering, `intel_tex_2` for texture compression, `winit` and `gilrs` for windows and gamepads. `ufbx`, `draco-core` and `basisu` read files of other programs and are part of the tool only.
 
@@ -68,7 +69,7 @@ The price: a small function is not inlined into another module on its own. Write
 
 ## Compiling for a browser
 
-`skald-core` and everything below it also compile for `wasm32-unknown-unknown`. No game runs in a page yet. `scripts/web/check.sh` keeps it that way on GitHub, whenever a crate changes that `skald-core` needs. It works on Linux, loads the C++ compiler of the WASI SDK and calls
+`skald-core` and everything below it also compile for `wasm32-unknown-unknown`. A 2D game [already plays in a page](#a-2d-scene-in-a-browser), `skald build` cannot make such a page yet. `scripts/web/check.sh` keeps it that way on GitHub, whenever a crate changes that `skald-core` needs. It works on Linux, loads the C++ compiler of the WASI SDK and calls
 
 ```sh
 cargo check -p skald-core --no-default-features --target wasm32-unknown-unknown --locked
@@ -118,17 +119,18 @@ Rules for a shader both ways use:
 - Ask `given(i.skinned)` instead of comparing with `nullptr`.
 - Declare the values of a pass with `PASS(Push);` instead of a push constant. In a browser they are read from a uniform buffer, at the same places. So they do not count as one of the eight storage buffers a browser allows.
 - No 64 bit or 16 bit numbers, no wave functions, no `T2[…]`, no `RW[…]`. An image a pass writes gets a binding and a format of its own.
+- Write `o.pos = PLACED(point);` where a vertex shader says where its corner is. In a browser the picture runs upwards, with Vulkan downwards, and `PLACED` turns it.
 - Do not index a list inside a copy with a number that changes. The browser would load the whole list first. `pages(f)` shows how to avoid it.
 
 A structure needs the same places in both. A browser reads a reference as two 32 bit numbers, so everything in front of it must fill up 8 bytes. A test in `skald-render/src/gpu_layout` checks that.
 
-`crates/skald-render/tests/web.rs` compiles every shader in `tests/web/` and every `shaders/raster_*.slang` to WGSL, checks the result with the validator of `wgpu` and counts what it binds against the limits WebGPU promises. It needs `slangc`, no graphics card. A second test compiles the `raster_*.slang`, the 2D shaders and the others such a card uses to SPIR-V and refuses what a GTX 1060 or an HD 620 may lack: 16 bit floats, also hidden in `f16tof32` and `f32tof16`, waves, mesh shaders and rays. `tests/web/` holds small steps that use what both ways share. Nothing draws in a browser yet.
+`crates/skald-render/tests/web.rs` compiles every shader in `tests/web/` and every `shaders/raster_*.slang` to WGSL, checks the result with the validator of `wgpu` and counts what it binds against the limits WebGPU promises. It needs `slangc`, no graphics card. A second test compiles the `raster_*.slang`, the 2D shaders and the others such a card uses to SPIR-V and refuses what a GTX 1060 or an HD 620 may lack: 16 bit floats, also hidden in `f16tof32` and `f32tof16`, waves, mesh shaders and rays. `tests/web/` holds small steps that use what both ways share.
 
 `python scripts/compare_shaders.py [COMMIT]` tells whether every shader still compiles to the same SPIR-V, also with a shader of a game built in. Use it after a change that only moves things. A branch named `ci-…-shaders` runs it on GitHub. `slangc` gives the same result for the same shaders every time, so each difference comes from a change. A function with a pointer as argument already changes the order of instructions: `view(f->instances, c.x)` keeps the order of `f->instances + c.x`, `instance(f, c.x)` does not.
 
 ## Describing a pass
 
-A pass of the light way to draw is data. `skald-draw` describes it and knows no graphics interface, `Steps` in `crates/skald-gpu/src/steps/` carries it out with Vulkan, and a second machine will do the same with `wgpu` in the browser. The rays keep their direct Vulkan code. The light of a 2D scene (`frame/flat/light.rs`) already works this way.
+A pass of the light way to draw is data. `skald-draw` describes it and knows no graphics interface, `Steps` in `crates/skald-gpu/src/steps/` carries it out with Vulkan, and `Steps` in `crates/skald-wgpu/` does the same with `wgpu` in a browser. The rays keep their direct Vulkan code. The light of a 2D scene (`frame/flat/light.rs`) already works this way.
 
 **Once, when the renderer is made:** name what the pass uses, then its steps in their order.
 
@@ -178,7 +180,48 @@ A step cannot read an image that it changes: a browser forbids it, and the Intel
 
 The description does not see what only the shader knows: shared memory of a group (16 KB in a browser), the textures of materials that a shader reaches through the one descriptor set, and buffers larger than 128 MB. Steps have no single levels of an image yet, so a depth pyramid keeps its own code until it needs them.
 
-**For the machine with `wgpu`:** it reads the same `Pass` and takes the same jobs. It makes a pipeline and a bind group layout for each step from `reads`, `writes` and the formats. The block goes into a uniform buffer, with the place of a table where Vulkan has its address. A storage buffer for it would count as one of the eight. It needs no barriers, `wgpu` finds them itself.
+**The machine with `wgpu`** reads the same `Pass` and takes the same jobs. It makes a pipeline and a bind group layout for each step from `reads`, `writes` and the formats. It needs no barriers, `wgpu` finds them itself. The bindings are the same for every shader:
+
+| Group | What it holds |
+|---|---|
+| 0 | The table of the scene (0), the table of the meshes (1), the block of the pass as a uniform buffer (2). A storage buffer for the block would count as one of the eight. Where Vulkan has an address, the block has a place in the table |
+| 1 | The samplers, 6 smooth and 7 with hard edges |
+| 2 | What the step names: an image under its number in the pass, a buffer that some step writes under 16 plus its number |
+| 3 | The sheets of a draw |
+
+A draw that needs another picture for every call, such as the sprites of a 2D scene, says `.sheets(3)` in its description. They count among the 16 images. Such a step is called with `Steps::paint` and a list of `Stroke`, as many as there are pictures to change. `Plan::draws_also_on(Format::Rg11b10F)` allows this format as a target for a card that has said it can draw on it, `Card::scene` tells which one it is.
+
+## A 2D scene in a browser
+
+`frame/flat/web/` in `skald-render` draws a 2D scene with these steps, `web::Drawing` is the door. The order of the passes, their values and their shaders are the ones of the way with Vulkan. What differs:
+
+- There are no pictures behind numbers. Sprites that follow each other and share a sheet are one draw, and signs of the interface likewise.
+- Shaders come as text in WGSL, made by `python scripts/web/wgsl.py FOLDER`, which writes `shaders.json`. `slangc` translates each entry point on its own. The script calls every one of them `main`, because words such as `cast` are reserved in WGSL, and takes away an `@interpolate` that `slangc` leaves on a field without a place, which `wgpu` refuses.
+- [Effects of a game](shaders.md) are drawn as plain sprites. HDR is missing. A view that stands on its head, for two players at one table, answers with an error.
+- Where the browser cannot draw on `Rg11b10F`, the scene is `Rgba16F`.
+
+`tests/web/draw/` proves it, and it holds the page that plays a game. The program `native` does everything that needs no browser:
+
+| Command | What it does |
+|---|---|
+| `record KIND BOT FROM COUNT EVERY FILE` | Lets a bot play a starter game and writes what the renderer is given into a recording |
+| `draw`, `vulkan`, `compare` | Draw pictures of the recording with `wgpu` and with Vulkan and compare them with the measure of `skald compare` |
+| `pack KIND NAME FILE` | Makes a starter game and puts it into one pack |
+| `play PACK SHADERS FOLDER` | Plays that pack the way the page does, with keys and then with the bot to the end, and draws it with `wgpu` |
+
+The page (`page/`) loads the pack into memory and starts the game from it: `round/` holds the game, the keys and the sound without a window. A picture takes one step of the game. The sound is mixed in the same program and handed to an audio worklet, 0.09 s ahead. It begins with the click on *Play*, because browsers forbid it earlier. When pictures come slower than 40 times a second, the page draws fewer points. Not there yet: saved games, gamepads, touch, scenes in 3D. `tests/web/watch.py` opens the page in Chrome without a window, presses keys, listens, and opens it once more without WebGPU, where it has to say what is missing. A real card rounds the edges of small letters differently from the card in software on GitHub: 0.1 % of the points were more than 8 of 255 apart on an Intel card under Windows. Up to 0.5 % count as the same picture. A branch named `ci-web-draw…` runs all of it on GitHub, the folder of the page is its artifact `play`.
+
+### The page of `skald build --web`
+
+`tools/build/web/` in `skald-cli` writes [the page of a game](browser.md). The engine in it is a folder of its own, the same for every game: `tests/web/draw.sh` compiles it, `python scripts/web/player.py` puts it into `cache/web/player` with a list of its files and the version, and `python scripts/pack_engine.py --web=FOLDER` takes it into a release as `player/web`.
+
+- `index.html` names everything else, and every other name contains a part of the checksum. So there is one file only that a browser has to ask for again.
+- `page/packs.js` loads the packs, compares size and checksum and tries three times. The bytes stay outside of the memory of the program, `src/ship.rs` reads from them. `files::add` hands in a pack while the game runs.
+- `world:load` of a scene whose pack is not there yet stays where it is, `Game::stands_still` says so, and the page asks for that pack next. On a computer all packs are there from the start, so nothing changes.
+- `page/saves.js` holds the saved games. The database of the browser cannot be read in the middle of a step, so all files are read before the start into `files::user::Shelf`, and every change goes out again in one transaction. Only one tab writes, it holds a lock.
+- Program and shaders are stored with gzip under the ending `.bin` and unpacked by the page: many servers do not compress, and some unpack a `.gz` on the way without being asked.
+
+`node --test tests/web/page.test.mjs` tests the two scripts without a browser. A branch named `ci-web-build…` builds a game from `skald new`, plays its page in Chrome, saves, loads the page again and opens a second tab.
 
 ## A frame in 2D
 
@@ -337,19 +380,36 @@ Missing so far: grass and other copies from fields, relief, pictures of distant 
 
 ### Light without rays
 
-Material and light need nothing but what the [table above](#drawing-without-mesh-shaders) lists. A new kind of thing gets slots of its own in `surface_seen`, the light does not notice. There are three passes, all described with `skald-draw`:
+Material and light need nothing but what the [table above](#drawing-without-mesh-shaders) lists. A new kind of thing gets slots of its own in `surface_seen`, the light does not notice. There are four passes, all described with `skald-draw`:
 
 | Pass | File | What happens |
 |---|---|---|
 | `raster sky` | `raster_sky.slang` | The colours of the sky as a small map with mips, for reflections and fog |
 | `raster shade` | `raster_shade.slang`, `raster_land.slang` | Material, sunlight, light of the sky, reflection of the sky and fog in one step. There is no G-buffer |
+| `shadows` | `raster_shadow_choose.slang`, `raster_shadow_draw.slang` | What the sun sees, see [Shadows of the sun](#shadows-of-the-sun) |
 | `raster smooth` | `raster_smooth.slang` | Smooth edges and upscaling. Like `taa.slang`, with 5 neighbours instead of 9 and without the memory for thin things |
 
 `raster shade` writes the colour, the movement and `Inner::surface`: normal and roughness, for later passes. `put_motion` in `raster_pixels.slang` is the only place that knows the format of the movement.
 
 The shader of a material is large, so there are few variants, and a scene that needs only `shade_plain` never builds the others: `shade_rich` for paint, `fabric` and layers, `shade_marked` for the ground plan, `shade_land` for landscapes. If a scene has both kinds of materials, each variant leaves the pixels of the other one alone.
 
-These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: shadows of the sun, lamps, decals, remembered light, computed air, clouds, wet ground. Without a shadow, sunlight ends only at the [houses and caves](scene-format.md#indoor-houses-and-caves) of a scene.
+These shaders write `#define RASTER` before their first `#include`. In files that both ways share it leaves out what needs rays or images that this way does not fill. Missing so far: lamps, decals, remembered light, computed air, clouds, wet ground.
+
+### Shadows of the sun
+
+`frame/shade/` draws the scene as the sun sees it, into three square maps around the camera on a weak card and four on others (`Grade` in `cascades.rs`). Each map reaches further than the one before and is coarser. `sun_shadow.slang` reads them with `sun_shadow(f, p, n, px)`: any shader may call it that has the `Frame`. Beyond the last map, sunlight ends only at the [houses and caves](scene-format.md#indoor-houses-and-caves) of a scene.
+
+| Rule | Why |
+|---|---|
+| The maps lie around the camera, not around what it sees | Turning the camera draws nothing anew |
+| A map stands still until the camera leaves its margin, and moves by whole texels | Edges do not crawl |
+| Each map has two images, one for what stands still, one for what moves. The shader takes the higher of both | What stands still is drawn once. `memory.rs` knows which things are in the image and has it drawn again when one is gone or has come to rest |
+| At most one image of still things per frame, the far maps take turns with what moves | No frame has to pay for all |
+| Pictures without a running game draw everything anew each time | The same picture every time |
+
+The choice of clusters is that of the picture, with one difference: the error of a level of detail is measured in texels of the map, not in pixels. All maps go through one pass, a cluster remembers in three bits which map it is for. It asks for missing pages like the picture does and before it, so `reset` of the picture is left out in such a frame. When a map takes more triangles than its card has time for, `keep_to_the_budget` makes its levels coarser.
+
+Weak cards smooth each shadow over four by four texels. Others look for what throws the shadow and make the edge wider with its distance, by the size of the sun.
 
 ### Characters
 
@@ -611,3 +671,13 @@ Cooking packs them into three block-compressed textures with mips: BC7 for colou
 `skald build` creates a folder with an executable built without the dev tools, the game's text files, the compiled shaders and the cooked assets the game refers to. All of them are in a few [pack files](shipping.md#pack-files). `skald.pack` is a small text file that tells the executable which game to start and which packs belong to it.
 
 The engine reads files only through `skald-files`. In the project that means loose files. In a finished game the same paths lead into the packs.
+
+A pack reads its blocks from anything that has the trait `Bytes`. `Pack::open` takes a file on the disk. It opens the file up to 16 times and every thread keeps its own handle, because Windows lets only one reader at a time use a handle. `Pack::from_bytes` takes a source of your own, for a computer without a disk. Nothing ever asks it for the whole pack: a small file costs the blocks it is in.
+
+Such a game does not have to wait for all packs. `Packs::awaiting` knows from `skald.pack` what will come, `files::add` puts a pack in while the game runs, and the next read finds what is in it. Later packs win. Readers never wait for that. A scene in several parts appears when the last one is there, and `files::has_scene("cave")` says whether everything it needs has arrived.
+
+### Files of the player
+
+Saved games, the profile, settings, `store`, the player's key and the seats in shared games go through `files::user`: `read`, `write`, `rename`, `remove`, `list` and `hold`, which opens a file that no other window may use meanwhile. Usually that is the disk, and `write` returns when the file has reached it.
+
+`files::user::on` puts another `Drive` in its place. `Shelf` is one in memory: it begins with the files it is given and tells a listener every change, in order, so that somebody else can keep them. The listener must not use the shelf itself. Names on it have no colon and no backslash, and `user_dir` answers with the plain id of the game.

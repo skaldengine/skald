@@ -4,7 +4,7 @@ use super::{
     Opts, Project,
     checks::Rest,
     hands::{Hand, Hands},
-    pace::Pace,
+    pace::{GLANCE, Pace, Watch},
     perform,
     script::Step,
 };
@@ -67,7 +67,7 @@ impl Bare {
     fn start(&mut self, project: Option<Project>) -> Result<()> {
         (self.front, self.table) = (None, None);
         let Some((root, game)) = project else {
-            let page = Projects::new(self.shelf.clone());
+            let mut page = Projects::new(self.shelf.clone());
             page.watch();
             self.front = Some(page);
             return self.frames(10);
@@ -155,17 +155,21 @@ impl Hands for Bare {
         self.frames(200)?;
         let (begin, time) = (Instant::now(), self.time);
         let (mut now, mut last, mut due) = (begin, begin, begin);
-        let mut r = Rest { seconds, ..Rest::default() };
+        let (mut r, mut watch) = (Rest { seconds, ..Rest::default() }, Watch::default());
         while now < begin + Duration::from_secs_f32(seconds) {
             r.wakes += 1;
-            let pace = self.table.as_ref().map(|t| Pace::new(&t.shell.ed, true, t.busy, true));
+            let waits = self.table.as_ref().is_some_and(|t| t.shell.ed.waits());
+            let pace = self.table.as_ref().map(|t| Pace::new(&t.shell.ed, true, t.views.left(), true, waits));
+            if watch.news(waits) {
+                due = due.min(last + GLANCE);
+            }
             if due <= now || pace.as_ref().is_some_and(|p| p.due(now, last)) {
                 self.time = time + (now - begin).as_secs_f64();
                 let (again, scene) = self.frame()?;
                 (r.scene, r.surface) = (r.scene + scene as u32, r.surface + !scene as u32);
                 (last, due) = (now, now + again.min(LONG));
             }
-            now = pace.map_or(due, |p| p.next(now, last)).max(now + Duration::from_micros(100));
+            now = pace.map_or(due, |p| p.next(now, last, due)).max(now + Duration::from_micros(100));
         }
         Ok(r)
     }

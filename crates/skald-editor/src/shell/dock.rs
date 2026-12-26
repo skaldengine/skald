@@ -73,7 +73,9 @@ impl Behavior<Pane> for Dock<'_, '_> {
         UiResponse::None
     }
     fn tab_title_for_pane(&mut self, pane: &Pane) -> WidgetText {
-        panel::find(&pane.id).map_or_else(|| pane.id.clone().into(), |p| format!("{}  {}", p.icon, p.title).into())
+        let badge = crate::play::badge(self.cx.ed, &pane.id);
+        let title = |p: &panel::PanelInfo| format!("{}  {}{badge}", p.icon, p.title);
+        panel::find(&pane.id).map_or_else(|| pane.id.clone(), title).into()
     }
     fn is_tab_closable(&self, tiles: &Tiles<Pane>, tile: TileId) -> bool {
         let up = tiles.parent_of(tile).and_then(|p| tiles.get(p));
@@ -165,7 +167,8 @@ impl Dock<'_, '_> {
     fn watch(&mut self, ui: &Ui, r: Rect, id: &str) {
         if ui.rect_contains_pointer(r) {
             self.under = Some(id.into());
-            if ui.input(|i| i.pointer.any_pressed()) {
+            let (pressed, released) = ui.input(|i| (i.pointer.any_pressed(), i.pointer.any_released()));
+            if pressed || released && egui::DragAndDrop::has_any_payload(ui.ctx()) {
                 self.cx.ed.keys.focus(id);
             }
         }

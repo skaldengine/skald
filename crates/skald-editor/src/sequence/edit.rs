@@ -1,11 +1,11 @@
 use super::cut::{Cut, Pick, t};
 use crate::{
     editor::{Cx, Editor},
-    pose,
     toast::Tone,
 };
 use egui::Context;
-use skald_edit::{ThingId, Value, json};
+use glam::Vec3;
+use skald_edit::{Set, ThingId, Value, View, json};
 
 const LEAST: f32 = 0.05;
 
@@ -23,36 +23,13 @@ pub fn key_here(cx: &mut Cx) {
     };
     let cam = ed.look.view();
     let (id, local) = (s.id, (time - s.start).clamp(0.0, s.secs));
-    let (pos, look) = (pose::round(cam.pos, 100.0), pose::round(cam.pivot(), 100.0));
-    let fov = json!((cam.fov as f64 * 10.0).round() / 10.0);
+    let at = |v: Vec3| v.to_array().map(f64::from);
+    let view = View { pos: at(cam.pos), look: at(cam.pivot()), fov: Some(f64::from(cam.fov)) };
     if s.values.get("rig").is_some() {
         ed.toasts.add(Tone::Info, "This shot moves on a rig. Change its numbers, or add a flight".to_string());
         return;
     }
-    if !s.flies() {
-        let first = local <= s.secs * 0.5;
-        let names = if first { ["from", "look", "fov"] } else { ["to", "look_to", "fov_to"] };
-        ed.edit(if first { "Set the start of the shot" } else { "Set the end of the shot" }, |p| {
-            p.set(id, names[0], pos)?;
-            if !s.values.get("look").is_some_and(|l| l.is_string()) {
-                p.set(id, names[1], look)?;
-            }
-            p.set(id, names[2], fov)
-        });
-        return;
-    }
-    let keys = s.list("key");
-    let same = keys.iter().position(|k| (t(k) - local).abs() < LEAST);
-    let nr = same.unwrap_or(keys.iter().take_while(|k| t(k) < local).count());
-    let done = ed.edit(if same.is_some() { "Change a camera key" } else { "Set a camera key" }, |p| match same {
-        Some(i) => {
-            p.set(id, &format!("key.{i}.pos"), pos)?;
-            p.set(id, &format!("key.{i}.look"), look)?;
-            p.set(id, &format!("key.{i}.fov"), fov)
-        }
-        None => p.insert_item(id, "key", nr, json!({ "t": secs(local), "pos": pos, "look": look, "fov": fov })),
-    });
-    if done.is_some() {
+    if let Some(Set::Key(nr)) = ed.edit("Set a camera key", |p| p.set_view(id, f64::from(local), &view)) {
         ed.sequence.pick = Some(Pick { thing: id, list: "key", nr });
     }
 }

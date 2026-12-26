@@ -1,5 +1,6 @@
 use super::{
     Project, fresh,
+    objects::one_form,
     query::{kind, text},
 };
 use crate::{
@@ -56,7 +57,7 @@ impl Project {
                 ensure!(b.list, "[{}] can exist only once", b.key);
                 let id = fresh(&mut p.next);
                 let name = p.free_name(&file, text(&b, "name"));
-                p.put(&file, Some(i.thing), vec![Arc::new(b.with_id(id))])?;
+                p.put(&file, Some(i.thing), vec![Arc::new(b.twin(id))])?;
                 if !name.is_empty() {
                     p.set(id, "name", json!(name))?;
                 }
@@ -164,6 +165,7 @@ impl Project {
     pub(super) fn put_at(&mut self, file: &str, at: usize, new: Vec<Arc<Block>>) -> Result<Vec<ThingId>> {
         self.touch(file);
         let f = self.files.get_mut(file).with_context(|| format!("{file} is not open"))?;
+        one_form(file, &f.blocks, &new)?;
         let mut before = f.blocks[at - 1].to_text();
         if !before.is_empty() && !before.ends_with('\n') {
             before.push('\n');

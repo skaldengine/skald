@@ -1,0 +1,149 @@
+# The lab's race track: 3 km in the foothills. The points come from art/lab/vehicle/track.py
+title = "Foothill Ring"
+width = 12
+shoulder = 3.2
+blend = 24
+start = 300
+height = "vehicle.hgt"
+sectors = 3
+columns = "x z y width bank"
+points = """
+-330 310 1 13 0
+-330 200 0.6 13 0
+-330 80 0.3 13 0
+-330 -40 0.4 13 0
+-330 -160 1 13 0
+-328 -270 2 13 0
+-316 -350 3.2 13 2
+-272 -408 4.8 13 4
+-208 -412 6.8 13 4
+-170 -365 8.4 12 3
+-158 -300 9.8 12 0
+-134 -238 11.6 12 -2
+-82 -208 13.8 12 -3
+-26 -226 16.4 12 0
+16 -274 19.4 12 2
+66 -332 22.8 12 0
+128 -378 25.6 12 2
+202 -386 27.2 12 4
+258 -344 27 12 4
+282 -274 24.6 12 2
+288 -190 20.6 12 0
+286 -104 16 12 0
+294 -24 12.2 12 -1
+334 38 9.6 12 -1
+372 102 7.6 12 2
+376 174 5.6 13 5
+338 234 4 13 7
+272 260 3.2 13 7
+204 244 3.6 13 5
+148 202 5 12 2
+94 164 6.6 12 -2
+32 160 7.8 12 -3
+-22 192 8 12 -3
+-52 248 7.2 12 0
+-72 312 5.8 12 2
+-112 372 4.4 12 4
+-174 404 3 12 4
+-242 406 2 13 4
+-300 378 1.4 13 3
+"""
+[grid]
+slots = 12
+gap = 8
+[lines]
+edge = 0.14
+rubber = 0.75
+
+[[kerb]]
+from = "auto"
+kind = "ridges"
+width = 1.1
+height = 0.045
+
+# Pit wall and rail along the straight
+[[wall]]
+from = 40
+to = 560
+side = "left"
+gap = 5.5
+kind = "concrete"
+[[wall]]
+from = 0
+to = 540
+side = "right"
+gap = 9
+kind = "rail"
+# Pit lane behind the wall
+[[patch]]
+from = 120
+to = 480
+side = "left"
+gap = 5.8
+width = 15
+surface = "asphalt"
+# Outside of the first corner: gravel, then tyres
+[[patch]]
+from = 590
+to = 840
+side = "left"
+gap = 3.4
+width = 15
+surface = "gravel"
+[[wall]]
+from = 585
+to = 850
+side = "left"
+gap = 20
+kind = "tyres"
+[[wall]]
+from = 1080
+to = 1560
+side = "left"
+gap = 8
+kind = "rail"
+[[wall]]
+from = 1560
+to = 2050
+side = "left"
+gap = 7
+kind = "rail"
+[[patch]]
+from = 2120
+to = 2420
+side = "left"
+gap = 3.4
+width = 12
+surface = "gravel"
+[[wall]]
+from = 2110
+to = 2440
+side = "left"
+gap = 17
+kind = "fence"
+[[patch]]
+from = 2380
+to = 2570
+side = "right"
+gap = 3.4
+width = 11
+surface = "gravel"
+[[wall]]
+from = 2370
+to = 2580
+side = "right"
+gap = 15.5
+kind = "rail"
+[[patch]]
+from = 2700
+to = 2990
+side = "left"
+gap = 3.4
+width = 14
+surface = "gravel"
+[[wall]]
+from = 2690
+to = 2990
+side = "left"
+gap = 18.5
+kind = "tyres"

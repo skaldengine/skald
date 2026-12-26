@@ -1,11 +1,18 @@
 use super::{
     desk::{Desk, live},
+    halt::follow,
     rewind::Rewind,
     sound,
 };
-use crate::{engine::Engine, session::Session};
+use crate::{engine::Engine, see::hero::by_name, session::Session};
 use anyhow::Result;
-use skald_core::{assets::Assets, input::Input, script::Game, tick::Stage, world::World};
+use skald_core::{
+    assets::Assets,
+    input::Input,
+    script::{Game, debug::Go},
+    tick::Stage,
+    world::World,
+};
 use skald_editor::{
     Cx, Editor,
     play::{Mode, Start},
@@ -99,7 +106,7 @@ impl Desk {
         } else if remade || other.any(|p| !p.extension().is_some_and(|x| x == "luau" || x == "talk")) {
             self.missed = true;
         }
-        self.busy = 60;
+        self.views.stir(60);
     }
     pub(super) fn supply(&mut self, f: impl FnOnce(&mut Engine) -> Result<()>) {
         if let Some(s) = &mut self.game {
@@ -121,13 +128,14 @@ impl Desk {
             own.and_then(|_| self.round(w))
         } else {
             let own = own.and_then(|_| know(s, &scene));
+            self.shell.ed.arm();
             own.and_then(|_| begun(&self.shell.ed, &s.e.a, from)).and_then(|g| {
                 self.parked = Some(s.e.exchange(g)?);
                 Ok(())
             })
         };
         if !self.tell(r) {
-            return;
+            return self.shell.ed.disarm();
         }
         let s = self.game.as_mut().unwrap();
         if !self.mute && s.e.audio.is_none() {
@@ -146,6 +154,9 @@ impl Desk {
         }
     }
     pub(super) fn pause(&mut self, on: bool) {
+        if !on && self.is_stopped() {
+            return self.go(Go::On);
+        }
         paused(&mut self.shell.ed, on);
     }
     pub(super) fn stop(&mut self) {
@@ -156,6 +167,7 @@ impl Desk {
             _ => Ok(()),
         };
         self.shell.ed.together.round = None;
+        self.shell.ed.disarm();
         (s.error, s.paused) = (None, true);
         s.e.audio = None;
         self.tell(r);
@@ -185,7 +197,8 @@ pub(super) fn begun(ed: &Editor, a: &Assets, from: Start) -> Result<Game> {
 }
 pub(super) fn playing(ed: &mut Editor, w: &World, from: Start) {
     ed.enter_play(w);
-    ed.play.steps = ed.docs.p.steps().1;
+    ed.begin_changes();
+    ed.call_game();
     let alone = ed.bots.watch.is_none();
     let p = &mut ed.play;
     (p.mode, p.start, p.captured, p.error) = (Mode::Running, from, alone, None);
@@ -198,19 +211,19 @@ pub(super) fn paused(ed: &mut Editor, on: bool) {
     }
 }
 pub(super) fn stopped(ed: &mut Editor, w: &World) {
-    ed.back_to_edit(w);
-    let (steps, now) = ed.docs.p.steps();
-    let own = steps[ed.play.steps.min(now)..now].iter().rev().take_while(|s| !s.1).count();
-    (ed.play.fresh, ed.play.last) = (own, ed.docs.p.step_id());
-    ed.bots.watch = None;
     let p = &mut ed.play;
     (p.mode, p.captured, p.again, p.error, p.time) = (Mode::Edit, false, false, None, 0.0);
+    ed.bots.watch = None;
+    let played = ed.docs.p.end_trial();
+    ed.back_to_edit(w);
+    ed.end_changes(played);
+    ed.leave_game();
 }
 pub(super) fn pose(ed: &mut Editor, stage: &mut Stage, w: &mut World, dt: f32) {
     let r = ed.look.stage.take().unwrap_or_default();
     stage.set(w, r.fresh, &r.steps);
     ed.sequence.staged = (!r.steps.is_empty()).then(|| (ed.sequence.time, ed.docs.p.revision()));
-    w.breathe(if ed.prefs.realtime { dt } else { 0.0 });
+    w.breathe(if ed.breathes() { dt } else { 0.0 });
     w.run_effects();
     (w.cam.pos, w.cam.target) = (ed.look.cam.pos, ed.look.cam.pivot());
 }
@@ -228,7 +241,7 @@ fn hero_to(g: &mut Game, c: &Cam) -> Result<()> {
         let w = g.world.borrow();
         let hero = |e: &&skald_core::world::Entity| e.char.is_some() && !e.name.is_empty();
         let named = |n: &str| w.entities.iter().filter(hero).find(|e| e.name == n);
-        let Some(e) = named("held").or_else(|| w.entities.iter().find(hero)) else { return Ok(()) };
+        let Some(e) = by_name(&[], named).or_else(|| w.entities.iter().find(hero)) else { return Ok(()) };
         let y = w.below(c.pos.x, c.pos.z, c.pos.y).y;
         format!("world:find({:?}):teleport(v3({}, {y}, {}), {})", e.name, c.pos.x, c.pos.z, c.yaw)
     };
@@ -241,12 +254,12 @@ pub(super) fn frame(
     keys: Input,
     (steps, rewind): (&mut u32, &mut Rewind),
     swap: Option<&Swapchain>,
-    top: &mut dyn Overlay,
+    top: Option<&mut dyn Overlay>,
 ) -> Result<bool> {
     let step = *steps > 0;
     *steps = steps.saturating_sub(1);
     let input = if step { Input { dt: 1.0 / 60.0, ..Default::default() } } else { keys };
-    let input = rewind.step(s, ed, input, step)?;
+    let input = if s.e.is_stopped() { input } else { rewind.step(s, ed, input, step)? };
     s.paused = ed.play.winding.is_some() || (ed.play.mode == Mode::Paused && !step);
     if let Some((n, _)) = s.note.take() {
         ed.toasts.add(Tone::Agent, n);
@@ -254,7 +267,13 @@ pub(super) fn frame(
     if let Some(b) = s.banner.take() {
         ed.toasts.add(Tone::Bad, b);
     }
-    let r = s.frame_with(input, swap, Some(top))?;
+    let r = if top.is_some() {
+        s.frame_with(input, swap, top)?
+    } else {
+        s.play(input);
+        false
+    };
+    follow(ed);
     let p = &mut ed.play;
     p.time = s.e.game.world.borrow().time as f32;
     p.captured &= s.error.is_none();

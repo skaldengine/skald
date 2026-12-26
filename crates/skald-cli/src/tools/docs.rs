@@ -31,6 +31,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "picture",
     "transparency",
     "scripting",
+    "debugging",
     "effects",
     "physics",
     "ai",
@@ -80,6 +81,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "testing",
     "playtest",
     "shipping",
+    "browser",
     "performance",
     "upscaling",
     "calm",
@@ -107,10 +109,15 @@ const ALIAS: &[(&str, &str)] = &[
     ("unreal", "from-unreal"),
     ("godot", "from-godot"),
     ("scripts", "scripting"),
+    ("debug", "debugging"),
+    ("debugger", "debugging"),
+    ("breakpoint", "debugging"),
+    ("vscode", "debugging"),
     ("formats", "scene-format"),
     ("graphics", "performance"),
     ("mcp", "agents"),
     ("packs", "shipping"),
+    ("web", "browser"),
     ("doctor", "graphics-cards"),
     ("mocap", "motion"),
     ("help", "topics"),
@@ -179,6 +186,9 @@ pub fn docs(topic: Option<&str>, own: &[Page]) -> Result<String> {
     if let Some(d) = DOCS.iter().find(|d| d.0 == name) {
         let text: String = d.1.lines().filter(|l| !l.starts_with("<!--")).flat_map(|l| [l, "\n"]).collect();
         return Ok(if topic.is_none() { format!("{text}\n{}", topics(own)) } else { text });
+    }
+    if let Some(now) = skald_packages::moved::page(name) {
+        return Ok(now);
     }
     search(&t, own)
 }

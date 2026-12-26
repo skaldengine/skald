@@ -99,6 +99,7 @@ impl Slide<'_> {
     fn typed(&self, ui: &mut Ui, id: Id, mut t: String, vals: &[f64]) -> Option<Vec<f64>> {
         let edit = TextEdit::singleline(&mut t).id(id.with("text")).margin(vec2(6.0, 2.0));
         let r = ui.add_sized(vec2(ui.available_width(), ROW), edit.align(Align2::RIGHT_CENTER));
+        crate::shell::focus::hold(&r);
         if !r.lost_focus() {
             if ui.data_mut(|d| d.remove_temp::<bool>(id.with("new"))).is_some() {
                 select_all(ui, r.id, t.chars().count());

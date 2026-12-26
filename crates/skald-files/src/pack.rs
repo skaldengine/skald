@@ -1,6 +1,6 @@
 use crate::{
     disk::Disk,
-    format::{Entry, HEAD, Head, Index, sum},
+    format::{Entry, HEAD, Head, Index, LARGEST, sum},
 };
 use anyhow::{Result, anyhow, ensure};
 use std::{
@@ -23,7 +23,7 @@ pub trait Bytes: Send + Sync {
 pub struct Pack {
     pub path: PathBuf,
     bytes: Arc<dyn Bytes>,
-    help: &'static str,
+    pub(crate) help: &'static str,
     pub id: u64,
     pub block: u32,
 }
@@ -45,6 +45,9 @@ impl Pack {
     fn on(path: PathBuf, bytes: Arc<dyn Bytes>, help: &'static str) -> Result<(Self, Vec<Entry>)> {
         let (h, i) = index(&*bytes).map_err(|e| anyhow!("{} is damaged ({e}). {help}", file_name(&path)))?;
         Ok((Self { path, bytes, help, id: h.sum, block: i.block }, i.entries))
+    }
+    pub(crate) fn id(&self) -> String {
+        format!("{:016x}", self.id)
     }
     pub(crate) fn check(&self, b: &[u8], check: u64) -> io::Result<()> {
         if sum(b) == check { Ok(()) } else { Err(self.damaged()) }
@@ -88,7 +91,9 @@ fn index(f: &dyn Bytes) -> Result<(Head, Index)> {
     f.read_at(h.offset, &mut b)?;
     ensure!(sum(&b) == h.sum, "wrong checksum");
     let i: Index = serde_json::from_slice(&zstd::decode_all(&b[..])?)?;
-    ensure!(i.block > 0, "wrong block size");
+    ensure!((1..=LARGEST).contains(&i.block), "wrong block size");
+    let there = |e: &Entry| e.blocks.is_empty() || e.offset.checked_add(e.stored()).is_some_and(|end| end <= f.len());
+    ensure!(i.entries.iter().all(there), "a file in it is cut off");
     Ok((h, i))
 }
 pub(crate) fn file_name(p: &Path) -> std::borrow::Cow<'_, str> {

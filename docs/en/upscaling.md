@@ -105,7 +105,7 @@ What they cost at the same size. Other programs used the card at the same time, 
 `skald upscale` plays a scene or a bot, draws every frame once per method and once at full resolution with 48 passes, and compares:
 
 ```sh
-skald upscale --scene hochrechnen --at 2 --modes quality,performance
+skald upscale --scene upscale --at 2 --modes quality,performance
 skald upscale --bot weg --at 40 --crop 900,400,640,400     # a bot of your game
 ```
 

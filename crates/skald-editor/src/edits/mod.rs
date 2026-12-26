@@ -10,7 +10,7 @@ use crate::{
     toast::Tone,
 };
 use anyhow::Result;
-use clip::{copy, paste};
+use clip::{copy, cut, paste};
 use glam::Vec3;
 use skald_edit::{Info, Item, Kind, Project, ThingId, ThingKind};
 use std::collections::HashSet;
@@ -46,13 +46,7 @@ pub const FILE: &[Action] = &[
 pub const EDIT: &[Action] = &[
     edit("edit.undo", "Undo", "Ctrl+Z", icons::ARROW_U_UP_LEFT, |cx| back(cx, false)),
     edit("edit.redo", "Redo", "Ctrl+Y", icons::ARROW_U_UP_RIGHT, |cx| back(cx, true)),
-    edit("edit.cut", "Cut", "Ctrl+X", icons::SCISSORS, |cx| {
-        if copy(cx.ed) {
-            delete(cx.ed);
-        }
-    })
-    .when(some)
-    .gap(),
+    edit("edit.cut", "Cut", "Ctrl+X", icons::SCISSORS, |cx| cut(cx.ed)).when(some).gap(),
     edit("edit.copy", "Copy", "Ctrl+C", icons::COPY, |cx| drop(copy(cx.ed))).when(some),
     edit("edit.paste", "Paste", "Ctrl+V", icons::CLIPBOARD, |cx| paste(cx.ed)).when(|cx| !cx.ed.clip.is_empty()),
     edit("edit.twice", "Duplicate", "Ctrl+D", icons::COPY_SIMPLE, |cx| {
@@ -120,7 +114,7 @@ pub const EDIT: &[Action] = &[
             return objects::select_all(cx.ed);
         }
         let l = cx.ed.docs.list();
-        let all = l.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !cx.ed.select.locked.contains(&i.id));
+        let all = l.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !cx.ed.select.is_locked(i.id));
         let all: Vec<Item> = all.map(|i| i.id.into()).collect();
         cx.ed.select.set(all);
     })
@@ -134,8 +128,8 @@ pub const EDIT: &[Action] = &[
     })
     .when(|cx| some(cx) || cx.ed.docs.inside.is_some()),
     edit("edit.hide", "Hide in the editor", "H", icons::EYE_SLASH, |cx| {
-        let t = cx.ed.select.things();
-        let all = t.iter().all(|t| cx.ed.select.hidden.contains(t));
+        let t = cx.ed.select.switches();
+        let all = t.is_subset(&cx.ed.select.hidden);
         t.into_iter().for_each(|t| flip(&mut cx.ed.select.hidden, t, !all));
     })
     .when(some),
@@ -147,7 +141,7 @@ pub const EDIT: &[Action] = &[
             Kind::Thing(_) => !keep.contains(&i.id),
             _ => false,
         };
-        let mut rest: HashSet<ThingId> = cx.ed.docs.list().iter().filter(other).map(|i| i.id).collect();
+        let mut rest: HashSet<Item> = cx.ed.docs.list().iter().filter(other).map(|i| i.id.into()).collect();
         if ours {
             rest.extend(objects::others(cx.ed));
         }
@@ -156,8 +150,8 @@ pub const EDIT: &[Action] = &[
     .when(some),
     edit("edit.show", "Show everything again", "Ctrl+H", icons::EYE, |cx| cx.ed.select.hidden.clear()),
     edit("edit.lock", "Lock against clicks", "Ctrl+L", icons::LOCK_SIMPLE, |cx| {
-        let t = cx.ed.select.things();
-        let all = t.iter().all(|t| cx.ed.select.locked.contains(t));
+        let t = cx.ed.select.switches();
+        let all = t.is_subset(&cx.ed.select.locked);
         t.into_iter().for_each(|t| flip(&mut cx.ed.select.locked, t, !all));
     })
     .when(some),
@@ -165,7 +159,7 @@ pub const EDIT: &[Action] = &[
 fn on_objects(ed: &Editor) -> bool {
     ed.select.primary().is_some_and(|i| objects::is_object(&ed.docs.p, i))
 }
-fn flip(s: &mut HashSet<ThingId>, t: ThingId, on: bool) {
+fn flip(s: &mut HashSet<Item>, t: Item, on: bool) {
     if on {
         s.insert(t)
     } else {
@@ -206,6 +200,9 @@ impl Editor {
                 self.toasts.add(Tone::Bad, format!("{e:#}. What is not saved is still open here"));
             }
         }
+        if self.docs.p.is_trial() && self.docs.p.is_dirty() {
+            self.toasts.add(Tone::Info, "The game runs: scripts are saved, the scene can be saved after stopping");
+        }
         self.projects.versions.again();
         let r = self.docs.keep_now();
         self.kept(r);
@@ -213,6 +210,7 @@ impl Editor {
     pub fn back_up(&mut self) {
         let r = self.docs.keep(self.prefs.autosave);
         self.kept(r);
+        self.write_changes();
     }
     fn kept(&mut self, r: Result<()>) {
         if let Err(e) = r {
@@ -225,8 +223,9 @@ fn back(cx: &mut Cx, forward: bool) {
     let r = crate::naming::turn(cx, forward, 1);
     let verb = if forward { "Redone" } else { "Undone" };
     match r {
-        Some(n) => cx.ed.toasts.add(Tone::Info, format!("{verb}: {n}")),
-        None => cx.ed.toasts.add(Tone::Info, format!("Nothing to {}", if forward { "redo" } else { "undo" })),
+        Err(e) => cx.ed.toasts.add(Tone::Bad, format!("{e:#}")),
+        Ok(Some(n)) => cx.ed.toasts.add(Tone::Info, format!("{verb}: {n}")),
+        Ok(None) => cx.ed.toasts.add(Tone::Info, format!("Nothing to {}", if forward { "redo" } else { "undo" })),
     }
 }
 fn delete(ed: &mut Editor) {

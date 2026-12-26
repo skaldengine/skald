@@ -1,4 +1,4 @@
-import json, os, shutil, subprocess, sys, tarfile, tempfile, time, zipfile
+import json, os, shutil, subprocess, sys, tarfile, tempfile, time, tomllib, zipfile
 from pathlib import Path
 
 SOURCE = Path(sys.argv[1]).resolve()
@@ -17,6 +17,12 @@ def clean():
     if shutil.which("cargo", path=env["PATH"]):
         sys.exit("cargo is still on the PATH, this would prove nothing")
     return env
+
+
+def engine():
+    if os.environ.get("SKALD_NIGHTLY"):
+        return "nightly"
+    return tomllib.loads((ROOT / "Cargo.toml").read_text("utf8"))["workspace"]["package"]["version"]
 
 
 def run(program, *a, at, env, limit=1800):
@@ -97,6 +103,9 @@ def main():
         go("recipe", "animation", at=work)
         go("new", "probe", at=work)
         info = work / "probe/game.toml"
+        made, wanted = tomllib.loads(info.read_text("utf8"))["engine"], engine()
+        if made != wanted:
+            sys.exit(f"A new game belongs to the engine {made}, but this is {wanted}")
         info.write_text('version = "1.2.3-beta"\n' + info.read_text("utf8"), "utf8")
         go("check")
         go("test")

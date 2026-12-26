@@ -392,7 +392,7 @@ Everything follows at once: feet, wheels, loose things and rays, the picture a m
 
 In a large landscape give the scene a navigation mesh that [travels](ai.md#a-mesh-that-travels), then ways exist wherever somebody is.
 
-What stays as it is: roads, paths and fences with a strip beside them, the mouths of caves and the metre of rock above them, rocks and arches of a [volume](#volumes), and the height maps of [zones](scene-format.md#zone-parts-of-a-large-world). A river or lake does not run into a hole beside it. A hole that reaches below its level inside its bed is under water at once. The ground is changed in steps of 25 cm, so nothing smaller than half a metre comes out well, up to 30 m up or down, and about a square kilometre of a land in all. A hole costs memory of 3 kB per 8 × 8 m and nothing per frame. `skald recipe graben` is a scene to try it in.
+What stays as it is: roads, paths and fences with a strip beside them, the mouths of caves and the metre of rock above them, rocks and arches of a [volume](#volumes), and the height maps of [zones](scene-format.md#zone-parts-of-a-large-world). A river or lake does not run into a hole beside it. A hole that reaches below its level inside its bed is under water at once. The ground is changed in steps of 25 cm, so nothing smaller than half a metre comes out well, up to 30 m up or down, and about a square kilometre of a land in all. A hole costs memory of 3 kB per 8 × 8 m and nothing per frame. `skald recipe trench` is a scene to try it in.
 
 ## Volumes
 
@@ -584,6 +584,7 @@ On a [split screen](building-blocks.md#skaldplayers) every picture has the weath
 | `skald land at 120 -40` | Everything the engine knows about one place, and why the ground and the plants there are what they are |
 | `skald land section -400,0 600,120` | A cut through the land as a picture and as numbers |
 | `skald land sketch "river from the north, village on the plateau"` | Writes a land file. Every part of the sentence becomes a layer, a spline or a region with a comment, ready to be changed. Grounds use the texture sets of the game, the meadow its grass (`biomes/meadow.toml`) and a forest its trees and rocks (`biomes/forest.toml`). `--land valley` is the name of the file, otherwise `sketch`. `--size 2048`, `--seed 1`. `--scene` also writes a scene [to walk in](#a-first-landscape), `--replace` overwrites a land that exists, never a scene. |
+| `skald land add river -200,40 0,10 200,-30 width=8` | One more `river`, `lake`, `peak`, `plateau`, `valley`, `cliff`, `road` or `path` in a land that is there, with the places it goes through. Behind them any key of its table. `--name pass` gives it a name, `--dry` only says what would change |
 | `skald land flat 60 40` | Where a place of this size fits, best first. `--limit 6` |
 
 `describe` and `map` take the name of the land behind them, all of them with `--land valley`. Without a name it is the land of the start scene, or the only one.

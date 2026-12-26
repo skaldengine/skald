@@ -13,7 +13,7 @@ jobs:
       matrix:
         include:
           - side: old
-            from: 06437f1dc
+            from: c73d259b0
           - side: new
             from: origin/ci-core-script
     steps:
@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [heavy]
+        what: [calls, scenes]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
@@ -50,8 +50,9 @@ jobs:
       - working-directory: crates/skald-cli
         run: |
           for turn in 1 2 3; do for side in old new; do for how in hot 0; do
-            for one in think numbers vectors; do
-              SKALD_CASE=$one SKALD_JIT=$how "$RUNNER_TEMP/bin/script-$side" what_a_call --ignored --nocapture 2>&1 | grep -E "NS |panicked|rror" | sed "s/^/$turn $side /"
-            done
-            SKALD_JIT=$how "$RUNNER_TEMP/bin/scenes-$side" how_fast_much --ignored --nocapture 2>&1 | grep -E "MEASURED|panicked" | sed "s/^/$turn $side /"
+            if [ "${{ matrix.what }}" = calls ]; then
+              SKALD_JIT=$how "$RUNNER_TEMP/bin/script-$side" what_a_call --ignored --nocapture 2>&1 | grep -E "NS |panicked|rror" | sed "s/^/$turn $side /"
+            else
+              SKALD_JIT=$how "$RUNNER_TEMP/bin/scenes-$side" how_long --ignored --nocapture 2>&1 | grep -E "MEASURED|panicked" | sed "s/^/$turn $side /"
+            fi
           done; done; done
