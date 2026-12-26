@@ -686,6 +686,10 @@ Brings a game of an older Skald up to this one, with the [names that changed in 
 
 The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
 
+### `skald types`
+
+Writes `types/skald.d.luau`: every name a script can use and every component of the game, for the completion of your editor. The answer says which lines the settings of VS Code need. Once the file is there, `skald dev` keeps it up to date. If the game uses packages, it also writes `.luaurc`, so that the editor finds `require("@name")`. See *Completion in your editor* in `docs/en/objects.md` of the engine.
+
 ### `skald build`
 
 Runs `check`, builds the engine without its dev tools and puts the finished game into `dist/<title>/`: the program and a few pack files. See [Shipping a game](shipping.md).
@@ -807,7 +811,7 @@ If several fit, it names them: `Several recipes use 'rate': …`. If none does: 
 
 Lists the [demo games](demos.md), how large they are and where to get them. They are not part of the engine.
 
-### `skald object`, `component`, `prefab`, `edit`, `git`
+### `skald object`, `component`, `prefab`, `edit`, `file`, `git`
 
 Change a scene made of objects one by one, without touching comments, order or formatting. The table of these commands is in the program: `skald object` lists the commands of a group, `skald object move --help` the arguments of one, `skald docs commands` everything.
 
@@ -817,6 +821,7 @@ Change a scene made of objects one by one, without touching comments, order or f
 | `skald component` | `list`, `add`, `remove`, `new` |
 | `skald prefab` | `make`, `variant`, `changes`, `apply`, `revert`, `unpack` |
 | `skald edit` | `undo`, `redo`. Without one of these words it opens the [editor](#skald-edit) |
+| `skald file` | `list`, `uses`, `move`, `delete`, `folder` |
 | `skald scene` | `list`, `format`, `split` with the name of a scene. The other words belong to [the older form](#skald-scene) |
 | `skald git` | `state`, `changes`, `history`, `keep`, `back`, `start`, `name`: [versions](editor.md#versions) of the whole game |
 
@@ -829,6 +834,7 @@ skald object spread crate barrel vase x --gap 0.2  # equal gaps, by the real siz
 skald object ground crate barrel vase              # set down onto what is below, a pile stays a pile
 skald object vary tag:tree --turn 180 --scale 0.2  # no two look the same
 skald component list light
+skald file move models/crate.skraw models/box.skraw --dry
 skald edit undo
 skald git keep "The lamps are warmer"
 skald git back last --file scenes/start.toml
@@ -837,6 +843,8 @@ skald git back last --file scenes/start.toml
 What is needed stands by its place, everything else is `--name value` or `--name=value`, in any order. A yes/no option alone means yes. `KEY=VALUE` may be repeated. A value is written as in a scene file, a list of numbers also as `1;2;3`, and `+0.5` or `*2` counts from the value of now. After `--` nothing is an option any more. In most shells `*`, `;` and spaces need quotes. Every command that changes something knows `--dry`, and `--scene` names a scene other than the start scene.
 
 If the editor or `skald dev` runs for this game, the command goes there: it counts for the scene that is shown and `skald edit undo` takes it back. Changes that somebody made to the files by hand are not taken back that way. Without either the command writes into the files directly and nobody remembers the step. `object keep` needs the running game, since it writes down where something is now. `object align`, `spread` and `ground` measure the models and the scene as they are in the files, so they need nothing that runs.
+
+`skald file move` renames or moves a file or a folder and changes every place that names it: scenes, prefabs, scripts, materials and settings, all of it or nothing. `skald file uses` shows these places. A name that a script puts together cannot be followed, such a line is in `warnings`. `skald file delete` puts files into `cache/trash` of the game, `--instead NAME` lets the places that name it use another one. What cannot be done, such as a model in a subfolder, is refused before anything changes.
 
 The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. `skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
 
@@ -962,7 +970,7 @@ More about some of them:
 | `set` | | `key` and `value`, after a change `old`, `new` and `note` |
 | `settings` | | All: `values`, `changed_keys`, `card`, `language`. One: `key`, `label`, `help`, `kind`, `value`, `default`, `range`, `step`, `allowed`, `blocked` |
 | `sim` | `--of`, `--when`, `--count` (10) | |
-| `state` | | `game`, `scene`, `time`, `paused`, `bot`, `error`, `file_error`, `fps`, `gpu_ms`, `cpu_ms`, `resolution`, `output`, `warnings`, `log` (the last 12 lines of `print`), `last_change` |
+| `state` | | `game`, `scene`, `time`, `paused`, `bot`, `error`, `file_error`, `components_off` (components that stopped with an error), `fps`, `gpu_ms`, `cpu_ms`, `resolution`, `output`, `warnings`, `log` (the last 12 lines of `print`), `last_change` |
 | `story` | | `facts`, `quests`, `following`, `bag`, `skills`, `codex`, `conversation`, `visited` |
 
 `error` is a script that failed, `file_error` a file that could not be loaded. While one of them is set, the game goes on in the last state that worked.

@@ -2,106 +2,10 @@ use super::{edit, kinds, list::Entry};
 use crate::named::Named;
 use crate::{
     editor::Cx,
-    theme::{self, ROW, icons, widgets},
+    theme::{self, ROW, widgets},
 };
 use egui::{Align2, Color32, FontId, Response, ScrollArea, Sense, Ui, pos2, vec2};
-use std::time::{Duration, Instant};
 
-const SKIP: [&str; 9] = ["scenes", "prefabs", "models", "textures", "skies", "sounds", "speech", "pictures", "motions"];
-
-pub fn scan(cx: &mut Cx) {
-    if cx.ed.data.files.as_ref().is_some_and(|f| f.0.elapsed() < Duration::from_secs(3)) {
-        return;
-    }
-    if let Some(live) = &cx.live {
-        kinds::brought::learn(&live.a.packs);
-    }
-    let game = cx.ed.docs.p.game().to_path_buf();
-    let mut all: Vec<String> = cx.ed.docs.p.files().map(String::from).collect();
-    let dirs = std::fs::read_dir(&game).into_iter().flatten().flatten();
-    for e in dirs.filter(|e| !SKIP.contains(&&*e.file_name().to_string_lossy())) {
-        for f in if e.path().is_dir() { skald_core::files::walk(e.path()) } else { vec![e.path()] } {
-            if let Some(f) = f.strip_prefix(&game).ok().and_then(|f| f.to_str()) {
-                all.push(f.replace('\\', "/"));
-            }
-        }
-    }
-    all.retain(|f| f.ends_with(".toml") && !SKIP.contains(&f.split('/').next().unwrap_or_default()));
-    let of = |f: &str| kinds::KINDS.iter().position(|k| k.at == kinds::of(f).at);
-    let place = |f: &String| of(f).or(of("facts.toml").filter(|_| !f.contains('/'))).unwrap_or(usize::MAX);
-    all.sort_by_cached_key(|f| (place(f), f.clone()));
-    all.dedup();
-    cx.ed.data.files = Some((Instant::now(), all));
-}
-fn known(cx: &Cx) -> Vec<String> {
-    cx.ed.data.files.as_ref().map(|f| f.1.clone()).unwrap_or_default()
-}
-fn short(f: &str) -> &str {
-    let f = f.strip_suffix(".toml").unwrap_or(f);
-    f.split_once('/').map_or(f, |f| f.1)
-}
-pub fn files(ui: &mut Ui, cx: &mut Cx) {
-    let mut find = std::mem::take(&mut cx.ed.data.find);
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
-        let w = ui.available_width() - 28.0;
-        ui.allocate_ui(vec2(w, 26.0), |ui| widgets::search(ui, &mut find, "Search the files"));
-        if widgets::mini(ui, icons::FILE_PLUS, "New text file").clicked() {
-            cx.ed.run("data.new");
-        }
-    });
-    ui.add_space(4.0);
-    let changed = cx.ed.docs.p.unsaved_files();
-    let mut all = known(cx);
-    all.retain(|f| f.to_lowercase().contains(&find.to_lowercase()));
-    let mut open = None;
-    ScrollArea::vertical().auto_shrink(false).id_salt("files").show(ui, |ui| {
-        ui.spacing_mut().item_spacing.y = 0.0;
-        for own in all.chunk_by(|a, b| kinds::title(a) == kinds::title(b)) {
-            let (title, icon) = (kinds::title(&own[0]), kinds::of(&own[0]).icon);
-            let few = own.len() < 12 || !find.is_empty();
-            let open_now = widgets::section(ui, &title, icon, few, |ui| {
-                ui.add_space(6.0);
-                ui.label(theme::small(own.len().to_string()).color(theme::FAINT));
-            });
-            for f in own.iter().filter(|_| open_now) {
-                let more = if changed.contains(f) { "●" } else { "" };
-                if row(ui, *f == cx.ed.data.file, 24.0, "", short(f), more).clicked() {
-                    open = Some(f.clone());
-                }
-            }
-            ui.add_space(4.0);
-        }
-        if all.is_empty() {
-            ui.weak("No file is called like this");
-        }
-    });
-    cx.ed.data.find = find;
-    if let Some(f) = open {
-        cx.ed.open_data(&f);
-    }
-}
-pub fn choose(ui: &mut Ui, cx: &mut Cx) {
-    let now = cx.ed.data.file.clone();
-    let shown = if now.is_empty() { "Choose a file" } else { &now };
-    let mut open = None;
-    ui.add_space(4.0);
-    ui.horizontal(|ui| {
-        ui.add_space(6.0);
-        let b = egui::ComboBox::from_id_salt("file").width(ui.available_width() - 14.0).selected_text(shown);
-        let list = b.icon(widgets::caret).height(420.0).show_ui(ui, |ui| {
-            for f in known(cx) {
-                if ui.selectable_label(f == now, &f).clicked() {
-                    open = Some(f);
-                }
-            }
-        });
-        list.response.named(egui::Role::ComboBox, "File");
-    });
-    if let Some(f) = open {
-        cx.ed.open_data(&f);
-    }
-}
 pub fn tables(ui: &mut Ui, cx: &mut Cx, kind: &'static kinds::Kind, all: &[Entry]) {
     let mut seek = std::mem::take(&mut cx.ed.data.seek);
     ui.horizontal(|ui| {

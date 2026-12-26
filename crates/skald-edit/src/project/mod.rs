@@ -7,6 +7,7 @@ mod divide;
 mod driver;
 mod edit;
 mod file;
+mod files;
 mod gather;
 mod history;
 mod index;
@@ -28,6 +29,7 @@ pub use carry::Spot;
 pub use disk::{Conflict, Refresh, Saved, write};
 pub use divide::{LONG, Split};
 pub use driver::{Merged, merge_texts};
+pub use files::{Guess, Place, Plan, SHELVES, Shelf};
 pub use history::Changes;
 pub use named::{Named, Use, Uses};
 pub(crate) use objects::{Aim, Chance, Moved, New, Order, Twins};
@@ -61,6 +63,7 @@ pub struct Project {
     index: index::Index,
     held: objects::Held,
     pub components: Components,
+    pub trash: PathBuf,
     pub sizes: BTreeMap<String, [[f64; 3]; 2]>,
 }
 
@@ -78,6 +81,7 @@ impl Project {
             index: Default::default(),
             held: Default::default(),
             components: Components::engine(),
+            trash: game.as_ref().join("cache/trash"),
             sizes: BTreeMap::new(),
         }
     }
