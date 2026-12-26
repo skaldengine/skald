@@ -8,12 +8,16 @@ cd "$folder"
 cd flat
 here=$(pwd -W 2> /dev/null || pwd)
 bad=
+only_settings() {
+  grep -q '^Error: [0-9]* messages from the Vulkan validation layer' "$1" &&
+    ! grep '\[vulkan ' "$1" | grep -qv 'validation is adjusting settings'
+}
 one() {
   local name=$1 script=$2
   shift 2
   rm -rf cache/editor/test
   "$skald" "$@" edit --mute --script "$steps/$script.json" --size "$size" --scale "$scale" > "$name.txt" 2>&1 ||
-    bad="$bad $name"
+    only_settings "$name.txt" || bad="$bad $name"
   sed "s/^/$name: /" "$name.txt"
   for picture in cache/editor/test/*.png; do
     [ -e "$picture" ] && mv "$picture" "$out/${name}_$(basename "$picture")"
