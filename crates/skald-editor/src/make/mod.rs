@@ -1,4 +1,5 @@
 pub mod beside;
+pub mod shapes;
 pub mod steps;
 
 use crate::{action::Action, editor::Cx, edits::objects, pose::round, theme::icons, toast::Tone, viewport};

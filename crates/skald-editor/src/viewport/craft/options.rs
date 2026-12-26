@@ -1,4 +1,4 @@
-use super::{blocks, brush, forms, land, tiles};
+use super::{blocks, brush, land, tiles};
 use crate::{
     asset::AssetKind,
     drag,
@@ -7,6 +7,7 @@ use crate::{
     viewport::Tool,
 };
 use egui::{Frame, Margin, Rect, RichText, ScrollArea, Slider, Stroke, Ui, UiBuilder, vec2};
+use skald_props::forms;
 use std::collections::BTreeSet;
 
 const WIDTH: f32 = 236.0;
@@ -146,12 +147,26 @@ pub fn take(cx: &mut Cx) {
         }
     }
 }
+fn icon(form: &str) -> &'static str {
+    match form {
+        "block_ramp" => icons::TRIANGLE,
+        "block_stairs" => icons::STAIRS,
+        "block_cylinder" => icons::CYLINDER,
+        "block_sphere" => icons::SPHERE,
+        "block_cone" => icons::TRAFFIC_CONE,
+        "block_door" => icons::DOOR_OPEN,
+        "block_window" => icons::FRAME_CORNERS,
+        "block_arch" => icons::BRIDGE,
+        _ => icons::CUBE,
+    }
+}
 fn block_ui(ui: &mut Ui, cx: &mut Cx) {
     title(ui, icons::WALL, "Build blocks");
     let s: &mut blocks::Set = &mut cx.ed.look.craft.block;
     for f in forms::FORMS {
         let on = s.form == f.model;
-        let b = egui::Button::selectable(on, format!("{}   {}", f.icon, f.title)).min_size(vec2(WIDTH - 20.0, 24.0));
+        let b =
+            egui::Button::selectable(on, format!("{}   {}", icon(f.model), f.title)).min_size(vec2(WIDTH - 20.0, 24.0));
         if ui.add(b).clicked() {
             s.form = f.model.into();
         }

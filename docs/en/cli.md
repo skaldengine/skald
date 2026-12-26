@@ -856,7 +856,7 @@ Change a scene made of objects one by one, without touching comments, order or f
 
 | Group | Commands |
 |---|---|
-| `skald object` | `list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy`, `align`, `spread`, `ground`, `vary`, `group`, `delete`, `keep` |
+| `skald object` | `list`, `get`, `add`, `shape`, `set`, `unset`, `rename`, `move`, `copy`, `align`, `spread`, `ground`, `vary`, `group`, `delete`, `keep` |
 | `skald component` | `list`, `add`, `remove`, `new` |
 | `skald prefab` | `make`, `variant`, `changes`, `apply`, `revert`, `unpack` |
 | `skald edit` | `undo`, `redo`. Without one of these words it opens the [editor](#skald-edit) |

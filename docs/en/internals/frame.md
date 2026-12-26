@@ -31,6 +31,8 @@ These pairs compute the same thing twice. Change both or neither.
 - **Limits move slowly** (plants in rays, mass of plants, hair, detail). Whatever jumps is seen. Hair goes down quickly and comes back slowly. `fields/near.rs`, `land/plants/edge.rs`, `frame/hair/limit.rs`
 - **When memory is short because of rays or other programs, geometry gets coarser only up to a limit.** The coarsest parts and the pool of pages always stay, so making everything coarser without end would free nothing. `res/stream/mod.rs`
 
+**Models of the material `block` are drawn eight times as exactly as others** (`tune` in `skald-core/src/world/instances.rs`). *Low* allows an error of 5 pixels. A sphere of one metre at eight metres is about 65 pixels wide, and with twelve corners it is only 1.1 pixels off: allowed, but everybody sees it on a plain grey body. The forms have at most 2304 triangles, so there is nothing to save.
+
 ## Rays
 
 - **The ray mesh of terrain is lowered by its largest error**, distant mountains too. It never sticks out of the drawn surface and throws no false shadows into hollows. `frame/rays/parts.rs`
