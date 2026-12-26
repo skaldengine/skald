@@ -14,8 +14,8 @@ jobs:
       - run: |
           gh run download "$RUN" -n skald -D engine
           chmod +x engine/skald
-          mkdir -p out
-          python3 convert.py engine/skald out
+          mkdir -p "$RUNNER_TEMP/out"
+          python3 convert.py engine/skald "$RUNNER_TEMP/out"
         env:
           RUN: "51909157481"
           GH_TOKEN: ${{ github.token }}
@@ -23,5 +23,5 @@ jobs:
         if: always()
         with:
           name: converted
-          path: out
+          path: ${{ runner.temp }}/out
           retention-days: 3
