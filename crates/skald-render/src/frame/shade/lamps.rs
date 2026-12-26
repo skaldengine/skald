@@ -18,6 +18,8 @@ const KEEPS: f32 = 1.6;
 const PAGES_REST: u64 = 30;
 const FINE: f32 = 0.75;
 const SPARE: f32 = 8.0;
+const SPARE_WIDE: f32 = 36.0;
+const BROAD: f32 = 0.08;
 const BESIDE: f32 = 3.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -50,7 +52,8 @@ impl Look {
                 o.faces = 0b01_1111;
             }
         }
-        o.open *= 1.0 + SPARE / o.size as f32;
+        let spare = if wide > BROAD { SPARE_WIDE } else { SPARE };
+        o.open *= 1.0 + spare / o.size as f32;
         o
     }
     pub fn all(&self) -> impl Iterator<Item = usize> + use<> {
@@ -111,6 +114,9 @@ impl Look {
         let here = xform.inverse().transform_point3(self.pos);
         ((here - here.clamp(min, max)) * grown).length() < self.wide * BESIDE
     }
+    pub fn half_shadow(&self) -> f32 {
+        self.wide * self.size as f32 / (2.0 * self.open * self.near)
+    }
     fn mark(&self) -> u64 {
         let t = self.axes.to_cols_array();
         let all = self.pos.to_array().into_iter().chain(t).chain([self.near, self.range, self.open]);
@@ -133,7 +139,8 @@ pub struct LampMapGpu {
     pos: [f32; 3],
     one: u32,
     faces: [u32; 6],
-    pad: [u32; 2],
+    wide: f32,
+    pad: u32,
 }
 
 pub struct Holder {
@@ -190,7 +197,7 @@ impl LampShadows {
         let wider = |h: &Option<Holder>| h.as_ref().is_some_and(|h| h.look.wider_than(xform, bounds));
         (0..).zip(&self.all).filter(|(k, h)| near >> k & 1 != 0 && !wider(h)).fold(0, |bits, (k, _)| bits | 1 << k)
     }
-    pub fn due(&mut self, who: &[Caster], (turn, arrived): (u64, u64), room: usize) -> Vec<usize> {
+    pub fn due(&mut self, who: &[Caster], (turn, arrived): (u64, u64), (room, rest): (usize, u64)) -> Vec<usize> {
         let mut marks: Vec<(u64, bool)> =
             self.all.iter().map(|h| (h.as_ref().map_or(0, |h| h.look.mark()), false)).collect();
         for c in who {
@@ -206,6 +213,9 @@ impl LampShadows {
         for (k, h) in self.all.iter().enumerate() {
             let Some(h) = h else { continue };
             let age = turn - h.drawn;
+            if h.shown.is_some() && age < rest {
+                continue;
+            }
             let finer = arrived != h.arrived && age >= PAGES_REST;
             if h.shown.is_none() || marks[k].1 || marks[k].0 != h.mark || finer {
                 asked.push((h.shown.is_some(), h.drawn, k));
@@ -241,7 +251,8 @@ impl LampShadows {
                 pos: l.pos.into(),
                 one: there(FACES),
                 faces: std::array::from_fn(there),
-                pad: [0; 2],
+                wide: l.half_shadow(),
+                pad: 0,
             });
             *at = maps.len() as u32;
         }

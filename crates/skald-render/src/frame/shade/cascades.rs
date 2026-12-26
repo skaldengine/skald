@@ -6,6 +6,7 @@ const MARGIN: f32 = 1.15;
 const TOWARDS: f32 = 600.0;
 const BELOW: f32 = 2.0;
 const DOTS: i32 = 1024;
+const DOWN: [f32; 2] = [0.45, 0.75];
 const WEAK: u64 = 5 << 30;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -13,6 +14,7 @@ pub struct Lamps {
     pub most: usize,
     pub size: u32,
     pub faces: usize,
+    pub rest: u64,
     pub triangles: u32,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -28,19 +30,24 @@ pub const BASIC: Grade = Grade {
     size: 1024,
     soft: false,
     triangles: 150_000,
-    lamps: Lamps { most: 4, size: 256, faces: 6, triangles: 50_000 },
+    lamps: Lamps { most: 4, size: 256, faces: 6, rest: 2, triangles: 50_000 },
 };
 pub const MODEST: Grade = Grade {
     reach: &[10.0, 35.0, 120.0, 420.0],
     size: 2048,
     soft: true,
     triangles: 800_000,
-    lamps: Lamps { most: 24, size: 340, faces: 12, triangles: 250_000 },
+    lamps: Lamps { most: 24, size: 340, faces: 12, rest: 1, triangles: 250_000 },
 };
 impl Grade {
     pub fn of(gpu: &Gpu) -> Self {
         if gpu.limits.built_in || gpu.limits.vram < WEAK { BASIC } else { MODEST }
     }
+}
+
+pub fn heart(eye: Vec3, look: Vec3, reach: f32) -> Vec3 {
+    let down = ((-look.y - DOWN[0]) / (DOWN[1] - DOWN[0])).clamp(0.0, 1.0);
+    eye + look * reach * down
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]

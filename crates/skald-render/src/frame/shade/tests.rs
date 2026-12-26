@@ -1,5 +1,5 @@
 use super::{
-    cascades::{BASIC, Fit, MODEST},
+    cascades::{BASIC, Fit, MODEST, heart},
     casters::{Caster, stamp},
     lamps::{FACES, LampShadows, Look},
     lists, memory,
@@ -100,6 +100,15 @@ fn a_map_holds_everything_around_the_eye_until_it_is_placed_anew() {
             assert!(!f.holds(eye + aside) && !f.meets(eye + aside * 3.0, 1.0));
         }
     }
+}
+#[test]
+fn the_finest_map_lies_where_a_camera_from_above_looks() {
+    let (eye, down) = (Vec3::new(3.0, 11.2, 9.0), Vec3::new(0.0, -0.83, -0.56).normalize());
+    let level = Vec3::new(0.0, -0.4, -0.9).normalize();
+    assert_eq!(heart(eye, level, 12.0), eye, "turning a camera at eye level draws nothing anew");
+    assert!((eye + down * 13.5).distance(heart(eye, down, 12.0)) < 2.0);
+    let (head, feet) = (Vec3::Y * 1.7, Vec3::ZERO);
+    assert!(feet.distance(heart(head, Vec3::NEG_Y, 12.0)) < 11.0, "whoever looks at his feet still sees them well");
 }
 #[test]
 fn a_map_moves_by_whole_texels() {
@@ -240,6 +249,15 @@ fn what_is_narrower_than_the_lamp_beside_it_casts_no_shadow() {
     assert!(!wider(Vec3::new(1.0, 0.05, 1.0), Vec3::Y * 0.12, 1.0), "a board does");
 }
 #[test]
+fn a_wide_lamp_leaves_half_a_shadow() {
+    let mut l = light(Shape::Point, None, 0.0);
+    l.radius = 0.16;
+    let (look, stone, ground) = (Look::new(&l, 256), 0.8, 1.3);
+    let texels = look.half_shadow() * (look.near / stone - look.near / ground);
+    let metres = texels * 2.0 * look.open * ground / look.size as f32;
+    assert!((metres - l.radius * (ground - stone) / stone).abs() < 1e-4, "{metres}");
+}
+#[test]
 fn a_lamp_is_drawn_again_only_when_something_near_it_moves() {
     let lamps = [light(Shape::Point, None, 0.0), light(Shape::Spot, Some(30.0), 40.0), light(Shape::Point, None, 80.0)];
     let mut all = LampShadows::default();
@@ -254,7 +272,7 @@ fn a_lamp_is_drawn_again_only_when_something_near_it_moves() {
                 c
             })
             .collect();
-        let due = all.due(&who, (turn, 0), room);
+        let due = all.due(&who, (turn, 0), (room, 1));
         let of: Vec<bool> = all.table(3, |_, _| 7).1.iter().map(|n| *n > 0).collect();
         (due, of)
     };
