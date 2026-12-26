@@ -43,7 +43,7 @@ impl Weather {
         if a.gpu.on & AIR_CLOUDS != 0 {
             self.clouds.prepare(gpu, sight)?;
         }
-        if a.shelter && sight.is_none() {
+        if a.shelter && sight.is_some() {
             self.roof.prepare(gpu)?;
         }
         if let Some(s) = a.soil.as_ref().filter(|s| self.soil.as_ref().is_none_or(|o| !Arc::ptr_eq(&o.0, s))) {
