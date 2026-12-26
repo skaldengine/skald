@@ -1,0 +1,93 @@
+use super::Project;
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::{BufRead, BufReader, Write},
+    process::{Child, ChildStdin, ChildStdout, Stdio},
+};
+
+struct Agent {
+    child: Child,
+    to: Option<ChildStdin>,
+    from: BufReader<ChildStdout>,
+    count: u32,
+}
+impl Agent {
+    fn new(p: &Project, name: &str) -> Self {
+        let mut c = p.command(env!("CARGO_BIN_EXE_skald"));
+        let mut child = c.arg("mcp").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let (to, from) = (child.stdin.take(), BufReader::new(child.stdout.take().unwrap()));
+        let mut agent = Self { child, to, from, count: 0 };
+        let hello = json!({"protocolVersion": "2025-06-18", "clientInfo": {"name": name, "version": "1"}});
+        assert_eq!(agent.asks("initialize", hello)["serverInfo"]["name"], "skald");
+        agent
+    }
+    fn asks(&mut self, method: &str, params: Value) -> Value {
+        self.count += 1;
+        let line = json!({"jsonrpc": "2.0", "id": self.count, "method": method, "params": params});
+        writeln!(self.to.as_mut().unwrap(), "{line}").unwrap();
+        let mut said = String::new();
+        self.from.read_line(&mut said).unwrap();
+        let mut answer: Value = serde_json::from_str(&said).unwrap_or_else(|e| panic!("{e}: {said}"));
+        assert_eq!(answer["id"], self.count, "{answer}");
+        answer["result"].take()
+    }
+    fn object(&mut self, args: Value) -> Result<Value, String> {
+        let result = self.asks("tools/call", json!({"name": "object", "arguments": args}));
+        let text = result["content"][0]["text"].as_str().unwrap().to_string();
+        if result["isError"] == true { Err(text) } else { Ok(serde_json::from_str(&text).unwrap()) }
+    }
+    fn puts(&mut self, x: u32, over: bool) -> Result<Value, String> {
+        let mut args = json!({"do": "set", "what": "box", "key": "pos", "value": [x, 0, 0], "scene": "pile"});
+        if over {
+            args["over"] = json!(true);
+        }
+        self.object(args)
+    }
+    fn reads(&mut self) -> Value {
+        self.object(json!({"do": "get", "what": "box", "key": "pos", "scene": "pile"})).unwrap()
+    }
+}
+impl Drop for Agent {
+    fn drop(&mut self) {
+        self.to.take();
+        self.child.wait().ok();
+    }
+}
+fn news(answer: &Value) -> String {
+    answer["news"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")
+}
+
+#[test]
+fn two_agents_work_over_mcp_and_one_is_overruled() {
+    let open = Project::pile("mcp");
+    let mut editor = open.editor(&json!([
+        {"settle": 60}, {"scene": "pile"}, {"panel": "review"}, {"await": "Accept all"},
+        {"check": {"element": "Accept Claude", "kind": "button", "inside": "Review"}},
+        {"click": {"element": "Reject Codex", "kind": "button", "inside": "Review"}}, {"wait": 5},
+        {"check": {"element": "Accept Codex", "kind": "button", "inside": "Review", "gone": true}},
+        {"eval": {"code": "return world:find('box').pos.x", "is": 5}},
+        {"await": "Claude: End"},
+    ]));
+    let [mut claude, mut codex] = ["Claude", "Codex"].map(|name| Agent::new(&open, name));
+    assert_eq!(codex.reads()["objects"][0]["value"], json!([1, 0, 0]));
+    assert_eq!(claude.puts(5, false).unwrap()["review"], "open");
+
+    let error = codex.puts(6, false).unwrap_err();
+    assert!(error.contains("changed_meanwhile: pos of box") && error.contains("Claude"), "{error}");
+    let heard = codex.reads();
+    assert_eq!(heard["objects"][0]["value"], json!([5, 0, 0]));
+    assert_eq!(codex.puts(6, true).unwrap()["review"], "open");
+
+    let file = open.0.join("scenes/pile.toml");
+    let is_back = || fs::read_to_string(&file).is_ok_and(|text| text.contains("pos = [5, 0, 0]"));
+    let read = claude.reads();
+    assert!(news(&read).contains("Codex: box pos"), "{read}");
+    editor.until("the refusal", is_back);
+    let told = codex.reads();
+    assert_eq!(told["objects"][0]["value"], json!([5, 0, 0]));
+    assert!(news(&told).contains("box"), "{told}");
+
+    open.works("--as Claude edit begin End");
+    editor.ends_well();
+}

@@ -122,11 +122,19 @@ Without an open editor nobody can look at a list, so the answer says `"none"`. A
 
 With `ask_before_large_delete` a task that deletes more than `large_delete` objects, or any file, waits in all three ways.
 
+These wait with `"after"` and `"ask"`, because they reach beyond the scenes: `git keep`, `git back`, `git start` and `git name`, `package add`, `remove`, `update`, `own` and `fetch` if they would change something, and `build`. What only reads or tries, such as `git changes`, `package check` or anything with `--dry`, never waits.
+
 What waits has a number: the answer carries `"proposal": "p7"` beside `"review": "waiting"`, and `changed` says what would change. `edit proposal p7` answers with `state`: `waiting`, `accepted` or `rejected`, with `left_out` for the values the human did not want, and with `error` if it was accepted and did not work. A later command is tried out on top of everything that still waits, so an agent can add a car and move it before anybody has answered. A command about files is the exception: it is tried out against the files as they are. While *Ask first* is on, an agent has no `edit undo`.
+
+Packages and builds run in a process of their own, so the editor starts the same command line again once the human allows it. Until it ends, `edit proposal p7` also says `"running": true`, and afterwards `answer` has what the command said. The same command from the same folder does not wait twice: the second call gets the number of the first.
 
 If no editor is open, there is nobody to ask. `object.delete` and `file.delete` then refuse a large deletion of an agent and name `--yes`, which does it. A human is never asked.
 
 `actions/waiting.rs` in `skald-edit` tries a command out (`Project::rehearse`) and carries it out without some of its values (`Project::act_without`). `review/proposals.rs` in the editor keeps what waits, `editor/held.rs` in `skald-cli` decides what has to wait and carries out what was accepted.
+
+The preview changes nothing in the project. `Project::seen_after` tries the commands out, keeps the texts that come of it and takes everything back, `Project::pretend` lets `publish` hand these texts to the world instead of the real ones, until `pretend(None)`. So whoever asks the project for a value always gets the real one. `review/look.rs` holds which proposals are looked at.
+
+`acts/permit.rs` asks the open editor with the internal command `permit` before a package or a build begins, `editor/permit.rs` answers. `review/errand.rs` starts what was allowed, with `SKALD_ASKED` in the environment, so that nothing the editor starts asks again.
 
 `edit begin TITLE` and `edit end` bundle what an agent does into one task. Whoever does not call them gets a bundle that ends after a minute of silence. `review/pending.rs` in the editor holds the list, `Project::take_back(&foreign, key)` takes back a thing or one key of it and answers which keys it left alone, because they were changed again since. `Project::foreign_where` finds the changes of single steps for the history.
 

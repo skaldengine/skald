@@ -702,7 +702,7 @@ Writes what an editor needs to complete scripts and explain the engine: `types/s
 
 ### `skald build`
 
-Runs `check`, builds the engine without its dev tools and puts the finished game into `dist/<title>/`: the program and a few pack files. See [Shipping a game](shipping.md).
+Runs `check`, builds the engine without its dev tools and puts the finished game into `dist/<title>/`: the program and a few pack files. See [Shipping a game](shipping.md). If an agent calls it while the editor is open, the human there is [asked first](editor.md#working-beside-others).
 
 | Option | Default | |
 |---|---|---|

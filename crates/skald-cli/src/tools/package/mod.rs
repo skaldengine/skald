@@ -8,6 +8,7 @@ mod line;
 mod list;
 mod new;
 mod own;
+mod permit;
 mod remove;
 mod shop;
 mod source;
@@ -39,6 +40,10 @@ use table::ALL;
 pub fn run(here: &Place, cmd: &Cmd) -> Result<()> {
     let game = here.game().map(String::from).map_err(|e| format!("{e:#}"));
     let mut shop = Shop::open(&here.root, game)?;
+    if let Some(answer) = permit::permit(here, &mut shop, cmd)? {
+        println!("{}", pretty(&answer));
+        return Ok(());
+    }
     let mut value = on(&mut shop, cmd.name, &cmd.args)?;
     if value.get("ask").is_some() && is_asked() {
         if !says_yes(&format!("{}Install?", card::text(&Vec::<Card>::deserialize(&value["ask"])?)))? {

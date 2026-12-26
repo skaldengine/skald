@@ -1,5 +1,6 @@
 use egui::Context;
 use std::{
+    ffi::OsStr,
     io::{BufRead, BufReader, Read},
     path::Path,
     process::{Child, Command, Stdio},
@@ -35,14 +36,17 @@ pub struct Job {
 }
 impl Job {
     pub fn start(root: &Path, game: &str, args: &[&str], ctx: &Context) -> anyhow::Result<Self> {
-        Self::run(root, game, args, ctx, true)
+        Self::run(root, &[&["--game", game][..], args].concat(), ctx, true)
     }
     pub fn awaited(root: &Path, game: &str, args: &[&str], ctx: &Context) -> anyhow::Result<Self> {
-        Self::run(root, game, args, ctx, false)
+        Self::run(root, &[&["--game", game][..], args].concat(), ctx, false)
     }
-    fn run(root: &Path, game: &str, args: &[&str], ctx: &Context, behind: bool) -> anyhow::Result<Self> {
+    pub fn errand(at: &Path, words: &[String], ctx: &Context) -> anyhow::Result<Self> {
+        Self::run(at, words, ctx, false)
+    }
+    fn run<S: AsRef<OsStr>>(at: &Path, words: &[S], ctx: &Context, behind: bool) -> anyhow::Result<Self> {
         let mut c = Command::new(std::env::current_exe()?);
-        c.current_dir(root).args(["--game", game]).args(args);
+        c.current_dir(at).args(words).env(crate::review::ASKED, "1");
         c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         quiet(&mut c, behind);
         let mut child = c.spawn()?;
