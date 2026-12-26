@@ -124,7 +124,7 @@ fn mixed(vals: &[f64]) -> bool {
 }
 const K: f64 = 400.0;
 
-fn select_all(ui: &Ui, id: Id, n: usize) {
+pub fn select_all(ui: &Ui, id: Id, n: usize) {
     use egui::text::{CCursor, CCursorRange};
     if let Some(mut s) = TextEdit::load_state(ui.ctx(), id) {
         s.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(0), CCursor::new(n))));
