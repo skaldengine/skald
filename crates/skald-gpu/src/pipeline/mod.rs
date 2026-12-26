@@ -84,6 +84,11 @@ impl Pipelines {
         }
     }
     pub fn add(&mut self, d: PipeDesc) -> Pipe {
+        let p = self.place(d);
+        self.asleep.remove(&p.0);
+        p
+    }
+    fn place(&mut self, d: PipeDesc) -> Pipe {
         if let Some(k) = self.descs.iter().position(|o| *o == d) {
             return Pipe(k);
         }
@@ -93,16 +98,17 @@ impl Pipelines {
     }
     pub fn later(&mut self, d: PipeDesc) -> Pipe {
         let n = self.descs.len();
-        let p = self.add(d);
+        let p = self.place(d);
         if p.0 == n {
             self.asleep.insert(n);
         }
         p
     }
     pub fn resting<T>(&mut self, sleeps: impl Fn(&str) -> bool, register: impl FnOnce(&mut Self) -> T) -> T {
-        let first = self.descs.len();
+        let (first, slept) = (self.descs.len(), self.asleep.clone());
         let out = register(self);
-        self.asleep.extend((first..self.descs.len()).filter(|i| sleeps(self.descs[*i].file)));
+        let new = slept.into_iter().chain(first..self.descs.len());
+        self.asleep.extend(new.filter(|i| sleeps(self.descs[*i].file)));
         out
     }
     pub fn soon(&mut self, all: impl Iterator<Item = Pipe>) {

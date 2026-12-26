@@ -9,7 +9,7 @@ Read this page before you plan a game, not after half a year. It says what does 
 | You want | How it stands |
 |---|---|
 | A 3D game for players with a graphics card that traces rays, on Windows | This is what Skald is made for |
-| A 3D game for everybody's computer | No. Without mesh shaders and ray queries a 3D scene has no forests and effects yet, and its water has no swell |
+| A 3D game for everybody's computer | No. Without mesh shaders and ray queries a 3D scene has no effects yet, its water has no swell, and trees in a wood cast no shadow |
 | A 2D game | Yes, on many more cards. Tried on a new one only |
 | A browser | Only 2D games, as [a trial](browser.md) |
 | Phones, consoles, a Mac, VR | No |
