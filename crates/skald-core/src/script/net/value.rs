@@ -63,7 +63,7 @@ fn known(lua: &Lua, n: &mut Net, v: &Value) -> R<V> {
     }
     take(lua, n, v)
 }
-pub(super) struct StateU;
+pub(in crate::script) struct StateU;
 
 fn shared_value(n: &Net, k: &str) -> R<usize> {
     let all = &n.rules.state().fields[1..];

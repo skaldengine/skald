@@ -1,4 +1,4 @@
-use super::Pack;
+use super::{Pack, Password};
 use crate::{line::Time, secret::Key};
 use std::net::SocketAddr;
 
@@ -6,7 +6,7 @@ use std::net::SocketAddr;
 pub struct Wish {
     pub to: SocketAddr,
     pub key: Option<Key>,
-    pub password: Key,
+    pub password: Password,
     pub game: u64,
     pub version: u64,
     pub packs: Vec<Pack>,

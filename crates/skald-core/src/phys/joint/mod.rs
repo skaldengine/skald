@@ -1,10 +1,12 @@
 mod apart;
 mod chain;
+mod rest;
 mod setting;
 #[cfg(test)]
 mod tests;
 
 pub use apart::Apart;
+pub use rest::Grab;
 pub use setting::Setting;
 
 use super::{Phys, Tag, g, pose, v};
@@ -26,6 +28,7 @@ pub struct Link {
     kind: Kind,
     apart: bool,
     pub(in crate::phys) joint: ImpulseJointHandle,
+    rest: Option<GenericJoint>,
     pub(in crate::phys) chip: [Option<ColliderHandle>; 2],
     rope: Option<u32>,
     pub strength: f32,
@@ -47,7 +50,12 @@ pub(super) struct Joints {
 impl Joints {
     pub fn ends_of(&self, id: u32) -> Vec<(End, ImpulseJointHandle, bool)> {
         let of = |l: &Link| [(l.b, l.joint, true), (l.a, l.joint, false)];
-        self.list.values().flat_map(of).filter(|e| e.0.id == id && e.0.bone.is_some()).collect()
+        self.list
+            .values()
+            .filter(|l| l.rest.is_none())
+            .flat_map(of)
+            .filter(|e| e.0.id == id && e.0.bone.is_some())
+            .collect()
     }
 }
 #[derive(Clone, Copy, Debug, Default)]
@@ -144,7 +152,8 @@ impl Phys {
         if apart {
             self.part(a.id, b.id);
         }
-        let link = Link { name, a, b, kind, apart, joint, chip: [None; 2], rope: None, strength, force: 0.0 };
+        let (chip, rest, rope) = ([None; 2], None, None);
+        let link = Link { name, a, b, kind, apart, joint, rest, chip, rope, strength, force: 0.0 };
         self.joints.list.insert(id, link);
         if d.target.is_some() || d.speed.is_some() {
             let k = if kind == Kind::Turn { 1f32.to_radians() } else { 1.0 };
@@ -160,17 +169,11 @@ impl Phys {
             Kind::Slide => JointAxis::LinX,
             Kind::Other => return false,
         };
-        let Some(j) = self.w.impulse_joints.get_mut(l.joint, true) else { return false };
+        let Some(j) = self.wake_data(id) else { return false };
         let stiff = if d.target.is_some() { d.stiffness } else { 0.0 };
         let on = d.target.is_some() || d.speed.is_some();
-        j.data.set_motor(
-            axis,
-            d.target.unwrap_or(0.0),
-            d.speed.unwrap_or(0.0),
-            stiff,
-            if on { d.damping } else { 0.0 },
-        );
-        j.data.set_motor_max_force(axis, if d.force > 0.0 { d.force } else { f32::MAX });
+        j.set_motor(axis, d.target.unwrap_or(0.0), d.speed.unwrap_or(0.0), stiff, if on { d.damping } else { 0.0 });
+        j.set_motor_max_force(axis, if d.force > 0.0 { d.force } else { f32::MAX });
         true
     }
     pub fn joint_at(&self, id: u32) -> Option<(f32, f32)> {
@@ -221,25 +224,6 @@ impl Phys {
         self.w.remove_impulse_joint(l.joint);
         self.recount();
         self.part_rope(l.rope);
-    }
-    pub(super) fn sweep_joints(&mut self) {
-        let j = &self.w.impulse_joints;
-        let mut gone = vec![];
-        self.joints.list.retain(|_, l| {
-            let here = j.contains(l.joint);
-            if !here {
-                gone.push(l.rope);
-            }
-            here
-        });
-        if !gone.is_empty() {
-            self.recount();
-        }
-        gone.into_iter().for_each(|r| self.part_rope(r));
-        if !self.joints.pegs.is_empty() {
-            let used: std::collections::BTreeSet<End> = self.joints.list.values().flat_map(|l| [l.a, l.b]).collect();
-            self.drop_pegs(|e| !used.contains(e));
-        }
     }
     pub fn drop_pegs(&mut self, gone: impl Fn(&End) -> bool) {
         let ends: Vec<End> = self.joints.pegs.keys().filter(|e| gone(e)).copied().collect();

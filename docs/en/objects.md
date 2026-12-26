@@ -206,7 +206,7 @@ car:remove()                  -- with everything below
 - `car:send("hurt", 10)` calls `hurt` of every component of the car that has it, `car:send_down("hurt", 10)` also below.
 - `self:listen("won", f)` in a component hears `emit("won")` and ends by itself with the component.
 
-A figure and a thing with `body` move by themselves. As children they are switched off, copied and removed with their parent, but they do not follow it. Only `teleport` takes them along: they stand at the new place as they stood at the old one.
+A figure, a car, a soft body and a thing with `body` move by themselves. As children they are switched off, copied and removed with their parent, but they do not follow it. Only `teleport` takes them along: they stand at the new place as they stood at the old one.
 
 ## Physics below a parent
 
@@ -225,7 +225,9 @@ A figure and a thing with `body` move by themselves. As children they are switch
 - What breaks below a body, a figure or a boat breaks loose and does not hang on it any more. Below objects that only group things it breaks as it does at the top: what stands on its foot stays standing.
 - `touched` is called on the object whose shape was met and on the object with the body.
 - A joint takes the path of an object: `b = "car/hook"` holds the body of `car` at the place of the hook.
-- `active = false` takes colliders and bodies out of the simulation. Switched on again they are where they were, at rest. Joints of a body that was switched off are gone, a figure that was lying stands again, and pieces of something broken stay where they are.
+- `active = false` takes colliders and bodies out of the simulation. This holds for loose and fixed things, soft bodies, cloth, cars and bodies in 2D. Switched on again they are where they were, at rest. A figure that was lying stands again, and pieces of something broken stay where they are.
+- A joint lets go while one of its ends is switched off and holds again afterwards. It keeps its name, and motor, length and strength can be set in between. Cloth and soft bodies stay pinned at the place where the switched off thing is.
+- A `belt` also runs on a shape that is a part of a body.
 - A boat takes no shapes from below: a collider below it stays a fixed one and moves along.
 
 ## From the old form
@@ -264,7 +266,7 @@ An address says which objects are meant:
 | `tag:tree`, `model:lamp`, `has:light` | All with this tag, model or component |
 | `street.toml:12` | The object that is written in this line, also in a scene that does not load |
 
-`object move`, `copy`, `group` and `delete` take several addresses: `skald object delete lamp_1 lamp_2`. `object keep` takes one, since every object has its own place in the running game. They are looked up in the open scene, or in the one given with `--scene`. `--scene prefabs/car` changes the prefab itself, and `/` is its `[root]`.
+`object move`, `copy`, `align`, `spread`, `vary`, `group` and `delete` take several addresses: `skald object delete lamp_1 lamp_2`. `object keep` takes one, since every object has its own place in the running game. They are looked up in the open scene, or in the one given with `--scene`. `--scene prefabs/car` changes the prefab itself, and `/` is its `[root]`.
 
 | Command | What it does |
 |---|---|
@@ -276,6 +278,10 @@ An address says which objects are meant:
 | `object rename WHAT NAME` | Everything below and every key that names it follows. `scripts` lists the lines of scripts to look at |
 | `object move WHAT` | `--to PARENT`, `--root`, `--before`, `--after`, `--file`. It keeps its place in the world, with `--keep local` its numbers |
 | `object copy WHAT` | `--count 5 --step 1;0;0`, `--to PARENT`. The step is measured like `pos`. Copies name their own parts |
+| `object align WHAT x` | Lines objects up with the first one, `--to low`, `middle` or `high`: `skald object align lamp_1 lamp_2 lamp_3 z`. It counts the box around the models, with everything below an object |
+| `object spread WHAT x` | Leaves equal gaps between objects of any size, the two outer ones stay. With `--gap 0.5` the first stays and the others follow in the order they are named, `skald object spread crate_1 crate_2 y --gap 0` stacks them |
+| `object ground WHAT` | Sets objects down onto the terrain or the model below them, up to 60 m, and lifts what sank in by up to half a metre. Several come down as a pile, with everything below them. The scene is measured as it is in the files, `lamp=0.5` says the metres instead |
+| `object vary WHAT` | `--turn 180 --scale 0.2`: each object is turned and sized a little differently, starting from its present values. The same `--seed` gives the same result |
 | `object group WHAT NAME` | A new empty object at the origin of the common parent, with the objects below it |
 | `object delete WHAT` | With everything below. A part of a copy goes into `without`. `references` lists who still names it |
 | `object keep WHAT` | Writes place, turn and scale of the running game into the file |

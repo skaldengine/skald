@@ -12,7 +12,7 @@ pub(crate) use aside::Lanes;
 pub use draw::Attach;
 pub(crate) use sync::{ANY, Due, SIDE, change, everything, transition, transition_on};
 
-use crate::Gpu;
+use crate::{Gpu, pipeline::MOST};
 use ash::vk;
 use data::Room;
 use std::{
@@ -46,8 +46,9 @@ impl Cmd {
         self.settle();
         self.raw
     }
-    fn push(&self, b: &[u8]) {
-        assert!(b.len() <= 128);
+    fn push(&self, p: vk::Pipeline, b: &[u8]) {
+        assert!(b.len() <= MOST);
+        let b = &self.gpu.never_null(p, b);
         unsafe { self.gpu.dev.cmd_push_constants(self.raw, self.gpu.layout, vk::ShaderStageFlags::ALL, 0, b) };
     }
     pub fn rebind(&self) {

@@ -1,0 +1,5 @@
+[[emitter]]
+name = "sparks"
+look = "spark"
+burst = 5
+life = [0.2, 0.4]

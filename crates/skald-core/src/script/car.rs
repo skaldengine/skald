@@ -6,6 +6,8 @@ mod tape;
 mod track;
 mod wheels;
 pub(super) use build::rate;
+#[cfg(feature = "debug")]
+pub(super) use course::Course;
 pub(super) use tape::methods as tape;
 pub(super) use track::{describe, track, track_at};
 
@@ -153,7 +155,7 @@ impl UserData for CarRef {
                     return bad("a driver needs a road: set track in the scene");
                 }
                 let seed = g.dice();
-                let Some(v) = g.cars.get_mut(&t.0) else { return bad("the car no longer exists") };
+                let Some(v) = g.one_mut(t.0) else { return bad("the car no longer exists") };
                 match (mood, &mut v.driver) {
                     (Some(m), Some(d)) => d.pilot.mood = m,
                     (Some(m), None) => v.driver = Some(Driver::new(m, seed)),

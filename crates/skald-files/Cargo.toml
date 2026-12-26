@@ -9,5 +9,6 @@ anyhow.workspace = true
 rayon.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+skald-work.workspace = true
 twox-hash.workspace = true
 zstd.workspace = true
