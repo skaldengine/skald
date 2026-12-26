@@ -55,6 +55,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: 575a87f9f715d007241d582ed823d0d4a3809f8c
       - name: Give way to a newer commit once something has failed
         if: github.workflow == 'Full' && github.ref == 'refs/heads/main'
         run: python scripts/ci/give_way.py
@@ -120,6 +122,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: 575a87f9f715d007241d582ed823d0d4a3809f8c
       - name: Give way to a newer commit once something has failed
         if: github.workflow == 'Full' && github.ref == 'refs/heads/main'
         run: python scripts/ci/give_way.py

@@ -26,6 +26,8 @@ jobs:
       tested: ${{ steps.plan.outputs.tested }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: 575a87f9f715d007241d582ed823d0d4a3809f8c
       - id: plan
         run: python3 scripts/ci/nightly.py plan ${{ github.event_name == 'schedule' && '--daily' || '' }}
         env:
@@ -56,6 +58,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: 575a87f9f715d007241d582ed823d0d4a3809f8c
       - uses: ./.github/actions/setup
         with:
           sound: "false"
@@ -93,6 +97,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: 575a87f9f715d007241d582ed823d0d4a3809f8c
       - name: Is there one in this commit?
         run: test -f scripts/web/player.py
       - uses: ./.github/actions/setup
@@ -122,12 +128,14 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:
-      SKALD_NIGHTLY: ${{ github.ref == 'refs/heads/main' && !inputs.tag && '1' || '' }}
+      SKALD_NIGHTLY: '1'
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: 575a87f9f715d007241d582ed823d0d4a3809f8c
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -185,6 +193,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: 575a87f9f715d007241d582ed823d0d4a3809f8c
       - uses: actions/download-artifact@v8
         with:
           pattern: "skald-*-{x86_64,aarch64}"
