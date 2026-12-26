@@ -16,6 +16,7 @@ use crate::{
 };
 use anyhow::Result;
 use face::{FADE, Face};
+use skald_work::through;
 use std::sync::{Arc, OnceLock};
 
 const PATIENCE: u32 = 150;
@@ -80,6 +81,9 @@ impl World {
         self.tend_water(wet, true)
     }
     pub fn tend_zones(&mut self, a: &Assets, now: bool) -> Result<()> {
+        through(self.tend_zones_in_pieces(a, now))
+    }
+    pub(super) async fn tend_zones_in_pieces(&mut self, a: &Assets, now: bool) -> Result<()> {
         let eye = self.seen_from.unwrap_or(self.cam.pos);
         let now = now || eye.distance(self.eye) > JUMP;
         self.follow_speed(eye, now);
@@ -93,6 +97,9 @@ impl World {
                 s = self.tend(a, k, s, &t, &mut wet)?;
                 if !t.now || std::mem::discriminant(&s) == before {
                     break;
+                }
+                if let State::Coming(j, _) = &s {
+                    j.settled().await;
                 }
             }
             moved |= std::mem::discriminant(&s) != first && matches!(s, State::Here(_) | State::Away);

@@ -202,7 +202,7 @@ The picture shows two usual frames one after the other as a time line, one row p
 
 Up to seven helpers take part, and two cores always stay free. `SKALD_HANDS=11` in the environment changes the number of helpers, `SKALD_HANDS=0` leaves everything to one thread, to compare.
 
-`SKALD_ALONE=1` runs the game as on a computer with a single thread, for example in a browser. There are no helpers, and what is usually made beside the game, such as the next scene, a zone or paths, waits in a list. Each step of the game takes from this list until 4 ms have passed, and finishes at once what it cannot wait for any longer. The part is called `beside`. A single long piece is not cut up, so it shows how long a frame gets there.
+`SKALD_ALONE=1` runs the game as on a computer with a single thread, for example in a browser. There are no helpers, and what is usually made beside the game, such as the next scene, a zone or paths, waits in a list. Each step of the game takes from this list until 4 ms have passed, and finishes at once what it cannot wait for any longer. The part is called `beside`. The next scene, zones and the navigation mesh are made in pieces: after each thing, model, file or tile the work can stop and go on in the next step. What comes out is the same to the last bit. A single long piece, such as reading one very large file, is not cut up, so it shows how long a frame gets there.
 
 ### Drawing beside the game
 

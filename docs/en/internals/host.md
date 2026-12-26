@@ -8,6 +8,7 @@
 - **A helper stays awake for a moment.** Often something follows in the same frame, and waking up takes 10 to 50 µs on Windows. `jobs.rs`
 - **Two cores stay free** for driver, sound and loading. More than seven helpers gained nothing in any scene. `jobs.rs`
 - **Loading lets others go first**, or the frame waits for a core that cooks a texture. `skald-asset/src/room.rs`
+- **With one thread long work is an `async` function that rests.** `rest().await` after each thing, file or tile hands the time back once 4 ms are over (`aside_in_pieces`, `spare`). There is no executor and nothing wakes anything: with several threads, and for whoever cannot wait, `through` runs the same function in one go, and `rest` costs one look at a thread-local value. A `part!` must not be open across a rest, or the time of the frame in between counts for it. The compiler refuses that where the work has to be `Send`. `within` opens the part again for each piece. `skald-work/src/rest.rs`, `aside.rs`
 - **Large lists are kept from frame to frame.** A new list of 8 MB costs 2000 page faults, more than filling it. `skald-work/src/spare.rs`
 - **Deep scripts and large scenes need more than the usual 2 MB of stack.** `skald-cli/src/tools/crew.rs`
 

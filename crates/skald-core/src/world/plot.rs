@@ -7,7 +7,7 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::Vec3;
 use skald_render::Field;
-use skald_work::{Aside, aside};
+use skald_work::{Aside, aside_in_pieces, rest};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     sync::{Arc, OnceLock},
@@ -33,11 +33,14 @@ impl Job {
         let need = Arc::new(OnceLock::new());
         let (a, z, told) = (a.clone(), z.clone(), need.clone());
         let (chars, land) = (w.chars.clone(), w.height.clone());
-        let work = move || {
-            let _ = told.set(a.needs_of(&z.scene)?);
-            Plot::new(&a, &z, chars, land.as_deref())
+        let work = async move {
+            let _ = told.set(a.find_needs_of(&z.scene).await?);
+            Plot::new(&a, &z, chars, land.as_deref()).await
         };
-        Ok(Self { need, work: aside("zone", work) })
+        Ok(Self { need, work: aside_in_pieces("zone", work) })
+    }
+    pub fn settled(&self) -> impl Future<Output = ()> + Send + use<> {
+        self.work.settled()
     }
     pub fn finish(self, z: &ZoneDesc) -> Result<Plot> {
         let r = self.work.join().unwrap_or_else(|_| anyhow::bail!("building it crashed"));
@@ -45,10 +48,12 @@ impl Job {
     }
 }
 impl Plot {
-    fn new(a: &Assets, z: &ZoneDesc, chars: HashMap<String, Kind>, land: Option<&Height>) -> Result<Self> {
+    async fn new(a: &Assets, z: &ZoneDesc, chars: HashMap<String, Kind>, land: Option<&Height>) -> Result<Self> {
         let desc = a.scene(&z.scene)?;
+        rest().await;
         let own = desc.height.is_some();
-        let (mut w, born) = built(a, z, desc, chars, land)?;
+        let (mut w, born) = built(a, z, desc, chars, land).await?;
+        rest().await;
         let height = w.height.take().filter(|_| own).map(|h| h.moved(z.pos));
         let all = w.entities.take().map(|x| x.0);
         let things = all.map(|e| (w.phys.solid_of(e.id), e)).map(|(s, e)| (e, s)).collect();
@@ -130,20 +135,20 @@ impl Plot {
         all
     }
 }
-pub(super) fn built(
+pub(super) async fn built(
     a: &Assets,
     z: &ZoneDesc,
     desc: SceneDesc,
     chars: HashMap<String, Kind>,
     land: Option<&Height>,
-) -> Result<(World, Vec<(u32, String)>)> {
+) -> Result<(Box<World>, Vec<(u32, String)>)> {
     let own = desc.height.is_some();
-    let mut w = World::empty(a, &z.scene, desc, 7)?;
+    let mut w = World::begin(a, &z.scene, desc, 7).await?;
     if !own {
         w.height = land.map(|h| Arc::new(h.moved(-z.pos)));
     }
     w.chars = chars;
-    let born = w.furnish_scene(a)?;
+    let born = w.furnish_scene(a).await?;
     Ok((w, born))
 }
 trait Move {

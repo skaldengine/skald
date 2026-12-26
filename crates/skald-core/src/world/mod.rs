@@ -12,6 +12,7 @@ mod entity;
 mod event;
 mod fires;
 mod flesh;
+mod furnish;
 mod glide;
 mod instances;
 mod keep;

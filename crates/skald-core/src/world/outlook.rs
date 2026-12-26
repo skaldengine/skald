@@ -5,6 +5,7 @@ use crate::{
 };
 use anyhow::Result;
 use glam::Mat4;
+use skald_work::through;
 use std::{
     collections::{BTreeMap, HashMap},
     sync::Arc,
@@ -23,7 +24,7 @@ pub(crate) fn stood(a: &Assets, z: &ZoneDesc, land: Option<&Height>) -> Result<V
     let mut d = a.scene(&z.scene)?;
     d.entity.retain(|e| e.character.is_none());
     d.place.retain(|p| p.base.character.is_none());
-    let (w, _) = built(a, z, d, HashMap::new(), land)?;
+    let (w, _) = through(built(a, z, d, HashMap::new(), land))?;
     let far = |e: &&Entity| {
         let there = e.visible && !e.unseen && e.dissolve <= 0.0 && !e.model.is_empty();
         let alone = e.char.is_none() && e.held.is_none() && e.rope.is_none() && !w.is_carried(e.id);
