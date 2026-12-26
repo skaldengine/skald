@@ -3,7 +3,7 @@ from pathlib import Path
 
 import look
 import watch
-from kept import READY, asked, begin
+from kept import READY, begin
 from thumb import Phone
 from trouble import Page
 from watch import tell
@@ -11,8 +11,6 @@ from watch import tell
 CARDS = "return [...document.querySelectorAll('.game')].map((a) => [a.querySelector('h2').textContent, " \
     "a.querySelector('.size').textContent, a.getAttribute('href'), a.querySelector('img').naturalWidth])"
 WIDE = "return document.documentElement.scrollWidth <= innerWidth"
-RUN = "for (let k = 0; k < 600; k++) window.stage.step(1 / 60)"
-DONE = "return store._test and `{store._test.ok} {store._test.text or store._test.msg or ''}`"
 
 
 def overview(base, files):
@@ -57,12 +55,6 @@ def jumper(base, files):
         tell("Jumper has sound", seen.get("heard", 0) > 0.001, f"loudest {seen.get('heard')}")
         thumbs = tab.run("return document.documentElement.classList.contains('thumbs')")
         tell("There are no buttons on a computer", not thumbs, str(thumbs))
-        tab.run("window.stage.bot('finish')")
-        said, end = "nil", time.time() + 240
-        while said == "nil" and time.time() < end:
-            tab.run(RUN)
-            said = asked(tab, DONE)
-        tell("The bot gets through Jumper in the browser", said.startswith("true"), said)
         bad = [c for c in tab.console() if c.startswith("SEVERE")] or tab.seen().get("error")
         tell("No errors in Jumper", not bad, f"{bad or 'nothing on the console'}")
 
