@@ -1,7 +1,7 @@
 pub mod beside;
 pub mod steps;
 
-use crate::{action::Action, editor::Cx, pose::round, theme::icons, toast::Tone, viewport};
+use crate::{action::Action, editor::Cx, edits::objects, pose::round, theme::icons, toast::Tone, viewport};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use skald_edit::{Item, ThingId, ThingKind, Value, json};
@@ -109,7 +109,7 @@ fn river(cx: &mut Cx) -> Result<ThingId> {
 fn scatter(cx: &mut Cx) -> Result<ThingId> {
     let mut all: Vec<String> = vec![];
     for i in cx.ed.select.items() {
-        let m = cx.ed.docs.p.get(*i, "model").and_then(|m| m.as_str().map(String::from));
+        let m = model(cx, *i);
         all.extend(m.filter(|m| !m.is_empty() && !all.contains(m)));
     }
     if all.is_empty() {
@@ -119,10 +119,22 @@ fn scatter(cx: &mut Cx) -> Result<ThingId> {
     let at = round(viewport::ahead(cx), 10.0);
     add(cx, ThingKind::Scatter, "", json!({ "models": all, "count": 60, "center": [at[0], at[2]], "radius": [0, 8] }))
 }
+fn model(cx: &Cx, i: Item) -> Option<String> {
+    let p = &cx.ed.docs.p;
+    let written = || p.get(i, "model").and_then(|m| m.as_str().map(String::from));
+    let Some((all, at)) = p.object_at(i) else { return written() };
+    p.object_values(&all, at).get("model.name")?.as_str().map(String::from)
+}
 fn named(cx: &mut Cx, most: usize) -> Result<Vec<(Item, String)>> {
-    let of = |i: &&Item| i.row.is_none() && cx.ed.docs.p.sort(i.thing).is_some_and(|x| x.key == "entity");
+    let old = |i: &Item| i.row.is_none() && cx.ed.docs.p.sort(i.thing).is_some_and(|x| x.key == "entity");
+    let of = |i: &&Item| old(i) || objects::is_object(&cx.ed.docs.p, **i);
     let items: Vec<Item> = cx.ed.select.items().iter().rev().filter(of).take(most).copied().collect();
-    items.into_iter().map(|i| Ok((i, cx.ed.docs.p.part_name(i.thing)?))).collect()
+    let p = &mut cx.ed.docs.p;
+    let mut name = |i: Item| match objects::is_object(p, i) {
+        true => objects::named(p, i).map(|(_, path)| path),
+        false => p.part_name(i.thing),
+    };
+    items.into_iter().map(|i| Ok((i, name(i)?))).collect()
 }
 fn joint(cx: &mut Cx) -> Result<ThingId> {
     let all = named(cx, 2)?;
@@ -153,8 +165,8 @@ fn rope(cx: &mut Cx) -> Result<ThingId> {
     add(cx, ThingKind::Rope, "rope", v)
 }
 fn cloth(cx: &mut Cx) -> Result<ThingId> {
-    let of = |i: &Item| cx.ed.docs.p.get(*i, "model").and_then(|m| m.as_str().map(String::from));
-    let model = cx.ed.select.primary().and_then(|i| of(&i)).context("Select a thing whose model becomes cloth")?;
+    let model =
+        cx.ed.select.primary().and_then(|i| model(cx, i)).context("Select a thing whose model becomes cloth")?;
     let l = cx.live.as_ref().context("The game is still loading")?;
     let known = l.game.world.borrow().cloths.kinds.contains_key(&model);
     ensure!(known, "'{model}' is not listed in fabrics.toml. Add [{model}] there: it says how heavy and stiff it is");
@@ -166,6 +178,9 @@ fn vehicle(cx: &mut Cx) -> Result<ThingId> {
     let all = named(cx, 1)?;
     let (i, body) = all.first().context("Select the thing that shall drive")?;
     let p = &mut cx.ed.docs.p;
+    if objects::is_object(p, *i) {
+        return objects::wheels(p, *i).map(|i| i.thing);
+    }
     if p.get(*i, "collider").is_none() {
         p.set(*i, "collider", json!({ "shape": "box", "size": [0.8, 0.4, 1.6], "offset": [0, 0.8, 0] }))?;
     }

@@ -166,7 +166,7 @@ weather_tools = "2"
 | `format` | `2` for a new package. Without it the file has the first format, which goes on working. The differences: what `skald` under `[needs]` means, and that a package has to say that it [uses the network](#a-package-that-uses-the-network) |
 | `about`, `licence`, `authors` | What it is for in one sentence, under which terms others may use it, who made it |
 | `title`, `tags`, `home` | The name for people, words to search for, the address of its page, for `skald package search` and `show` |
-| `native` | Reserved for parts of the engine that a package switches on. Skald has none of them yet, so every entry is an error |
+| `native` | Parts of the engine that the package switches on. There is one: `native = ["cars"]`. Another name is an error |
 | `uses` | `["network"]` if the package [uses the network](#a-package-that-uses-the-network). There is no other word yet |
 | `[needs]` | Other packages, and the engine as `skald` |
 
@@ -219,7 +219,9 @@ Files and folders whose names begin with a dot are not part of a package. No gam
 
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
 
-An example may need files that belong to a game, such as `facts.toml`, `items.toml` or `quests/`. Put them into `example/`: `skald package check` lays what is in it beside the `game.toml` of the small game it makes. A game that uses the package never sees this folder. `example/items.toml` for example becomes `items.toml`.
+An example brings its models, surfaces, sky and script along, nothing has to be copied: `skald play --scene lanterns/demo`, `skald edit --scene lanterns/demo`, or in the editor the plus beside the tabs of the scenes, whose list has it with the word *Package*. A bot of the game plays it with `-- scene: lanterns/demo` in its first line. The editor shows it and plays it but does not change it, because it belongs to the package. *Copy this scene …* in the menu *File* makes one of your own out of it. Models that only an example needs are not loaded while the game plays its own scenes.
+
+An example may need files that belong to a game, such as `facts.toml`, `items.toml` or `quests/`. Put them into `example/`: `skald package check` lays what is in it beside the `game.toml` of the small game it makes. A game that uses the package never sees this folder, so there such an example runs only if the game has these files itself. `example/items.toml` for example becomes `items.toml`.
 
 ### Names of the engine
 
@@ -462,7 +464,7 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `the package '…' needs '…' …, but … is …` | The version there does not suit. Take a newer one of the folder it names |
 | `the package '…' needs skald …, this is 0.1.0` | `[needs]` names a version of the engine. Write `skald = "0.1"`, or `format = 2` above if the version of Skald is meant |
 | `the package '…' needs skald …, this is …` with the version of Skald at the end | The package has `format = 2` and was made for another Skald. Take a version of it that suits yours |
-| `the package '…' switches on '…' with native, which Skald … does not have` | Leave `native` out |
+| `the package '…' switches on '…' with native, which Skald … does not have` | A newer Skald has it. In a package of your own there is only `"cars"` |
 | `this file has the format …, this Skald reads up to 2. Take a newer Skald` | The package was made with a newer Skald |
 | `this Skald does not know packages of the kind '…', take a newer Skald` | Leave `kind` out, it is only for what comes later |
 | `…: the name is '…', but the folder is '…'` | Both have to be the same |
@@ -487,6 +489,7 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `….luau and ….luau both bring the word '…'. Use only one of these packages` | See [Words for texts](#words-for-texts) |
 | `….luau has to return a table with words = { … }, see packages.md` | See [Words for texts](#words-for-texts) |
 | `require("@…"): this game does not use a package '…'. …` | It is not under `[packages]`. Add it, or leave out the `@` if a script of the game is meant |
+| `'skald/…' is a package now. …`, `The effect '…' is in the package '…' now, …` | The engine brought it before 0.3.0. Press *Add the package …* beside the message in the editor, or run the command it names. `skald upgrade --packages` does it for everything the game uses |
 | `require("@…"): the package '…' has no scripts/….luau in …` | The name after `/` is wrong. Without one it is `scripts/init.luau`, which not every package has |
 | `…: the package '…' uses the network without saying so. …` | Write the line into `package.toml`, see [A package that uses the network](#a-package-that-uses-the-network) |
 | `this Skald does not know uses = ["…"], only network` | A mistake in the word, or the package was made for a newer Skald |

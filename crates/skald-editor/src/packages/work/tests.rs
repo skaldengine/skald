@@ -1,4 +1,5 @@
 use super::*;
+use std::path::Path;
 
 #[test]
 fn an_order_becomes_a_line_of_the_command() {
@@ -10,6 +11,7 @@ fn an_order_becomes_a_line_of_the_command() {
     let git = "https://github.com/mira/fog";
     assert_eq!(args(Order::from(game, git, " v0.4.0 ")), format!("package add --tag v0.4.0 -- {git}"));
     assert_eq!(args(Order::from(game, "racing@1.1", "v1")), "package add -- racing@1.1");
+    assert_eq!(args(Order::all("upgrade").with("--packages")), "upgrade --packages");
     let folder = Order::from(game, "../my tools", "");
     assert_eq!(Path::new(&folder.names[0]), game.join("../my tools"));
     assert_eq!(folder.doing(), "Taking my tools into the game");
@@ -35,6 +37,19 @@ fn an_answer_says_what_happened() {
         "from": "git https://x/fog v0.4.0", "brings": {"scripts": 2}, "bytes": 900, "licence": "MIT"}]}"#,
     );
     assert_eq!((ask.ask[0].name.as_str(), ask.ask[0].brings["scripts"]), ("fog", 2));
+}
+#[test]
+fn an_upgrade_says_what_is_left_to_do() {
+    let out = r#"{"changed": ["game.toml", "scripts/start.luau"], "added": ["platformer"], "old_files": "/x/cache",
+        "look_at": [{"file": "scripts/start.luau", "line": 7, "why": "this word may mean something else"}]}"#;
+    let ended = good(&Order::all("upgrade"), answer(true, out, "").unwrap());
+    assert_eq!(ended.text, "The game is up to date, only a few places need you");
+    let lines: Vec<_> = ended.lines.iter().map(|l| l.text.as_str()).collect();
+    let place = "scripts/start.luau:7: this word may mean something else";
+    assert_eq!(lines, ["Added: the package platformer", place, "As it was before: /x/cache"]);
+    assert_eq!(ended.lines[1].place.as_deref(), Some("scripts/start.luau:7"));
+    let ended = good(&Order::all("upgrade"), answer(true, r#"{"changed": [], "look_at": []}"#, "").unwrap());
+    assert_eq!((ended.text.as_str(), ended.lines.len()), ("The game is up to date", 0));
 }
 #[test]
 fn a_package_in_use_says_where_and_can_still_go() {

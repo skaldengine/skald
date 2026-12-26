@@ -3,6 +3,7 @@ mod yard;
 use super::{Proj, flat};
 use crate::{
     editor::Cx,
+    edits::objects,
     inside::View,
     pose,
     theme::{self, ACCENT},
@@ -109,6 +110,7 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
         line(ACCENT.gamma_multiply(0.5)).ball(Mat4::from_translation(at) * Mat4::from_scale(Vec3::splat(num(path))));
     };
     let bound = |m: Vec3, h: Vec3| Mat4::from_scale_rotation_translation(h, Quat::IDENTITY, m);
+    let is_object = objects::is_object(&docs.p, i);
     match info.kind {
         Kind::Thing(ThingKind::Light) => lamp(pose.pos, "range"),
         Kind::Thing(ThingKind::Mist) => line(theme::LINK).ball(bound(pose.pos, vec("size"))),
@@ -133,9 +135,13 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
                 line(theme::GOOD).path((0..=120).map(|k| at(k as f32 / 120.0 * TAU)));
             }
         }
-        Kind::Thing(ThingKind::Entity | ThingKind::Place) => {
-            if docs.p.get(i.thing, "light").is_some() {
-                let at = match (w.is_flat(), docs.p.get(i.thing, "light.pos")) {
+        kind if is_object || matches!(kind, Kind::Thing(ThingKind::Entity | ThingKind::Place)) => {
+            let lit = match is_object {
+                true => objects::has(&docs.p, i, "light"),
+                false => docs.p.get(i.thing, "light").is_some(),
+            };
+            if lit {
+                let at = match (w.is_flat(), docs.p.value(i, "light.pos")) {
                     (true, Some(v)) => {
                         let n = |i: usize| v.get(i).and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
                         Vec3::new(n(0), n(1), 0.0) * pose.scale
@@ -144,6 +150,7 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
                 };
                 lamp(pose.pos + pose.rot * at, "light.range");
             }
+            wheels(&line(theme::GOOD), cx, i);
             let p = &cx.ed.look.world();
             let line = |c: Color32| Wire { g, p, stroke: Stroke::new(1.3, c) };
             for e in docs.map.ids(i).iter().take(200).filter_map(|id| w.get(*id)) {
@@ -155,6 +162,15 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
             }
         }
         _ => {}
+    }
+}
+fn wheels(w: &Wire, cx: &Cx, i: Item) {
+    let p = &cx.ed.docs.p;
+    let own = Some(i).filter(|i| objects::has(p, *i, "wheel"));
+    for i in own.into_iter().chain(objects::wheels_below(p, i)) {
+        let Some(at) = super::gizmo::world(cx, i) else { continue };
+        let r = p.value(i, "wheel.radius").and_then(|v| v.as_f64()).unwrap_or(0.35) as f32 * at.scale.x;
+        w.circle(at.pos, at.rot * Vec3::Y * r, at.rot * Vec3::Z * r);
     }
 }
 fn solid(w: &Wire, d: &skald_core::scene::ColliderDesc, e: &skald_core::world::Entity) {

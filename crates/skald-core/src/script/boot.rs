@@ -20,11 +20,24 @@ pub(super) fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
 }
 pub(super) async fn raise(a: &Assets, scene: &str, seed: u64) -> Result<Box<World>> {
     let work = async {
+        let example = with_example(a, scene)?;
+        let a = example.as_ref().unwrap_or(a);
+        rest().await;
         let desc = a.scene(scene)?;
         rest().await;
         World::rise(a, scene, desc, seed).await
     };
     within("new world", work).await
+}
+fn with_example(a: &Assets, scene: &str) -> Result<Option<Assets>> {
+    let models = a.example_models(scene)?;
+    if models.iter().all(|m| a.models.contains_key(m)) {
+        return Ok(None);
+    }
+    a.ready_unseen(&models)?;
+    let mut a = a.clone();
+    a.load_infos(&models)?;
+    Ok(Some(a))
 }
 pub(super) type Running = (Shared, Script, Option<SharedNet>);
 pub(super) fn run(a: &Assets, w: World, net: Option<SharedNet>, l: Option<Lasting>) -> Result<Running> {

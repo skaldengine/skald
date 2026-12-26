@@ -10,7 +10,7 @@ use std::{
 };
 
 #[derive(Default)]
-struct Plain(u64);
+pub struct Plain(u64);
 impl Hasher for Plain {
     fn finish(&self) -> u64 {
         self.0

@@ -164,7 +164,7 @@ fn the_open_editor_answers_like_the_files() {
     let (all, mut steps) = (lines(), 0);
     for line in all["work"].as_array().unwrap().iter().map(|l| l.as_str().unwrap()) {
         let bare = |mut answer: Value| {
-            ["trash", "review"].map(|key| answer.as_object_mut().unwrap().remove(key));
+            ["trash", "review", "rev", "news"].map(|key| answer.as_object_mut().unwrap().remove(key));
             answer
         };
         let answer = bare(alone.works(line));
@@ -187,7 +187,7 @@ fn the_open_editor_answers_like_the_files() {
 }
 
 #[test]
-fn a_step_from_outside_and_one_of_the_editor_are_taken_back_by_the_other() {
+fn the_editor_and_an_agent_take_back_only_their_own_steps() {
     let line = "object set taxi pos 5;0;-12 --scene street";
     let label = Project::streets("label").works(&format!("{line} --dry"))["undo"].clone();
     let open = Project::cellar("both");
@@ -196,17 +196,18 @@ fn a_step_from_outside_and_one_of_the_editor_are_taken_back_by_the_other() {
     let scene = |name: &str| json!({"eval": {"code": "return world.scene", "is": name}});
     let mut editor = open.editor(&json!([
         {"settle": 60}, {"await": &label},
-        {"key": "Ctrl+Z"}, {"wait": 5}, {"key": "Ctrl+S"}, {"wait": 5},
+        {"key": "Ctrl+Z"}, {"await": "Nothing of yours to undo"},
         {"run": "scene.rename"}, {"wait": 10}, {"key": "Ctrl+A"}, {"type": "mill"}, {"key": "Enter"},
-        {"await": "skald edit undo"}, {"settle": 60}, tab("start"), no_tab("mill"), scene("start"),
+        {"await": "skald edit undo"}, {"key": "Ctrl+Z"}, {"settle": 60}, tab("start"), no_tab("mill"), scene("start"),
         {"key": "Ctrl+Y"}, {"settle": 60}, tab("mill"), no_tab("start"), scene("mill"),
     ]));
     open.add_streets();
     let before = open.streets_now();
     assert_eq!(open.works(line)["undo"], label);
     editor.until("the renamed scene", || open.0.join("scenes/mill.toml").exists());
-    assert_eq!(open.streets_now(), before);
+    assert_ne!(open.streets_now(), before);
     open.works("edit undo");
+    assert_eq!(open.streets_now(), before);
     editor.ends_well();
     assert!(open.0.join("scenes/mill.toml").exists() && !open.0.join("scenes/start.toml").exists());
 }

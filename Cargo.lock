@@ -4443,6 +4443,7 @@ dependencies = [
  "skald-asset",
  "skald-core",
  "skald-land",
+ "skald-packages",
  "skald-render",
  "toml",
  "toml_edit",
@@ -4479,6 +4480,7 @@ dependencies = [
  "skald-render",
  "skald-start",
  "skald-tones",
+ "skald-upgrade",
  "toml",
  "winit",
 ]

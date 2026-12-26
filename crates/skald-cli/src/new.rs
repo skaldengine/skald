@@ -1,28 +1,42 @@
-use crate::{boot, tools::package};
-use anyhow::{Context, Result};
+use crate::{
+    boot,
+    tools::package::{self, Card},
+};
+use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use skald_core::files::{self, Workspace};
+use skald_editor::packages::One;
 use skald_start::{KINDS, Kind, NewGame};
 use std::{
     ffi::OsStr,
     path::{Path, PathBuf},
 };
 
+type Fetch<'a> = &'a dyn Fn(&Workspace, &str, bool) -> Result<Vec<Card>>;
+
 pub fn create(home: &Path, at: &Path, name: &str, kind: &str) -> Result<()> {
-    make(home, at, [name, kind], &skald_start::assets, package::fetch_for)
+    let say = |text: &str| println!("{text}");
+    make(home, at, [name, kind], &skald_start::assets, &|dir| fill(home, dir, &say, &package::fetch_for, &is_sure))
+}
+fn is_sure(what: &str) -> Result<bool> {
+    if package::is_asked() {
+        return package::says_yes(&format!("{what}Load?"));
+    }
+    println!("{what}");
+    Ok(false)
 }
 fn make(
     home: &Path,
     at: &Path,
     [name, kind]: [&str; 2],
     assets: skald_start::Assets,
-    fetch: impl FnOnce(&Workspace, &str) -> Result<()>,
+    needed: &dyn Fn(&Path) -> Result<()>,
 ) -> Result<()> {
     let kind = skald_start::kind(kind)?;
     let new = NewGame::at(at, name)?;
     println!("Creating {} ({}) …", new.dir.display(), kind.name);
     new.create_with(kind, assets)?;
-    load(home, &new.dir, &|text| println!("{text}"), fetch)?;
+    needed(&new.dir)?;
     let exe = std::env::current_exe()?;
     let long = full(&exe, std::env::var_os("PATH").as_deref(), std::env::var_os("MSYSTEM").is_some());
     println!("Done: {}\n{}", kind.about, new.next_steps(&kind.scene, long.as_deref().unwrap_or("skald")));
@@ -45,17 +59,32 @@ fn alone(kind: &Kind) -> bool {
     let game = kind.files.iter().find(|f| f.0 == "game.toml").and_then(|f| std::str::from_utf8(f.1).ok());
     game.is_some_and(|text| needs(text).is_ok_and(|n| n.is_empty()))
 }
-pub fn complete(dir: &Path, say: &dyn Fn(&str)) -> Result<()> {
-    load(&boot::home()?, dir, say, package::fetch_for)
+pub fn complete(dir: &Path, yes: bool, say: &dyn Fn(&str)) -> Result<Vec<One>> {
+    let asks = load(&boot::home()?, dir, yes, say, &package::fetch_for)?;
+    Ok(serde_json::from_value(json!(asks))?)
 }
-fn load(home: &Path, dir: &Path, say: &dyn Fn(&str), fetch: impl FnOnce(&Workspace, &str) -> Result<()>) -> Result<()> {
+fn fill(home: &Path, dir: &Path, say: &dyn Fn(&str), fetch: Fetch, sure: &dyn Fn(&str) -> Result<bool>) -> Result<()> {
+    let mut asks = load(home, dir, false, say, fetch)?;
+    if !asks.is_empty() && sure(&package::cards(&asks))? {
+        asks = load(home, dir, true, say, fetch)?;
+    }
+    ensure!(
+        asks.is_empty(),
+        "The game is in {}, but it cannot start yet: it needs {}, and nothing was loaded because not all of it is \
+         made by Skald. If you trust what is shown above, run 'skald package fetch --yes' in that folder",
+        dir.display(),
+        asks.iter().map(|c| c.name.as_str()).collect::<Vec<_>>().join(", ")
+    );
+    Ok(())
+}
+fn load(home: &Path, dir: &Path, yes: bool, say: &dyn Fn(&str), fetch: Fetch) -> Result<Vec<Card>> {
     let needs = needs(&files::read_to_string(dir.join("game.toml"))?)?.join(", ");
     if needs.is_empty() {
-        return Ok(());
+        return Ok(vec![]);
     }
     say(&format!("Loading what it needs: {needs} …"));
     let (root, name) = Workspace::of(home, dir);
-    fetch(&root, &name).with_context(|| {
+    fetch(&root, &name, yes).with_context(|| {
         let kinds: Vec<_> = KINDS.iter().filter(|k| alone(k)).map(|k| k.name).collect();
         format!(
             "The game is in {}, but it cannot start yet: it needs {needs}, which could not be loaded. With a \
@@ -115,7 +144,7 @@ mod tests {
         let home = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
         let (once, mut puppets) = (Once::default(), HashSet::new());
         for k in KINDS.iter() {
-            make(home, &at, [k.name; 2], &|dir, k| once.assets(dir, k), |_, _| Ok(())).unwrap();
+            make(home, &at, [k.name; 2], &|dir, k| once.assets(dir, k), &|_| Ok(())).unwrap();
             let dir = at.join(k.name);
             let name = format!("../{}", dir.display());
             Assets::open(&Workspace::flat(home), &name).unwrap_or_else(|e| panic!("{}: {e:#}", k.name));
@@ -135,18 +164,27 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         let game = |text: &str| std::fs::write(d.join("game.toml"), text).unwrap();
         game("title = \"T\"");
-        load(&d, &d, &|_| {}, |_, _| panic!("it needs nothing")).unwrap();
+        let on = |fetch: Fetch, sure: &dyn Fn(&str) -> Result<bool>| fill(&d, &d, &|_| {}, fetch, sure);
+        on(&|_, _, _| panic!("it needs nothing"), &|_| panic!("nothing to ask")).unwrap();
         game("title = \"T\"\n[packages]\nplatformer = \"0.1\"\n");
-        let mut asked = false;
-        load(&d, &d, &|_| {}, |root, name| {
-            asked = root.game(name).join("game.toml").is_file();
-            Ok(())
-        })
-        .unwrap();
-        assert!(asked);
-        let e = format!("{:#}", load(&d, &d, &|_| {}, |_, _| anyhow::bail!("no network")).unwrap_err());
+        let there = |root: &Workspace, name: &str, _: bool| -> Result<Vec<Card>> {
+            assert!(root.game(name).join("game.toml").is_file());
+            Ok(vec![])
+        };
+        on(&there, &|_| panic!("nothing to ask")).unwrap();
+        let e = format!("{:#}", on(&|_, _, _| anyhow::bail!("no network"), &|_| Ok(true)).unwrap_err());
         assert!(e.contains("it needs platformer") && e.contains("skald package fetch"), "{e}");
         assert!(e.contains("empty") && e.ends_with("no network"), "{e}");
+        let card = json!({
+            "name": "lamps", "version": "1.0.0", "by": "mira", "official": false, "from": "skald", "brings": {},
+            "bytes": 900, "licence": "MIT",
+        });
+        let asks = |_: &Workspace, _: &str, yes: bool| -> Result<Vec<Card>> {
+            Ok(if yes { vec![] } else { vec![serde_json::from_value(card.clone())?] })
+        };
+        on(&asks, &|shown| Ok(shown.contains("lamps 1.0.0 by mira"))).unwrap();
+        let e = format!("{:#}", on(&asks, &|_| Ok(false)).unwrap_err());
+        assert!(e.contains("it needs lamps, and nothing was loaded") && e.contains("skald package fetch --yes"), "{e}");
         std::fs::remove_dir_all(d).ok();
     }
     #[test]

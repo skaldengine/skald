@@ -12,7 +12,8 @@ fn the_name_of_an_agent_arrives_in_the_editor() {
     let editor = open.editor(&json!([
         {"settle": 60}, {"await": format!("Claude: {}", label.as_str().unwrap())},
         {"panel": "history"}, step("agent"),
-        {"panel": "review"}, card(false), {"key": "Ctrl+Z"}, {"wait": 5}, card(true),
+        {"panel": "review"}, card(false), {"key": "Ctrl+Z"}, {"await": "Nothing of yours to undo"}, card(false),
+        {"run": "review.back"}, {"wait": 5}, card(true),
     ]));
     open.add_streets();
     open.works(&format!("--as Claude {line}"));
@@ -98,4 +99,42 @@ fn without_an_editor_an_agent_says_yes_to_a_large_deletion() {
     assert!(refused("file delete scene:many").contains("--yes"));
     p.works("--as Claude file delete scene:many --yes");
     assert!(!p.0.join("scenes/many.toml").exists());
+}
+
+#[test]
+fn an_agent_overwrites_nothing_it_has_not_seen() {
+    let open = Project::cellar("news");
+    let mut editor = open.editor(&json!([
+        {"settle": 60}, {"await": "Claude: Seen"}, {"wait": 5},
+        {"check": {"element": "2 agents", "kind": "button"}},
+        {"run": "review.pause"}, {"await": "Claude: End"},
+    ]));
+    open.add_streets();
+    let line = |by: &str, x: u32, more: &str| format!("--as {by} object set taxi pos {x};0;-12 --scene street{more}");
+    let says = |line: &str| open.works(&format!("--as Claude {line}"));
+    let first = says("object get taxi --scene street");
+    assert!(first["rev"].is_number() && first.get("news").is_none(), "{first}");
+
+    open.works(&line("Codex", 5, ""));
+    let error = open.skald(&line("Claude", 6, "")).unwrap_err();
+    assert!(error.contains("changed_meanwhile: pos of taxi") && error.contains("Codex"), "{error}");
+    let read = says("object get taxi --scene street");
+    assert!(read["news"][0].as_str().unwrap().starts_with("Codex: taxi pos"), "{read}");
+    assert!(open.works(&line("Claude", 6, "")).get("news").is_none());
+    assert!(open.skald(&line("Codex", 7, "")).unwrap_err().contains("--over"));
+    open.works(&line("Codex", 7, " --over"));
+
+    let state = says("editor state");
+    assert_eq!((&state["scene"], &state["review"]), (&json!("start"), &json!("after")));
+    assert_eq!(says("editor select crate")["selected"], json!(["crate"]));
+    assert_eq!(says("editor state")["selected"], json!(["crate"]));
+    let all = says("edit list --since 0");
+    assert!(all["happened"].as_array().unwrap().len() >= 4, "{all}");
+
+    says("edit begin Seen");
+    let refuses = || open.skald(&line("Claude", 8, " --over")).is_err_and(|e| e.contains("paused"));
+    editor.until("the pause", refuses);
+    says("object get taxi --scene street");
+    says("edit begin End");
+    editor.ends_well();
 }

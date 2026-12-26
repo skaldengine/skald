@@ -42,3 +42,16 @@ fn the_wrong_question_is_found_and_the_right_one_is_not() {
     let found = questions(text, "sk");
     assert_eq!(found, ["if (sk.face != nullptr) a();", "if (given(sk.fur)) d();", "x = sk.a.b == nullptr ? 1 : 2;"]);
 }
+#[test]
+fn the_width_of_an_edge_comes_from_the_size_of_a_pixel() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shaders");
+    let text = |n: &str| std::fs::read_to_string(folder.join(n)).unwrap();
+    for name in ["ui.slang", "ui_shapes.slang"] {
+        let wrong = text(name).contains("fwidth(d");
+        assert!(
+            !wrong,
+            "{name}: fwidth of a distance is 0 on both sides of a thin stroke, and it vanishes: use pixel()"
+        );
+    }
+    assert_eq!([text("ui.slang"), text("ui_shapes.slang")].map(|t| t.matches("letter_edge(i,").count()), [1, 1]);
+}

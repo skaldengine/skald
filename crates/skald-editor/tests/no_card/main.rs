@@ -1,13 +1,18 @@
+mod create;
 mod deeds;
 mod files;
 mod layouts;
+mod news;
 mod objects;
+mod own;
+mod packages;
 mod panels;
 mod playing;
 mod projects;
 mod raster;
 mod search;
 mod shaders;
+mod small;
 mod story;
 mod together;
 

@@ -38,9 +38,6 @@ pub fn act_as(
         open(p, folder, &scene)?;
         args.0.insert(key.into(), json!(scene));
     }
-    if action.group() == "edit" && action.effect == Effect::Changes {
-        only_own_steps(p, action, &args)?;
-    }
     let said = args.clone();
     let unmeasured = match p.models_to_measure(name, &args)? {
         all if all.is_empty() => None,
@@ -63,6 +60,7 @@ pub fn act_as(
     Ok((answer, said))
 }
 pub fn on_files(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, args: &Args) -> Result<Value> {
+    p.packs = folder.packs.clone();
     let seen = p.refresh()?;
     let is_agent = p.speaker().is_some_and(|by| by.kind == Who::Agent);
     if is_agent && !args.yes("yes") && !args.yes("dry") && DELETES.contains(&name) {
@@ -133,19 +131,6 @@ fn open(p: &mut Project, folder: &Folder, scene: &str) -> Result<()> {
         bail!("there is no scene '{scene}'{near}. Here are: {}", all.join(", "));
     }
     p.open_scene(scene)
-}
-fn only_own_steps(p: &Project, action: &Action, args: &Args) -> Result<()> {
-    let count = args.number("count").unwrap_or(1.0).max(0.0) as usize;
-    let (all, done) = p.steps();
-    let foreign = match action.name {
-        "edit.undo" => all[..done].iter().rev().take(count).any(|s| s.1),
-        _ => all[done..].iter().take(count).any(|s| s.1),
-    };
-    ensure!(
-        !foreign,
-        "one of these steps is a change that somebody made to the files by hand. Take it back there, or with git"
-    );
-    Ok(())
 }
 
 #[test]

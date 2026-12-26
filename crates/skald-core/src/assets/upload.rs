@@ -90,6 +90,23 @@ impl Assets {
         self.upload_lamp_pictures(r)
     }
 
+    pub fn upload_example(&self, r: &mut Renderer, scene: &str) -> Result<()> {
+        if !self.packs.is_example(scene) {
+            return Ok(());
+        }
+        let d = SceneDesc::head(self, scene)?;
+        if !d.is_flat() && r.fire_tex.is_none() && self.is_flat_game() {
+            self.upload_fire(r)?;
+        }
+        self.put_volumes(r, self.example_volumes(scene)?)?;
+        let sky = d.env.sky_image;
+        if sky.is_empty() || r.skies.contains_key(&sky) {
+            return Ok(());
+        }
+        let t = self.cook.sky(&sky)?;
+        self.put_skies(r, vec![(sky, t)])
+    }
+
     pub fn upload_luts(&self, r: &mut Renderer) -> Result<()> {
         for n in self.list("luts", "cube") {
             let file = format!("luts/{n}.cube");

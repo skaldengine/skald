@@ -1,11 +1,16 @@
+mod agents;
 mod card;
+mod happened;
+mod news;
 mod pending;
 mod proposals;
 mod proposed;
 mod reject;
 mod ways;
 
+pub use agents::{button, wide};
 pub use card::{short, under};
+pub use news::News;
 pub use pending::{Pending, Pick, Task, Told, says, who};
 pub use proposals::{Proposal, Proposals, Stand};
 pub use proposed::bar;
@@ -55,6 +60,12 @@ pub const PANEL: PanelInfo = PanelInfo {
         Action::new("review.off", "Changes of agents need no review", "", |cx| choose(cx, Way::Off))
             .icon(icons::ROBOT)
             .toggle(|cx| cx.ed.review.ways.is_off()),
+        Action::new("review.pause", "Pause agents", "", |cx| {
+            let news = &mut cx.ed.review.news;
+            news.paused = !news.paused;
+        })
+        .icon(icons::PAUSE)
+        .toggle(|cx| cx.ed.review.news.paused),
     ],
     make: || Box::new(Review),
 };

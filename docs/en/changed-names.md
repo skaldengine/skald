@@ -8,6 +8,8 @@ A game from before is converted with one command, in its folder:
 skald upgrade
 ```
 
+In the editor the button *Bring the game up to date* does the same when it opens such a game. If the game also uses something that is a [package](packages.md) now, `skald upgrade --packages` adds that too, and so does the button.
+
 It changes only places where the word has the meaning below, and renames files in `effects/` and `sounds/`. Lines it is not sure about are in `look_at` of the answer. Every file as it was goes to `cache/upgrade/`. Look at the difference, then run `skald check` and `skald test`. Until a game is converted, `skald check`, `skald play`, `skald dev` and `skald build` say so.
 
 | Where | Old | New |

@@ -1,12 +1,13 @@
 use crate::inside::Inside;
 use anyhow::{Context, Result};
-use skald_core::files::Workspace;
-use skald_core::{scene::ThingKind, world::World};
+use skald_core::{assets::Folder, files::Workspace, scene::ThingKind, world::World};
 use skald_edit::{Info, Item, Kind, Project, RowId, ThingId};
 use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Instant};
 
 pub struct Docs {
     pub p: Project,
+    root: Workspace,
+    game: String,
     pub scene: String,
     list: (u64, Arc<Vec<Info>>),
     pub(crate) near: [String; 2],
@@ -33,6 +34,8 @@ impl Docs {
         p.trash = own.join("trash");
         Self {
             p,
+            root: root.clone(),
+            game: game.into(),
             scene: String::new(),
             list: (u64::MAX, Default::default()),
             near: Default::default(),
@@ -48,11 +51,21 @@ impl Docs {
         self.side.set_file_name("unsaved_script.json");
     }
     pub fn open(&mut self, scene: &str) -> Result<()> {
+        self.know_packages();
         self.p.open_scene(scene)?;
         self.set_inside(None);
         self.scene = scene.into();
         self.list.0 = u64::MAX;
         Ok(())
+    }
+    pub(crate) fn know_packages(&mut self) {
+        match Folder::open(&self.root, &self.game) {
+            Ok(folder) => self.p.packs = folder.packs,
+            Err(e) => log::warn!("The packages of the game cannot be read: {e:#}"),
+        }
+    }
+    pub fn is_brought(&self, scene: &str) -> bool {
+        self.p.packs.is_example(scene)
     }
     pub(crate) fn set_inside(&mut self, i: Option<Inside>) {
         self.inside = i;

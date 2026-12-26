@@ -14,6 +14,7 @@ impl Project {
         self.edit(&format!("Make prefab {name}"), |p| {
             for id in ids {
                 let k = p.block(*id).map(|b| b.key.clone()).context("the thing does not exist any more")?;
+                ensure!(k != "object", "an object becomes a prefab with everything below it. Run: skald prefab make");
                 ensure!(ThingKind::from_key(&k).is_some_and(|k| k != ThingKind::Zone), "[{k}] cannot be in a prefab");
             }
             p.create(&file)?;

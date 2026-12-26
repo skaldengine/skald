@@ -78,10 +78,12 @@ def model(name):
 
 
 def lend(models, prefix, sets=()):
+    missing = []
     for old, new in models.items():
         source = STORE / "models" / f"{old}.skraw"
         if not source.exists():
-            sys.exit(f"{source} is missing. First run: python art/lab/store.py")
+            missing.append(old)
+            continue
         surfaces = renamed(source, LABOR / "models" / f"{prefix}{new}.skraw", lambda m: prefix + m)
         print(new, *surfaces, flush=True)
     named = sets_inside_labor()
@@ -89,6 +91,8 @@ def lend(models, prefix, sets=()):
         for p in (STORE / "textures").glob(f"{s}_*.png"):
             if re.fullmatch(rf"{s}_({PARTS})\.png", p.name):
                 link(p, LABOR / "textures" / (prefix + p.name))
+    if missing:
+        sys.exit(f"{', '.join(missing)}: not in {STORE / 'models'}. First run: python art/lab/store.py --scans")
 
 
 FETCH = {
