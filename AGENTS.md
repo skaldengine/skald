@@ -32,6 +32,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | try several values at once | `skald variants env.fog 0.004,0.01,0.02` |
 | try one value without a file | `skald set material.gold.a.rough 0.4` |
 | put something somewhere | `skald place lantern --beside altar:left --facing altar`, then `--apply 1` |
+| put a cube, sphere, cylinder, capsule, plane or ramp with a collider into a scene | `skald object shape cube pos=0;0;4 scale=2;1;3` |
 | find an example of a feature | `skald recipe`, `skald recipe water` |
 | see one thing without what stands in front of it | `skald look --only boss` |
 | see a movement | `skald strip --auto --code "…" --at hero`, or `skald strip 0.1,0.2,0.3 --code "world:find('hero'):play('slash')" --at hero` |
