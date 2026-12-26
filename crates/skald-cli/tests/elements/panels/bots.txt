@@ -1,7 +1,9 @@
 bar "Tests"
-  button "Files"
-  button "Close"
+  button "Scroll tabs left"
+  button "Files" hidden
   button "Console"
+  button "Close"
+  button "Play changes"
   button "Close"
   button "Animation"
   button "Close"

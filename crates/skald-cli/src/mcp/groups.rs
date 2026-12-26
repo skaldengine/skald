@@ -8,8 +8,8 @@ use serde_json::{Map, Value, json};
 use skald_core::files::Workspace;
 use skald_edit::actions::{Action, Arg, Args, Effect, Kind};
 
-const OLD_SCENE: &[&str] =
-    &["list", "get", "set", "add", "move", "delete", "copy", "prefab", "unpack", "split", "format"];
+const SCENE: &[&str] =
+    &["list", "new", "get", "set", "add", "move", "delete", "copy", "prefab", "unpack", "split", "format"];
 
 pub fn list() -> Vec<Value> {
     let one = |g: &&str| match *g {
@@ -28,11 +28,11 @@ fn group(group: &str) -> Value {
         "object" => "Change the objects of a scene in its text files, comments and order stay.",
         "component" => "What an object can have: model, light, body and the scripts of the game.",
         "prefab" => "Objects that stand in several places.",
-        "file" => {
-            "The files of the game. Moving, renaming and deleting change every place that names a file, or nothing. \
-             'warnings' names what only you can decide."
-        }
         "edit" => "Take back steps of the editor and of these tools. Needs a running editor or dev mode.",
+        "file" => {
+            "The files of the game: who names one, and moving, copying and deleting them with every place that does, \
+             or nothing. 'warnings' names what only you can decide."
+        }
         "moves" => "The movement graphs in moves/.",
         "cutscene" => "The cutscenes in cutscenes/.",
         "land" => "The landscapes in lands/.",
@@ -121,8 +121,9 @@ fn scene() -> Value {
     for (name, schema) in old {
         out["inputSchema"]["properties"][name] = schema;
     }
-    out["inputSchema"]["properties"]["name"]["description"] = json!("The scene. For prefab: the name of the new file");
-    out["inputSchema"]["properties"]["do"]["enum"] = json!(OLD_SCENE);
+    out["inputSchema"]["properties"]["name"]["description"] =
+        json!("The scene, for new and prefab the name of the new file");
+    out["inputSchema"]["properties"]["do"]["enum"] = json!(SCENE);
     let about = "\nScenes of the old form with [[entity]] are also changed here, thing by thing. Everything made of \
                  [[object]] is changed with the tools object, component and prefab.";
     out["description"] = json!(out["description"].as_str().unwrap_or_default().to_string() + about);

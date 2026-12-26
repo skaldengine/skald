@@ -47,6 +47,7 @@ mod rays;
 mod reference;
 mod rubber;
 mod screens;
+mod shade;
 mod sieve;
 mod skin;
 mod sky;

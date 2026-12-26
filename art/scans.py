@@ -7,13 +7,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from orte import ROOT
+from places import ROOT
 from PIL import Image
-from szenen import programm
+from scenery import program
 
 Image.MAX_IMAGE_PIXELS = None
 SCANS = Path(ROOT, "cache", "scans")
-MENGEN = {
+AMOUNTS = {
     "fern_02",
     "grass_medium_01",
     "grass_medium_02",
@@ -39,48 +39,48 @@ def hole(url):
     return urllib.request.urlopen(r, timeout=120).read()
 
 
-def datei(ziel, e):
-    if ziel.exists() and ziel.stat().st_size == e["size"]:
+def file(target, e):
+    if target.exists() and target.stat().st_size == e["size"]:
         return
     d = hole(e["url"])
-    assert hashlib.md5(d).hexdigest() == e["md5"], ziel
-    ziel.parent.mkdir(parents=True, exist_ok=True)
-    ziel.write_bytes(d)
+    assert hashlib.md5(d).hexdigest() == e["md5"], target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(d)
 
 
-def eins(a):
+def one(a):
     art, name, res = a
     try:
         f = json.loads(hole(f"https://api.polyhaven.com/files/{name}"))
-        if art == "modelle":
+        if art == "models":
             g = f["gltf"][res]["gltf"]
-            datei(SCANS / art / name / f"{name}.gltf", g)
+            file(SCANS / art / name / f"{name}.gltf", g)
             for p, e in g["include"].items():
-                datei(SCANS / art / name / p, e)
+                file(SCANS / art / name / p, e)
             for k in ("Alpha", "leaves_alpha"):
                 if k in f:
-                    datei(SCANS / art / name / "alpha.png", f[k][res]["png"])
-        elif art == "himmel":
-            datei(SCANS / art / f"{name}.hdr", f["hdri"][res]["hdr"])
+                    file(SCANS / art / name / "alpha.png", f[k][res]["png"])
+        elif art == "sky":
+            file(SCANS / art / f"{name}.hdr", f["hdri"][res]["hdr"])
         else:
             for k, w in (("base", "Diffuse"), ("norm", "nor_dx"), ("arm", "arm"), ("height", "Displacement")):
                 if w in f:
                     e = f[w][res]
                     t = "png" if w == "Displacement" else "jpg"
-                    datei(SCANS / art / name / f"{k}.{t}", e[t])
+                    file(SCANS / art / name / f"{k}.{t}", e[t])
         return f"ok {name}"
     except Exception as x:
-        return f"FEHLER {name}: {x}"
+        return f"ERRORS {name}: {x}"
 
 
-def laden(alle):
+def load(every):
     with ThreadPoolExecutor(4) as p:
-        for r in p.map(eins, alle):
+        for r in p.map(one, every):
             print(r, flush=True)
 
 
-def blaetter(name):
-    o = SCANS / "modelle" / name
+def leaves(name):
+    o = SCANS / "models" / name
     g = json.loads((o / f"{name}.gltf").read_text())
     if not (o / "alpha.png").exists():
         return o / f"{name}.gltf"
@@ -90,39 +90,39 @@ def blaetter(name):
         if m.get("alphaMode", "OPAQUE") == "OPAQUE":
             continue
         m["alphaMode"] = "MASK"
-        bild = g["images"][g["textures"][m["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["source"]]
-        if bild["uri"].endswith("_rgba.png"):
+        picture = g["images"][g["textures"][m["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["source"]]
+        if picture["uri"].endswith("_rgba.png"):
             continue
-        d = Image.open(o / bild["uri"]).convert("RGB")
+        d = Image.open(o / picture["uri"]).convert("RGB")
         d.putalpha(a.resize(d.size, Image.LANCZOS))
-        bild["uri"] = "textures/" + Path(bild["uri"]).stem + "_rgba.png"
-        bild["mimeType"] = "image/png"
-        d.save(o / bild["uri"], compress_level=1)
-    z = o / f"{name}_blatt.gltf"
+        picture["uri"] = "textures/" + Path(picture["uri"]).stem + "_rgba.png"
+        picture["mimeType"] = "image/png"
+        d.save(o / picture["uri"], compress_level=1)
+    z = o / f"{name}_leaf.gltf"
     z.write_text(json.dumps(g))
     return z
 
 
-def modell(name, spiel):
-    cmd = [programm(), "--game", str(spiel), "import", str(blaetter(name)), "--name", name, "--static"]
-    cmd += ["--split"] if name in MENGEN else []
+def model(name, game):
+    cmd = [program(), "--game", str(game), "import", str(leaves(name)), "--name", name, "--static"]
+    cmd += ["--split"] if name in AMOUNTS else []
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf8", cwd=ROOT)
     print(name, "ok" if r.returncode == 0 else (r.stdout + r.stderr)[-600:], flush=True)
 
 
-def textur(name, ordner):
-    o, z = SCANS / "texturen" / name, Path(ordner)
+def texture(name, folder):
+    o, z = SCANS / "textures" / name, Path(folder)
     z.mkdir(parents=True, exist_ok=True)
 
-    def ablegen(b, teil):
-        neben = z / f"{name}_{teil}.png.tmp"
-        b.save(neben, "PNG", compress_level=1)
-        os.replace(neben, z / f"{name}_{teil}.png")
+    def shelve(b, part):
+        beside = z / f"{name}_{part}.png.tmp"
+        b.save(beside, "PNG", compress_level=1)
+        os.replace(beside, z / f"{name}_{part}.png")
 
-    for quelle, teil in (("base", "base"), ("norm", "norm"), ("arm", "orm")):
-        ablegen(Image.open(o / f"{quelle}.jpg").convert("RGB"), teil)
+    for source, part in (("base", "base"), ("norm", "norm"), ("arm", "orm")):
+        shelve(Image.open(o / f"{source}.jpg").convert("RGB"), part)
     h = np.asarray(Image.open(o / "height.png")).astype(np.float32)
     h = h[..., 0] if h.ndim == 3 else h
     a, b = np.percentile(h, [0.2, 99.8])
-    ablegen(Image.fromarray((np.clip((h - a) / max(b - a, 1e-6), 0, 1) * 255 + 0.5).astype(np.uint8)), "height")
+    shelve(Image.fromarray((np.clip((h - a) / max(b - a, 1e-6), 0, 1) * 255 + 0.5).astype(np.uint8)), "height")
     print(name, h.shape, a, b, flush=True)

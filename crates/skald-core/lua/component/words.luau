@@ -58,6 +58,16 @@ model, sound = asset("model"), asset("sound")
 function component(fields)
     return setmetatable({ _fields = fields or {} }, class)
 end
+function old_part(old)
+    if type(old) ~= "table" or old == hollow then blame("old_part needs the table with the functions of the part") end
+    local fields = table.clone(old.keys or {})
+    for name, value in fields do
+        if type(value) == "table" and getmetatable(value) == nil and next(value) == nil then
+            fields[name] = new({ want = "list", default = {} })
+        end
+    end
+    return component(fields)
+end
 function require()
     return hollow
 end

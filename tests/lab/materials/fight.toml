@@ -1,0 +1,5 @@
+# The duel (scene fight). Everything else it shows belongs to the scene ai and to the basic set
+[fight_cloak]
+a = { set = "cloth_tunic", size = 0.13, tint = [0.95, 0.20, 0.16] }
+cloth = true
+two_sided = true

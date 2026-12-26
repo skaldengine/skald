@@ -1,0 +1,13 @@
+[package]
+name = "skald-wgpu"
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+edition.workspace = true
+[features]
+native = ["wgpu/vulkan"]
+[dependencies]
+skald-draw.workspace = true
+anyhow.workspace = true
+bytemuck.workspace = true
+wgpu.workspace = true

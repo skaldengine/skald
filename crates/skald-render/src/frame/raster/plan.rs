@@ -103,9 +103,10 @@ fn descend(first: u32, depth: u32, v: Values) -> impl Iterator<Item = Job> {
         [Go::Over([1, 1, 1]), Go::Counted].map(|go| (if there { go } else { Go::Skip }, level))
     })
 }
-pub(super) fn first_jobs(things: u32, depth: u32, v: Values) -> Vec<Job> {
+pub(super) fn first_jobs(things: u32, depth: u32, asked: bool, v: Values) -> Vec<Job> {
     let v = Values { phase: 0, level: 0, ..v };
-    let mut jobs = vec![(Go::Over([super::lists::COUNTERS, 1, 1]), v), (Go::Over([things, 1, 1]), v)];
+    let reset = if asked { Go::Skip } else { Go::Over([super::lists::COUNTERS, 1, 1]) };
+    let mut jobs = vec![(reset, v), (Go::Over([things, 1, 1]), v)];
     jobs.extend(descend(0, depth, v));
     jobs.extend([orders(Q_CLUSTERS, 1, v), (Go::Counted, v), orders(Q_SOLID, 4, v)]);
     jobs.extend([(Go::Counted, v); 2]);

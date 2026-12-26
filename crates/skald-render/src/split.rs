@@ -1,3 +1,7 @@
+mod aside;
+
+pub(crate) use aside::Aside;
+
 use crate::{
     Overlay, Part, Renderer, View,
     fields::Near,
@@ -5,8 +9,11 @@ use crate::{
     sides::Solid,
 };
 use anyhow::{Context, Result, ensure};
-use skald_gpu::{Image, ImageDesc, Swapchain, vk};
-use std::{mem::swap, thread::JoinHandle};
+use skald_gpu::{Gpu, Image, ImageDesc, Swapchain, vk};
+use std::{
+    mem::{swap, take},
+    thread::JoinHandle,
+};
 
 pub struct Pane {
     passes: Solid,
@@ -16,6 +23,31 @@ pub struct Pane {
     last: Last,
     reset_next: u32,
     trail_fresh: bool,
+}
+impl Default for Pane {
+    fn default() -> Self {
+        Self {
+            passes: Solid::default(),
+            near: Near::default(),
+            t: None,
+            coming: None,
+            last: Last::default(),
+            reset_next: 1,
+            trail_fresh: true,
+        }
+    }
+}
+impl Pane {
+    fn let_go(&mut self, gpu: &Gpu) {
+        if let Some(Ok(Ok(new))) = self.coming.take().map(JoinHandle::join) {
+            new.free(gpu);
+        }
+        self.t.take().into_iter().for_each(|t| t.free(gpu));
+        if self.passes.is_there() {
+            self.passes.rays.iter_mut().for_each(|r| r.indirect.rest(gpu));
+        }
+        (self.reset_next, self.trail_fresh) = (1, true);
+    }
 }
 #[derive(Default)]
 pub struct Split {
@@ -70,7 +102,13 @@ impl Renderer {
         Ok(false)
     }
     pub(crate) fn exchange(&mut self, k: usize) {
-        let Some(p) = k.checked_sub(1).and_then(|k| self.split.panes.get_mut(k)) else { return };
+        let mut panes = take(&mut self.split.panes);
+        if let Some(p) = k.checked_sub(1).and_then(|k| panes.get_mut(k)) {
+            self.trade(p);
+        }
+        self.split.panes = panes;
+    }
+    fn trade(&mut self, p: &mut Pane) {
         swap(&mut self.passes, &mut p.passes);
         swap(&mut self.fields.near, &mut p.near);
         swap(&mut self.t, &mut p.t);
@@ -85,12 +123,12 @@ impl Renderer {
             f(self);
             self.exchange(k);
         }
+        self.each_aside(&mut f);
     }
     fn prepare_panes(&mut self, count: usize, out: [u32; 2]) -> Result<()> {
         while self.split.panes.len() + 1 < count {
-            let (passes, last) = (self.one_more()?, Last::default());
-            let near = Near::default();
-            self.split.panes.push(Pane { passes, near, t: None, coming: None, last, reset_next: 1, trail_fresh: true });
+            let passes = self.one_more()?;
+            self.split.panes.push(Pane { passes, ..Pane::default() });
         }
         self.rest(count - 1);
         let wide = self.hdr.is_some();
@@ -109,12 +147,7 @@ impl Renderer {
         }
         self.gpu.wait_idle();
         for p in self.split.panes.iter_mut().skip(keep) {
-            if let Some(Ok(Ok(new))) = p.coming.take().map(JoinHandle::join) {
-                new.free(&self.gpu);
-            }
-            p.t.take().into_iter().for_each(|t| t.free(&self.gpu));
-            p.passes.rays.iter_mut().for_each(|r| r.indirect.rest(&self.gpu));
-            (p.reset_next, p.trail_fresh) = (1, true);
+            p.let_go(&self.gpu);
         }
     }
     pub(crate) fn whole_again(&mut self) {

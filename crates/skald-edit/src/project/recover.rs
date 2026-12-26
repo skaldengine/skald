@@ -1,4 +1,4 @@
-use super::Project;
+use super::{Project, file::File};
 use crate::json;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -15,11 +15,10 @@ struct Kept {
 }
 impl Project {
     pub fn autosave(&self, to: &Path) -> Result<()> {
-        let one = |n: &String| {
-            let f = &self.files[n];
+        let one = |(n, f): (&String, &File)| {
             (n.clone(), Kept { text: f.text(), disk: f.disk.as_ref().map(|d| d.text.to_string()) })
         };
-        let files: BTreeMap<_, _> = self.unsaved_files().iter().map(one).collect();
+        let files: BTreeMap<_, _> = self.own_files().filter(|(_, f)| f.is_unsaved()).map(one).collect();
         if files.is_empty() {
             std::fs::remove_file(to).ok();
             return Ok(());

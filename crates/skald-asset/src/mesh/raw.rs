@@ -44,19 +44,21 @@ struct Fields<'a> {
     path: &'a Path,
 }
 impl<'a> Fields<'a> {
-    fn bytes(&mut self, n: usize) -> Result<&'a [u8]> {
-        ensure!(self.at + n <= self.bytes.len(), "{}: the file is incomplete", self.path.display());
-        self.at += n;
-        Ok(&self.bytes[self.at - n..self.at])
+    fn rows(&mut self, n: usize, size: usize) -> Result<&'a [u8]> {
+        let end = n.checked_mul(size).and_then(|n| self.at.checked_add(n));
+        let b = end.and_then(|end| self.bytes.get(self.at..end));
+        let b = b.with_context(|| format!("{}: the file is incomplete", self.path.display()))?;
+        self.at += b.len();
+        Ok(b)
     }
     fn quads(&mut self, n: usize) -> Result<Vec<[u8; 4]>> {
-        Ok(self.bytes(n * 4)?.chunks_exact(4).map(|c| c.try_into().unwrap()).collect())
+        Ok(self.rows(n, 4)?.chunks_exact(4).map(|c| c.try_into().unwrap()).collect())
     }
     fn uints(&mut self, n: usize) -> Result<Vec<u32>> {
         Ok(self.quads(n)?.into_iter().map(u32::from_le_bytes).collect())
     }
     fn floats<const N: usize>(&mut self, n: usize) -> Result<Vec<[f32; N]>> {
-        let b = self.bytes(n * N * 4)?;
+        let b = self.rows(n, N * 4)?;
         let one = |c: &[u8]| std::array::from_fn(|k| f32::from_le_bytes(c[k * 4..k * 4 + 4].try_into().unwrap()));
         Ok(b.chunks_exact(N * 4).map(one).collect())
     }
@@ -82,7 +84,7 @@ impl RawMesh {
         } else {
             vec![]
         };
-        let indices = f.uints(h.tris * 3)?;
+        let indices = f.uints(h.tris.saturating_mul(3))?;
         let tri_material = f.uints(h.tris)?;
         check(path, &h, &pos, &indices, &tri_material)?;
         let mut vertices: Vec<Vertex> = (0..h.verts)
@@ -107,9 +109,12 @@ impl RawMesh {
 
     pub fn head(path: &Path) -> Result<(Vec<String>, bool)> {
         let mut f = std::fs::File::open(path)?;
-        let mut n = [0; 8];
-        f.read_exact(&mut n)?;
-        let mut h = vec![0; u32::from_le_bytes(n[4..].try_into()?) as usize];
+        let mut b = [0; 8];
+        f.read_exact(&mut b)?;
+        ensure!(&b[..4] == b"SKRW", "{}: not a .skraw file", path.display());
+        let n = u32::from_le_bytes(b[4..].try_into()?);
+        ensure!(8 + n as u64 <= f.metadata()?.len(), "{}: the file is incomplete", path.display());
+        let mut h = vec![0; n as usize];
         f.read_exact(&mut h)?;
         let h: RawHead = serde_json::from_slice(&h)?;
         Ok((h.materials, h.skinned))
@@ -147,5 +152,29 @@ mod tests {
         let one = |y| check(Path::new("a.skraw"), &h, &[[0.0; 3], [1.0, 0.0, 0.0], [0.0, y, 0.0]], &[0, 1, 2], &[0]);
         assert!(one(1.0).is_ok());
         assert!(one(-1.6e14).unwrap_err().to_string().contains("1000 km"));
+    }
+    #[test]
+    fn a_head_is_read_only_from_a_mesh_and_never_past_its_end() {
+        let p = std::env::temp_dir().join(format!("skald_raw_head_{}.skraw", std::process::id()));
+        let says = |b: &[u8]| {
+            std::fs::write(&p, b).unwrap();
+            let [head, all] = [RawMesh::head(&p).map(drop), RawMesh::load(&p).map(drop)];
+            [head, all].map(|r| r.err().map(|e| format!("{e:#}")).unwrap_or_default())
+        };
+        assert!(says(b"name = \"ring\"\nwidth = 12\n").iter().all(|e| e.contains("not a .skraw file")));
+        let file = |n: u32, head: &str| [&b"SKRW"[..], &n.to_le_bytes(), head.as_bytes()].concat();
+        let head = r#"{"verts": 0, "tris": 0, "materials": ["a"], "skinned": true}"#;
+        let n = head.len() as u32;
+        assert_eq!(says(&file(n, head)), ["", ""]);
+        assert_eq!(RawMesh::head(&p).unwrap(), (vec!["a".to_string()], true));
+        for n in [n + 1, u32::MAX] {
+            assert!(says(&file(n, head)).iter().all(|e| e.contains("the file is incomplete")), "{n}");
+        }
+        for (verts, tris) in [(1, 0), (0, 1), (usize::MAX, 0), (0, usize::MAX), (usize::MAX / 12 + 1, 0)] {
+            let head = format!(r#"{{"verts": {verts}, "tris": {tris}, "materials": ["a"]}}"#);
+            let [_, all] = says(&file(head.len() as u32, &head));
+            assert!(all.contains("the file is incomplete"), "{verts} {tris}: {all}");
+        }
+        std::fs::remove_file(p).unwrap();
     }
 }

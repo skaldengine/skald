@@ -1,0 +1,21 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new stock_door --like door --seed 1 --wear 0.5 --group stock
+# Plank door with iron straps in its frame, the leaf swings
+[[entity]]
+name = "stock_door"
+model = "stock_door"
+collider = { shape = "box", size = [0.055, 1.05, 0.1], offset = [-0.445, 1.05, 0], material = "wood" }
+[[entity]]
+name = "stock_door_solid1"
+pos = [0.445, 1.05, 0]
+collider = { shape = "box", size = [0.055, 1.05, 0.1], offset = [0, 0, 0], material = "wood" }
+[[entity]]
+name = "stock_door_solid2"
+pos = [0, 2.045, 0]
+collider = { shape = "box", size = [0.5, 0.055, 0.1], offset = [0, 0, 0], material = "wood" }
+[[entity]]
+name = "stock_door_leaf"
+model = "stock_door_leaf"
+pos = [-0.382, 0.05, 0]
+collider = { shape = "box", size = [0.382, 0.965, 0.032], offset = [0.382, 0.965, 0], material = "wood" }
+parts.door = { turn = 95, use = "Open" }

@@ -8,10 +8,10 @@ from lib import perlin
 from fire_common import logs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-tag, res, f1, burn, vor, beta, fuel = sys.argv[sys.argv.index("--") + 1 :]
+tag, res, f1, burn, before, beta, fuel = sys.argv[sys.argv.index("--") + 1 :]
 res = int(res)
 f1 = int(f1)
-burn, vor, beta, fuel = map(float, (burn, vor, beta, fuel))
+burn, before, beta, fuel = map(float, (burn, before, beta, fuel))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.frame_start = 1
@@ -30,7 +30,7 @@ s = m.domain_settings
 s.domain_type = "GAS"
 s.resolution_max = res
 s.use_adaptive_domain = False
-s.vorticity = vor
+s.vorticity = before
 s.alpha = 0.4
 s.beta = beta
 s.burning_rate = burn

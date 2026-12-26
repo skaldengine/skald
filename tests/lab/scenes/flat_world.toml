@@ -1,0 +1,92 @@
+# Sprites that stand in a 3D world: they turn towards the camera, are lit by sun and lamps, lie in shadow and in fog.
+# The pictures are those of flat_pixel. skald docs 2d#sprites-in-a-3d-scene
+[env]
+sun_angle = 118
+sun_height = 17
+sun_color = [1.0, 0.66, 0.40]
+sun_strength = 6.0
+sun_size = 1.4
+moon = false
+sky = 0.7
+clouds = 0.42
+aurora = 0.0
+zenith = [0.050, 0.100, 0.280]
+horizon = [0.42, 0.36, 0.42]
+fog = 0.010
+fog_height = 10
+exposure = 1.1
+contrast = 1.1
+vignette = 0.3
+wind = 0.8
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [1.6, 1.9, 21.4]
+target = [-0.2, 1.4, 12]
+fov = 50
+
+[[entity]]
+name = "terrain"
+model = "terrain"
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+
+[[entity]]
+name = "column_left"
+model = "column"
+pos = [-1.75, -0.05, 11.5]
+ground = true
+[[entity]]
+name = "column_right"
+model = "column"
+pos = [1.75, -0.05, 11.5]
+rot = [70, 0, 0]
+ground = true
+[[entity]]
+name = "lintel"
+model = "lintel"
+pos = [0, 3.50, 11.5]
+rot = [1.5, 0, 0]
+ground = true
+
+[[entity]]
+name = "walker"             # walks around the gate, see scripts/flat_world.luau
+sprite = { image = "cave/hero", clip = "run", glow = 1.5 }
+pos = [0, 0, 15]
+ground = true
+light = { pos = [0, 1.1, 0.3], color = [1.0, 0.72, 0.40], power = 6, range = 7 }
+[[entity]]
+name = "statue"
+sprite = "cave/statue"
+pos = [-3.6, 0, 12.6]
+ground = true
+
+[[place]]
+sprite = { image = "cave/crystal_1", glow = 2.5 }
+light = { pos = [0, 0.8, 0.3], color = [0.25, 0.75, 1.0], power = 9, range = 7 }
+ground = true
+columns = "x y z scale"
+rows = '''
+ 2.6  0  13.6  1.0
+-2.4  0  15.8  0.7
+'''
+[[place]]
+sprite = { image = "cave/mushrooms", glow = 2.0 }
+light = { pos = [0, 0.5, 0.3], color = [1.0, 0.35, 0.75], power = 4, range = 4 }
+ground = true
+columns = "x y z"
+rows = '''
+ 3.5  0  15.4
+-1.2  0  17.2
+'''
+[[place]]
+sprite = { image = "cave/crate", facing = "fixed" }
+ground = true
+columns = "x y z yaw"
+rows = '''
+ 0.9  0  12.4  25
+-0.6  0  10.6  -40
+'''

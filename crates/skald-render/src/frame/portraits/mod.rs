@@ -65,6 +65,7 @@ pub struct Portraits {
 }
 impl Renderer {
     pub(super) fn far_trees(&mut self, v: &View, eye: &Eye, now: u64) -> Result<()> {
+        let shared = self.is_shared();
         let Some(r) = &mut self.passes.rays else { return Ok(()) };
         let p = &mut self.portraits;
         p.off = self.tests & T_FAR != 0;
@@ -72,7 +73,7 @@ impl Renderer {
             p.jobs.clear();
             return Ok(());
         }
-        if self.live && self.split.whole.is_none() && (v.growth.is_some() || p.is_used()) {
+        if self.live && !shared && (v.growth.is_some() || p.is_used()) {
             p.budget.step(&self.gpu.timings.lock(), self.quality.masses_ms, v.dt);
         }
         p.wish(&mut self.res, v, eye, now, !self.live)?;

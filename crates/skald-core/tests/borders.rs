@@ -3,29 +3,29 @@ use std::{
     path::{Path, PathBuf},
 };
 
-static PACKAGES: [(&str, &str, &[&str]); 16] = [
+static PACKAGES: [(&str, &str, &[&str]); 15] = [
     (
         "core",
-        "board camera carry combat component glyphs grid health logic menu motion move net panes parts phase player \
-         players pointer prelude save score sheet spawn store topdown ui view who whose",
+        "board camera carry combat component components glyphs grid health logic menu motion move net panes parts phase \
+         player players pointer prelude save score sheet signals spawn store topdown ui view who whose",
         &[],
     ),
     ("cars", "drive", &[]),
     ("racing", "race", &["cars"]),
     ("planes", "fly", &[]),
     ("animals", "beast creature mount pack", &[]),
-    ("ai", "ai crowd parts/mind words/ai", &[]),
+    ("ai", "ai components/mind crowd parts/mind words/ai", &[]),
     ("weapons", "ability ai/gunner arms shooter status words/weapons", &["ai"]),
     ("matches", "earshot match", &["weapons", "ai"]),
     ("story", "cutscene dialogue story subtitles voice words/story", &[]),
     (
         "rpg",
-        "act bag codex craft feats hints hud journal level map parts/offer quests quick shop skills words/rpg",
+        "act bag codex components/offer craft feats hints hud journal level map parts/offer quests quick shop \
+         skills words/rpg",
         &["story"],
     ),
     ("climbing", "traverse", &[]),
     ("simulation", "builder charts lines overview", &[]),
-    ("platformer", "platformer", &[]),
     ("cards", "deck hand", &[]),
     ("rhythm", "beat", &[]),
     ("dropped", "goods", &["rpg", "story", "matches", "weapons", "ai"]),
@@ -106,7 +106,8 @@ fn the_core_does_not_know_which_parts_a_package_brings() {
     let of = |module: &str| home(module).is_some_and(|h| h.0 == "core");
     let all = modules();
     let names = all.keys().filter_map(|f| f.strip_suffix(".luau"));
-    let foreign: Vec<&str> = names.filter(|n| !of(n)).filter_map(|n| n.strip_prefix("parts/")).collect();
+    let foreign: Vec<&str> =
+        names.filter(|n| !of(n)).filter_map(|n| n.strip_prefix("parts/").or(n.strip_prefix("components/"))).collect();
     assert!(foreign.contains(&"mind") && foreign.contains(&"offer"), "{foreign:?}");
     let mut wrong = vec![];
     for (file, text) in all.iter().filter(|(file, _)| of(file.trim_end_matches(".luau"))) {
@@ -135,7 +136,13 @@ fn every_module_of_a_moving_package_says_where_it_goes() {
         }
     }
     assert!(wrong.is_empty(), "write into crates/skald-packages/src/moved.toml:\n{}", wrong.join("\n"));
-    assert!(moved.keys().all(|m| all.contains_key(&format!("{}.luau", &m[6..]))), "{moved:?}");
+    let mut left: BTreeMap<&str, Vec<bool>> = BTreeMap::new();
+    for (old, new) in &moved {
+        let package = new[1..].split('/').next().unwrap();
+        left.entry(package).or_default().push(all.contains_key(&format!("{}.luau", &old[6..])));
+    }
+    let half: Vec<_> = left.iter().filter(|(_, here)| here.contains(&true) && here.contains(&false)).collect();
+    assert!(half.is_empty(), "these packages are only half in the engine: {half:?}");
 }
 #[test]
 fn a_wrong_line_is_named() {

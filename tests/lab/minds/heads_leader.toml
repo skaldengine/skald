@@ -1,0 +1,22 @@
+# Whom the two in the scene heads_companion follow. In a game this is the player
+like = "melee"
+team = "fort"
+hp = 300
+poise = 40
+speed = 4.4
+walk = 1.9
+wait = 0
+combo = 2
+[clips]
+calm = "stand"
+combat = "fight"
+hurt = "hits"
+death = "death"
+[[attacks]]
+clip = "swing1"
+damage = 12
+poise = 10
+reach = [0.8, 1.9]
+turn = 360
+stop = 0.0
+shake = 0.0

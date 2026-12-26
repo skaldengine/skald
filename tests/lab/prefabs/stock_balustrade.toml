@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new stock_balustrade --like balustrade --seed 1 --wear 0.4 --group stock
+# Wooden railing with turned balusters
+[[entity]]
+name = "stock_balustrade"
+model = "stock_balustrade"
+collider = { shape = "box", size = [1.2, 0.5, 0.055], offset = [0, 0.5, 0], material = "wood" }

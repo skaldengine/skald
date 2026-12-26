@@ -2,6 +2,7 @@ pub mod art;
 mod kinds;
 pub mod models;
 mod names;
+mod once;
 mod place;
 pub mod progress;
 pub mod shaders;
@@ -13,6 +14,7 @@ pub mod textures;
 use anyhow::{Context, Result, ensure};
 pub use kinds::{KINDS, Kind};
 pub use names::{name_ok, slug};
+pub use once::Once;
 pub use place::NewGame;
 use std::{
     hash::{BuildHasher, Hasher, RandomState},
@@ -20,7 +22,6 @@ use std::{
 };
 
 pub const DEFAULT: &str = "thirdperson";
-const ENGINE: &str = concat!("engine = \"", env!("CARGO_PKG_VERSION"), "\"\n");
 
 pub const FIGURE: [&str; 2] = [
     include_str!("../games/thirdperson/characters/wanderer.toml"),
@@ -31,10 +32,15 @@ pub fn kind(name: &str) -> Result<&'static Kind> {
     let all = || KINDS.iter().map(|k| k.name).collect::<Vec<_>>().join(", ");
     KINDS.iter().find(|k| k.name == name).with_context(|| format!("There is no kind '{name}'. There are: {}", all()))
 }
+pub type Assets<'a> = &'a dyn Fn(&Path, &Kind) -> Result<()>;
+
 pub fn create(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
+    create_with(dir, name, kind, &assets)
+}
+pub fn create_with(dir: &Path, name: &str, kind: &Kind, assets: Assets) -> Result<()> {
     free(dir)?;
     let made = std::fs::create_dir_all(dir).map_err(anyhow::Error::from);
-    let r = made.and_then(|()| fill(dir, name, kind)).with_context(|| {
+    let r = made.and_then(|()| fill(dir, name, kind, assets)).with_context(|| {
         format!(
             "The game could not be written to {}. Check that you may write there and that the disk has room",
             dir.display()
@@ -49,7 +55,7 @@ pub(crate) fn free(dir: &Path) -> Result<()> {
     ensure!(!dir.exists(), "{} already exists, nothing was overwritten. Take another name", dir.display());
     Ok(())
 }
-pub fn fill(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
+fn fill(dir: &Path, name: &str, kind: &Kind, assets: Assets) -> Result<()> {
     let mut title = name.replace(['_', '-'], " ");
     title[..1].make_ascii_uppercase();
     assets(dir, kind)?;
@@ -59,7 +65,7 @@ pub fn fill(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
         match std::str::from_utf8(t) {
             Ok(t) => {
                 let text = word(&word(&t.replace("\r\n", "\n"), "TITLE", &title), "NAME", name);
-                let info = || format!("{ENGINE}{}", with_id(&text, name));
+                let info = || format!("engine = \"{}\"\n{}", skald_files::RELEASE, with_id(&text, name));
                 std::fs::write(p, if *f == "game.toml" { info() } else { text })?;
             }
             Err(_) => std::fs::write(p, t)?,

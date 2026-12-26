@@ -45,7 +45,7 @@ pub fn line(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line) {
         level: line.level,
         own,
         differs: made && own,
-        below: below.filter(|v| !v.is_null()).as_ref().map(short),
+        below: below.filter(|v| !v.is_null() && !v.is_array()).as_ref().map(short),
         back: (own && (made || !line.must)).then(|| format!("{usual}: {first}")),
     };
     let mut new = None;

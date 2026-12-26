@@ -1,25 +1,43 @@
 use super::{Ctx, Set};
-use crate::frame::post::{PostPush, look::LookGpu};
+use crate::{
+    FlatLook, FlatView, Look,
+    frame::post::{PostPush, look::LookGpu},
+};
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Image, Pipe, Pipelines};
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct FinishPush {
-    f: u64,
-    look: u64,
-    src: u32,
-    dst: u32,
-    aux: u32,
-    mode: u32,
-    size: [f32; 2],
-    src_size: [f32; 2],
-    scale: f32,
-    rest: [f32; 2],
-    fade: f32,
-    backdrop: f32,
-    amount: f32,
+pub(super) struct FinishPush {
+    pub(super) f: u64,
+    pub(super) look: u64,
+    pub(super) src: u32,
+    pub(super) dst: u32,
+    pub(super) aux: u32,
+    pub(super) mode: u32,
+    pub(super) size: [f32; 2],
+    pub(super) src_size: [f32; 2],
+    pub(super) scale: f32,
+    pub(super) rest: [f32; 2],
+    pub(super) fade: f32,
+    pub(super) backdrop: f32,
+    pub(super) amount: f32,
 }
+pub(super) const BLUR: f32 = 0.85;
+
+pub(super) fn tuned(mut l: FlatLook, own: &Look) -> FlatLook {
+    l.exposure *= own.brightness.clamp(0.1, 4.0);
+    l.bloom *= own.bloom.max(0.0);
+    l.grain *= own.grain.max(0.0);
+    l.vignette *= own.vignette.max(0.0);
+    l.fringe *= own.aberration.max(0.0);
+    l
+}
+pub(super) fn rest(w: &FlatView) -> [f32; 2] {
+    let k = w.fit.texels * w.fit.scale;
+    [(w.rest[0] * k).round() / w.fit.scale, -(w.rest[1] * k).round() / w.fit.scale]
+}
+
 pub struct Finish {
     down: Pipe,
     up: Pipe,
@@ -38,13 +56,7 @@ impl Finish {
     }
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx) {
         let (t, w) = (x.t, x.w);
-        let (mut l, own) = (w.look, x.s.look);
-        l.exposure *= own.brightness.clamp(0.1, 4.0);
-        l.bloom *= own.bloom.max(0.0);
-        l.grain *= own.grain.max(0.0);
-        l.vignette *= own.vignette.max(0.0);
-        l.fringe *= own.aberration.max(0.0);
-        let look = cmd.data(&[l]);
+        let look = cmd.data(&[tuned(w.look, x.s.look)]);
         let push = |src: &Image, dst: &Image| FinishPush {
             f: x.f,
             look,
@@ -64,13 +76,12 @@ impl Finish {
         for i in (0..t.bloom_up.len()).rev() {
             let b = &t.bloom_up[i];
             cmd.sampled(&[from, &t.bloom[i]]).storage(&[b]);
-            let q = FinishPush { aux: t.bloom[i].tex, amount: 0.85, ..push(from, b) };
+            let q = FinishPush { aux: t.bloom[i].tex, amount: BLUR, ..push(from, b) };
             cmd.dispatch_px(x.pl.get(self.up), &q, b.w(), b.h());
             from = b;
         }
         cmd.sampled(&[from, &t.scene]).storage(&[&t.ldr]);
-        let k = w.fit.texels * w.fit.scale;
-        let rest = [(w.rest[0] * k).round() / w.fit.scale, -(w.rest[1] * k).round() / w.fit.scale];
+        let rest = rest(w);
         let q = FinishPush {
             aux: from.tex,
             scale: w.fit.scale,
@@ -89,6 +100,11 @@ impl Finish {
         let look = cmd.data(&[own]);
         cmd.storage(&[ldr]);
         cmd.barrier();
-        cmd.dispatch_px(pl.get(self.display), &PostPush::display(ldr, look), ldr.w(), ldr.h());
+        cmd.dispatch_px(
+            pl.get(self.display),
+            &PostPush::display([ldr.w(), ldr.h()], ldr.rw[0], look),
+            ldr.w(),
+            ldr.h(),
+        );
     }
 }

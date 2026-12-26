@@ -31,6 +31,9 @@ impl Snap {
     pub fn new(gpu: &Arc<Gpu>, keeps: bool) -> Self {
         Self { gpu: gpu.clone(), parts: None, run: None, last: None, keeps }
     }
+    pub fn waits(&self) -> bool {
+        self.run.is_some()
+    }
     pub fn step(&mut self, ed: &mut Editor, picture: Option<&Image>, calm: bool) -> Result<()> {
         if let Some((n, _)) = &self.run {
             if self.gpu.is_done(*n) {

@@ -1,0 +1,8 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new stock_campfire --like campfire --seed 1 --wear 0.4 --group stock
+# Ring of stones with logs and a burning fire
+[[entity]]
+name = "stock_campfire"
+model = "stock_campfire"
+collider = { shape = "cylinder", size = [0.617, 0.125], offset = [0, 0.125, 0], material = "stone" }
+fire = { pos = [0, 0.05, 0], scale = 0.71 }

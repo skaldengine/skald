@@ -11,7 +11,7 @@ fn text(h: &Hand) -> String {
 #[test]
 fn a_character_shows_what_the_manual_knows() {
     let mut h = Hand::new();
-    assert!(h.shell.ed.open_data("characters/ki_schwert.toml"));
+    assert!(h.shell.ed.open_data("characters/ai_sword.toml"));
     assert!(!h.shell.ed.open_data("scenes/editor.toml"));
     h.size[1] = 2400;
     h.frames(6);
@@ -24,7 +24,7 @@ fn a_character_shows_what_the_manual_knows() {
 #[test]
 fn tables_are_added_renamed_and_doubled() {
     let mut h = Hand::new();
-    assert!(h.shell.ed.open_data("sound/klang.toml"));
+    assert!(h.shell.ed.open_data("sound/sound.toml"));
     h.frames(6);
     let before = text(&h);
     let steps = h.shell.ed.docs.p.steps().1;
@@ -75,7 +75,7 @@ fn a_new_file_gets_values() {
 #[test]
 fn a_mood_has_the_fields_of_the_environment() {
     let mut h = Hand::new();
-    assert!(h.shell.ed.open_data("moods/bild_nacht.toml"));
+    assert!(h.shell.ed.open_data("moods/picture_night.toml"));
     h.size[1] = 2400;
     h.frames(6);
     h.picture("files_mood");

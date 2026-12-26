@@ -1,0 +1,52 @@
+# ---------------- Ground and the fort
+[[entity]]
+name = "ground"
+model = "ai_ground"
+
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+
+[[entity]]
+name = "fortress"            # what characters walk on and hide behind, never drawn
+model = "ai_body"
+visible = false
+rt = false
+collider = { shape = "mesh" }
+
+[[place]]
+columns = "model x y z yaw scale_x scale_y scale_z"
+rows = """
+ai_rampart0 -12.35 0 14
+ai_rampart1 -6.45 0 14
+ai_rampart0 6.45 0 14
+ai_rampart1 12.35 0 14
+ai_rampart1 -12.24 0 -16 180 1.02
+ai_rampart0 -6.12 0 -16 180 1.02
+ai_rampart1 0 0 -16 180 1.02
+ai_rampart0 6.12 0 -16 180 1.02
+ai_rampart1 12.24 0 -16 180 1.02
+ai_rampart0 18 0 8.225 90 1.025
+ai_rampart1 18 0 2.075 90 1.025
+ai_breach 18 0 -4.075 90 1.025
+ai_rampart0 18 0 -10.225 90 1.025
+ai_rampart1 -18 0 8.225 -90 1.025
+ai_rampart0 -18 0 2.075 -90 1.025
+ai_rampart1 -18 0 -4.075 -90 1.025
+ai_rampart0 -18 0 -10.225 -90 1.025
+ai_corner 18 0 14
+ai_corner 18 0 -16 90
+ai_corner -18 0 -16 180
+ai_corner -18 0 14 -90
+ai_roof 18 0 14
+ai_roof 18 0 -16 90
+ai_roof -18 0 14 -90
+ai_gatehouse 0 0 14
+ai_stairs -16.18 0 -2 -90
+ai_stairs 4 0 -14.18 180
+ai_jetty 0 0 21.7
+ai_house1 -9.5 0.12 -8.6
+ai_house0 10.5 0.12 6.4 -90
+ai_desk 11 0 -10.5 20
+"""
