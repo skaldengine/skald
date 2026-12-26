@@ -49,6 +49,9 @@ impl Env {
         let (a, h) = (self.sun_angle.to_radians(), self.sun_height.to_radians());
         glam::Vec3::new(a.cos() * h.cos(), h.sin(), a.sin() * h.cos())
     }
+    pub fn sun_radius(&self) -> f32 {
+        (self.sun_size * 0.5).to_radians().tan()
+    }
 }
 impl Default for Env {
     fn default() -> Self {
