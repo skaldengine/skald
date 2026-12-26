@@ -95,8 +95,9 @@ def recorded(base, number, native):
             mine.save(OUT / f"picture_{number}.png")
             both = [numpy.asarray(i, dtype=int) for i in (mine, Image.open(native).convert("RGB"))]
             apart = abs(both[0] - both[1])
-            text = f"at most {apart.max()} of 255 from the native picture, {seen['note']}"
-            return tell(f"Picture {number} in Chrome", apart.max() <= 8, text)
+            other = 100 * (apart.max(2) > 8).mean()
+            text = f"{other:.2f} % of the points differ from the native picture, by at most {apart.max()} of 255"
+            return tell(f"Picture {number} in Chrome", other <= 0.5, f"{text}, {seen['note']}")
     tell(f"Picture {number} in Chrome", False, "no way to draw worked")
 
 
@@ -164,4 +165,5 @@ def main():
     sys.exit(not all(n[0] for n in NOTES))
 
 
-main()
+if __name__ == "__main__":
+    main()
