@@ -97,6 +97,11 @@ jobs:
         run: |
           python scripts/ci/step.py Guides --after Compile -- \
             python scripts/check_guides.py --skald "$PWD/target/fast/skald"
+      - name: The examples still work, and their bots win
+        if: runner.os == 'Linux'
+        run: |
+          python scripts/ci/step.py Examples --after Compile -- \
+            python scripts/play_examples.py --skald "$PWD/target/fast/skald"
       - name: Result
         id: result
         run: python scripts/ci/summary.py $FORGIVE
