@@ -71,7 +71,10 @@ fn hands(quiet: bool) -> Option<&'static ThreadPool> {
 }
 pub fn with_room<T: Send>(bytes: u64, f: impl FnOnce() -> T + Send) -> T {
     let _room = room(bytes);
-    let Some(hands) = hands(QUIET.get()) else { return f() };
+    away(hands(QUIET.get()), f)
+}
+fn away<T: Send>(hands: Option<&ThreadPool>, f: impl FnOnce() -> T + Send) -> T {
+    let Some(hands) = hands else { return f() };
     scope(|s| s.spawn(|| hands.install(f)).join()).unwrap_or_else(|p| resume_unwind(p))
 }
 pub fn apart<T: Sync, R: Send>(all: &[T], f: impl Fn(&T) -> Result<R> + Sync) -> Result<Vec<R>> {
@@ -103,7 +106,22 @@ pub fn apart<T: Sync, R: Send>(all: &[T], f: impl Fn(&T) -> Result<R> + Sync) ->
 mod tests {
     use super::*;
     use rayon::prelude::*;
-    use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
+    use std::{
+        panic::catch_unwind,
+        sync::{
+            atomic::{AtomicU64, Ordering::SeqCst},
+            mpsc::channel,
+        },
+        time::Duration,
+    };
+    fn ends<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+        let (send, done) = channel();
+        std::thread::spawn(move || send.send(f()));
+        done.recv_timeout(Duration::from_secs(600)).expect("it neither ended nor came back")
+    }
+    fn parts(k: u64) -> u64 {
+        (0..500u64).into_par_iter().map(|i| i % k).sum()
+    }
     #[test]
     fn many_large_things_with_inner_work_finish_in_order() {
         let all: Vec<u64> = (0..200).collect();
@@ -141,6 +159,68 @@ mod tests {
         assert!(quietly(true, name).starts_with("cook aside "));
         assert!(!name().contains("aside"));
         assert!(!quietly(true, || quietly(false, name)).contains("aside"));
+    }
+    #[test]
+    fn everybody_waiting_with_all_threads_taken_comes_to_an_end() {
+        ends(|| {
+            scope(|s| {
+                for k in 0..48usize {
+                    s.spawn(move || {
+                        for bytes in [LIMIT, LIMIT / 3, LIMIT / 48].into_iter().cycle().skip(k).take(12) {
+                            let sum = quietly(k % 2 == 0, || with_room(bytes, || parts(7)));
+                            assert_eq!(sum, (0..500).map(|i| i % 7).sum::<u64>());
+                        }
+                    });
+                }
+            })
+        });
+    }
+    #[test]
+    fn a_crash_gives_its_room_back() {
+        ends(|| {
+            for _ in 0..10 {
+                let crash =
+                    || with_room(LIMIT, || (0..64).into_par_iter().for_each(|k| assert!(k != 40, "on purpose")));
+                assert!(catch_unwind(crash).is_err());
+                assert_eq!(with_room(LIMIT, || 1), 1);
+            }
+        });
+    }
+    #[test]
+    fn who_has_room_gets_more_without_waiting() {
+        let sum = ends(|| {
+            with_room(LIMIT, || (1..65u64).into_par_iter().map(|k| with_room(LIMIT, || parts(k))).sum::<u64>())
+        });
+        assert_eq!(sum, (1..65u64).map(|k| (0..500).map(|i| i % k).sum::<u64>()).sum::<u64>());
+    }
+    #[test]
+    fn without_threads_of_its_own_it_takes_no_job_that_waits_for_its_room() {
+        ends(|| {
+            let shared = ThreadPoolBuilder::new().num_threads(2).build().unwrap();
+            let (begins, begun) = channel::<()>();
+            let (asks, asked) = channel::<()>();
+            let (takes, taken) = channel::<()>();
+            scope(|s| {
+                let shared = &shared;
+                s.spawn(move || {
+                    asked.recv().unwrap();
+                    shared.install(move || {
+                        takes.send(()).unwrap();
+                        drop(room(LIMIT));
+                    });
+                });
+                shared.install(move || {
+                    let _room = room(LIMIT);
+                    let first = move || drop(begun.recv_timeout(Duration::from_secs(1)));
+                    let second = move || {
+                        begins.send(()).ok();
+                        asks.send(()).unwrap();
+                        taken.recv().unwrap();
+                    };
+                    away(None, || rayon::join(first, second));
+                });
+            });
+        });
     }
     #[test]
     fn work_inside_of_work_does_not_wait_for_itself() {
