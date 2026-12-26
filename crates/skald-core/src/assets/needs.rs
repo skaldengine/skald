@@ -38,19 +38,39 @@ impl Assets {
     pub fn all_models(&self) -> Result<BTreeSet<String>> {
         let mut m = self.unfold(self.info.preload.iter())?;
         for s in self.list("scenes", "toml") {
-            let d = SceneDesc::load(self, &s)?;
-            m.extend(d.models().cloned());
-            if let Some(n) = &d.land {
-                m.extend(self.land_models(n).with_context(|| format!("scenes/{s}.toml, land"))?);
-            }
-            m.extend(crate::sim::sim_models(&d, self)?);
-            m.extend(self.unfold(d.preload.iter())?.into_iter().filter(|n| self.cook.has_mesh(n)));
+            self.models_in(&s, &mut m)?;
         }
         for c in self.characters()? {
             m.extend(self.character(&c)?.models());
         }
         m.extend(self.thrown_models()?);
         self.add_shards(&mut m)?;
+        Ok(m)
+    }
+    fn models_in(&self, scene: &str, m: &mut BTreeSet<String>) -> Result<SceneDesc> {
+        let d = SceneDesc::load(self, scene)?;
+        m.extend(d.models().cloned());
+        if let Some(n) = &d.land {
+            m.extend(self.land_models(n).with_context(|| format!("scenes/{scene}.toml, land"))?);
+        }
+        m.extend(crate::sim::sim_models(&d, self)?);
+        m.extend(self.unfold(d.preload.iter())?.into_iter().filter(|n| self.cook.has_mesh(n)));
+        Ok(d)
+    }
+    pub fn example_models(&self, scene: &str) -> Result<BTreeSet<String>> {
+        let mut m = BTreeSet::new();
+        if self.packs.is_example(scene) {
+            let zones = self.models_in(scene, &mut m)?.zone;
+            for z in zones.iter().filter(|z| self.packs.is_example(&z.scene)) {
+                self.models_in(&z.scene, &mut m)?;
+            }
+            self.add_shards(&mut m)?;
+        }
+        Ok(m)
+    }
+    pub fn models_for(&self, scene: &str) -> Result<BTreeSet<String>> {
+        let mut m = self.all_models()?;
+        m.extend(self.example_models(scene)?);
         Ok(m)
     }
 
@@ -114,7 +134,14 @@ impl Assets {
         sets.extend(mats.iter().flat_map(|(_, m)| m.every_set(&shelf)).cloned());
         sets.extend(self.shader_sets(None)?);
         let mut models = self.all_models()?;
-        for s in self.list("scenes", "toml") {
+        let example = scene.filter(|s| self.packs.is_example(s));
+        if let Some(s) = example {
+            let own = self.of_scene(s, mats)?;
+            sets.extend(own.sets);
+            models.extend(own.models);
+            models.extend(self.example_models(s)?);
+        }
+        for s in self.list("scenes", "toml").into_iter().chain(example.map(String::from)) {
             if let Some(n) = SceneDesc::head(self, &s)?.land {
                 models.extend(self.land(&n)?.parts.iter().map(|p| p.model.clone()));
             }

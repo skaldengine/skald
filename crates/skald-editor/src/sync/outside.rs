@@ -27,6 +27,7 @@ impl Editor {
         if self.sync.outside {
             return;
         }
+        self.docs.know_packages();
         self.docs.touched();
         self.sync.late = take(&mut self.sync.late).then(self.docs.p.take_changes());
         let r = match self.docs.p.refresh() {

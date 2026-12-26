@@ -91,7 +91,7 @@ impl Project {
         let mut r = Refresh::default();
         self.begin("Changed outside");
         for s in self.scenes.clone() {
-            let main = Some(format!("scenes/{s}.toml")).filter(|f| self.game.join(f).is_file());
+            let main = Some(format!("scenes/{s}.toml")).filter(|f| self.place(f).is_file());
             for f in main.into_iter().chain(self.below(&format!("scenes/{s}"))) {
                 if !self.files.contains_key(&f) {
                     self.appeared(&f, &mut r);
@@ -99,7 +99,7 @@ impl Project {
             }
         }
         for file in self.files.keys().cloned().collect::<Vec<_>>() {
-            let text = match fs::read_to_string(self.game.join(&file)) {
+            let text = match fs::read_to_string(self.place(&file)) {
                 Ok(t) => Some(t),
                 Err(e) if e.kind() == ErrorKind::NotFound => None,
                 Err(e) => {
@@ -117,7 +117,7 @@ impl Project {
         Ok(r)
     }
     fn appeared(&mut self, file: &str, r: &mut Refresh) {
-        let text = fs::read_to_string(self.game.join(file)).unwrap_or_default();
+        let text = fs::read_to_string(self.place(file)).unwrap_or_default();
         self.touch(file);
         match super::file::File::read(file, &text, || fresh(&mut self.next)) {
             Ok(f) => {

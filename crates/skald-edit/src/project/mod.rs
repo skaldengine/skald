@@ -1,5 +1,6 @@
 mod address;
 mod attempt;
+mod brought;
 mod carry;
 mod difference;
 mod disk;
@@ -38,6 +39,7 @@ use anyhow::{Context, Result, ensure};
 use file::File;
 use history::History;
 use skald_core::{files::within, scene::object::Components};
+use skald_packages::Packages;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -56,6 +58,7 @@ pub struct Project {
     index: index::Index,
     held: objects::Held,
     pub components: Components,
+    pub packs: Packages,
 }
 
 impl Project {
@@ -72,6 +75,7 @@ impl Project {
             index: Default::default(),
             held: Default::default(),
             components: Components::engine(),
+            packs: Packages::default(),
         }
     }
     pub fn game(&self) -> &Path {
@@ -99,7 +103,7 @@ impl Project {
             ensure!(self.files.get(file).is_some_and(|f| !f.is_gone()), "{file} cannot be read");
             return Ok(());
         }
-        let path = within(&self.game, file)?;
+        let path = self.brought(file).map_or_else(|| within(&self.game, file), Ok)?;
         let text = std::fs::read_to_string(&path).with_context(|| format!("{} is missing", path.display()))?;
         let f = File::read(file, &text, || fresh(&mut self.next)).with_context(|| format!("error in {file}"))?;
         self.files.insert(file.into(), f);
@@ -149,10 +153,11 @@ impl Project {
         all.filter_map(|b| Some(format!("prefabs/{}.toml", b.values().get("prefab")?.as_str()?))).collect()
     }
     fn below(&self, dir: &str) -> Vec<String> {
-        let all = skald_core::files::walk(self.game.join(dir)).into_iter();
+        let home = self.place(dir);
+        let all = skald_core::files::walk(&home).into_iter();
         let mut v: Vec<String> = all
             .filter(|p| p.extension().is_some_and(|x| x == "toml"))
-            .filter_map(|p| Some(p.strip_prefix(&self.game).ok()?.to_str()?.replace('\\', "/")))
+            .filter_map(|p| Some(format!("{dir}/{}", p.strip_prefix(&home).ok()?.to_str()?.replace('\\', "/"))))
             .filter(|f: &String| self.files.get(f).is_none_or(|f| !f.is_gone()))
             .collect();
         v.sort();

@@ -243,6 +243,6 @@ pub(super) fn live(s: &mut Session) -> Live<'_> {
 pub(super) fn last_scene(ed: &Editor, root: &Workspace, game: &str) -> Result<String> {
     let a = skald_core::assets::Assets::open(root, game)?;
     let last = std::fs::read_to_string(ed.dir().join("scene.txt")).unwrap_or_default();
-    let known = a.list("scenes", "toml").contains(&last);
+    let known = a.list("scenes", "toml").contains(&last) || a.packs.is_example(&last);
     Ok(if known { last } else { a.folder.info.start })
 }

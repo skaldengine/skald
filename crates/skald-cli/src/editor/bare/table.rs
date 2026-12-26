@@ -57,7 +57,7 @@ impl Table {
         ed.tabs.apart = true;
         ed.docs.open(&scene)?;
         let mut a = Assets::open(root, game)?;
-        let models = a.all_models()?;
+        let models = a.models_for(&scene)?;
         a.ready(&models)?;
         a.load_infos(&models)?;
         let world = still(&mut a, &scene)?;

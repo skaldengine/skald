@@ -122,7 +122,8 @@ fn follow(cx: &mut Cx, what: Named, from: &str, to: &str) {
 }
 fn stay(cx: &mut Cx, next: &[&str]) {
     let all = cx.ed.docs.p.named(Named::Scene);
-    let there = |s: &str| all.iter().any(|a| a == s);
+    let brought = cx.ed.docs.p.packs.examples();
+    let there = |s: &str| all.iter().chain(&brought).any(|a| a == s);
     cx.ed.tabs.open.retain(|s| there(s));
     cx.ed.store_tabs();
     if there(&cx.ed.docs.scene) {

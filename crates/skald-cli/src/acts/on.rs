@@ -35,6 +35,7 @@ pub fn act(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, ar
     Ok(answer)
 }
 pub fn on_files(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, args: &Args) -> Result<Value> {
+    p.packs = folder.packs.clone();
     let seen = p.refresh()?;
     let mut answer = act(p, folder, shown, name, args)?;
     if p.is_dirty() {

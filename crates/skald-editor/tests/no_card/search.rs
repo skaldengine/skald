@@ -1,8 +1,9 @@
-use super::Hand;
+use super::{Hand, objects::street};
 use skald_editor::{
     egui::{PointerButton, vec2},
     log::{Level, Line, Origin},
-    shell::Found,
+    shell::{Found, Palette},
+    skald_edit::json,
 };
 
 impl Hand {
@@ -201,4 +202,28 @@ fn the_console_puts_equal_messages_together() {
     assert_eq!(h.shell.find_texts("The river has no source").len(), 1);
     assert!(h.sees("×2"));
     h.picture("konsole");
+}
+#[test]
+fn the_example_of_a_package_is_shown_but_not_changed() {
+    let game = "title = \"Street\"\nstart = \"street\"\n[packages]\nlamps = \"1\"\n";
+    let files = [
+        ("game.toml", game),
+        ("scenes/street.toml", ""),
+        ("packages/lamps/package.toml", "name = \"lamps\"\nversion = \"1.0.0\"\n"),
+        ("packages/lamps/scenes/demo.toml", "[[object]]\nname = \"post\"\n"),
+    ];
+    let (_place, mut h) = street("example", &files);
+    h.shell.ed.palette = Some(Palette::scenes());
+    h.frames(4);
+    assert!(h.sees("lamps/demo"));
+    h.key("Escape");
+    h.shell.ed.docs.open("lamps/demo").unwrap();
+    h.frames(6);
+    assert!(h.sees("lamps/demo") && h.sees("post"));
+    let post = h.shell.ed.docs.p.find("lamps/demo", "post").unwrap();
+    assert!(h.shell.ed.edit("Move", |p| p.set(post, "pos", json!([1, 0, 0]))).is_none());
+    assert!(!h.shell.ed.docs.p.is_dirty());
+    h.shell.ed.docs.open("street").unwrap();
+    h.frames(4);
+    assert_eq!(h.shell.ed.tabs.open, ["street", "lamps/demo"]);
 }

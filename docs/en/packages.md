@@ -214,7 +214,9 @@ Files and folders whose names begin with a dot are not part of a package. No gam
 
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
 
-An example may need files that belong to a game, such as `facts.toml`, `items.toml` or `quests/`. Put them into `example/`: `skald package check` lays what is in it beside the `game.toml` of the small game it makes. A game that uses the package never sees this folder. `example/items.toml` for example becomes `items.toml`.
+An example brings its models, surfaces, sky and script along, nothing has to be copied: `skald play --scene lanterns/demo`, `skald edit --scene lanterns/demo`, or in the editor the plus beside the tabs of the scenes, whose list has it with the word *Package*. A bot of the game plays it with `-- scene: lanterns/demo` in its first line. The editor shows it and plays it but does not change it, because it belongs to the package. *Copy this scene …* in the menu *File* makes one of your own out of it. Models that only an example needs are not loaded while the game plays its own scenes.
+
+An example may need files that belong to a game, such as `facts.toml`, `items.toml` or `quests/`. Put them into `example/`: `skald package check` lays what is in it beside the `game.toml` of the small game it makes. A game that uses the package never sees this folder, so there such an example runs only if the game has these files itself. `example/items.toml` for example becomes `items.toml`.
 
 ### Names of the engine
 

@@ -34,7 +34,11 @@ impl Window {
             files = cx.ed.docs.p.material_files();
             job = Some(name).filter(|_| way != Way::Copy).and_then(|n| models(cx, n));
         }
-        let text = if way == Way::Copy { format!("{name}_copy") } else { name.into() };
+        let text = match way {
+            Way::Copy if what == Named::Scene && name.contains('/') => name.replace('/', "_"),
+            Way::Copy => format!("{name}_copy"),
+            _ => name.into(),
+        };
         Self {
             what,
             name: name.into(),

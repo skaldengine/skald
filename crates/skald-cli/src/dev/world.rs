@@ -13,7 +13,7 @@ impl Dev {
         if self.still {
             return Ok(());
         }
-        let models = s.e.a.all_models()?;
+        let models = s.e.a.models_for(&scene)?;
         s.e.know(&models)?;
         let skies = s.e.a.read_skies(|n| !s.e.r.skies.contains_key(n))?;
         s.e.a.upload_basics(&mut s.e.r, &models, skies)?;
@@ -46,10 +46,10 @@ impl Dev {
         if self.still || s.e.game.world.borrow().sim.is_none() {
             return self.world(s);
         }
-        let models = s.e.a.all_models()?;
+        let scene = s.e.game.world.borrow().scene_name.clone();
+        let models = s.e.a.models_for(&scene)?;
         s.e.a.upload_basics(&mut s.e.r, &models, vec![])?;
         s.e.use_materials(&self.mats)?;
-        let scene = s.e.game.world.borrow().scene_name.clone();
         let g = fresh(s, &scene)?;
         s.e.replace(g)
     }

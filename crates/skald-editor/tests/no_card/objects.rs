@@ -10,13 +10,13 @@ use std::path::{Path, PathBuf};
 
 const DRIVER: &str = include_str!("../../../skald-scene/tests/objects/game/scripts/components/driver.luau");
 
-struct Place(PathBuf);
+pub(super) struct Place(PathBuf);
 impl Drop for Place {
     fn drop(&mut self) {
         std::fs::remove_dir_all(&self.0).ok();
     }
 }
-fn street(name: &str, files: &[(&str, &str)]) -> (Place, Hand) {
+pub(super) fn street(name: &str, files: &[(&str, &str)]) -> (Place, Hand) {
     let place = Place(std::env::temp_dir().join(format!("skald-objects-{}-{name}", std::process::id())));
     std::fs::remove_dir_all(&place.0).ok();
     for (file, text) in [("game.toml", "title = \"Street\"\nstart = \"street\"\n")].iter().chain(files) {
