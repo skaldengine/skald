@@ -150,6 +150,7 @@ return Driver
 | Written as | In the inspector |
 |---|---|
 | `22`, `"text"`, `true`, `v3(0, 1, 0)`, `{ "a", "b" }` | A field for this kind of value |
+| `color = { 1, 0.5, 0 }` | A colour, because the name ends in `color`, `colour` or `tint` and there are three numbers. Scripts may also give it as `v3(1, 0.5, 0)` |
 | `slider(22, 0, 60, "m/s")` | A slider from 0 to 60 |
 | `one_of("iron", "wood")` | A menu. The first word is the default |
 | `object("lever")`, `objects("a", "b")` | Fields for objects |
