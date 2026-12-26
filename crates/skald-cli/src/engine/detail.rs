@@ -38,6 +38,10 @@ impl Gaze {
     pub fn all(self, w: &World) -> Self {
         Self { more: w.panes.more.iter().map(|m| m.0.pos).collect(), ..self }
     }
+    pub fn and(mut self, eye: Option<Vec3>) -> Self {
+        self.more.extend(eye);
+        self
+    }
     fn near(&self, p: Vec3) -> Vec3 {
         let far = |a: &Vec3| a.distance_squared(p);
         self.more.iter().copied().fold(self.pos, |a, b| if far(&b) < far(&a) { b } else { a })

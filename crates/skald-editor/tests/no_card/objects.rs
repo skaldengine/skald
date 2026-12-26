@@ -10,13 +10,13 @@ use std::path::{Path, PathBuf};
 
 const DRIVER: &str = include_str!("../../../skald-scene/tests/objects/game/scripts/components/driver.luau");
 
-struct Place(PathBuf);
+pub(super) struct Place(PathBuf);
 impl Drop for Place {
     fn drop(&mut self) {
         std::fs::remove_dir_all(&self.0).ok();
     }
 }
-fn street(name: &str, files: &[(&str, &str)]) -> (Place, Hand) {
+pub(super) fn street(name: &str, files: &[(&str, &str)]) -> (Place, Hand) {
     let place = Place(std::env::temp_dir().join(format!("skald-objects-{}-{name}", std::process::id())));
     std::fs::remove_dir_all(&place.0).ok();
     for (file, text) in [("game.toml", "title = \"Street\"\nstart = \"street\"\n")].iter().chain(files) {
@@ -32,7 +32,7 @@ fn street(name: &str, files: &[(&str, &str)]) -> (Place, Hand) {
     ed.docs.open("street").unwrap();
     (place, Hand::with(ed))
 }
-fn pick(h: &mut Hand, path: &str) -> Item {
+pub(super) fn pick(h: &mut Hand, path: &str) -> Item {
     let p = &h.shell.ed.docs.p;
     let all = p.objects("scenes/street.toml").unwrap();
     let item = p.object_item(&all, all.at(path).unwrap()).unwrap();
@@ -40,7 +40,7 @@ fn pick(h: &mut Hand, path: &str) -> Item {
     h.frames(4);
     item
 }
-fn panel(h: &Hand, name: &str) -> Elements {
+pub(super) fn panel(h: &Hand, name: &str) -> Elements {
     h.shell.elements().part(name)
 }
 fn plain(name: &str) -> String {

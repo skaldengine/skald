@@ -1,0 +1,8 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new stock_conifer --like conifer --seed 3 --wear 0.4 --group stock
+# Conifer
+[[entity]]
+name = "stock_conifer"
+model = "stock_conifer"
+collider = { shape = "cylinder", size = [0.285, 2.375], offset = [0, 2.375, 0] }
+wind = true

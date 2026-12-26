@@ -11,11 +11,20 @@ A script is called by `Game::tick`, deep inside the world step. To stop there an
 - While somebody holds the world or the network mutably (`Probe::is_free`) no stop is possible, because the main loop would run into the same `RefCell`.
 - A held tick that nobody needs any more is run to its end without stops, never thrown away: Lua and Rust frames alternate on its stack and cannot be unwound from outside.
 
+## In the window Scripts
+
+`crates/skald-editor/src/debug/` calls the core directly, because the editor and its game run on the same thread. `Editor::arm` runs before a game is made: only with a breakpoint or with *Stop where a script goes wrong* does it attach the debugger, everybody else plays at full speed. `Editor::halts` runs after each tick and says when the game began or ended to stand still. The window then shows the game as paused, so mouse, redraw and pace need no rule of their own. The held tick lies in `Engine` (with a graphics card) or in `editor/halt.rs` (`skald edit --no-gpu`).
+
+- A breakpoint belongs to a line of the text you see. The game may still play an older text. `marks::moved` translates between the two by what is equal at the beginning and at the end of both.
+- `debug::open` keeps every value it hands out until the script goes on. The window therefore asks once per stop and value (`Seen`), not once per frame.
+- The line of a stop is shown without giving the text the keyboard: whoever still holds W while the game stops would otherwise write into the script.
+- `cache/editor/<game>/breaks.json` keeps the breakpoints. Editors that a script steers neither read nor write it.
+
 ## The way to an editor
 
 `skald debug` (`crates/skald-cli/src/dap/`) translates between the Debug Adapter Protocol and the live command `debug` of the running game, which it asks 20 times a second. It holds no state of its own except which stop it has told about. `tests.rs` plays the whole conversation against a bare `Game`, without a window and without a graphics card.
 
-`addons/vscode/skald/` is the extension, plain JavaScript without a build step. VS Code only knows a debugger that an extension names, so a `launch.json` alone would not be enough. `skald vscode` packs it as a `.vsix` and hands it to the program `code`. A folder that is only copied to `~/.vscode/extensions` is not reliably found, because VS Code keeps a list beside it.
+`addons/vscode/skald/` is the extension, plain JavaScript without a build step. So far it was only tested through the protocol, never by a test in a running VS Code. VS Code only knows a debugger that an extension names, so a `launch.json` alone would not be enough. `skald vscode` packs it as a `.vsix` and hands it to the program `code`. A folder that is only copied to `~/.vscode/extensions` is not reliably found, because VS Code keeps a list beside it.
 
 ## Luau
 

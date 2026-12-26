@@ -1,0 +1,4 @@
+# Crumbly soil with small stones
+[simulation_earth]
+a = { set = "simulation_earth", size = 2.0, depth = 0.05, relief = 0.05 }
+wear = 0

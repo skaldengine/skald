@@ -1,4 +1,4 @@
-use super::{Engine, Img, detail::Gaze, land, marks};
+use super::{Engine, Img, beside::Beside, detail::Gaze, land, marks};
 use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
@@ -42,18 +42,25 @@ impl Engine {
     pub fn draw(&mut self, swap: Option<&Swapchain>, eye: &Eye) -> Result<bool> {
         self.draw_with(swap, eye, None)
     }
-    pub fn draw_with(
-        &mut self,
-        swap: Option<&Swapchain>,
-        eye: &Eye,
-        mut top: Option<&mut dyn Overlay>,
-    ) -> Result<bool> {
+    pub fn draw_with(&mut self, swap: Option<&Swapchain>, eye: &Eye, top: Option<&mut dyn Overlay>) -> Result<bool> {
         self.collect()?;
         let old = self.stale();
         if let Some(begin) = self.waiting {
             return Ok(self.draw_waiting(begin, swap, top)? || old);
         }
         self.visit(eye)?;
+        Ok(self.paint(swap, eye, top, None)? || old)
+    }
+    pub(super) fn paint(
+        &mut self,
+        swap: Option<&Swapchain>,
+        eye: &Eye,
+        mut top: Option<&mut dyn Overlay>,
+        beside: Option<&Beside>,
+    ) -> Result<bool> {
+        let (main, single) = (beside.is_none(), eye.free() || beside.is_some());
+        let other = self.second.follows.take().filter(|_| main);
+        self.r.set_follows(other.is_some());
         let q = &self.r.quality;
         {
             let desk = &mut self.game.world.borrow_mut().desk;
@@ -67,11 +74,13 @@ impl Engine {
         };
         eye.turn(&mut cam);
         let seen = self.r.contrast.filter(|_| !self.r.quality.reference);
-        self.game.world.borrow_mut().step_keys(&cam, seen);
+        if main {
+            self.game.world.borrow_mut().step_keys(&cam, seen);
+        }
         let w = self.game.world.borrow();
-        let g = Gaze::new(&cam, self.size[1], self.r.quality.textures).all(&w);
+        let g = Gaze::new(&cam, self.size[1], self.r.quality.textures).all(&w).and(other);
         self.r.live = self.gentle && !std::mem::take(&mut self.fresh);
-        {
+        if beside.is_none_or(|b| !b.same) {
             part!("streaming");
             if self.gentle {
                 self.stock.frame(&mut self.r, &w, &g)?;
@@ -96,22 +105,26 @@ impl Engine {
             w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0], 0);
         }
         v.cards = w.cards(&v.cam);
-        let part = if eye.free() { self.size } else { w.pane_size(0, self.size) };
-        v.flat = w.flat_view(eye.free().then_some(&v.cam), 1.0, part);
+        let part = if single { self.size } else { w.pane_size(0, self.size) };
+        v.flat = w.flat_view(single.then_some(&v.cam), 1.0, part);
         v.debug = eye.debug;
         if eye.debug == marks::VIEW {
             v.debug = 0;
             marks::draw(&w, &mut v, self.size);
         }
         drop(w);
-        let more = if eye.free() { vec![] } else { self.other_views(&v) };
+        let more = if single { vec![] } else { self.other_views(&v) };
         {
             let mut w = self.game.world.borrow_mut();
             w.reel_out();
             w.await_zones(self.stock.short);
         }
         let n = self.backlog.len().min(512);
-        v.stamps.extend(self.backlog.drain(..n));
+        if other.is_some() {
+            v.stamps.extend_from_slice(&self.backlog[..n]);
+        } else {
+            v.stamps.extend(self.backlog.drain(..n));
+        }
         let mut views = vec![v];
         views.extend(more);
         for k in 1..views.len() {
@@ -128,14 +141,12 @@ impl Engine {
                 views[0].cards = self.game.world.borrow().cards(&views[0].cam);
             }
         }
-        if !eye.free()
-            && let Some(slot) = self.game.world.borrow_mut().snap.take()
-        {
+        if !single && let Some(slot) = self.game.world.borrow_mut().snap.take() {
             self.snapping = Some(slot);
             self.r.snap();
         }
         part!("render");
-        Ok(self.render(views, swap, top)? || old)
+        self.render(views, swap, top)
     }
     pub(super) fn snapped(&mut self) {
         if self.snapping.is_some()

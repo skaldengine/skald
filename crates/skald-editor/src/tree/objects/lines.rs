@@ -1,7 +1,10 @@
-use super::search;
+use super::{live::Made, search};
 use crate::{editor::Cx, tree::filter::Filter};
 use skald_edit::{Info, Item, Kind, Objects, ThingId, ThingKind};
-use std::{collections::BTreeSet, sync::Arc};
+use std::{
+    collections::{BTreeSet, HashMap},
+    sync::Arc,
+};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum What {
@@ -17,7 +20,7 @@ pub struct Line {
     pub depth: u16,
     pub open: Option<bool>,
 }
-type Key = (u64, String, usize, u64, Vec<u32>);
+type Key = (u64, String, usize, u64, Vec<Made>);
 
 #[derive(Default)]
 pub struct Lines {
@@ -54,13 +57,29 @@ impl Lines {
         let shown = searches.then(|| search::hits(cx.ed, all, &filter));
         self.walk(all, shown.as_deref());
         self.beside(cx, &filter, searches, false);
-        if !key.4.is_empty() {
-            let open = !self.turned.contains("live");
-            self.list.push(Line { what: What::Made, depth: 0, open: Some(open) });
-            let lines = key.4.iter().filter(|_| open).map(|id| Line { what: What::Live(*id), depth: 1, open: None });
-            self.list.extend(lines);
-        }
+        self.made(&key.4);
         self.key = Some(key);
+    }
+    fn made(&mut self, all: &[Made]) {
+        if all.is_empty() {
+            self.turned.retain(|key| !key.starts_with("live "));
+            return;
+        }
+        let shown = !self.turned.contains("live");
+        self.list.push(Line { what: What::Made, depth: 0, open: Some(shown) });
+        let mut below: HashMap<Option<u32>, Vec<u32>> = HashMap::new();
+        for (id, up) in all.iter().rev().filter(|_| shown) {
+            below.entry(*up).or_default().push(*id);
+        }
+        let mut open: Vec<(u32, u16)> = below.remove(&None).unwrap_or_default().into_iter().map(|id| (id, 1)).collect();
+        while let Some((id, depth)) = open.pop() {
+            let more = below.remove(&Some(id));
+            let is_open = more.is_some().then(|| self.turned.contains(&live_key(id)));
+            self.list.push(Line { what: What::Live(id), depth, open: is_open });
+            if is_open == Some(true) {
+                open.extend(more.into_iter().flatten().map(|id| (id, depth + 1)));
+            }
+        }
     }
     fn beside(&mut self, cx: &Cx, filter: &Filter, searches: bool, whole: bool) {
         let around = self.around.clone();
@@ -113,7 +132,8 @@ impl Lines {
             What::Object(i) => self.all.as_ref().map(|all| key_of(all, i)),
             What::Around(n) => self.around.get(n).map(|i| around_key(i.id)),
             What::Made => Some("live".into()),
-            What::Row(..) | What::Live(_) => None,
+            What::Live(id) => Some(live_key(id)),
+            What::Row(..) => None,
         }
     }
     pub fn is_shut(&self) -> bool {
@@ -166,6 +186,9 @@ impl Lines {
 }
 fn key_of(all: &Objects, i: usize) -> String {
     format!("{}/{}", all.file(), all.path(i).trim_start_matches('/'))
+}
+fn live_key(id: u32) -> String {
+    format!("live {id}")
 }
 fn around_key(id: ThingId) -> String {
     format!("#{}", id.0)

@@ -6,8 +6,8 @@ pub struct Selection {
     items: Vec<Item>,
     has: HashSet<Item>,
     pub hover: Option<Item>,
-    pub hidden: HashSet<ThingId>,
-    pub locked: HashSet<ThingId>,
+    pub hidden: HashSet<Item>,
+    pub locked: HashSet<Item>,
     rev: u64,
 }
 impl Selection {
@@ -29,6 +29,15 @@ impl Selection {
     pub fn things(&self) -> Vec<ThingId> {
         let mut seen = HashSet::new();
         self.items.iter().map(|i| i.thing).filter(|t| seen.insert(*t)).collect()
+    }
+    pub fn switches(&self) -> HashSet<Item> {
+        self.items.iter().map(|i| if i.is_part() { *i } else { i.thing.into() }).collect()
+    }
+    pub fn is_hidden(&self, i: impl Into<Item>) -> bool {
+        within(&self.hidden, i.into())
+    }
+    pub fn is_locked(&self, i: impl Into<Item>) -> bool {
+        within(&self.locked, i.into())
     }
     pub fn revision(&self) -> u64 {
         self.rev
@@ -81,9 +90,12 @@ impl Selection {
             self.set(rest);
         }
         self.hover = self.hover.filter(|i| p.exists(*i));
-        self.hidden.retain(|t| p.exists(*t));
-        self.locked.retain(|t| p.exists(*t));
+        self.hidden.retain(|i| p.exists(*i));
+        self.locked.retain(|i| p.exists(*i));
     }
+}
+fn within(set: &HashSet<Item>, i: Item) -> bool {
+    set.contains(&i) || i.row.is_some() && set.contains(&i.thing.into())
 }
 
 #[cfg(test)]
@@ -106,6 +118,17 @@ mod tests {
         assert_eq!(s.len(), 1);
         s.click(None, false);
         assert!(s.is_empty() && !s.has(i(1)));
+    }
+    #[test]
+    fn a_switch_reaches_what_belongs_to_the_thing() {
+        let part = |n: u32, row: u32| Item::row(ThingId(n), RowId(row));
+        let mut s = Selection::default();
+        s.hidden.insert(i(1));
+        s.locked.insert(part(2, 7));
+        assert!(s.is_hidden(i(1)) && s.is_hidden(part(1, 3)) && !s.is_hidden(i(2)));
+        assert!(s.is_locked(part(2, 7)) && !s.is_locked(part(2, 8)) && !s.is_locked(i(2)));
+        s.set([part(3, 1), part(3, 2)]);
+        assert_eq!(s.switches(), HashSet::from([i(3)]));
     }
     #[test]
     fn the_same_selection_is_no_change() {

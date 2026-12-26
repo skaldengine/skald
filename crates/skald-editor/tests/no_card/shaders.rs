@@ -57,7 +57,7 @@ fn nodes_write_the_text_beside_them() {
     assert!(h.shell.ed.open_shader(text, None));
     h.frames(8);
     assert!(h.sees("The text was changed by hand") && h.sees("No node is chosen"));
-    h.picture("knoten");
+    h.picture("nodes");
     h.click("Write it now");
     h.frames(6);
     let now = h.shell.ed.docs.p.text(text).unwrap();

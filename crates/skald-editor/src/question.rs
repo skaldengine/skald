@@ -72,6 +72,10 @@ impl Editor {
         format!("Not saved yet: {list}{}", if more > 0 { format!(" and {more} more") } else { String::new() })
     }
     pub fn leave_for(&mut self, then: Ask) {
+        if self.play.on() {
+            self.play.leave = Some(then);
+            return self.ask(Ask::Stop);
+        }
         if !self.docs.p.is_dirty() {
             return self.ask(then);
         }
@@ -98,6 +102,7 @@ impl Editor {
     }
     pub fn offer_lost(&mut self) {
         self.docs.set_aside();
+        self.offer_changes();
         self.ask_lost();
     }
     fn ask_lost(&mut self) {

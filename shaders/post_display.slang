@@ -2,6 +2,15 @@
 #include "math.slang"
 #include "post_types.slang"
 
+#ifdef WEB
+[[vk::binding(0, 2)]] Texture2D<float4> SRC;
+[[vk::binding(1, 2)]] [format("rgba8")] WTexture2D<float4> DST;
+#define DRAWN(p) SRC.Load(int3(p, 0))
+#else
+#define DST RW[pc.dst]
+#define DRAWN(p) rw_load(pc.dst, p)
+#endif
+
 float3 to_linear(float3 c) { return select(c <= .04045, c / 12.92, pow(max(c + .055, 0) / 1.055, 2.4)); }
 float3 to_srgb(float3 c) { return select(c <= .0031308, c * 12.92, 1.055 * pow(max(c, 1e-6), 1 / 2.4) - .055); }
 
@@ -29,13 +38,13 @@ float3 pq(float3 n) {
 [shader("compute")] [numthreads(8, 8, 1)]
 void display(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
-    Look* l = pc.look;
-    float3 c = max(rw_load(pc.dst, id.xy).rgb, 0);
-    if (l->gamma != 1) c = pow(c, 1 / l->gamma);
-    if (l->vision != 0 || l->hdr != 0) {
+    View<Look> l = ONE(pc.look);
+    float3 c = max(DRAWN(id.xy).rgb, 0);
+    if (l.gamma != 1) c = pow(c, 1 / l.gamma);
+    if (l.vision != 0 || l.hdr != 0) {
         c = to_linear(c);
-        if (l->vision != 0) c = daltonize(c, l->vision, l->vision_strength);
-        c = l->hdr == 0 ? to_srgb(c) : l->hdr == 1 ? c * l->paper / 80 : pq(wide(c) * l->paper);
+        if (l.vision != 0) c = daltonize(c, l.vision, l.vision_strength);
+        c = l.hdr == 0 ? to_srgb(c) : l.hdr == 1 ? c * l.paper / 80 : pq(wide(c) * l.paper);
     }
-    RW[pc.dst][id.xy] = float4(c, 1);
+    DST.Store(id.xy, float4(c, 1));
 }

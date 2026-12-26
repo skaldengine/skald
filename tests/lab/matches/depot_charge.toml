@@ -10,7 +10,7 @@ freeze = 4
 pause = 5
 
 [bomb]
-model = "pvp_ladung"
+model = "pvp_cargo"
 plant = 3
 defuse = 5
 fuse = 35

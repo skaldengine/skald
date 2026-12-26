@@ -10,13 +10,13 @@ use std::collections::HashMap;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct UiPush {
-    items: u64,
-    frames: u64,
-    f: u64,
-    size: [f32; 2],
-    font: u32,
-    depth: u32,
+pub(super) struct UiPush {
+    pub(super) items: u64,
+    pub(super) frames: u64,
+    pub(super) f: u64,
+    pub(super) size: [f32; 2],
+    pub(super) font: u32,
+    pub(super) depth: u32,
 }
 
 pub struct Ui {

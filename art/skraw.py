@@ -1,7 +1,7 @@
 import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import leise
+import quiet
 import json, os, struct, numpy as np
 
 
@@ -28,13 +28,13 @@ class Part:
 def write(path, parts, bones=None):
     parts = [p for p in parts if len(p.tris)]
     if not bones:
-        import maserung
+        import woodgrain
 
         for p in parts:
-            if p.mat in maserung.HOLZ and not p.uv.any():
-                p.uv = maserung.achsen(p.pos, p.nrm, p.mat)
-        if parts and not maserung.DRAUSSEN & {p.mat for p in parts}:
-            c = maserung.dach(np.concatenate([p.pos for p in parts]), np.concatenate([p.col for p in parts]))
+            if p.mat in woodgrain.WOOD and not p.uv.any():
+                p.uv = woodgrain.axes(p.pos, p.nrm, p.mat)
+        if parts and not woodgrain.OUTDOORS & {p.mat for p in parts}:
+            c = woodgrain.roof(np.concatenate([p.pos for p in parts]), np.concatenate([p.col for p in parts]))
             k = 0
             for p in parts:
                 p.col = c[k : k + len(p.pos)]
@@ -67,5 +67,6 @@ def write(path, parts, bones=None):
         f.write(tm.tobytes())
     os.replace(path + ".tmp", path)
     print(
-        "%-16s %8d Ecken %8d Dreiecke  %s" % (os.path.basename(path), off[-1], len(tris), ", ".join(mats)), flush=True
+        "%-16s %8d vertices %8d triangles  %s" % (os.path.basename(path), off[-1], len(tris), ", ".join(mats)),
+        flush=True,
     )

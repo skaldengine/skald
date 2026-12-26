@@ -1,0 +1,70 @@
+# Materials of the water scenes `water` and `water_coast`. Texture sets come from art/lab/water/fetch.py
+[water_ground]
+special = "terrain"
+a = { set = "grass", size = 2.0, depth = 0.02, tint = [0.80, 0.82, 0.72] }
+b = { set = "water_gravel", size = 2.4, depth = 0.03, tint = [0.62, 0.64, 0.62] }
+c = { set = "water_rock", size = 4.0, tint = [0.62, 0.64, 0.62] }
+moss = 0.4
+[water_cuboid]
+a = { set = "water_rock", size = 1.5, bump = 1.1, tint = [0.62, 0.62, 0.60] }
+c = { set = "water_rock", size = 0.7 }
+wear = 0.7
+moss = 0.45
+[water_mortar]
+a = { set = "earth", size = 0.8, tint = [0.42, 0.42, 0.42] }
+[water_paving]
+a = { set = "water_slabs", size = 2.4, bump = 1.1, tint = [0.85, 0.95, 1.05] }
+moss = 0.35
+wear = 0.4
+[water_plank]
+grain = true
+a = { set = "wood", size = 0.35, tint = [0.42, 0.40, 0.36], rough = 0.95 }
+wear = 0.7
+[water_beam]
+grain = true
+a = { set = "wood", size = 0.45, tint = [0.30, 0.26, 0.22], rough = 0.9, bump = 1.3 }
+wear = 0.8
+[water_stake]
+grain = true
+a = { set = "wood", size = 0.4, tint = [0.24, 0.22, 0.19], rough = 0.85, bump = 1.5 }
+moss = 0.5
+wear = 0.6
+[water_boatwood]
+grain = true
+a = { set = "wood", size = 0.4, tint = [0.62, 0.34, 0.20], rough = 0.55 }
+wear = 0.35
+[water_boatedge]
+grain = true
+a = { set = "wood", size = 0.35, tint = [0.34, 0.20, 0.12], rough = 0.6 }
+wear = 0.4
+[water_iron]
+a = { set = "stone", size = 0.5, tint = [0.10, 0.085, 0.075], rough = 0.7, bump = 0.6 }
+wear = 0.5
+[water_rope]
+a = { set = "cloth", size = 0.09, tint = [0.60, 0.48, 0.30], bump = 1.4 }
+[water_rock]
+a = { set = "water_rock", size = 3.0, bump = 1.2, tint = [0.70, 0.72, 0.72] }
+c = { set = "water_granite", size = 1.1 }
+moss = 0.3
+# Scans: they bring their own texture coordinates
+[coastal_cliff_02]
+a = { set = "water_cliff", size = 1, uv = true, tint = [1.0, 1.02, 1.12], rough = 1, metal = 0, bump = 1 }
+c = { set = "water_granite", size = 1.7 }
+wear = 0
+moss = 0.4
+[boulder_01]
+a = { set = "water_block", size = 1, uv = true, tint = [0.5, 0.68, 0.84], rough = 1, metal = 0, bump = 1 }
+c = { set = "water_granite", size = 1.1 }
+wear = 0
+[water_beach]
+special = "terrain"
+a = { set = "grass", size = 2.0, depth = 0.02, tint = [0.72, 0.74, 0.62] }
+b = { set = "water_gravel", size = 2.6, depth = 0.03, tint = [0.50, 0.51, 0.50] }
+c = { set = "water_rock", size = 5.0, bump = 1.3, tint = [0.46, 0.47, 0.47] }
+moss = 0.3
+[water_plaster]
+a = { set = "water_granite", size = 1.6, bump = 0.8, tint = [1.0, 1.25, 1.5] }
+wear = 0.8
+[water_lamp]
+a = { set = "stone", size = 0.5, tint = [1.0, 0.85, 0.6], bump = 0 }
+emissive = [1.0, 0.72, 0.36]

@@ -1,7 +1,0 @@
-# Written by 'skald model new', which replaces this file when you repeat it.
-# Delete these lines to make it yours. Command: skald model new vorrat_signpost --like signpost --seed 1 --wear 0.6 --group vorrat
-# Signpost with three pointed boards
-[[entity]]
-name = "vorrat_signpost"
-model = "vorrat_signpost"
-collider = { shape = "cylinder", size = [0.055, 1.15], offset = [0, 1.15, 0], material = "wood" }
