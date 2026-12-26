@@ -17,6 +17,8 @@
   {"wait": 10},
   {"click": {"element": "Point light", "kind": "button"}},
   {"wait": 20},
+  {"panel": "inspector"},
+  {"wait": 5},
   {"tree": {"file": "seen/inspector_light.txt", "inside": "Inspector"}},
   {"click": {"element": "Position", "kind": "number", "inside": "Inspector", "nth": 1}},
   {"type": "0"},

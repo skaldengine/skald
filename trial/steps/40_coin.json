@@ -68,5 +68,6 @@
   {"rest": 2},
   {"wait": 10},
   {"tree": {"file": "seen/inspector_coin_keys.txt", "inside": "Inspector"}},
+  {"check": {"element": "Reach", "kind": "slider", "inside": "Inspector", "value": "1.2 m"}},
   {"file": {"path": "scripts/components/coin.luau", "has": ["self.objekt"]}}
 ]
