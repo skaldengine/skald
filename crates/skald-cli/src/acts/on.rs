@@ -93,6 +93,9 @@ fn scene_key(action: &Action) -> Option<&'static str> {
     action.all_args().find(|a| a.name == "scene").map(|_| "scene")
 }
 fn names_a_file(action: &Action, args: &Args) -> bool {
+    if args.get("in").is_some() {
+        return true;
+    }
     if let Some(scene) = args.text("scene") {
         return scene.contains('/') || scene.ends_with(".toml");
     }
@@ -131,6 +134,7 @@ fn a_file_in_an_address_says_where_it_is() {
     assert!(of("object.get", json!({"what": "prefabs/lamp.toml:3"})));
     assert!(of("object.move", json!({"what": ["car", "scenes/s/more.toml:12"], "root": true})));
     assert!(of("object.list", json!({"scene": "prefabs/lamp"})));
+    assert!(of("object.get", json!({"what": "stall/buy", "in": "stall"})));
     assert!(!of("object.get", json!({"what": "car/lamp"})));
     assert!(!of("object.get", json!({"what": "more.toml:3"})));
     assert!(!of("object.get", json!({"what": "scenes/s.toml:3", "scene": "s"})));

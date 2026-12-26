@@ -25,7 +25,12 @@ fn short(action: &Action) -> &'static str {
 fn group(group: &str) -> Value {
     let lines: Vec<String> = in_group(group).map(help::signature).collect();
     let about = match group {
-        "object" => "Change the objects of a scene in its text files, comments and order stay.",
+        "object" => {
+            "Change the objects of a scene in its text files, comments and order stay. With 'in' the blocks of a menu \
+             in screens/ instead: their paths are the addresses, 'with' takes kind and the other keys of a block, and \
+             '/' means the options of the screen and preview.NAME its sample values."
+        }
+        "screen" => "Menus and displays in screens/. Their blocks are changed with the tool object and 'in'.",
         "component" => "What an object can have: model, light, body and the scripts of the game.",
         "prefab" => "Objects that stand in several places.",
         "edit" => "Take back steps of the editor and of these tools. Needs a running editor or dev mode.",

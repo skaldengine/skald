@@ -8,6 +8,7 @@ edition.workspace = true
 skald-core.workspace = true
 skald-land.workspace = true
 skald-render.workspace = true
+skald-screen.workspace = true
 anyhow.workspace = true
 glam.workspace = true
 serde.workspace = true

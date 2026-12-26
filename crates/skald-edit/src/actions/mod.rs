@@ -10,6 +10,7 @@ mod object;
 mod others;
 mod prefab;
 mod scene;
+mod screen;
 mod table;
 
 pub use action::{Action, Effect, act, find};
@@ -26,8 +27,15 @@ impl Project {
         let action = find(ALL, name)?;
         if action.effect == Effect::Changes && action.group() != "edit" {
             action.check(args)?;
-            return self.attempt(args.yes("dry"), |p| act(ALL, p, name, args));
+            return self.attempt(args.yes("dry"), |p| p.carried(action, args));
         }
-        act(ALL, self, name, args)
+        action.check(args)?;
+        self.carried(action, args)
+    }
+    fn carried(&mut self, action: &Action, args: &Args) -> Result<Answer> {
+        if args.get("in").is_some() && screen::knows(action.name) {
+            return screen::act(self, action.name, args);
+        }
+        act(ALL, self, action.name, args)
     }
 }
