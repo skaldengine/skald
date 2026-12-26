@@ -156,3 +156,25 @@ fn everything_with_a_name_is_found_in_its_folder_too() {
     p.undo();
     assert_eq!(p.named(Named::Prefab), ["cart"]);
 }
+#[test]
+fn a_scene_that_stays_out_of_the_finished_game_is_not_forgotten() {
+    let (g, mut p) = game("left-out");
+    p.open("game.toml").unwrap();
+    p.ship("inn", true).unwrap();
+    assert_eq!(p.text("game.toml").unwrap(), GAME);
+    p.ship("inn", false).unwrap();
+    p.ship("inn", false).unwrap();
+    assert_eq!(p.left_out(), ["inn"]);
+    p.save().unwrap();
+    let uses = sure(&p, Named::Scene, "inn");
+    p.rename_asset(Named::Scene, "inn", "pub", &uses).unwrap();
+    assert_eq!(p.left_out(), ["pub"]);
+    p.save().unwrap();
+    assert!(g.read("game.toml").contains("leave_out = [\"pub\"]"));
+    let uses = sure(&p, Named::Scene, "pub");
+    p.delete_asset(Named::Scene, "pub", Some("mill"), &uses).unwrap();
+    assert!(p.left_out().is_empty());
+    p.undo();
+    p.delete_asset(Named::Scene, "pub", None, &[]).unwrap();
+    assert!(p.left_out().is_empty());
+}

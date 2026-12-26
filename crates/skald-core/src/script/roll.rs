@@ -6,10 +6,8 @@ use crate::{
     world::{AudioCmd, Goto, Kept, Moment, Shown},
 };
 use anyhow::{Result, bail};
-use std::{
-    collections::VecDeque,
-    time::{Duration, Instant},
-};
+use skald_work::Instant;
+use std::{collections::VecDeque, time::Duration};
 
 const EVERY: u32 = 3;
 const HURRY: Duration = Duration::from_millis(40);

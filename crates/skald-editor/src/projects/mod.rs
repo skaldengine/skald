@@ -1,7 +1,7 @@
-pub mod build;
 mod cards;
 pub mod folder;
 pub mod form;
+pub mod make;
 pub mod menu;
 mod recent;
 pub mod settings;

@@ -6,7 +6,7 @@ mod parts;
 mod spawn;
 mod taken;
 
-pub use lex::{comments, strings};
+pub use lex::{Code, Sort, comments, strings};
 pub use own::{moved, part};
 
 use crate::text::Page;

@@ -23,9 +23,10 @@ mod windows;
 
 pub use again::{ALONE, double_clicked, start};
 
-use crate::{alert, boot, crash};
+use crate::{alert, boot, crash, new};
 use anyhow::Result;
 use skald_core::files::Workspace;
+use skald_editor::projects::make::LOAD;
 use std::path::{Path, PathBuf};
 use winit::event_loop::{ControlFlow, EventLoop};
 
@@ -79,6 +80,7 @@ pub fn open(home: &Path, found: Result<Project>, named: bool, validate: bool, o:
 }
 fn run(home: &Path, project: Option<Project>, validate: bool, o: Opts) -> Result<()> {
     skald_editor::log::Log::listen();
+    LOAD.get_or_init(|| new::complete);
     if o.no_gpu {
         return bare::run(home, project, &o);
     }

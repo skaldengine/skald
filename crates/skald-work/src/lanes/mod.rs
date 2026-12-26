@@ -1,14 +1,12 @@
 mod sum;
 mod sys;
 
-use crate::Clock;
-use std::{
-    sync::{
-        Arc, Mutex, MutexGuard, PoisonError,
-        atomic::{AtomicBool, AtomicU64, Ordering::*},
-    },
-    time::Instant,
+use crate::{Clock, Instant};
+use std::sync::{
+    Arc, Mutex, MutexGuard, PoisonError,
+    atomic::{AtomicBool, AtomicU64, Ordering::*},
 };
+use std::time::Duration;
 pub use sum::{Cores, Thread, flat, waits};
 
 const MOST: usize = 200_000;
@@ -87,9 +85,12 @@ pub fn note(name: &'static str, from: u64, to: u64) {
     });
 }
 pub fn note_since(name: &'static str, begin: Instant) {
+    note_last(name, begin.elapsed());
+}
+pub fn note_last(name: &'static str, took: Duration) {
     if on() {
         let to = Clock::Wall.now();
-        note(name, to.saturating_sub(begin.elapsed().as_nanos() as u64), to);
+        note(name, to.saturating_sub(took.as_nanos() as u64), to);
     }
 }
 

@@ -9,6 +9,7 @@ use std::{
     },
 };
 
+pub(crate) const HERE: bool = cfg!(any(windows, unix));
 const HANDLES: usize = 16;
 static THREADS: AtomicUsize = AtomicUsize::new(0);
 thread_local!(static MINE: usize = THREADS.fetch_add(1, Ordering::Relaxed) % HANDLES);
