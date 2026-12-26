@@ -23,7 +23,7 @@ pub fn packages(files: &Files) -> Vec<Look> {
         old.entry(name).or_insert_with(|| {
             let why = format!(
                 "the package {name} still has the old form and is left as it is. It keeps working, \
-                 a newer version of it comes with: skald package update {name}"
+                 a newer version may have the new form: skald package update {name}"
             );
             Look { file: file.clone(), line, why }
         });
