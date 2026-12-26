@@ -4,6 +4,10 @@ use std::{
     env::consts::EXE_SUFFIX,
     path::{Path, PathBuf},
     process::Command,
+    sync::{
+        Mutex,
+        atomic::{AtomicUsize, Ordering::Relaxed},
+    },
     thread,
 };
 
@@ -11,6 +15,7 @@ const STORAGE_BUFFERS: usize = 8;
 const SAMPLED_IMAGES: usize = 16;
 const STORAGE_IMAGES: usize = 4;
 const INVOCATIONS: u32 = 256;
+const TESTS_AT_ONCE: usize = 2;
 const LAYOUT: [&str; 3] = ["-matrix-layout-column-major", "-warnings-disable", "39001,41012,39029,30856,41017"];
 const CAPABILITY: u32 = 17;
 const REFUSED: [(u32, &str); 12] = [
@@ -225,10 +230,16 @@ fn shaders_of_the_light_path_run_on_an_old_card() {
     nothing_wrong(&files.iter().flat_map(|f| entries(f, &[])).collect::<Vec<_>>(), on_an_old_card);
 }
 fn nothing_wrong(all: &[Entry], check: Check) {
-    let found: Vec<String> = thread::scope(|s| {
-        let running: Vec<_> = all.iter().map(|e| s.spawn(move || wrong(e, check))).collect();
-        running.into_iter().flat_map(|r| r.join().unwrap()).collect()
-    });
+    let (next, found) = (AtomicUsize::new(0), Mutex::new(vec![]));
+    let work = || {
+        while let Some(entry) = all.get(next.fetch_add(1, Relaxed)) {
+            let bad = wrong(entry, check);
+            found.lock().unwrap().extend(bad);
+        }
+    };
+    let cores = thread::available_parallelism().map_or(2, |n| n.get());
+    thread::scope(|s| (0..cores.div_ceil(TESTS_AT_ONCE)).for_each(|_| drop(s.spawn(work))));
+    let found = found.into_inner().unwrap();
     assert!(found.is_empty(), "{}", found.join("\n"));
 }
 

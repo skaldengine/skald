@@ -44,10 +44,10 @@ The script must call `story.update(time.real_dt)` in `tick` and `story.draw()` i
 time = 5.5
 from = [2.0, -1.12, 34.9]
 to = [2.2, -1.10, 35.1]
-look = "held:head"
+look = "hero:head"
 fov = 30
 aperture = 0.8
-focus = "held:head"
+focus = "hero:head"
 line = [{ who = "Wanderer", text = "Three nights. And the wood is running out.", t = 1.2 }]
 ```
 
@@ -94,7 +94,7 @@ At the top of the file: `blend_in` and `blend_out` (seconds from the game camera
 | `squeeze` | – | Anamorphic lens, 1.6 to 2 |
 | `path` | – | [Paths for scripts](#paths-for-scripts) |
 
-A name before a colon in `look`, `focus` or `at` is a thing, the word behind it a bone: `"held:head"`. A thing that disappears during the shot stays for the camera where it was.
+A name before a colon in `look`, `focus` or `at` is a thing, the word behind it a bone: `"hero:head"`. A thing that disappears during the shot stays for the camera where it was.
 
 `lens` is the focal length of a 35 mm camera. The angle is `2 · atan(12 / lens)`: 24 mm are 53°, 50 mm are 27°, 85 mm are 16°. `fov` is the same angle in degrees, from the lower to the upper edge.
 
@@ -214,7 +214,7 @@ Only `t` is required, and at least two keys need a `pos`. Each value runs on its
 |---|---|
 | `t` | Seconds, ascending |
 | `pos` | Point `[x, y, z]` |
-| `look` | Point, or a thing or bone by its name: `"held:head"` |
+| `look` | Point, or a thing or bone by its name: `"hero:head"` |
 | `look_off` | Offset added to a named target |
 | `fov` or `lens`, `roll`, `aperture` | Degrees or millimetres, degrees, strength of the blur |
 | `focus` | Distance in metres, or a target written like `look`. Without it the look target is in focus. |

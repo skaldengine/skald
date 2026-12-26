@@ -117,10 +117,10 @@ impl Found {
             ("Right edge", Side::High, Side::None),
             ("Lower edge", Side::None, Side::Low),
             ("Upper edge", Side::None, Side::High),
-            ("Corner", Side::Low, Side::Low),
-            ("Corner", Side::High, Side::Low),
-            ("Corner", Side::High, Side::High),
-            ("Corner", Side::Low, Side::High),
+            ("Lower left corner", Side::Low, Side::Low),
+            ("Lower right corner", Side::High, Side::Low),
+            ("Upper right corner", Side::High, Side::High),
+            ("Upper left corner", Side::Low, Side::High),
         ];
         for (name, x, y) in all {
             let at = Vec2::new(x.of(l, r), y.of(b, t));

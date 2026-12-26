@@ -10,6 +10,7 @@ All are called from the folder of the repository. They need Python 3.11 and noth
 | `scripts/check_shaders.sh` | Compiles all entry points at once. `JOBS`: how many at a time, `SKALD_SLANGC`: another compiler |
 | `python scripts/check_guides.py [FOLDER]` | Makes a new game for each guide of `docs/en`, follows it to the letter, runs `skald check` and `skald test`. `--only NAME`, `--keep`, `--skald PROGRAM`. No graphics card |
 | `scripts/check_editor.sh [NAME …]` | Operates the editor without a window after the steps in `crates/skald-cli/tests/editor/`. Pictures land in `cache/editor/test/` |
+| `scripts/editor_windows.sh SKALD FOLDER OUT 1366x768 1 …` | Photographs the windows *Versions*, *Build*, *Project settings* and *Packages* in a new game, at each size and scale. The steps are in `crates/skald-cli/tests/editor/windows/`. *Packages* also asks the public list |
 | `python scripts/test_inspect.py [PROGRAM]` | `skald inspect` has to find every mistake that was put into a scene on purpose, and nothing else |
 | `python scripts/try_engine.py FOLDER_OR_ARCHIVE` | Shows that a packed engine needs nothing else: it makes, checks, plays, builds and starts a game in a fresh folder. `--no-gpu`, `--keep` |
 | `scripts/server/try.sh FOLDER` | Installs a built server as a service and in a container, updates it, takes it away again. Changes the computer, needs sudo, systemd and docker. Only for CI |
@@ -61,5 +62,3 @@ All are called from the folder of the repository. They need Python 3.11 and noth
 | Program | |
 |---|---|
 | `python scripts/plain/guard.py` | Names every comment and every German word in a name. Runs with `check_size.py`. Exceptions are in `keep.toml` |
-| `python scripts/plain/games.py FOLDER` | Gives a game from before 0.3.0 the new names of `games.toml`, in its files and in the names of its files |
-| `python scripts/plain/run.py` | The one time run that took both out of the engine |

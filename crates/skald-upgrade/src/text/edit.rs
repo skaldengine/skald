@@ -49,6 +49,9 @@ impl Page {
     pub fn line(&self, at: usize) -> u32 {
         1 + self.text[..at.min(self.text.len())].matches('\n').count() as u32
     }
+    pub fn spots(&self) -> impl Iterator<Item = (usize, &str)> {
+        self.notes.iter().map(|(at, why)| (*at, why.as_str()))
+    }
     pub fn told(&self) -> impl Iterator<Item = (u32, &str)> {
         self.notes.iter().map(|(at, why)| (self.line(*at), why.as_str()))
     }
