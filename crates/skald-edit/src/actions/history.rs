@@ -21,6 +21,7 @@ fn walk(p: &mut Project, args: &Args, word: &str, step: fn(&mut Project) -> Opti
     } else {
         std::iter::from_fn(|| step(p)).take(count).collect()
     };
-    ensure!(!texts.is_empty(), "there is nothing to {word}");
+    let trouble = p.take_trouble();
+    ensure!(!texts.is_empty(), "{}", trouble.unwrap_or_else(|| format!("there is nothing to {word}")));
     Ok(Answer::with("text", json!(texts)))
 }

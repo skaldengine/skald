@@ -1,6 +1,6 @@
-use super::thumbs::Thumbs;
+use super::{desk::Desk, thumbs::Thumbs};
 use crate::asset::{Asset, AssetKind};
-use skald_core::assets::Assets;
+use skald_core::{assets::Assets, files::Workspace};
 use std::{
     collections::BTreeMap,
     hash::{DefaultHasher, Hash, Hasher},
@@ -15,6 +15,7 @@ pub struct Entry {
     pub bytes: u64,
     pub stamp: u64,
     pub own: bool,
+    pub path: Option<String>,
 }
 type All = BTreeMap<AssetKind, BTreeMap<String, Entry>>;
 
@@ -22,6 +23,8 @@ type All = BTreeMap<AssetKind, BTreeMap<String, Entry>>;
 pub struct Library {
     pub all: All,
     pub thumbs: Thumbs,
+    pub desk: Desk,
+    paths: BTreeMap<String, Asset>,
     job: Option<JoinHandle<All>>,
     stale: bool,
     pub round: u64,
@@ -32,27 +35,37 @@ impl Library {
     }
     pub fn again(&mut self) {
         self.stale = true;
+        self.desk.index.again();
     }
     pub fn pump(&mut self, a: Option<&Assets>) {
         if let Some(j) = self.job.take_if(|j| j.is_finished())
             && let Ok(all) = j.join()
         {
             self.thumbs.outdated(&self.all, &all);
+            let entries = all.values().flat_map(|m| m.values());
+            self.paths = entries.filter_map(|e| Some((e.path.clone()?, e.asset.clone()))).collect();
             self.all = all;
             self.round += 1;
         }
         if let Some(a) = a.filter(|_| self.stale && self.job.is_none()) {
             self.stale = false;
             let a = a.clone();
-            self.job = std::thread::Builder::new().name("library".into()).spawn(move || scan(&a)).ok();
+            let work = move || {
+                crate::data::learn(&a.packs);
+                scan(&a)
+            };
+            self.job = std::thread::Builder::new().name("library".into()).spawn(work).ok();
         }
         self.thumbs.pump();
     }
     pub fn busy(&self) -> bool {
-        self.job.is_some()
+        self.job.is_some() || self.desk.index.busy()
     }
     pub fn get(&self, a: &Asset) -> Option<&Entry> {
         self.all.get(&a.kind)?.get(&a.name)
+    }
+    pub fn at(&self, path: &str) -> Option<&Entry> {
+        self.get(self.paths.get(path)?)
     }
     pub fn has(&self, k: AssetKind, n: &str) -> bool {
         self.round == 0 || self.all.get(&k).is_some_and(|s| s.contains_key(n))
@@ -70,7 +83,9 @@ fn scan(a: &Assets) -> All {
         let time = m.and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
         let own = file.starts_with(&a.game);
         let stamp = stamp.unwrap_or_else(|| hash(&(bytes, time.map(|t| t.as_micros()))));
-        let e = Entry { asset: Asset { kind, name: name.into() }, file, bytes, stamp, own };
+        let path = file.strip_prefix(&a.game).ok().filter(|_| Workspace::is_source(&a.game, &file));
+        let path = path.and_then(|p| p.to_str()).filter(|_| kind != AssetKind::Material).map(|p| p.replace('\\', "/"));
+        let e = Entry { asset: Asset { kind, name: name.into() }, file, bytes, stamp, own, path };
         all.entry(kind).or_default().entry(name.into()).or_insert(e);
     };
     for dir in [&a.cook.game, &a.cook.art, &a.cook.made] {
