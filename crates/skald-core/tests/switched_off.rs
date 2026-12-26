@@ -31,6 +31,28 @@ name = "gt"
 car = "gt"
 pos = [0, 0.05, 0]
 "#;
+const HOOK: &str = r#"
+[[entity]]
+name = "beam"
+pos = [-30, 6, 0]
+collider = { shape = "box", size = [0.5, 0.5, 0.5] }
+[[entity]]
+name = "shelf"
+pos = [-30, 2.1, 0]
+collider = { shape = "box", size = [1, 0.1, 1] }
+[[entity]]
+name = "lamp"
+pos = [-30, 3, 0]
+mass = 5
+collider = { shape = "box", size = [0.2, 0.2, 0.2] }
+[[joint]]
+name = "hook"
+kind = "rope"
+a = "lamp"
+b = "beam"
+to = [0, -0.5, 0]
+length = 2.5
+"#;
 const FLAT: &str = r#"
 [canvas]
 [[entity]]
@@ -65,6 +87,10 @@ fn pos(g: &Game, name: &str) -> Vec3 {
     let w = g.world.borrow();
     w.get(w.find(name).unwrap()).unwrap().pos
 }
+fn solid(g: &Game, name: &str) -> bool {
+    let (at, w) = (pos(g, name), g.world.borrow());
+    w.phys.ray(at + Vec3::Y * 9.0, Vec3::NEG_Y, 20.0, None).is_some_and(|h| Some(h.entity) == w.find(name))
+}
 fn flag() -> RawMesh {
     let mut m = RawMesh { materials: vec!["silk".into()], ..Default::default() };
     for (y, x) in (0..6).flat_map(|y| (0..6).map(move |x| (y as f32, x as f32))) {
@@ -89,14 +115,10 @@ fn a_car_that_is_switched_off_is_parked_and_drives_on_from_there() {
         let all: Vec<u32> = w.car(id).unwrap().things().filter(|t| *t > 0).collect();
         all.iter().filter_map(|t| w.get(*t)).map(|e| (e.visible, e.pos)).collect()
     };
-    let solid = |g: &Game| {
-        let at = pos(g, "gt");
-        g.world.borrow().phys.ray(at + Vec3::Y * 9.0, Vec3::NEG_Y, 20.0, None).is_some_and(|h| h.entity == id)
-    };
     run(&mut g, &a, 5);
     g.eval("c = world:find('gt').car; c.throttle = 0.6").unwrap();
     run(&mut g, &a, 90);
-    assert!(pos(&g, "gt").z < -1.0 && solid(&g), "it stands at {}", pos(&g, "gt"));
+    assert!(pos(&g, "gt").z < -1.0 && solid(&g, "gt"), "it stands at {}", pos(&g, "gt"));
     let shown = wheels(&g).iter().filter(|w| w.0).count();
     for below in [None, Some(folder)] {
         g.world.borrow_mut().hang_in_place(id, below).unwrap();
@@ -106,11 +128,12 @@ fn a_car_that_is_switched_off_is_parked_and_drives_on_from_there() {
         let there = pos(&g, "gt");
         run(&mut g, &a, 60);
         assert_eq!(pos(&g, "gt"), there);
-        assert!(!solid(&g) && wheels(&g).iter().all(|w| !w.0));
+        assert!(!solid(&g, "gt") && wheels(&g).iter().all(|w| !w.0));
         assert_eq!(g.eval("return math.abs(c.kmh) < 0.01, #c.wheels").unwrap(), "true 4");
         switch(&g, name, true);
         run(&mut g, &a, 1);
-        assert!(pos(&g, "gt").distance(there) < 0.3 && solid(&g), "it jumps from {there} to {}", pos(&g, "gt"));
+        let now = pos(&g, "gt");
+        assert!(now.distance(there) < 0.3 && solid(&g, "gt"), "it jumps from {there} to {now}");
         assert_eq!(wheels(&g).iter().filter(|w| w.0).count(), shown);
         g.eval("c.throttle = 0.6").unwrap();
         run(&mut g, &a, 90);
@@ -146,6 +169,54 @@ fn a_parked_car_goes_back_into_the_race_and_can_be_removed() {
     g.world.borrow_mut().remove(id);
     run(&mut g, &a, 2);
     assert!(g.world.borrow().car(id).is_none());
+}
+#[test]
+fn a_parked_car_in_a_folder_and_a_resting_rope_come_back_from_a_save_and_from_going_back() {
+    let (a, mut g) = open("off_saved", &format!("{ROAD}{HOOK}"), "");
+    run(&mut g, &a, 5);
+    g.eval("world:find('gt').car.throttle = 0.6").unwrap();
+    run(&mut g, &a, 90);
+    {
+        let mut w = g.world.borrow_mut();
+        let folder = w.find("folder");
+        for name in ["gt", "beam"] {
+            let id = w.find(name).unwrap();
+            w.hang_in_place(id, folder).unwrap();
+        }
+    }
+    switch(&g, "folder", false);
+    let rope = |g: &Game| g.world.borrow().phys.find_joint("hook").unwrap();
+    let hook = rope(&g);
+    assert!(g.world.borrow_mut().phys.set_joint_length(hook, 3.0));
+    run(&mut g, &a, 60);
+    let places = |g: &Game| ["gt", "lamp"].map(|n| pos(g, n));
+    let there = places(&g);
+    assert!(there[0].z < -0.5 && (there[1].y - 2.4).abs() < 0.03, "they are at {there:?}");
+    let waits = |g: &Game| {
+        let (now, hook) = (places(g), rope(g));
+        assert!((0..2).all(|k| now[k].distance(there[k]) < 0.02), "they were at {there:?} and are at {now:?}");
+        let w = g.world.borrow();
+        assert_eq!((w.phys.joint_ends(hook), w.phys.joint_length(hook)), (None, Some(3.0)));
+        drop(w);
+        assert!(!solid(g, "gt"));
+    };
+    waits(&g);
+    let store = g.world.borrow_mut().kept(true);
+    g = Game::new(&a, "s", store).unwrap();
+    waits(&g);
+    run(&mut g, &a, 30);
+    waits(&g);
+    g.world.borrow_mut().begin_round();
+    let kept = g.world.borrow().keep();
+    for _ in 0..2 {
+        switch(&g, "folder", true);
+        run(&mut g, &a, 120);
+        let [car, lamp] = places(&g);
+        assert!((lamp.y - 2.5).abs() < 0.04, "the lamp hangs at {lamp}");
+        assert!(solid(&g, "gt") && car.distance(there[0]) < 1.0, "the car went from {} to {car}", there[0]);
+        g.world.borrow_mut().go_back(&kept);
+        waits(&g);
+    }
 }
 #[test]
 fn what_is_switched_off_in_a_flat_scene_neither_falls_nor_carries_nor_reports() {
