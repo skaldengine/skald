@@ -115,6 +115,18 @@ panel "Settings"
   button "Usual keys of Empty object" hidden
   row "Empty child" = "Shift+Alt+N" hidden
   button "Usual keys of Empty child" hidden
+  row "Cube" hidden
+  button "Usual keys of Cube" hidden
+  row "Sphere" hidden
+  button "Usual keys of Sphere" hidden
+  row "Cylinder" hidden
+  button "Usual keys of Cylinder" hidden
+  row "Capsule" hidden
+  button "Usual keys of Capsule" hidden
+  row "Plane" hidden
+  button "Usual keys of Plane" hidden
+  row "Ramp" hidden
+  button "Usual keys of Ramp" hidden
   row "Invisible wall" hidden
   button "Usual keys of Invisible wall" hidden
   row "Point light" hidden

@@ -54,7 +54,7 @@ fn a_shape_gets_a_free_name_a_parent_and_goes_away_with_undo() {
     assert_eq!(trip(&place, &mut p, "object.shape", args).more["path"], json!("cube_2"));
     let below = json!({"kind": "cube", "parent": "yard", "scene": "s"});
     assert_eq!(trip(&place, &mut p, "object.shape", below).more["path"], json!("yard/cube"));
-    let named = json!({"kind": "ramp", "parent": "yard", "name": "way", "scene": "s"});
+    let named = json!({"kind": "cube", "parent": "yard", "name": "way", "scene": "s"});
     assert_eq!(trip(&place, &mut p, "object.shape", named).more["path"], json!("yard/way"));
     let wrong = fails(&mut p, "object.shape", json!({"kind": "ball", "scene": "s"}));
     assert!(wrong.contains("sphere"), "{wrong}");

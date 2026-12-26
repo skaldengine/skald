@@ -170,6 +170,7 @@ fn lines() -> Value {
 fn the_open_editor_answers_like_the_files() {
     let (alone, open) = (Project::streets("alone"), Project::cellar("open"));
     open.agents("ask_before_large_delete = false\n");
+    fs::write(alone.0.join("materials.toml"), open.read("materials.toml")).unwrap();
     let _editor = open.editor(&json!([{"settle": 60}, {"wait": 100_000_000}]));
     open.add_streets();
     let before = open.streets_now();
