@@ -56,7 +56,8 @@ float water_front(int2 px) { return T2[pc.front].Load(int3(px, 0)).x; }
 float3 before_at(float2 uv) { return T2[pc.before].SampleLevel(S_LINEAR, uv, 0).rgb; }
 #endif
 
-static const float WIDE = 9, NARROW = 3.4, TEXELS = 256;
+static const float WIDE = 9, NARROW = 3.4, CALM = 47, TEXELS = 256;
+static const float2 TURN = float2(.848, .53);
 static const uint2 QUAD[6] = { uint2(0, 0), uint2(1, 0), uint2(1, 1), uint2(0, 0), uint2(1, 1), uint2(0, 1) };
 
 struct Sheet {
@@ -95,8 +96,11 @@ Sheet face_vs(uint vi: SV_VertexID, uint ii: SV_InstanceID) {
 
 float4 ripples(float2 p, float2 q, float px) {
     float4 a = tile_at(p / WIDE, log2(max(px * TEXELS / WIDE, 1)));
-    float4 b = tile_at(float2(q.y, -q.x) / NARROW, log2(max(px * TEXELS / NARROW, 1)));
-    return float4(a.xy + float2(-b.y, b.x) * .8, (a.z + b.z) * .5, a.w);
+    float2 r = float2(dot(q, TURN), dot(q, float2(-TURN.y, TURN.x)));
+    float4 b = tile_at(r / NARROW, log2(max(px * TEXELS / NARROW, 1)));
+    b.xy = float2(TURN.x * b.x - TURN.y * b.y, TURN.y * b.x + TURN.x * b.y);
+    float gust = .5 + 1.15 * tile_at(p.yx / CALM, log2(max(px * TEXELS / CALM, 1))).z;
+    return float4((a.xy + b.xy * .8) * gust, (a.z + b.z) * .5, a.w);
 }
 float froth(float amount, float noise, float wide) {
     float lost = .24 * smoothstep(.05, 1.2, wide);
