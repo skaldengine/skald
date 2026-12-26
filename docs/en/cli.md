@@ -682,9 +682,11 @@ skald scene split                                 # divide long files
 
 `add` knows the kinds `entity`, `place`, `prefab`, `scatter`, `light`, `water`, `mist` and `zone`.
 
-### `skald upgrade [--dry]`
+### `skald upgrade [--objects] [--dry]`
 
 Brings a game of an older Skald up to this one, with the [names that changed in 0.3.0](changed-names.md), and writes the version, or `nightly`, into `engine` of [`game.toml`](scene-format.md#gametoml). `--dry` only says what would change. Running it twice changes nothing.
+
+Scenes, prefabs and scripts keep their form, unless you ask for the new one: `--objects` turns them into objects, see *From the old form* in `docs/en/objects.md` of the engine. Both forms run.
 
 The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
 
