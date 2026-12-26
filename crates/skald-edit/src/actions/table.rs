@@ -45,6 +45,7 @@ pub static ALL: &[Action] = &[
         effect: Changes,
         run: Some(object::add),
     },
+    object::SHAPE,
     Action {
         name: "object.set",
         help: "Change values of one or more objects",

@@ -9,7 +9,8 @@ mod text;
 pub use project::{
     Changes, Conflict, Foreign, Guess, Info, KeyChange, LONG, Left, Merged, Named, ObjectValues, Objects, Over, Place,
     Plan, PlayChange, PlayWhat, Played, Project, Refresh, SHELVES, Saved, Seen, Set, Shelf, Sort, Split, Spot, Spread,
-    Standing, Turned, Use, Uses, View, What, WorldPlace, clash, left_alone, merge_texts, scene_texts, write,
+    Standing, Turned, Use, Uses, View, What, WorldPlace, clash, left_alone, merge_texts, scene_texts, shape_values,
+    write,
 };
 pub use serde_json::{Value, json};
 pub use skald_core::scene::{Origin, ThingKind};

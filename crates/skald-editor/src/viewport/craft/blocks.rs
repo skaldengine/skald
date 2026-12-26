@@ -1,4 +1,4 @@
-use super::{Mouse, forms, measure::length, under};
+use super::{Mouse, measure::length, under};
 use crate::{
     editor::Cx,
     pose, theme,
@@ -9,6 +9,7 @@ use egui::{Key, Modifiers, Painter, Stroke, Ui, vec2};
 use glam::{Mat4, Quat, Vec3};
 use serde::{Deserialize, Serialize};
 use skald_edit::{ThingId, ThingKind, json};
+use skald_props::forms;
 
 #[derive(Clone, Serialize, Deserialize, PartialEq, Debug)]
 #[serde(default)]
@@ -116,17 +117,10 @@ impl Draft {
     }
 }
 fn make(cx: &mut Cx, f: &forms::Form, set: &Set, at: Vec3, turn: f32, scale: Vec3) -> Result<ThingId> {
-    let game = cx.ed.docs.p.game().to_path_buf();
-    forms::supply(&game, f)?;
-    let p = &mut cx.ed.docs.p;
-    p.open_or_create("materials.toml")?;
     let (file, after) = cx.ed.docs.target(cx.ed.select.primary());
     let p = &mut cx.ed.docs.p;
     p.transact(&format!("Build a {}", f.title.to_lowercase()), |p| {
-        if p.table("materials.toml", forms::MATERIAL).is_none() {
-            let v = json!({ "a": { "set": forms::MATERIAL, "size": 1.0 } });
-            p.add_table("materials.toml", forms::MATERIAL, false, v)?;
-        }
+        p.supply_form(f.model)?;
         let mut v = json!({
             "model": f.model,
             "pos": pose::round(at, 1000.0),

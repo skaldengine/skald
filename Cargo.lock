@@ -4454,6 +4454,7 @@ dependencies = [
  "skald-core",
  "skald-land",
  "skald-packages",
+ "skald-props",
  "skald-render",
  "toml",
  "toml_edit",
