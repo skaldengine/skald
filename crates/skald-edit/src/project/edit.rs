@@ -1,4 +1,4 @@
-use super::{Project, query::kind};
+use super::{Project, objects::one_form, query::kind};
 use crate::{
     Item, Kind, RowId, ThingId, Value, schema,
     text::{Block, Path},
@@ -141,6 +141,9 @@ impl Project {
             let now = p.files.get(file).with_context(|| format!("{file} is not open"))?.blocks.clone();
             if super::file::text(&now) == text {
                 return Ok(());
+            }
+            if one_form(file, &now, &now).is_ok() {
+                one_form(file, &new, &new)?;
             }
             p.number(&now, &mut new);
             p.touch(file);

@@ -6,7 +6,7 @@ use anyhow::{Result, bail, ensure};
 use skald_core::scene::object::{Fault, closest, read};
 use std::{fmt, sync::Arc};
 
-const OLD: [&str; 4] = ["entity", "prefab", "light", "vehicle"];
+pub(super) const OLD: [&str; 4] = ["entity", "prefab", "light", "vehicle"];
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub(crate) enum Stage {
