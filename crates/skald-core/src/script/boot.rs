@@ -6,7 +6,7 @@ use crate::{
     world::World,
 };
 use anyhow::Result;
-use skald_work::part;
+use skald_work::{part, rest, through, within};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 pub(super) fn load(a: &Assets, r: &Replay) -> Result<Running> {
@@ -16,10 +16,18 @@ pub(super) fn load(a: &Assets, r: &Replay) -> Result<Running> {
     run(a, w, None, None)
 }
 pub(super) fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
-    part!("new world");
-    let example = with_example(a, scene)?;
-    let a = example.as_ref().unwrap_or(a);
-    World::new(a, scene, a.scene(scene)?, seed)
+    through(raise(a, scene, seed)).map(|w| *w)
+}
+pub(super) async fn raise(a: &Assets, scene: &str, seed: u64) -> Result<Box<World>> {
+    let work = async {
+        let example = with_example(a, scene)?;
+        let a = example.as_ref().unwrap_or(a);
+        rest().await;
+        let desc = a.scene(scene)?;
+        rest().await;
+        World::rise(a, scene, desc, seed).await
+    };
+    within("new world", work).await
 }
 fn with_example(a: &Assets, scene: &str) -> Result<Option<Assets>> {
     let models = a.example_models(scene)?;

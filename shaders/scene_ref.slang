@@ -25,6 +25,8 @@ typealias Address = uint2;
 
 bool given<T>(Ref<T> r) { return (r.at | r.high) != 0; }
 bool given<T>(MeshRef<T> r) { return (r.at | r.high) != 0; }
+Ref<T> nothing<T>() { return { 0, 0 }; }
+MeshRef<T> nothing_near<T>() { return { 0, 0 }; }
 T view<T>(Ref<T> r) { return r[0]; }
 T view<T>(Ref<T> r, uint i) { return r[i]; }
 T view<T>(MeshRef<T> r, uint i) { return r[i]; }
@@ -44,6 +46,8 @@ typealias View<T> = T*;
 typealias Address = uint64_t;
 
 [ForceInline] bool given<T>(T* r) { return r != nullptr; }
+[ForceInline] T* nothing<T>() { return nullptr; }
+[ForceInline] T* nothing_near<T>() { return nullptr; }
 [ForceInline] T* view<T>(T* r) { return r; }
 [ForceInline] T* view<T>(T* r, uint i) { return r + i; }
 [ForceInline] float4 after<T>(T* r, uint n) { return *(float4*)(r + n); }

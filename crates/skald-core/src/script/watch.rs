@@ -25,6 +25,8 @@ struct Inner {
     since: Mutex<Option<Instant>>,
     next: AtomicU32,
     seen: Mutex<HashMap<Place, u32>>,
+    listens: AtomicBool,
+    fresh: Mutex<Vec<(Place, u32)>>,
 }
 #[derive(Clone, Debug)]
 pub struct Hot {
@@ -106,6 +108,14 @@ impl Watch {
     pub fn reset(&self) {
         lock(&self.0.seen).clear();
     }
+    pub fn listen(&self, on: bool) {
+        self.0.listens.store(on, Relaxed);
+    }
+    pub fn heard(&self, out: &mut Vec<Hot>) {
+        let mut all = lock(&self.0.fresh);
+        let sum: u32 = all.iter().map(|(_, n)| *n).sum();
+        out.extend(all.drain(..).map(|(p, n)| Hot { at: p.0, function: p.1, share: n as f32 / sum as f32 }));
+    }
 }
 pub struct Call<'a>(&'a Inner);
 impl Drop for Call<'_> {
@@ -145,6 +155,13 @@ impl Inner {
         });
         if let Some(p) = place {
             *lock(&self.seen).entry(p).or_default() += 1;
+            if self.listens.load(Relaxed) && !p.0.starts_with("bots/") {
+                let mut fresh = lock(&self.fresh);
+                match fresh.iter_mut().find(|f| f.0 == p) {
+                    Some(f) => f.1 += 1,
+                    None => fresh.push((p, 1)),
+                }
+            }
         }
         Ok(VmState::Continue)
     }

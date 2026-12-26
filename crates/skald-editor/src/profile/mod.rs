@@ -1,6 +1,12 @@
 mod chart;
+mod files;
 mod flame;
+mod head;
+mod state;
 mod table;
+#[cfg(test)]
+mod tests;
+mod why;
 
 use crate::{
     action::Action,
@@ -8,111 +14,67 @@ use crate::{
     panel::{Home, Panel, PanelInfo},
     theme::{self, icons, widgets},
 };
-use egui::{Color32, Rect, RichText, Ui, UiBuilder};
-use std::collections::{HashMap, VecDeque};
+use egui::{Color32, Rect, Ui, UiBuilder};
+use skald_profile::{Group, Lane, Section};
+
+pub use skald_profile::{Frame, Pass, Recording, Tape, WAIT};
+pub use state::{Profile, Source};
 
 pub const PANEL: PanelInfo = PanelInfo {
     id: "profile",
     title: "Profiler",
     icon: icons::CHART_LINE,
-    help: "Where the time of a frame goes, on the processor and on the graphics card",
+    help: "Where the time of a frame goes, and why the game stutters",
     home: Home::Bottom,
     actions: ACTIONS,
     make: || Box::new(Profiler),
 };
 const ACTIONS: &[Action] = &[
-    Action::new("profile.hold", "Stop or continue the profiler", "", |cx| {
-        let p = &mut cx.ed.profile;
-        p.pick = if p.pick.is_none() { p.last() } else { None };
+    Action::new("profile.hold", "Stop or continue the profiler", "", |cx| cx.ed.profile.hold())
+        .icon(icons::PAUSE)
+        .toggle(|cx| cx.ed.profile.pick.is_some()),
+    Action::new("profile.next", "Show the next stutter", "", |cx| cx.ed.profile.skip())
+        .icon(icons::SKIP_FORWARD)
+        .when(|cx| !cx.ed.profile.shown().stutters.is_empty()),
+    Action::new("profile.mark", "Compare from now on", "", |cx| cx.ed.profile.mark())
+        .icon(icons::BOOKMARK_SIMPLE)
+        .toggle(|cx| cx.ed.profile.was.is_some()),
+    Action::new("profile.target", "Switch the target between 60 and 30 pictures a second", "", |cx| {
+        cx.ed.profile.switch_target();
     })
-    .icon(icons::PAUSE)
-    .toggle(|cx| cx.ed.profile.pick.is_some()),
-    Action::new("profile.mark", "Compare from now on", "", |cx| cx.ed.profile.mark()).icon(icons::BOOKMARK_SIMPLE),
+    .icon(icons::TARGET),
+    Action::new("profile.save", "Save the recording of the profiler …", "", files::ask_name)
+        .icon(icons::FLOPPY_DISK)
+        .when(|cx| !cx.ed.profile.shown().frames.is_empty()),
+    Action::new("profile.open", "Open a recording in the profiler …", "", files::ask_open).icon(icons::FOLDER_OPEN),
+    Action::new("profile.compare", "Compare with a recording …", "", files::ask_compare).icon(icons::SCALES),
 ];
 
-pub const WAIT: &str = "waiting for the card";
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Part {
-    pub name: String,
-    pub depth: u8,
-    pub ms: f32,
-}
-#[derive(Clone, Debug, Default)]
-pub struct Frame {
-    pub nr: u64,
-    pub ms: f32,
-    pub cpu: Vec<Part>,
-    pub gpu: Vec<Part>,
-    pub gpu_ms: f32,
-}
-impl Frame {
-    pub fn cpu_ms(&self) -> f32 {
-        self.cpu.iter().filter(|p| p.depth == 0 && p.name != WAIT).map(|p| p.ms).sum()
-    }
-}
-const KEEP: usize = 600;
-
-#[derive(Default)]
-pub struct Profile {
-    pub frames: VecDeque<Frame>,
-    count: u64,
-    pick: Option<u64>,
-    base: Option<HashMap<String, f32>>,
-    since: u64,
-    awake: u8,
-    by_longest: bool,
-}
-impl Profile {
-    pub fn wants(&self) -> bool {
-        self.awake > 0 && self.pick.is_none()
-    }
-    pub fn rest(&mut self) {
-        self.awake = self.awake.saturating_sub(1);
-    }
-    pub fn push(&mut self, mut f: Frame) {
-        self.count += 1;
-        f.nr = self.count;
-        if self.frames.len() == KEEP {
-            self.frames.pop_front();
-        }
-        self.frames.push_back(f);
-    }
-    fn last(&self) -> Option<u64> {
-        self.frames.back().map(|f| f.nr)
-    }
-    fn shown(&self) -> Option<&Frame> {
-        let hit = self.pick.and_then(|n| self.frames.iter().find(|f| f.nr == n));
-        hit.or(self.frames.back())
-    }
-    fn mark(&mut self) {
-        let old = self.base.take();
-        self.since = self.count;
-        if old.is_none() {
-            self.base = Some(table::means(self.frames.iter()).into_iter().map(|r| (r.key(), r.mean)).collect());
-        }
-    }
+pub fn simple(ms: f32, parts: &[(&'static str, f32)], passes: Vec<Pass>, card_ms: f32) -> Frame {
+    let all = parts.iter().map(|p| p.1).sum();
+    let mut sections = vec![Section { name: "frame", depth: 0, calls: 1, ms: all, own_ms: 0.0 }];
+    sections.extend(parts.iter().map(|&(name, ms)| Section { name, depth: 1, calls: 1, ms, own_ms: ms }));
+    Frame { ms, sections, passes, card_ms, ..Default::default() }
 }
 
-fn ink(name: &str) -> Color32 {
-    if name == WAIT {
-        return theme::WEAK;
+const INKS: [Color32; 10] = [
+    Color32::from_rgb(0xd9, 0x8c, 0x5f),
+    Color32::from_rgb(0x7f, 0xb5, 0x7a),
+    Color32::from_rgb(0xb9, 0x86, 0xc9),
+    Color32::from_rgb(0xc9, 0x74, 0x86),
+    Color32::from_rgb(0x9c, 0xa8, 0x68),
+    Color32::from_rgb(0x5f, 0xb5, 0xb0),
+    Color32::from_rgb(0xd1, 0xb2, 0x5a),
+    Color32::from_rgb(0x6a, 0x9f, 0xd8),
+    theme::WEAK,
+    Color32::from_rgb(0x8d, 0x93, 0xc4),
+];
+fn tint(lane: Lane, group: Group, name: &str) -> Color32 {
+    if lane != Lane::Card {
+        return INKS[group as usize];
     }
-    const ALL: [(u8, u8, u8); 10] = [
-        (0x6a, 0x9f, 0xd8),
-        (0xd9, 0x8c, 0x5f),
-        (0x7f, 0xb5, 0x7a),
-        (0xb9, 0x86, 0xc9),
-        (0xd1, 0xb2, 0x5a),
-        (0x5f, 0xb5, 0xb0),
-        (0xc9, 0x74, 0x86),
-        (0x8d, 0x93, 0xc4),
-        (0x9c, 0xa8, 0x68),
-        (0xb3, 0x91, 0x78),
-    ];
     let h = name.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
-    let (r, g, b) = ALL[((h >> 32) % ALL.len() as u64) as usize];
-    Color32::from_rgb(r, g, b)
+    INKS[((h >> 32) % 8) as usize]
 }
 
 struct Profiler;
@@ -121,76 +83,29 @@ impl Panel for Profiler {
         0
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
-        cx.ed.profile.awake = 3;
-        head(ui, cx);
-        if cx.ed.profile.frames.is_empty() {
+        let p = &mut cx.ed.profile;
+        p.awake = 3;
+        if let Some(l) = &cx.live {
+            let card = l.gpu.map(|g| g.limits.name.as_str());
+            p.know(&cx.ed.game, card, l.a.info.fps);
+        }
+        head::ui(ui, cx);
+        let p = &mut cx.ed.profile;
+        if p.shown().frames.is_empty() {
             let more = "It fills as soon as the picture moves: play the scene, or turn on the realtime view";
             return widgets::empty(ui, icons::CHART_LINE, "Nothing measured yet", more);
         }
+        let mut go = why::ui(ui, p);
         let all = ui.available_rect_before_wrap();
-        let (left, right) = all.split_left_right_at_x(all.right() - (all.width() * 0.38).clamp(280.0, 520.0));
-        let (top, low) = left.split_top_bottom_at_y(left.top() + (left.height() * 0.5).clamp(60.0, 220.0));
-        let mut part = |r: Rect, f: fn(&mut Ui, &mut Profile)| {
-            ui.scope_builder(UiBuilder::new().max_rect(r), |ui| f(ui, &mut cx.ed.profile));
-        };
-        part(top, chart::ui);
-        part(low, flame::ui);
-        part(right, table::ui);
-    }
-}
-fn head(ui: &mut Ui, cx: &mut Cx) {
-    ui.add_space(3.0);
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 3.0;
-        ui.add_space(6.0);
-        let p = &mut cx.ed.profile;
-        let held = p.pick.is_some();
-        let (icon, tip) = if held { (icons::PLAY, "Continue") } else { (icons::PAUSE, "Stop and look at this frame") };
-        if widgets::mini(ui, icon, tip).clicked() {
-            p.pick = if held { None } else { p.last() };
+        let (left, right) = all.split_left_right_at_x(all.right() - (all.width() * 0.4).clamp(330.0, 560.0));
+        let (top, low) = left.split_top_bottom_at_y(left.top() + (left.height() * 0.45).clamp(60.0, 220.0));
+        let at = |r: Rect| UiBuilder::new().max_rect(r);
+        ui.scope_builder(at(top), |ui| chart::ui(ui, p));
+        ui.scope_builder(at(low), |ui| flame::ui(ui, p));
+        let line = ui.scope_builder(at(right), |ui| table::ui(ui, p)).inner;
+        go = line.or(go);
+        if let Some(at) = go {
+            crate::code::go(cx, &at);
         }
-        let on = p.base.is_some();
-        let tip = "Remember these times and show what changes against them from now on";
-        if widgets::tool(ui, true, on, theme::icon(icons::BOOKMARK_SIMPLE), tip, 26.0).clicked() {
-            p.mark();
-        }
-        ui.separator();
-        if let Some(f) = p.shown() {
-            let one = |t: &str, ms: f32| format!("{t} {ms:.1} ms");
-            let fps = 1000.0 / f.ms.max(0.01);
-            let all =
-                [one("Frame", f.ms), format!("{fps:.0} fps"), one("Processor", f.cpu_ms()), one("Card", f.gpu_ms)];
-            ui.label(RichText::new(all.join("    ")).size(12.0).color(theme::BRIGHT));
-            let slow = if f.cpu_ms() > f.gpu_ms { "the processor" } else { "the graphics card" };
-            ui.label(RichText::new(format!("   {slow} takes longer")).size(12.0).color(theme::WEAK));
-        }
-        if let (true, Some(l)) = (cx.ed.play.on(), &cx.live) {
-            let n = l.game.world.borrow().entities.len();
-            ui.label(RichText::new(format!("   {n} things")).size(12.0).color(theme::WEAK));
-        }
-    });
-    ui.add_space(2.0);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    pub(super) fn frame(ms: f32, parts: &[(&str, u8, f32)]) -> Frame {
-        let part = |p: &(&str, u8, f32)| Part { name: p.0.into(), depth: p.1, ms: p.2 };
-        Frame { ms, cpu: parts.iter().map(part).collect(), gpu_ms: 1.0, ..Default::default() }
-    }
-    #[test]
-    fn a_stopped_profiler_keeps_its_frame() {
-        let mut p = Profile { awake: 1, ..Default::default() };
-        (0..KEEP + 5).for_each(|k| p.push(frame(k as f32, &[])));
-        assert_eq!((p.frames.len(), p.shown().unwrap().ms), (KEEP, KEEP as f32 + 4.0));
-        p.pick = Some(100);
-        assert!(!p.wants());
-        assert_eq!(p.shown().unwrap().nr, 100);
-    }
-    #[test]
-    fn parts_inside_parts_count_once() {
-        let parts = [("step", 0, 3.0), ("script", 1, 2.0), ("draw", 0, 1.0), (WAIT, 0, 5.0)];
-        assert_eq!(frame(9.0, &parts).cpu_ms(), 4.0);
     }
 }

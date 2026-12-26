@@ -1,9 +1,11 @@
+mod authors;
+
 use super::{
     Project,
     file::{Blocks, File},
     files::Shift,
 };
-use crate::{ThingId, text::Block};
+use crate::{ThingId, actions::Author, text::Block};
 use anyhow::Result;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -86,6 +88,9 @@ pub struct History {
     floor: usize,
     pub news: Changes,
     trouble: Option<String>,
+    by: BTreeMap<u64, Author>,
+    speaker: Option<Author>,
+    tasks: BTreeMap<String, String>,
 }
 
 impl Project {
@@ -270,10 +275,6 @@ impl Project {
     }
     pub fn step_id(&self) -> u64 {
         self.history.done.last().map_or(0, |s| s.nr)
-    }
-    pub(super) fn last_outside(&self) -> impl Iterator<Item = (&str, &Blocks, &Blocks)> {
-        let s = self.history.done.last().filter(|s| s.outside);
-        s.into_iter().flat_map(|s| &s.diffs).map(|d| (d.file.as_str(), &d.old, &d.new))
     }
     pub fn take_changes(&mut self) -> Changes {
         std::mem::take(&mut self.history.news)

@@ -1,6 +1,6 @@
 use super::{
     cards::{Card, join, last, parent},
-    deed,
+    deed, packs,
 };
 use crate::{
     drag::{self, Load},
@@ -8,7 +8,7 @@ use crate::{
     theme, viewport,
 };
 use egui::{Id, LayerId, Order, Rect, Stroke, StrokeKind, Ui, vec2};
-use skald_edit::Item;
+use skald_edit::{Item, Value};
 
 enum Wish {
     Move(Vec<(String, String)>),
@@ -22,6 +22,9 @@ pub fn load(cx: &Cx, card: &Card) -> Load {
     let assets: Vec<_> = all.iter().filter_map(|c| Some(c.entry.as_ref()?.asset.clone())).collect();
     if assets.len() == all.len() {
         return Load::Assets(assets);
+    }
+    if let Some(name) = card.path.as_deref().filter(|_| all.len() == 1).and_then(packs::component) {
+        return Load::Component { name, values: Value::Null };
     }
     Load::Files(all.iter().filter_map(|c| c.path.clone()).collect())
 }
@@ -45,6 +48,9 @@ fn wish(cx: &Cx, load: &Load, dir: &str) -> Option<Wish> {
     let moves: Vec<_> = files.into_iter().filter(|f| parent(f) != dir && f != dir).collect();
     if moves.is_empty() {
         return None;
+    }
+    if let Some(name) = moves.iter().find_map(|f| packs::of(f)) {
+        return Some(Wish::No(format!("This comes from the package {name} and stays there")));
     }
     let moves: Vec<(String, String)> = moves.into_iter().map(|f| (f.clone(), join(dir, last(&f)))).collect();
     let no = moves.iter().find_map(|(from, to)| cx.ed.docs.p.why_not(from, to));

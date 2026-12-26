@@ -4,6 +4,7 @@
 #include "composite_paint.slang"
 #include "haze.slang"
 #include "material_pixel.slang"
+#include "raster_lamps.slang"
 #include "sky.slang"
 #include "sun_shadow.slang"
 #include "surface_light.slang"
@@ -31,7 +32,16 @@ float3 lit(Scene f, GOut o, float3 p, int2 px) {
     bool shown = dot(s.n, f.sun_dir) > 0 || s.special > .01 || s.sss > 0;
     s.sun = shown ? sun_shadow(f, p, g, float2(px)) : 0;
     bool skin = is_kind(s.special, K_SKIN), only_lamps = skin || is_kind(s.special, K_HAIR);
-    s.spec = only_lamps ? float3(0) : mirrored(f, p, reflect(-s.v, s.n), s.rough);
+    if (only_lamps) {
+        s.spec = lamps_on_face(f, p, skin ? g : s.n, skin ? WRAP_SKIN : WRAP_HAIR, skin ? g : s.n);
+    } else {
+        LampSurf face = face_of(p, s.n, s.v, s.albedo, o.material);
+        face.channels = CHANNELS;
+        if (face.eye) face.nd = g;
+        LampSum near = lamps_on(f, face, g);
+        s.diff += near.diff;
+        s.spec = mirrored(f, p, reflect(-s.v, s.n), s.rough) + near.spec;
+    }
     if (is_kind(s.special, K_FUR)) return fur(f, s, normalize(e * 2 - 1));
     if (RICH && is_kind(s.special, K_PAINT)) return paint(f, s, e);
     if (RICH && is_fabric(s.special)) return fabric(f, s, e);

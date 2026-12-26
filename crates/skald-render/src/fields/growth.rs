@@ -44,6 +44,7 @@ impl Growth {
         res: &Resources,
         v: &View,
         sheet: &dyn Fn(u32) -> u32,
+        turn: &dyn Fn(KindGpu) -> KindGpu,
     ) -> Result<Option<FieldGpu>> {
         let mut soil = self.soil();
         if soil.top == 0 {
@@ -51,7 +52,7 @@ impl Growth {
         }
         soil.follow(cmd, &res.gpu)?;
         let Some(card) = &soil.card else { return Ok(None) };
-        let kinds: Vec<KindGpu> = self.sorts.iter().map(|s| self.kind(res, s, sheet)).collect();
+        let kinds: Vec<KindGpu> = self.sorts.iter().map(|s| turn(self.kind(res, s, sheet))).collect();
         Ok(Some(FieldGpu {
             seeds: card.seeds.addr,
             blocks: card.balls.addr,

@@ -1,7 +1,12 @@
 mod cost;
 
 use super::crew::{self, Seat};
-use crate::{engine::idle, net::Weather, perf::limits};
+use crate::{
+    engine::idle,
+    net::Weather,
+    perf::limits,
+    record::{file, steps::Steps},
+};
 use anyhow::Result;
 use cost::{Cost, Spent, too_much};
 use serde_json::json;
@@ -42,6 +47,7 @@ impl TestResult {
 pub struct TestOpts<'a> {
     pub bot: Option<&'a str>,
     pub jobs: Option<usize>,
+    pub record: bool,
 }
 pub fn test(root: &Workspace, game: &str, o: TestOpts, said: impl Fn(&TestResult) + Sync) -> Result<Vec<TestResult>> {
     let mut a = Assets::open(root, game)?;
@@ -60,7 +66,7 @@ pub fn test(root: &Workspace, game: &str, o: TestOpts, said: impl Fn(&TestResult
     let jobs = o.jobs.unwrap_or_else(crew::usual);
     let slow = |r: &TestResult| r.ok && !too_much(&table, &r.spent).is_empty();
     let all = crew::all(&bots, jobs, |b, seat| {
-        let r = play(root, a, b, seat)?;
+        let r = play(root, a, b, seat, o.record)?;
         if jobs == 1 || !slow(&r) {
             said(&r);
         }
@@ -69,7 +75,7 @@ pub fn test(root: &Workspace, game: &str, o: TestOpts, said: impl Fn(&TestResult
     let mut all: Vec<TestResult> = all.into_iter().collect::<Result<_>>()?;
     for r in all.iter_mut().filter(|r| slow(r)) {
         if jobs > 1 {
-            let again = crew::all(std::slice::from_ref(&r.bot), 1, |b, seat| play(root, a, b, seat));
+            let again = crew::all(std::slice::from_ref(&r.bot), 1, |b, seat| play(root, a, b, seat, o.record));
             *r = again.into_iter().next().expect("one bot, one result")?;
         }
         let bad = too_much(&table, &r.spent);
@@ -84,7 +90,7 @@ pub fn test(root: &Workspace, game: &str, o: TestOpts, said: impl Fn(&TestResult
     cost::remember(root, game, all.iter().map(|r| (&r.bot[..], &r.spent[..])));
     Ok(all)
 }
-fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat) -> Result<TestResult> {
+fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat, record: bool) -> Result<TestResult> {
     let t = Instant::now();
     let src = a.text(&format!("bots/{bot}.luau"))?;
     let scene = scene(&src).unwrap_or_else(|| a.info.start.clone());
@@ -105,10 +111,14 @@ fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat) -> Result<Test
     let sound = head(&src, "sound").is_some_and(|s| s == "true");
     let mut audio = if sound { Some(Audio::tape(&a.sounds())?) } else { None };
     let (mut secs, mut cost) = (0.0, Cost::default());
+    let mut steps = record.then(Steps::default);
     let (ok, mut text) = loop {
         let scene = g.world.borrow().scene_name.clone();
         if let Err(e) = cost.step(&scene, || g.tick(a, idle(), [1920, 1080])) {
             break (false, format!("{e:#}"));
+        }
+        if let Some(s) = &mut steps {
+            s.note(&g, secs, cost.last());
         }
         if let Some(e) = g.script.faults().first() {
             break (false, e.clone());
@@ -131,6 +141,11 @@ fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat) -> Result<Test
         let p = root.join(format!("cache/tests/{bot}.replay"));
         g.replay.save(&p)?;
         text += &format!("\n        Recording: skald replay load {}", p.display());
+    }
+    if let Some(s) = &steps {
+        let to = file::place(root, a.name(), &format!("test-{bot}"));
+        file::write(&to, &s.recording(a.name()))?;
+        text += &format!("\n        {} slow steps: skald perf stutters --file {}", s.found(), to.display());
     }
     let f = g.world.borrow().figures;
     let per = |s: f64| s * 1000.0 / f64::from(f.frames.max(1));

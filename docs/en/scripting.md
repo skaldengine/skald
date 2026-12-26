@@ -30,6 +30,7 @@ This page names everything a script can call, by object. A subject with a page o
 | drive, race, fly | [Cars and planes](#cars-and-planes) |
 | play with others | [`skald/net`](#skaldnet) |
 | find a mistake, see it line by line | [Stopping a script](debugging.md) |
+| see while typing what there is | [Completion in your editor](completion.md) |
 
 ### The smallest script
 
@@ -459,7 +460,7 @@ Further fields of entities with a `character`:
 | `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride`, `lead`, `swimming`, `flying` |
 | `e:fall{ … }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand(secs)`, `e:slack(bone, share)` | [Ragdoll](physics.md#ragdolls): fall, let a limb give way, get up again |
 | `e:grab(item, { bone, at, force })`, `e:throw(velocity)`, `e:loosen(collider, mass)` | [Carry and throw](physics.md#in-scripts) loose things |
-| `e:leaps()` | The jumps that a character with [traversal](traversal.md#without-the-module) could do from here |
+| `e:leaps()` | How often a character with [traversal](traversal.md#without-the-module) has jumped so far, from the ground or from one hold to the next |
 
 What a character does by itself is in [Characters that think](ai.md):
 

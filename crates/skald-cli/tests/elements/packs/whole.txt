@@ -1,0 +1,26 @@
+bar "Files"
+  button "Files" on
+  button "Close"
+  button "Console"
+  button "Close"
+  button "Play changes"
+  button "Close"
+  button "Animation"
+  button "Close"
+panel "Files"
+  section "Kinds" closed
+  section "Folders" closed
+  section "Packages" open
+  row "lanterns" on
+  field "Search the files" = ""
+  button "Make something new"
+  slider "Size of the pictures" = "104"
+  text "lanterns 1.2.0"
+  text "Lamps for dark corners. Read only"
+  tile "post" = "lanterns"
+  tile "lanterns/post" = "lanterns"
+  tile "lantern_glass" = "lanterns"
+  tile "README.md" = "lanterns"
+  tile "materials.toml" = "lanterns"
+  tile "package.toml" = "lanterns"
+  tile "init.luau" = "lanterns"

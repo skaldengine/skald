@@ -226,7 +226,7 @@ fn seen<'a>(cx: &'a Cx, info: &'a Info) -> filter::Seen<'a> {
         selected: cx.ed.select.items().iter().any(|i| i.thing == info.id),
         hidden: cx.ed.select.is_hidden(info.id),
         locked: cx.ed.select.is_locked(info.id),
-        agent: cx.ed.review.has(info.id),
+        by: cx.ed.review.authors(info.id).collect(),
     }
 }
 pub fn actions(ui: &mut Ui, cx: &mut Cx, ids: &[&str]) {

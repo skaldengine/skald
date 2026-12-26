@@ -1,0 +1,4 @@
+[[entity]]
+name = "post"
+model = "post"
+pos = [0, 0.4, 0]

@@ -62,7 +62,7 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx, what: Named, name: &str) {
     }
 }
 pub fn turn(cx: &mut Cx, forward: bool, n: usize) -> Result<Option<String>> {
-    let clean = !cx.ed.docs.p.is_dirty();
+    let (clean, before) = (!cx.ed.docs.p.is_dirty(), cx.ed.docs.p.step_id());
     let (mut last, mut named, mut trouble) = (None, false, None);
     for _ in 0..n {
         let p = &mut cx.ed.docs.p;
@@ -90,6 +90,10 @@ pub fn turn(cx: &mut Cx, forward: bool, n: usize) -> Result<Option<String>> {
         }
         stay(cx, &[&to, &from]);
     }
+    if forward {
+        cx.ed.heed_others(before);
+    }
+    cx.ed.review.tidy(&cx.ed.docs.p);
     if named && clean {
         cx.ed.save();
     }

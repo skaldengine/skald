@@ -3,12 +3,13 @@
 One program does everything:
 
 ```sh
-skald [--game GAME] [--validate] COMMAND
+skald [--game GAME] [--as NAME] [--validate] COMMAND
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--game GAME` | see below | The game: its folder, or its name. May stand before or after the command. |
+| `--as NAME` | see [Agents](agents.md#who-did-it) | Who changes something, for the history of the editor. May stand before or after the command. |
 | `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer, missing barriers included. Must stand before the command. |
 
 `skald --version` prints the version. `skald --help` lists the commands that work on their own, `skald docs commands` the live ones, and `skald COMMAND --help` the arguments of one of either kind.
@@ -40,6 +41,7 @@ None of them is needed. They count for one start of the program.
 
 | Variable | Meaning |
 |---|---|
+| `SKALD_AGENT` | Name of the agent that calls Skald, like `--as` for every command |
 | `SKALD_HOME` | Folder of the engine, the one with `shaders/`. Otherwise it is looked for beside the program and in the folders above |
 | `SKALD_SLANGC` | Path of the shader compiler `slangc`. Otherwise `tools/slang/bin` of the engine, then the `PATH` |
 | `SKALD_CARD` | [Which graphics card](graphics-cards.md), if there are several |
@@ -116,7 +118,7 @@ It prints lines, no JSON: one for the model, one for the materials, `Note:` line
 
 ### `skald vscode`
 
-Installs the [extension for VS Code](debugging.md#in-vs-code) into every editor of this family it finds: VS Code, VSCodium, Cursor, Windsurf. `skald vscode --out skald.vsix` only writes the file. It works without a game.
+Installs the extension for VS Code, which [stops scripts](debugging.md#in-vs-code) and [completes them](completion.md), into every editor of this family it finds: VS Code, VSCodium, Cursor, Windsurf. `skald vscode --out skald.vsix` only writes the file. It works without a game.
 
 ### `skald blender`
 
@@ -486,9 +488,9 @@ Everything is fine
 
 With errors there is one line per error, then `2 error(s) found`, and exit code 1.
 
-### `skald test [bot] [--jobs N]`
+### `skald test [bot] [--jobs N] [--record]`
 
-Runs the bots in `bots/`, `--jobs` limits how many at the same time. Compares what a step costs with [`budget.toml`](performance.md#limits-for-a-scene). No graphics card needed. See [Bots](testing.md#bots).
+Runs the bots in `bots/`, `--jobs` limits how many at the same time. Compares what a step costs with [`budget.toml`](performance.md#limits-for-a-scene). No graphics card needed. `--record` keeps the last 600 steps of every bot in `cache/perf/<game>/test-<bot>.json`, for [`skald perf stutters --file`](performance.md#without-a-graphics-card). See [Bots](testing.md#bots).
 
 ```sh
 skald test                 # all of them
@@ -690,9 +692,11 @@ Scenes, prefabs and scripts keep their form, unless you ask for the new one: `--
 
 The answer has `changed` (the files), `look_at` (`file`, `line` and `why`: places that need a person) and `old_files`, the folder in `cache/upgrade/` with every file as it was. All new files are written beside the old ones first and take their place only when everything is converted. If something goes wrong, or the game does not load afterwards, the old files come back. After a power cut the next `skald upgrade` does that.
 
+Until then `skald dev`, `play`, `test` and `build` say that only some of the files are new.
+
 ### `skald types`
 
-Writes `types/skald.d.luau`: every name a script can use and every component of the game, for the completion of your editor. The answer says which lines the settings of VS Code need. Once the file is there, `skald dev` keeps it up to date. If the game uses packages, it also writes `.luaurc`, so that the editor finds `require("@name")`. See *Completion in your editor* in `docs/en/objects.md` of the engine.
+Writes what an editor needs to complete scripts and explain the engine: `types/skald.d.luau` with every name a script can use and every component of the game, `.luaurc` for `require`, and the modules of the engine to read in `cache/types/`. Once the files are there, `skald dev` keeps them up to date. The answer has the settings for the language server. In VS Code the extension of `skald vscode` does all of this, see [Completion in your editor](completion.md).
 
 ### `skald build`
 
@@ -858,6 +862,7 @@ skald object ground crate barrel vase              # set down onto what is below
 skald object vary tag:tree --turn 180 --scale 0.2  # no two look the same
 skald component list light
 skald edit undo
+skald edit begin "Make the market warmer"
 skald git keep "The lamps are warmer"
 skald git back last --file scenes/start.toml
 ```
@@ -866,7 +871,9 @@ What is needed stands by its place, everything else is `--name value` or `--name
 
 If the editor or `skald dev` runs for this game, the command goes there: it counts for the scene that is shown and `skald edit undo` takes it back. Changes that somebody made to the files by hand are not taken back that way. Without either the command writes into the files directly and nobody remembers the step. `object keep` needs the running game, since it writes down where something is now. `object align`, `spread` and `ground` measure the models and the scene as they are in the files, so they need nothing that runs.
 
-The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. `skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
+`skald edit begin "Make the market warmer"` and `skald edit end` bundle what an agent does in between, so that the human can accept or reject it as one task in [*Review*](editor.md#working-beside-others). Both need the editor or `skald dev`.
+
+The answer has `changed` with object, key, old and new value, file and line, at most 20 of them and then `changed_in_all`, and `warnings` if there are any. An agent also reads in `review` what becomes of its change: `open` counts and will be looked at, `none` counts and nobody looks through it, `waiting` has not happened yet. `skald edit proposal p7` says what became of a change that waited. Without an editor an agent needs `--yes` to delete a file or more than 20 objects. `skald component list` is short: with a name it shows one component with all its keys, with `--full` all of them.
 
 ### `skald merge-file`
 
@@ -982,8 +989,11 @@ More about some of them:
 | `debug where` | | `on`, `stopped` with `file`, `line`, `why` and `text`, `stack`, `courses`, `notes`. Other commands that need the game to run are refused while a script is stopped |
 | `match PICTURE` | | Values for exposure, contrast, saturation, `grade`, vignette and fog, with pictures before and after |
 | `net` | | `server`, `online`, `me`, `players` with `name`, `ping`, `bot`, `watcher`, `figure`, and `numbers` |
-| `perf` | `WHAT`: `cpu`, `cores`, `scripts`, `memory`, `savings`, `budget`, `history`, `hitches` | Milliseconds per pass or part. `--frames` is 90 for the card, 240 for the processor, 120 for `cores`, 900 for `scripts` |
+| `perf` | `WHAT`: `cpu`, `cores`, `scripts`, `memory`, `savings`, `budget`, `history`, `stutters`, `frame`, `record`, `compare`, `hitches` | Milliseconds per pass or part. `--frames` is 90 for the card, 240 for the processor, 120 for `cores`, 900 for `scripts` |
 | `perf savings` | `--without LIST`, `--of LIST` | What each [shortcut](performance.md#shortcuts) of the renderer saves in this view |
+| `perf stutters`, `perf frame [NR]` | `--file RECORDING` | [Why the game stutters](performance.md#why-does-my-game-stutter), and everything that happened in one frame. With `--file` no game has to run |
+| `perf record` | `--out FILE`, `--frames N` (120 to 600) | Keeps the last 600 frames in a file, or plays new ones first |
+| `perf compare` | `--before RECORDING`, `--file RECORDING` | What became [faster or slower](performance.md#before-and-after) |
 | `perf history`, `perf budget` | `--scene NAME`, `--write 1` | Earlier measurements, and the limits of `budget.toml`, written from what was measured if you like |
 | `place WHAT` | `--on`, `--against`, `--beside NAME:SIDE`, `--facing`, `--reachable`, `--near`, `--far` (8 m), `--gap` (0.3 m), `--scale`, `--name`, `--count` (3, at most 12), `--apply N`, `--picture` | `proposals` with `pos`, `yaw`, `on`, `size`, `score`, `why`, and `written` after `--apply` |
 | `save` | `list`, `show SLOT`, `write SLOT --name TEXT`, `load SLOT`, `delete SLOT` | `saves` and `folder`, or `head` and `store` of one, `saved`, `deleted` |

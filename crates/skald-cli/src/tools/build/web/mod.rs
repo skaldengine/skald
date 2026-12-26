@@ -34,6 +34,7 @@ pub struct Site {
     title: String,
     game: String,
     files: BTreeMap<String, PathBuf>,
+    engine: u64,
     first: u64,
     packs: u64,
 }
@@ -51,7 +52,7 @@ pub fn build(root: &Workspace, game: &str, out: Option<PathBuf>, program: Option
     let zip = beside(&dist)?;
     archive::write(&zip, &site.files)?;
     report(&dist, t);
-    println!("The first picture needs {:.1} MB, the whole game {:.1} MB.", mega(site.first), mega(site.packs));
+    println!("{}", site.sizes());
     if site.packs > LARGE {
         println!("That is much for a page. Pages such as itch.io often allow less. See: skald docs browser");
     }
@@ -99,6 +100,7 @@ impl Site {
             title: a.info.title.clone(),
             game: game.into(),
             files: player.files()?,
+            engine: player.size()?,
             first: player.size()?,
             packs: 0,
         };
@@ -151,6 +153,13 @@ impl Site {
         let to = format!("{dir}{stem}-{}.{end}", short(&sum));
         self.files.insert(to.clone(), from.into());
         Ok((to, sum, files::size(from)?))
+    }
+    fn sizes(&self) -> String {
+        let [first, engine, packs] = [self.first, self.engine, self.packs].map(mega);
+        format!(
+            "Up to the first picture a browser loads {first:.1} MB. {engine:.1} MB of it are the engine, the same for \
+             every game. All packs of this game together have {packs:.1} MB."
+        )
     }
     fn write(&self, dist: &Path) -> Result<()> {
         clear(dist, PAGE)?;

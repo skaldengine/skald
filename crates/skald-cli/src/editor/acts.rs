@@ -1,4 +1,4 @@
-use super::desk::Desk;
+use super::{desk::Desk, held};
 use crate::{
     acts,
     dev::{Dev, Request, running, seen},
@@ -6,9 +6,11 @@ use crate::{
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 use skald_core::{assets::Folder, world::World};
-use skald_edit::actions::{ALL, Args, Effect, find};
+use skald_edit::actions::{ALL, Args, Effect, Who, find};
 use skald_editor::{Cx, Editor, library, naming, toast::Tone};
 use std::{cell::RefCell, time::Instant};
+
+pub(super) const PLAYS: &str = "The game is running in the editor. Stop it, then files can move";
 
 impl Desk {
     pub(super) fn obey(&mut self) {
@@ -20,7 +22,7 @@ impl Desk {
 }
 pub(super) fn obey(dev: &mut Dev, ed: &mut Editor, world: Option<&RefCell<World>>) -> bool {
     let all = dev.asked();
-    let any = !all.is_empty();
+    let any = held::carry_on(ed) || !all.is_empty();
     for r in all {
         let t = Instant::now();
         let answer = act(ed, world, &r);
@@ -36,18 +38,31 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
     let cam = ed.look.view();
     let args = seen(&r.cmd, args, || Some(([cam.pos, cam.pivot()], cam.fov)));
     let action = find(ALL, &r.cmd)?;
+    if r.cmd == "edit.proposal" {
+        action.check(&args)?;
+        return ed.review.proposals.tell(args.text("id").unwrap_or_default());
+    }
     let changes = action.effect == Effect::Changes && !args.yes("dry");
     let walks = changes && action.group() == "edit";
     let carries = changes && (action.group() == "file" || action.name == "scene.new");
-    ensure!(!carries || !ed.play.on(), "The game is running in the editor. Stop it, then files can move");
+    ensure!(!carries || !ed.play.on(), PLAYS);
     let mut asked = args;
     if walks {
         asked.0.insert("dry".into(), json!(true));
     }
     let folder = Folder::open(&ed.root, &ed.game)?;
     ed.disk_changed();
-    let (was_dirty, scene) = (ed.docs.p.is_dirty(), ed.docs.scene.clone());
-    let mut answer = acts::act(&mut ed.docs.p, &folder, Some(&scene), &r.cmd, &asked)?;
+    if changes && r.by.kind == Who::Agent {
+        ensure!(
+            !walks || !ed.review.ways.asks(),
+            "here the human looks at every change first, so nothing needs undoing"
+        );
+        if let Some(answer) = held::hold(ed, &folder, r, &asked)? {
+            return acts::told(&r.cmd, answer);
+        }
+    }
+    let (was_dirty, scene, before) = (ed.docs.p.is_dirty(), ed.docs.scene.clone(), ed.docs.p.step_id());
+    let mut answer = ed.docs.p.signed(&r.by, |p| acts::act(p, &folder, Some(&scene), &r.cmd, &asked))?;
     if walks {
         let count = answer.more.get("text").and_then(Value::as_array).map_or(0, Vec::len);
         naming::turn(&mut Cx { ed: &mut *ed, live: None }, r.cmd == "edit.redo", count)?;
@@ -55,9 +70,23 @@ fn act(ed: &mut Editor, world: Option<&RefCell<World>>, r: &Request) -> Result<V
     if carries {
         library::moved(&mut Cx { ed: &mut *ed, live: None }, answer.more.get("moved"));
     }
+    if changes && !walks {
+        ed.heed_others(before);
+        if r.by.kind == Who::Agent {
+            answer.more.insert("review".into(), json!(ed.review.ways.fate()));
+        }
+    }
+    if let Some(task) = answer.more.get("task").and_then(Value::as_str).filter(|_| r.cmd == "edit.begin") {
+        ed.toasts.add(Tone::Agent, format!("{}: {task}", r.by.title()));
+    }
     if changes {
         let step = answer.undo.clone().unwrap_or_else(|| acts::help::spoken(&r.cmd));
-        ed.toasts.add(Tone::Agent, step);
+        let (tone, step) = match (r.by.kind, r.by.name.as_str()) {
+            (Who::Human, _) => (Tone::Info, step),
+            (_, "") => (Tone::Agent, step),
+            (_, name) => (Tone::Agent, format!("{name}: {step}")),
+        };
+        ed.toasts.add(tone, step);
         if !was_dirty {
             ed.save();
         }

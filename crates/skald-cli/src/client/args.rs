@@ -54,7 +54,7 @@ fn value(a: &Arg, v: &str) -> Result<Value> {
             Some(b) => json!(b),
             None => bail!("{}: expected true or false", a.name),
         },
-        Kind::Text if matches!(a.name, "out" | "file") => json!(std::path::absolute(v)?),
+        Kind::Text if matches!(a.name, "out" | "file" | "before") => json!(std::path::absolute(v)?),
         _ => json!(v),
     })
 }
@@ -76,6 +76,8 @@ mod tests {
         );
         let m = args(find("perf").unwrap(), &w("hitches 3")).unwrap();
         assert_eq!((Args(&m).text("what"), Args(&m).num("nr")), (Some("hitches"), Some(3.0)));
+        let m = args(find("perf").unwrap(), &w("compare --before a.json")).unwrap();
+        assert!(std::path::Path::new(m["before"].as_str().unwrap()).is_absolute());
         assert!(args(c, &w("--nosuchoption 1")).is_err());
     }
 }
