@@ -139,10 +139,10 @@ impl Town {
     pub fn step(&mut self, s: &mut Stage, clock: &Clock) {
         self.look_at(clock);
         let now = self.now;
-        let mut at = std::time::Instant::now();
+        let mut at = skald_work::Instant::now();
         let mut lap = |k: usize, spent: &mut [u64; 4]| {
             spent[k] = at.elapsed().as_nanos() as u64;
-            at = std::time::Instant::now();
+            at = skald_work::Instant::now();
         };
         self.fresh(s);
         self.let_go(s);

@@ -39,7 +39,7 @@ impl Grasps {
         known.insert(key.clone(), None);
         drop(known);
         let me = self.clone();
-        rayon::spawn(move || {
+        crate::apace::later("grasp", move || {
             let r = me.cook.mesh(&key.0).and_then(|m| m.surface()).ok().and_then(|t| f(&t));
             me.known.lock().unwrap_or_else(PoisonError::into_inner).insert(key, r);
         });

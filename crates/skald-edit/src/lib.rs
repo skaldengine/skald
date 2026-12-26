@@ -1,5 +1,6 @@
 pub mod actions;
 pub mod effect;
+pub mod git;
 mod project;
 pub mod schema;
 mod text;

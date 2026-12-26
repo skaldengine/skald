@@ -22,6 +22,11 @@ impl Editor {
         (self.sync.seen, self.sync.last) = (u64::MAX, None);
     }
     pub fn disk_changed(&mut self) {
+        self.projects.versions.again();
+        if self.projects.versions.holds() {
+            self.sync.outside = true;
+            return;
+        }
         self.library.again();
         self.sync.outside = self.docs.p.is_open();
         if self.sync.outside {

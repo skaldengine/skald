@@ -1,8 +1,12 @@
 use super::{KINDS, Source};
+use skald_work::Desk;
 use std::{
     collections::{BTreeMap, HashSet},
     path::{Path, PathBuf},
-    sync::mpsc::{Receiver, Sender, channel},
+    sync::{
+        Arc,
+        mpsc::{Receiver, channel},
+    },
 };
 
 pub type Read = fn(&Path) -> std::io::Result<Vec<u8>>;
@@ -31,7 +35,8 @@ pub struct Library {
     files: Vec<File>,
     round: usize,
     read: Read,
-    tx: Sender<Order>,
+    tx: Desk<Order>,
+    _here: Arc<()>,
     rx: Receiver<(Order, Option<Source>)>,
     missing: HashSet<String>,
 }
@@ -51,20 +56,16 @@ fn load(read: Read, p: &Path) -> Option<Source> {
 }
 impl Library {
     pub fn new(read: Read) -> Self {
-        let (tx, orders) = channel::<Order>();
         let (back, rx) = channel();
-        let work = move || {
-            for o in orders {
+        let here = Arc::new(());
+        let there = Arc::downgrade(&here);
+        let tx = Desk::open("sounds", move |o: Order| {
+            if there.strong_count() > 0 {
                 let s = load(read, &o.path);
-                if back.send((o, s)).is_err() {
-                    break;
-                }
+                let _ = back.send((o, s));
             }
-        };
-        if let Err(e) = std::thread::Builder::new().name("sounds".into()).spawn(work) {
-            log::warn!("Sounds cannot be loaded: {e}");
-        }
-        Self { names: BTreeMap::new(), files: vec![], round: 0, read, tx, rx, missing: HashSet::new() }
+        });
+        Self { names: BTreeMap::new(), files: vec![], round: 0, read, tx, _here: here, rx, missing: HashSet::new() }
     }
     pub fn fill(&mut self, dirs: &[Vec<PathBuf>]) {
         (self.names, self.files, self.round) = (BTreeMap::new(), vec![], self.round + 1);
@@ -91,7 +92,7 @@ impl Library {
         let f = &mut self.files[file];
         if matches!(f.slot, Slot::Idle) {
             f.slot = Slot::Waiting;
-            let _ = self.tx.send(Order { round: self.round, file, path: f.path.clone() });
+            self.tx.send(Order { round: self.round, file, path: f.path.clone() });
         }
     }
     pub fn add(&mut self, name: &str, path: &Path) {
