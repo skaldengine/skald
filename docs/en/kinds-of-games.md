@@ -591,11 +591,12 @@ A figure in a meadow between mountains, stairs, a bridge, a slab that floats up 
 
 | File | What is in it |
 |---|---|
-| `scripts/start.luau` | 69 lines: movement, camera, what the crystal does |
+| `scripts/start.luau` | 35 lines: movement, camera, pause menu |
+| `scripts/components/crystal.luau` | What the crystal does: a [component](objects.md#your-own-components), which any object can have |
 | `scenes/start.toml` | Light, weather, what stands where |
 | `characters/wanderer.toml`, `anims/wanderer.toml` | The figure and its movements |
 
-**Change first.** In `player.new` in `scripts/start.luau` `speed = 1.9` is a walk in metres per second, `sprint = 2.75` the factor for a run, `dist = 3.6` how many metres the camera is away. What happens at the crystal is `run` in the same file. Another figure is `skald import figure.glb` and its name under `model` in `characters/wanderer.toml`.
+**Change first.** In `player.new` in `scripts/start.luau` `speed = 1.9` is a walk in metres per second, `sprint = 2.75` the factor for a run, `dist = 3.6` how many metres the camera is away. What happens at the crystal is `Crystal:answer` in `scripts/components/crystal.luau`. Another figure is `skald import figure.glb` and its name under `model` in `characters/wanderer.toml`.
 
 **Test.** One bot walks through the gate and touches the crystal, one climbs over stairs, bridge, slab and rocks and fails when the figure is at a wrong height.
 
@@ -637,10 +638,10 @@ A meadow at dusk in pixels. Bring three crystals to the stone circle. One of the
 |---|---|
 | `scenes/start.toml`, `scenes/start/` | The maps with one character per tile, trees and bushes |
 | `scripts/start.luau` | The hero, crystals, hearts |
-| `scripts/slimes.luau` | `KINDS`: health, speed and sight of the slimes and their king |
-| `prefabs/`, `sprites/`, `tiles/` | Things and pictures |
+| `scripts/components/slime.luau` | What a slime does: a [component](objects.md#your-own-components) |
+| `prefabs/`, `sprites/`, `tiles/` | Things and pictures. Health, speed and sight of the slimes and their king are in `prefabs/slime.toml` and `prefabs/king.toml` |
 
-**Change first.** `topdown.new(who, { speed = 5.2 })` in `scripts/start.luau`, then `hp`, `speed` in metres per second and `sees` in metres in `KINDS`.
+**Change first.** `topdown.new(who, { speed = 5.2 })` in `scripts/start.luau`, then `hp`, `speed` in metres per second and `sees` in metres of `slime` in `prefabs/slime.toml`.
 
 **Test.** The bot walks to the crystals, fights whatever comes near and brings them home.
 

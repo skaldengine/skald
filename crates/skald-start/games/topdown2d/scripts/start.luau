@@ -1,15 +1,14 @@
 -- Belongs to scenes/start.toml: the hero and his sword, crystals that follow him, the stone circle, the screen.
+-- What a slime does is in scripts/components/slime.luau.
 local topdown = require("skald/topdown")
 local board = require("skald/board")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
-local slimes = require("slimes")
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 local HEARTS = 5
 
-local who, shrine = world:find("hero"), world:find("shrine")
+local who, shrine, king = world:find("hero"), world:find("shrine"), world:find("king")
 -- Every number of the movement can be changed here: skald docs 2d
 local hero = topdown.new(who, { speed = 5.2 })
-local king -- from slimes.luau
 local hearts, safe, blow = HEARTS, 0, 0
 local carried, placed, awake = {}, {}, 0 -- crystals, and how many have reached their socket
 local trail = {}
@@ -47,6 +46,7 @@ local function hurt(from)
         again()
     end)
 end
+on("stung", function(ev) hurt(ev.from) end)
 
 -- The sword reaches 1.7 m to the front and a little to the sides
 local function reached(at, more)
@@ -59,12 +59,13 @@ local function strike()
     hero:hold(0.2, "slash")
     who.vel = hero.dir * 3
     audio:play("jump", { vol = 0.3, pitch = 1.8 })
-    for _, s in table.clone(slimes.all) do
-        if reached(s.e.pos, if s.king then 1 else 0.2) then
+    for _, slime in world:components("slime") do
+        local e = slime.object
+        if slime.hp > 0 and reached(e.pos, if slime.king then 1 else 0.2) then
             cam:shake(0.12)
             audio:play("hurt", { vol = 0.4, pitch = 1.7 })
-            if slimes.hit(s, who.pos) and s == king then
-                world:spawn({ prefab = "crystal", pos = s.e.pos })
+            if slime:hit(who.pos) and slime.king then
+                world:spawn({ prefab = "crystal", pos = e.pos })
                 audio:play("win", { vol = 0.5 })
             end
         end
@@ -138,10 +139,6 @@ local function crystals(dt)
 end
 
 function start()
-    slimes.start()
-    for _, s in slimes.all do
-        if s.king then king = s end
-    end
     audio:loop("wind", "wind", 0.15)
     world.fade = 0
     go(function() tween(1, function(k) world.fade = k end) end)
@@ -156,7 +153,6 @@ function tick(dt)
         if input:pressed("attack") and blow == 0 and hero.state ~= "roll" then strike() end
     end
     hero:step(dt, if state == "play" then nil else { x = 0, y = 0 })
-    slimes.step(dt, who, hurt)
     crystals(dt)
     if state == "won" and input:pressed("use") then again() end
 end
@@ -179,9 +175,10 @@ function draw()
     local text = "Bring three crystals to the stone circle"
     ui:text(w / 2, 940, text, { size = 30, align = 0.5, color = { 1, 0.95, 0.85, hint * 0.9 } })
     board.keys({ { "move", "Walk" }, { "attack", "Strike" }, { "dodge", "Roll" } }, { secs = 14 })
-    if king and king.hp > 0 and vector.magnitude(king.e.pos - who.pos) < 9 then
+    local boss = king and king.alive and king:get("slime")
+    if boss and boss.hp > 0 and vector.magnitude(king.pos - who.pos) < 9 then
         ui:rect(w / 2 - 304, 56, 608, 20, { 0.08, 0.05, 0.14, 0.8 })
-        ui:rect(w / 2 - 300, 60, 600 * king.hp / king.kind.hp, 12, { 0.95, 0.45, 0.85, 1 })
+        ui:rect(w / 2 - 300, 60, 600 * boss.hp / boss.full, 12, { 0.95, 0.45, 0.85, 1 })
     end
     if state == "won" then
         ui:text(w / 2, 300, "The circle is awake", { size = 64, align = 0.5, spacing = 6, color = { 0.9, 1, 1, 1 } })

@@ -611,7 +611,7 @@ pin = [{ edge = "top", to = "pole" }]
 | `tear` | from `fabrics.toml` | |
 | `settle` | 1.5 | Seconds it has already been hanging when the scene begins |
 
-`rot`, `scale`, `paint`, `tags` and `far` work as in `[[entity]]`.
+`rot`, `scale`, `paint`, `tags` and `far` work as in `[[object]]`.
 
 ### Soft all the way through
 

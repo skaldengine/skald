@@ -36,10 +36,9 @@ The third starts it. This is the script of the scene, and the scene has two thin
 ```lua
 -- scripts/start.luau
 local dialogue = require("skald/dialogue")
-local parts = require("skald/parts")
 
 function start()
-    parts.add(world:find("mara"), "use", {
+    world:find("mara"):add("use", {
         text = "Talk",
         reach = 2.2,
         run = function() dialogue.start("mara") end,
@@ -297,7 +296,7 @@ end)
 -- scripts/start.luau
 on("choice", function(e) print(e.talk, e.text) end)
 on("talk_end", function(e)
-    if e.talk == "mara" then parts.of(world:find("gate"), "door"):open() end
+    if e.talk == "mara" then world:find("gate"):get("door"):set(true) end
 end)
 ```
 
