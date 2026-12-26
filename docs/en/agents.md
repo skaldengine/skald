@@ -238,7 +238,7 @@ An agent that does something larger says so first. The human then sees one task 
 
 ```sh
 skald edit begin "Make the market warmer"
-skald object set "market/lamp*" light.power=9
+skald object set "market/*" light.power=9
 skald edit end
 ```
 

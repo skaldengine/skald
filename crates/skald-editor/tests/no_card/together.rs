@@ -77,7 +77,7 @@ fn the_mark_goes_with_the_change() {
     assert!(marked(&h));
     does(&mut h, &Author::human(), lamp, "pos", json!([2, 0, 0]));
     let of = |h: &Hand, name: &str| find(h, "Inspector", "text", name).unwrap().by;
-    assert_eq!((of(&h, "Power").as_deref(), of(&h, "Position")), (Some("agent"), None));
+    assert_eq!((of(&h, "Power").as_deref(), of(&h, "Pos")), (Some("agent"), None));
 }
 fn press(h: &mut Hand, window: &str, button: &str) {
     let all = panel(h, window);

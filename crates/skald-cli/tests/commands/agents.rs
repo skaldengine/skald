@@ -76,7 +76,7 @@ fn a_change_waits_until_the_human_says_yes() {
     editor.until("both changes", || state("p2") == "accepted");
     assert_eq!((state("p1"), open.streets_now()), (json!("accepted"), alone.streets_now()));
 
-    let file = says("file delete scenes/hamlet.toml");
+    let file = says("file delete scenes/village.toml");
     assert_eq!((&file["review"], &file["proposal"]), (&json!("waiting"), &json!("p3")));
     says("edit begin Third");
     editor.until("the refusal", || state("p3") == "rejected");
@@ -92,9 +92,9 @@ fn without_an_editor_an_agent_says_yes_to_a_large_deletion() {
     fs::write(p.0.join("scenes/many.toml"), boxes(24)).unwrap();
     let refused = |line: &str| p.skald(&format!("--as Claude {line}")).unwrap_err();
     p.works("--as Claude object delete box_1 box_2 --scene many");
-    let error = refused("object delete box_* --scene many");
+    let error = refused("object delete * --scene many");
     assert!(error.contains("22 objects") && error.contains("--yes"), "{error}");
-    p.works("--as Claude object delete box_* --scene many --yes");
+    p.works("--as Claude object delete * --scene many --yes");
     assert!(refused("file delete scene:many").contains("--yes"));
     p.works("--as Claude file delete scene:many --yes");
     assert!(!p.0.join("scenes/many.toml").exists());

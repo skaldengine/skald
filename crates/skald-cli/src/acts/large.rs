@@ -15,14 +15,11 @@ pub fn may_go(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str,
     if !agents.ask_before_large_delete {
         return Ok(());
     }
-    let what = if name == "file.delete" {
-        "files".to_string()
-    } else {
-        let (answer, _) = act_as(p, folder, shown, name, args, |p, args| p.rehearse(&[], name, args))?;
-        if !agents.is_large(answer.deleted(), 0) {
-            return Ok(());
-        }
-        format!("{} objects", answer.deleted())
+    let (answer, _) = act_as(p, folder, shown, name, args, |p, args| p.rehearse(&[], name, args))?;
+    let what = match (name, answer.deleted()) {
+        ("file.delete", _) => "files".to_string(),
+        (_, n) if agents.is_large(n, 0) => format!("{n} objects"),
+        _ => return Ok(()),
     };
     bail!(
         "this deletes {what}, and no editor is open where a human could be asked. If that is what they want, say it \
