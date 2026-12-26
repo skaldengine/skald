@@ -19,7 +19,20 @@ impl Char {
         let over = q * Vec3::new(0.30, 0.10, 0.0) * (k * (1.0 - k) * 4.0) * u;
         (at.lerp(p + q * BACK.0 * u, k) + over, hand.slerp(rot, k))
     }
-    pub(crate) fn socket(&self, socket: AttachTo) -> Option<(Vec3, Quat)> {
+    fn rest(&self, socket: AttachTo) -> Option<Vec3> {
+        let rig = &self.anim.rig;
+        let bone = match socket {
+            AttachTo::Root | AttachTo::Fixed => None,
+            AttachTo::Hand(k) => rig.bone(["hand_l", "hand_r"].get(k)?),
+            AttachTo::Bone(b) => Some(b),
+        };
+        rig.bind.get(bone?).copied()
+    }
+    pub(crate) fn socket(&self, socket: AttachTo, figure: Place) -> Option<(Vec3, Quat)> {
+        if !self.anim.is_posed() {
+            let at = figure.below(Place::at(self.rest(socket)?));
+            return Some((at.pos, at.rot));
+        }
         match socket {
             AttachTo::Root | AttachTo::Fixed => None,
             AttachTo::Hand(1) if self.stow > 0.0 => Some(self.stowed()),
