@@ -103,6 +103,7 @@ impl Game {
         Ok(r)
     }
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
+        self.open(a)?;
         if skald_work::alone() {
             part!("beside");
             skald_work::spare(SPARE);
@@ -174,6 +175,14 @@ impl Game {
     }
     pub fn stands_still(&self) -> bool {
         self.world.borrow().goto.as_ref().is_some_and(|g| !files::has_scene(&g.scene))
+    }
+    fn open(&mut self, a: &Assets) -> Result<()> {
+        if !self.script.is_closed() {
+            return self.script.awake();
+        }
+        self.script.ready()?;
+        self.world.borrow_mut().tend_zones(a, true)?;
+        self.script.wire()
     }
     fn awake(&self, n: &SharedNet) -> bool {
         let on = n.borrow().awake;

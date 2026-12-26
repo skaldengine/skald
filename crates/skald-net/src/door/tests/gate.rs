@@ -2,7 +2,7 @@ use super::*;
 use crate::{conn::Conn, secret::begin};
 
 fn shake(s: &mut Stage, from: SocketAddr) -> (Conn, Wire) {
-    let mut n = begin(&7u64.to_le_bytes(), &password("elk"), None).unwrap();
+    let mut n = begin(&7u64.to_le_bytes(), &[0; 32], None).unwrap();
     let mut b = [0; 2048];
     let len = n.write_message(&[], &mut b).unwrap();
     let (noise, mut line) = (b[..len].to_vec(), s.air.wire(from));
@@ -21,6 +21,8 @@ fn shake(s: &mut Stage, from: SocketAddr) -> (Conn, Wire) {
             reply = r.blob(300).unwrap();
         }
     }
+    let public = s.host.0.rules.pair.public;
+    n.set_psk(2, &password("elk").key(&public)).unwrap();
     n.read_message(&reply, &mut b).unwrap();
     (Conn::new(n.into_stateless_transport_mode().unwrap(), s.now, 1e6), line)
 }

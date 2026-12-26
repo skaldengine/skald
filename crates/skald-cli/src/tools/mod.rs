@@ -28,6 +28,7 @@ pub mod text;
 pub mod track;
 mod truth;
 pub mod upgrade;
+pub mod vscode;
 
 pub use build::{Opts as BuildOpts, build, play};
 pub use check::{check, hints};

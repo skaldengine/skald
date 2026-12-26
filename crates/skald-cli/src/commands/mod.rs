@@ -4,6 +4,7 @@ mod args;
 mod bot;
 mod change;
 pub mod cost;
+pub mod debug;
 mod describe;
 mod eval;
 mod help;
@@ -52,6 +53,7 @@ pub const COMMANDS: &[Command] = &[
     settings::SETTINGS,
     query::QUERY,
     eval::EVAL,
+    debug::DEBUG,
     ai::AI,
     anim::ANIM,
     net::NET,
@@ -73,6 +75,8 @@ pub const COMMANDS: &[Command] = &[
     replay::REPLAY,
     quit::QUIT,
 ];
+
+const CALM: [&str; 7] = ["debug", "describe", "look", "query", "quit", "restart", "state"];
 
 type Run = fn(&mut Dev, &mut Session, &Args) -> Result<Value>;
 
@@ -119,7 +123,18 @@ pub fn run(d: &mut Dev, s: &mut Session, name: &str, a: &Map<String, Value>) -> 
     })?;
     let a = Args(a);
     c.verify(&a)?;
-    (c.run)(d, s, &a).map(cost::noted)
+    if s.e.is_stopped() && !CALM.contains(&name) {
+        bail!("{name}: {}. Let it go on first: skald debug go", stopped().unwrap_or_default());
+    }
+    let mut v = (c.run)(d, s, &a).map(cost::noted)?;
+    if let (Some(at), Some(v)) = (stopped().filter(|_| s.e.is_stopped() && name != "debug"), v.as_object_mut()) {
+        v.insert("stopped".into(), json!(at));
+    }
+    Ok(v)
+}
+fn stopped() -> Option<String> {
+    let s = skald_core::script::debug::stopped()?;
+    Some(format!("the script is stopped at {}:{}", s.file, s.line))
 }
 fn moment(s: &Session) -> Result<Value> {
     if let Some(e) = &s.error {

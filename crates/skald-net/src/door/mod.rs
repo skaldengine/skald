@@ -4,6 +4,7 @@ mod guest;
 mod host;
 mod packs;
 mod pass;
+mod password;
 mod seat;
 #[cfg(test)]
 mod tests;
@@ -15,15 +16,11 @@ pub use guest::{Guest, Phase};
 pub use host::{Host, News, Rules};
 pub use packs::Pack;
 pub use pass::{Pass, stamp};
+pub use password::{Password, password};
 pub(crate) use seat::Gate;
 pub use seat::home;
 pub use wish::Wish;
 
-use crate::secret::Key;
-
-pub fn password(text: &str) -> Key {
-    if text.is_empty() { [0; 32] } else { crate::secret::from_text("skald password", text) }
-}
 pub fn number(text: &str) -> u64 {
     let s = crate::secret::seal(&[0; 32], b"number", &[text.as_bytes()]);
     s.iter().take(8).fold(0, |n, b| n << 8 | *b as u64)

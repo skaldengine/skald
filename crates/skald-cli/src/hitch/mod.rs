@@ -33,7 +33,7 @@ impl Recorder {
         self.quiet = self.quiet.max(SETTLE);
     }
     pub fn frame(&mut self, s: &Session, real: f32) {
-        if s.paused || s.error.is_some() || s.e.is_waiting() {
+        if s.paused || s.e.is_stopped() || s.error.is_some() || s.e.is_waiting() {
             return self.skip();
         }
         self.log.push(s, real);
