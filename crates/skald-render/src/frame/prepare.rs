@@ -1,4 +1,4 @@
-use super::{Lists, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things};
+use super::{Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things};
 use crate::{Renderer, View};
 use anyhow::{Context, Result};
 use skald_gpu::Cmd;
@@ -113,10 +113,11 @@ impl Renderer {
         }
         self.passes.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;
-        let shades = match &mut self.passes.raster {
+        let Passes { common, raster, .. } = &mut *self.passes;
+        let shades = match raster {
             Some(r) => {
                 let (arrived, fresh) = (self.res.stream.arrived(), reset == 1);
-                let (meshes, lamps) = (&self.res.meshes[..], self.passes.common.lamps.table());
+                let (meshes, lamps) = (&self.res.meshes[..], common.lamps.table());
                 let stage = shade::Stage { meshes, arrived, things, table: inst, eye: eye.pos, fresh, lamps };
                 r.shadows.aim(&self.gpu, cmd, &v.env, &stage, (self.live, now))?
             }
