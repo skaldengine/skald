@@ -144,7 +144,7 @@ impl Hand {
         self.slider("Fov", "58");
         self.done(STREET, "fov = 58");
     }
-    fn body(&mut self) {
+    fn body(&mut self, power: &str) {
         self.row("taxi");
         self.component("body");
         self.number("Mass", 1, "1200");
@@ -157,7 +157,7 @@ impl Hand {
         self.number("Offset", 2, "0.7");
         self.done(STREET, "offset = [0, 0.7, 0]");
         self.component("vehicle");
-        self.slider("Power", "900");
+        self.slider("Power", power);
         self.slider("Brake", "1500");
         self.done(STREET, "brake = 1500");
         self.component("driver");
@@ -232,6 +232,8 @@ fn the_car_of_the_first_page_is_built_by_clicks_and_every_step_goes_back() {
     std::fs::write(game.0.join(STREET), BEFORE).unwrap();
     std::fs::write(top.join("before.toml"), BEFORE).unwrap();
 
+    let [first, second] = meaning(&example(""));
+    let power = first[0][3]["vehicle"]["power"].to_string();
     let mut hand = Hand::default();
     hand.0.push(json!({ "settle": 60 }));
     hand.0.push(json!({ "scene": "street" }));
@@ -244,7 +246,7 @@ fn the_car_of_the_first_page_is_built_by_clicks_and_every_step_goes_back() {
     hand.done(STREET, "pos = [4, 0, -12]");
     hand.wheels();
     hand.lamps();
-    hand.body();
+    hand.body(&power);
     hand.street();
     hand.key("Ctrl+S");
     (0..ALL).for_each(|_| hand.0.push(json!({ "key": "Ctrl+Z" })));
@@ -258,7 +260,7 @@ fn the_car_of_the_first_page_is_built_by_clicks_and_every_step_goes_back() {
     std::fs::write(&steps, serde_json::to_string_pretty(&hand.0).unwrap()).unwrap();
     game.run(steps.to_str().unwrap(), &["--size", "1920x2400"]);
 
-    let ([car, street], [first, second]) = (meaning(&game.0), meaning(&example("")));
+    let [car, street] = meaning(&game.0);
     assert_eq!((car.len(), street.len()), (first.len(), second.len()));
     car.iter().zip(&first).for_each(|(now, then)| assert_eq!(now, then));
     sorted(street).iter().zip(&sorted(second)).for_each(|(now, then)| assert_eq!(now, then));
