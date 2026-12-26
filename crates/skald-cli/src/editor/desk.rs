@@ -19,6 +19,7 @@ use skald_editor::{
     toast::Tone,
 };
 use skald_gpu::{Gpu, LOAD, Swapchain};
+use skald_render::PRESETS;
 use std::{
     path::PathBuf,
     sync::Arc,
@@ -180,6 +181,15 @@ impl Desk {
         let mut s = Session::new(e);
         (s.auto_scale, s.paused) = (false, true);
         s.e.r.quality.scale = 0.75;
+        if s.e.gpu.limits.is_small() {
+            log::info!(
+                "This card is part of the processor and has little memory: the editor draws at the quality {}",
+                PRESETS[0]
+            );
+            if let Err(e) = s.e.wear(PRESETS[0], &[]) {
+                log::warn!("The editor keeps its usual quality: {e:#}");
+            }
+        }
         self.game = Some(Box::new(s));
         self.views.stir(90);
     }
