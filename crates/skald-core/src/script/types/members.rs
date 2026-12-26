@@ -1,3 +1,4 @@
+use super::super::object::NESTED;
 use super::words::{luau, params, result};
 use mlua::{FromLua, FromLuaMulti, IntoLua, IntoLuaMulti, UserData, UserDataFields, UserDataMethods};
 use std::{any::type_name, collections::BTreeMap};
@@ -87,6 +88,11 @@ impl<T> UserDataMethods<T> for Members {
         self.meta(name);
     }
     fn add_meta_function<F, A: FromLuaMulti, R: IntoLuaMulti>(&mut self, name: impl Into<String>, _: F) {
+        let name = name.into();
+        for one in NESTED.iter().filter(|_| name == "__newindex") {
+            let field = self.fields.entry(one.to_string()).or_default();
+            field.write = field.read.clone();
+        }
         self.meta(name);
     }
     fn add_meta_function_mut<F, A: FromLuaMulti, R: IntoLuaMulti>(&mut self, name: impl Into<String>, _: F) {

@@ -13,7 +13,7 @@ mod tests;
 pub use declared::declared;
 pub use gather::{Found, gather};
 pub(super) use {
-    fields::{alive, fields, methods},
+    fields::{NESTED, alive, fields, methods},
     place::{roll_of, turned, yaw_of},
     spawn::spawn,
 };

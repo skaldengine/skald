@@ -11,7 +11,9 @@ use crate::script::{
     error::{bad, err},
 };
 use crate::world::World;
-use mlua::{AnyUserData, FromLuaMulti, IntoLuaMulti, Lua, MultiValue, Table, UserDataFields, UserDataMethods, Value};
+use mlua::{
+    FromLua, FromLuaMulti, IntoLuaMulti, Lua, MetaMethod, MultiValue, Table, UserDataFields, UserDataMethods, Value,
+};
 
 pub(in crate::script) fn alive<T>(lua: &Lua, e: &Ent, what: &str, f: impl FnOnce(&mut World) -> R<T>) -> R<T> {
     attempt(lua, |w| match w.get(e.0).is_some() {
@@ -25,6 +27,25 @@ fn free<A: FromLuaMulti, B: IntoLuaMulti>(
     f: impl Fn(&Lua, Ent, A) -> R<B> + 'static,
 ) {
     m.add_function(name, move |lua, (e, more): (Ent, A)| f(lua, e, more));
+}
+pub(in crate::script) const NESTED: [&str; 2] = ["active", "parent"];
+fn nested(lua: &Lua, (e, name, v): (Ent, String, Value)) -> R<()> {
+    match name.as_str() {
+        "active" => {
+            let Value::Boolean(on) = v else { return bad("active has to be true or false") };
+            alive(lua, &e, "active", |w| component::switch(w, e.0, on).map_err(|x| said(x, e.0, w)))?;
+        }
+        "parent" => {
+            let Ok(up) = Option::<Ent>::from_lua(v, lua) else { return bad("parent has to be an object or nil") };
+            alive(lua, &e, "parent", |w| w.hang_at(e.0, up.map(|up| up.0), None, None).map_err(|x| said(x, e.0, w)))?;
+        }
+        _ => {
+            return bad(format!(
+                "an object has no '{name}' that can be set. Keep values of your own in a component: self.{name} = …"
+            ));
+        }
+    }
+    component::switched(lua, e.0)
 }
 fn said(e: anyhow::Error, id: u32, w: &World) -> mlua::Error {
     err(e.context(w.said(id)))
@@ -48,17 +69,7 @@ pub(in crate::script) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     f.add_field_method_get("parent", |lua, e| {
         with(lua, |w| w.tree.parent(e.0))?.map_or(Ok(Value::Nil), |up| handle(lua, up))
     });
-    f.add_field_function_set("parent", |lua, own: AnyUserData, up: Option<Ent>| {
-        let e = *own.borrow::<Ent>()?;
-        alive(lua, &e, "parent", |w| w.hang_at(e.0, up.map(|up| up.0), None, None).map_err(|x| said(x, e.0, w)))?;
-        component::switched(lua, e.0)
-    });
     f.add_field_method_get("active", |lua, e| with(lua, |w| w.get(e.0).is_some() && w.tree.link(e.0).active));
-    f.add_field_function_set("active", |lua, own: AnyUserData, on: bool| {
-        let e = *own.borrow::<Ent>()?;
-        alive(lua, &e, "active", |w| component::switch(w, e.0, on).map_err(|x| said(x, e.0, w)))?;
-        component::switched(lua, e.0)
-    });
     f.add_field_method_get("local_pos", |lua, e| with(lua, |w| V3(w.local_place(e.0).pos)));
     f.add_field_method_set("local_pos", |lua, e, pos: V3| {
         alive(lua, e, "local_pos", |w| {
@@ -94,6 +105,7 @@ pub(in crate::script) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
 }
 
 pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
+    m.add_meta_function(MetaMethod::NewIndex, nested);
     free(m, "remove", |lua, e, ()| component::remove(lua, e.0));
     m.add_method("find", |lua, e, path: String| {
         let found = with(lua, |w| match path.strip_prefix('/') {

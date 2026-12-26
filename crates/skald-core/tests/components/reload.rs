@@ -53,6 +53,6 @@ fn a_package_brings_a_component() {
     let mut p = Play::new("package", &files);
     assert_eq!(p.eval("return world:spawn({ name = 'e', blink = {} }):get('blink').every"), "0.5");
     let e = p.error("world:spawn({ name = 'f', ball = {} })");
-    assert!(e.contains("lamps:ball") && e.contains("game:ball"), "{e}");
+    assert!(e.contains("lamps and game") && e.contains("\"lamps:ball\""), "{e}");
     assert_eq!(p.eval("return world:spawn({ name = 'f', ['lamps:ball'] = {} }):get('lamps:ball').size"), "9");
 }
