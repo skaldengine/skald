@@ -195,7 +195,7 @@ impl Loader {
             };
             let t = Instant::now();
             self.gpu.told(d.wait_for_fences(&[self.fence], true, u64::MAX))?;
-            skald_work::lanes::note_since("wait for the copy", t);
+            skald_work::lanes::note_last("wait for the copy", t.elapsed());
             d.reset_fences(&[self.fence])?;
             self.gpu.load_side().iter().for_each(|o| o.arrived(sent));
         }

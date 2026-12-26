@@ -60,13 +60,7 @@ impl Indirect {
         Ok(())
     }
     pub fn data(&self, cmd: &Cmd, v: &View, cam: Vec3, n: u64) -> u64 {
-        let list = rooms(v, cam);
-        let mut g = IndirectGpu {
-            rooms: if list.is_empty() { 0 } else { cmd.data(&list) },
-            rooms_n: list.len() as u32,
-            indoor: v.env.indoor.clamp(0.0, 1.0),
-            ..bytemuck::Zeroable::zeroed()
-        };
+        let mut g = indoors(cmd, v, cam);
         if let Some(s) = &self.store {
             (g.keys, g.seen, g.cells, g.list) = (s.keys.addr, s.seen.addr, s.cells.addr, s.list.addr);
             (g.now, g.last) = (s.counts.addr + (n & 1) * 16, s.counts.addr + (1 - (n & 1)) * 16);
@@ -110,6 +104,18 @@ impl Store {
         [self.keys, self.seen, self.cells, self.list, self.counts].into_iter().for_each(|b| gpu.destroy_buffer(b));
         self.volume.free(gpu);
     }
+}
+fn indoors(cmd: &Cmd, v: &View, cam: Vec3) -> IndirectGpu {
+    let list = rooms(v, cam);
+    IndirectGpu {
+        rooms: if list.is_empty() { 0 } else { cmd.data(&list) },
+        rooms_n: list.len() as u32,
+        indoor: v.env.indoor.clamp(0.0, 1.0),
+        ..bytemuck::Zeroable::zeroed()
+    }
+}
+pub fn without_rays(cmd: &Cmd, v: &View, cam: Vec3) -> u64 {
+    cmd.data(&[indoors(cmd, v, cam)])
 }
 fn rooms(v: &View, cam: Vec3) -> Vec<RoomGpu> {
     let mut rooms: Vec<_> = v.rooms.iter().filter(|r| r.amount > 0.0).collect();

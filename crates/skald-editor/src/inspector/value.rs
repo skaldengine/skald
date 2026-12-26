@@ -70,12 +70,17 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
     }
 }
 fn has_sides(cx: &Cx, items: &[Item]) -> bool {
-    let of = |i: &Item| cx.ed.docs.p.sort(i.thing).is_some_and(|i| ["entity", "place"].contains(&i.key));
+    let of =
+        |i: &Item| cx.ed.docs.p.sort(i.thing).is_some_and(|i| ["entity", "place", "object", "root"].contains(&i.key));
     items.iter().all(of)
 }
 fn missing(ui: &mut Ui, start: &str) -> Option<Change> {
     let b = Button::new(RichText::new("not set").size(12.0).color(theme::FAINT)).fill(theme::WELL);
     let r = ui.add_sized(vec2(ui.available_width(), theme::ROW - 2.0), b).on_hover_text("Click to give a value");
+    r.node(|n| {
+        n.clear_label();
+        n.set_value("not set");
+    });
     r.clicked().then(|| Change::All(typed(start)))
 }
 fn toggle(ui: &mut Ui, on: bool, same: bool) -> Option<Change> {
