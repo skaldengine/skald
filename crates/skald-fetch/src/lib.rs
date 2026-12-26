@@ -1,6 +1,7 @@
 mod disk;
 mod download;
 mod fail;
+pub mod free;
 mod git;
 mod github;
 mod list;

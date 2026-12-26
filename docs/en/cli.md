@@ -761,6 +761,12 @@ The finished executable starts in full screen, or as the player has set it. It k
 
 **Answer.** `changed`: a list of `file`, `key`, `old` and `new`. `undo`: the name of the step. `installed`: each new package with `name`, `version`, `from`, `by`, `official`, `brings`, `bytes`, `uses`, `licence`, and `because` if another one needs it. `read`: the text of the package. `removed`, `newer`, `warnings`. If the user has to agree first, there is only `ask` with the same facts, nothing is changed, and `--yes` does it. With `--dry`, `dry` is true and `would_ask` names what would have to be asked. Errors have exit code 1.
 
+### `skald assets search|add|list`
+
+[Free models, surfaces and skies](free-assets.md) of Poly Haven. `skald assets search old chair --kind model` finds them, `skald assets add ArmChair_01 --size 2k --as chair` takes one into the game, `skald assets list` says what the game has from there. `--picture` lays what was found side by side into `cache/assets.png`.
+
+**Answer.** `search`: `found` with `name`, `title`, `kind`, `by`, `metres`, `triangles`, `about` and `in_game`, `more` for what is not shown, `images` and `rows` with `--picture`. `add`: `name`, `kind`, `files`, `next` (how to use it), `from` with authors, licence, page, size and bytes, `there` if it was in the game already. `list`: `assets`. Warnings are in `warnings`, errors have exit code 1.
+
 ### `skald text export|import|check|ids`
 
 Texts for translators, see [Texts](texts.md#translating).

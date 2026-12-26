@@ -1,3 +1,4 @@
+mod assets;
 mod create;
 mod deeds;
 mod files;

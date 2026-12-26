@@ -299,6 +299,7 @@ mygame/
   input.toml           optional: own actions and other keys
   pictures.toml        fixed views for image comparison
   imports.toml         optional: what `skald import` took from where
+  assets.toml          optional: what `skald assets` took, who made it and its licence
   sound.toml, music/*.toml    mixer and rules for sounds, music
   models/, textures/, sounds/, terrain.hgt    the game's own assets
   cache/, dist/        made by Skald: prepared assets, pictures, the finished game

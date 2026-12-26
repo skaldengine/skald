@@ -1,3 +1,4 @@
+pub mod assets;
 pub mod balance;
 pub mod blender;
 pub mod breaks;
@@ -23,6 +24,7 @@ pub mod scene;
 pub mod sim;
 pub mod sound;
 mod speech;
+mod table;
 pub mod test;
 pub mod text;
 pub mod track;
