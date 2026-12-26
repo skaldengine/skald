@@ -13,6 +13,7 @@ pub struct Body2 {
     pub desc: BodyDesc,
     pub mover: Option<Mover>,
     pub on: bool,
+    pub wish: bool,
     pub led: bool,
     pub(crate) ahead: Option<Ahead>,
     pub wet: f32,
@@ -26,7 +27,7 @@ impl Body2 {
             Mover { corner: d.corner, step: d.step, top_down, ..m }
         });
         let (inside, last) = (BTreeSet::new(), (Vec2::MAX, 0.0));
-        Self { desc: d.clone(), mover, on: true, led: false, ahead: None, wet: 0.0, inside, last }
+        Self { desc: d.clone(), mover, on: true, wish: true, led: false, ahead: None, wet: 0.0, inside, last }
     }
 }
 pub fn angle(q: Quat) -> f32 {
@@ -104,6 +105,7 @@ impl World {
             p.space.add(id, d, at, a, scale, d.kind == BodyKind::Loose);
         }
         e.body2 = Some(Box::new(Body2::new(d, scale, p.desc.canvas.gravity == 0.0)));
+        self.rest2(id);
         Ok(())
     }
     pub fn body_on(&mut self, id: u32, on: bool) {
@@ -111,14 +113,16 @@ impl World {
         let Some(i) = self.entities.at(id) else { return };
         let e = &mut self.entities[i];
         let Some(b) = &mut e.body2 else { return };
-        if b.on != on {
-            b.on = on;
+        if b.wish != on {
+            b.wish = on;
             let (at, a, scale) = (e.pos.truncate(), angle(e.rot), e.scale.truncate());
             let loose = b.desc.kind == BodyKind::Loose && !b.led;
             match on && b.desc.kind != BodyKind::Trigger {
                 true => p.space.add(id, &b.desc, at, a, scale, loose),
                 false => p.space.remove(id),
             }
+            b.on = on;
+            self.rest2(id);
         }
     }
     pub fn lead2(&mut self, id: u32, led: bool) {

@@ -37,7 +37,7 @@ void ground_weather(inout Work w, float2 p, bool snow) {
 }
 void ground_packed(inout Work w, float2 p, float2 px, float2 py, float pack) {
     if (!peeks(w.s.height, pack * .85, 3)) return;
-    Layer pk = snow_layer(w.f->packed_base, w.f->packed_norm, w.f->packed_orm, .62);
+    Layer pk = snow_layer(w.f.packed_base, w.f.packed_norm, w.f.packed_orm, .62);
     Surf q = fetch(pk, p * pk.tile, px * pk.tile, py * pk.tile);
     float k = height_blend(w.s.height, q.height, pack * .85, 3);
     w.s = mix_surf(w.s, q, k);
@@ -58,8 +58,8 @@ void ground_second(inout Work w, VOut v, float2 p, float2 px, float2 py, float3 
     w.sparkle *= 1 - k;
     if (v.color.a > 0 && k > 0) {
         float gl =
-            q.mask * k * v.color.a * (.55 + .45 * sin(w.f->time * 1.7 + vnoise(float3(p * 9, w.f->time * .5)) * 9));
-        w.emissive += float3(9, 1.9, .16) * gl * w.i->glow;
+            q.mask * k * v.color.a * (.55 + .45 * sin(w.f.time * 1.7 + vnoise(float3(p * 9, w.f.time * .5)) * 9));
+        w.emissive += float3(9, 1.9, .16) * gl * w.i.glow;
     }
 }
 void ground_moss(inout Work w, VOut v) {

@@ -15,7 +15,8 @@ use crate::{
 };
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec2;
-use std::{sync::Arc, time::Instant};
+use skald_work::Instant;
+use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub struct Kind {

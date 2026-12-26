@@ -6,10 +6,8 @@ use crate::{
     share::{BEHIND, Heard, Wish},
 };
 use anyhow::{Context, Result, ensure};
-use std::{
-    collections::VecDeque,
-    time::{Duration, Instant},
-};
+use skald_work::Instant;
+use std::{collections::VecDeque, time::Duration};
 
 const AT_ONCE: Duration = Duration::from_millis(8);
 const PATIENCE: f32 = 15.0;

@@ -65,9 +65,11 @@ impl Phys {
     pub fn is_loose(&self, id: u32) -> bool {
         self.bodies.contains_key(&id)
     }
+    pub(super) fn face(&self, id: u32) -> Option<ColliderHandle> {
+        self.joined.parts.get(&id).map(|p| p.shape).or_else(|| self.fixed.get(&id).copied())
+    }
     pub fn form(&self, id: u32) -> Option<Form> {
-        let own = self.joined.parts.get(&id).map(|p| p.shape).or_else(|| self.fixed.get(&id).copied())?;
-        Some(self.w.colliders.get(own)?.shared_shape().clone())
+        Some(self.w.colliders.get(self.face(id)?)?.shared_shape().clone())
     }
     pub fn bare(&mut self, id: u32, d: &ColliderDesc, p: Vec3, q: Quat, scale: Vec3, mass: f32) -> Result<()> {
         if self.bodies.contains_key(&id) {
@@ -114,6 +116,8 @@ impl Phys {
         let b = if self.apart.names(host) { b.active_hooks(ActiveHooks::FILTER_CONTACT_PAIRS) } else { b };
         let shape = self.w.insert_collider(b, Some(h));
         self.joined.parts.insert(id, Part { host, shape });
+        self.apart.belts.remove(&id);
+        self.set_belt(id, d.belt);
         self.changed(host);
         Ok(())
     }
@@ -151,6 +155,7 @@ impl Phys {
         self.w.remove_collider(part.shape);
         let Some(h) = self.bodies.get(&part.host).copied().filter(|_| self.joined.is_bare(part.host)) else { return };
         if self.w.bodies.get(h).is_none_or(|b| b.colliders().is_empty()) {
+            self.rest_joints(|id| id == part.host);
             self.w.remove_body(h);
             self.bodies.remove(&part.host);
             self.hulls.remove(&part.host);

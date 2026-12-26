@@ -1,96 +1,5 @@
-#include "decals.slang"
-#include "geometry_corner.slang"
 #include "geometry_lists.slang"
-#include "land_far.slang"
-#include "land_ground.slang"
-#include "land_plan.slang"
-#include "material_weather.slang"
-#include "material_wet.slang"
-
-struct Spot {
-    float w[8];
-    float light, moist, wood, water;
-};
-
-void ink(inout Spot s, uint ground, uint facts, float w) {
-    for (uint n = 0; n < 8; n++) s.w[n] += land_part(ground, n) * w;
-    float4 g = unpack_u8(facts) * w;
-    s.light += g.x;
-    s.moist += g.y;
-    s.wood += g.z;
-    s.water += g.w;
-}
-void find(uint2 id, uint n, uint2 c, out VOut v, out Spot s) {
-    Frame* f = pc.f;
-    Instance* i = f->instances + c.x;
-    Mesh* m = f->meshes + i->mesh;
-    Slab sl = slab(f, m, c.y);
-    uint3 k3 = slab_tri(m, sl, n - 1 & 127);
-    Vertex e[3];
-    uint at[3];
-    float3 now[3], old[3];
-    [loop]
-    for (uint n0 = 0; n0 < 3; n0++) {
-        at[n0] = figure_vertex(m, sl.c, k3[n0]);
-        e[n0] = m->verts[at[n0]];
-        corner(f, i, m, sl, k3[n0], e[n0].pos, e[n0].color, now[n0], old[n0]);
-    }
-    Vertex a = e[0], b = e[1], d = e[2];
-    float3 p0 = now[0], p1 = now[1], p2 = now[2], q0 = old[0], q1 = old[1], q2 = old[2];
-    v = {};
-    v.pixel = float2(id) + .5;
-    float2 uv = v.pixel * f->res_inv;
-    float4 h0 = mul(f->inv_vp, float4(uv * 2 - 1, 1e-3, 1));
-    float iw = 1 / h0.w;
-    float3 d0 = h0.xyz * iw - f->cam;
-    float3 dx = mul(f->inv_vp, float4(2 * f->res_inv.x, 0, 0, 0)).xyz * iw;
-    float3 dy = mul(f->inv_vp, float4(0, 2 * f->res_inv.y, 0, 0)).xyz * iw;
-    float3 e1 = p1 - p0, e2 = p2 - p0, g = cross(e1, e2);
-    float gg = max(dot(g, g), 1e-24), nd = dot(g, d0);
-    nd = abs(nd) < 1e-14 ? 1e-14 : nd;
-    float t = dot(g, p0 - f->cam) / nd;
-    float3 P = d0 * t + f->cam - p0;
-    v.dwx = t * (dx - d0 * (dot(g, dx) / nd));
-    v.dwy = t * (dy - d0 * (dot(g, dy) / nd));
-    float b1 = saturate(dot(cross(e2, g) / gg, P)), b2 = saturate(dot(cross(g, e1) / gg, P));
-    if (b1 + b2 > 1) {
-        float k = 1 / (b1 + b2);
-        b1 *= k;
-        b2 *= k;
-    }
-    float3 w = float3(1 - b1 - b2, b1, b2);
-    v.world = p0 + e1 * b1 + e2 * b2;
-    v.shift = (q0 - p0) * w.x + (q1 - p1) * w.y + (q2 - p2) * w.z;
-    v.geo = g / sqrt(gg) * (nd < 0 ? 1 : -1);
-    float k = land_morph(i, distance(v.world, f->cam));
-    float3 fine = unpack_n(a.normal) * w.x + unpack_n(b.normal) * w.y + unpack_n(d.normal) * w.z;
-    float3 wide = land_coarse_n(a.uv.y) * w.x + land_coarse_n(b.uv.y) * w.y + land_coarse_n(d.uv.y) * w.z;
-    v.normal = normalize(lerp(fine, wide, k));
-    s = {};
-    [loop]
-    for (uint n1 = 0; n1 < 3; n1++) {
-        ink(s, e[n1].color, e[n1].tangent, w[n1] * (1 - k));
-        if (k <= 0) continue;
-        uint2 c2 = land_even(at[n1]);
-        Vertex* v0 = m->verts;
-        ink(s, v0[c2.x].color, v0[c2.x].tangent, w[n1] * k * .5);
-        ink(s, v0[c2.y].color, v0[c2.y].tangent, w[n1] * k * .5);
-    }
-}
-void tracks(inout Work w, VOut v) {
-    float2 p = v.world.xz, tr = trail(w.f, p);
-    if (tr.y <= .004 && abs(tr.x) <= .001) return;
-    float e = .035;
-    float2 g = float2(trail(w.f, p + float2(e, 0)).x - trail(w.f, p - float2(e, 0)).x,
-                   trail(w.f, p + float2(0, e)).x - trail(w.f, p - float2(0, e)).x)
-        / (2 * e);
-    w.s.n = normalize(w.s.n + float3(g.x, 0, g.y));
-    bool snow = w.m.sparkle > 0;
-    w.s.base *= lerp(1, snow ? .86 : .62, tr.y);
-    w.s.rough = lerp(w.s.rough, snow ? .5 : min(w.s.rough, .62), tr.y * .7);
-    w.s.ao *= 1 - saturate(tr.x * 2.5) * .35;
-    w.sparkle *= 1 - tr.y * .8;
-}
+#include "land_shade.slang"
 
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve_land(uint3 id: SV_DispatchThreadID) {
@@ -106,58 +15,18 @@ void land_pixel(uint3 id) {
     if (any(id.xy >= pc.size)) return;
     uint n = TU[pc.vis].Load(int3(id.xy, 0));
     if (n == 0) return;
-    Frame* f = pc.f;
+    Scene f = view(pc.f);
     uint2 c = pc.w->visible[(n - 1) >> 7];
     c.x = thing_of(c);
-    Instance* i = f->instances + c.x;
-    if ((i->flags & I_LAND) == 0) return;
+    InstanceView i = view(f.instances, c.x);
+    if ((i.flags & I_LAND) == 0) return;
     VOut v;
-    Spot s;
-    find(id.xy, n, c, v, s);
-    LandLook* l = (LandLook*)i->materials;
-    Work w = {};
-    w.f = f;
-    spare(f);
-    w.i = i;
-    v.place = v.world - f->origin;
-    w.n = v.normal;
-    w.view = f->cam - v.world;
-    w.dist = length(w.view);
-    w.view /= w.dist;
-    w.geo = dot(v.geo, w.view) < 0 ? -v.geo : v.geo;
-    w.bias = exp2(f->mip_bias);
-    float2 dice = blue2(f, id.xy, 5);
-    AWAY = w.dist;
-    DITHER = dice.x;
-    LEAN = dice.y;
-    w.wx = v.dwx * w.bias;
-    w.wy = v.dwy * w.bias;
-    float wet = land_ground(w, v, l, s.w, s.moist);
-    if (STUCK) land_plan(w, v);
-    v.color = float4(1, wet, 0, 0);
-    tracks(w, v);
-    far_wood(w, v, l, s.wood);
-    far_water(w, l, s.water);
-    w.s.ao *= lerp(.4, 1, s.light);
-    if (STUCK && f->decals_n != 0) decals(w, v);
-    if (f->water_map != NONE) wet_shore(w, v);
-    wet_falls(w, v);
-    weathered(w, v);
-    float nv = dot(w.s.n, w.view);
-    if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
-    if (w.sparkle > 0) w.sparkle *= smoothstep(16, 2, w.dist);
-    float3 al = saturate(w.s.base);
-    if (f->debug == 7) {
-        uint h = pcg(c.y + pcg(c.x));
-        al = float3(h & 255, h >> 8 & 255, h >> 16 & 255) / 255;
-    }
+    GOut o = land_shade(f, i, id.xy, n, c, v);
+    float3 al = o.albedo.rgb;
     al = select(al <= .0031308, al * 12.92, 1.055 * pow(max(al, 1e-5), 1 / 2.4) - .055);
-    RW[pc.dst[0]][id.xy] = float4(al, saturate(w.s.ao));
-    RW[pc.dst[1]][id.xy] = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(w.geo) * .5 + .5);
-    RW[pc.dst[2]][id.xy] = float4(clamp(w.s.rough, .035, 1), saturate(w.s.metal), saturate(w.sss),
-        w.sparkle > 0 ? .5 + .5 * saturate(w.sparkle) : w.special * .25);
-    float2 ndc = v.pixel * f->res_inv * 2 - 1;
-    float4 q = mul(f->vp_prev, float4(v.world + v.shift, 1));
-    RW[pc.dst[3]][id.xy] = float4((q.xy / q.w - (ndc - f->jitter * 2 * f->res_inv)) * .5, 0, 0);
-    RW[pc.dst[4]][id.xy] = float4(w.emissive, 0);
+    RW[pc.dst[0]][id.xy] = float4(al, o.albedo.a);
+    RW[pc.dst[1]][id.xy] = o.normal;
+    RW[pc.dst[2]][id.xy] = o.material;
+    RW[pc.dst[3]][id.xy] = float4(o.motion, 0, 0);
+    RW[pc.dst[4]][id.xy] = o.emissive;
 }

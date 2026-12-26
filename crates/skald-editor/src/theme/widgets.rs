@@ -3,7 +3,7 @@ use super::{
 };
 use crate::named::Named;
 use egui::{
-    Align2, Color32, FontId, Frame, Margin, Response, RichText, Sense, Stroke, TextEdit, Ui,
+    Align2, Color32, FontId, Frame, Key, Margin, Response, RichText, Sense, Stroke, TextEdit, Ui,
     text::{LayoutJob, TextWrapping},
     vec2,
 };
@@ -46,6 +46,12 @@ pub fn search(ui: &mut Ui, text: &mut String, hint: &str) -> bool {
     let before = text.clone();
     field(ui, text, hint);
     *text != before
+}
+pub fn line(ui: &mut Ui, title: &str, text: &mut String, hint: &str) -> bool {
+    let label = ui.label(RichText::new(title).size(12.0).color(WEAK)).id;
+    let field = TextEdit::singleline(text).hint_text(hint).desired_width(f32::INFINITY).margin(vec2(8.0, 5.0));
+    let field = ui.add(field).labelled_by(label);
+    field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter))
 }
 pub fn field(ui: &mut Ui, text: &mut String, hint: &str) -> Response {
     let f = Frame::new().fill(WELL).stroke(Stroke::new(1.0, LINE)).corner_radius(5);
