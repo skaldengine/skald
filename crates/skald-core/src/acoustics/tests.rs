@@ -141,3 +141,30 @@ fn a_cliff_answers_after_the_right_time() {
     assert!((secs - 119.0 / 343.0).abs() < 0.004, "{secs}");
     assert!(t[0].dir.dot(Vec3::NEG_Z) > 0.99 && t[0].gain > 0.003);
 }
+#[test]
+fn a_shut_door_dampens_the_echo_behind_it_as_well() {
+    let mut p = Phys::default();
+    wall(&mut p, 1, Vec3::new(0.0, 0.0, -60.5), Vec3::new(60.0, 40.0, 0.5));
+    p.step(0.016, |_, _, _| {});
+    let w = world(p);
+    let mut a = acoustics(SceneSound::default());
+    (0..40).for_each(|_| a.step(&w));
+    let src = Vec3::new(10.0, 0.0, 0.0);
+    let echo = |a: &Acoustics| a.echoes(&w, None, src, &|d| 1.0 / d.max(1.0))[0];
+    let free = echo(&a);
+    let door = |open: f32| crate::scene::PortalDesc {
+        pos: Vec3::new(3.0, 0.0, -30.0),
+        size: [90.0, 30.0],
+        yaw: 90.0,
+        open,
+        ..Default::default()
+    };
+    a.portals = vec![Portal::new(&door(1.0))];
+    assert_eq!(echo(&a).gain, free.gain);
+    a.portals = vec![Portal::new(&door(0.0))];
+    let shut = echo(&a);
+    assert_eq!(shut.delay, free.delay);
+    let lost = 20.0 * (shut.gain / free.gain).log10();
+    assert!((lost + 24.0).abs() < 0.1, "the echo lost {lost} dB");
+    assert!(shut.clear < free.clear * 0.3, "{} against {}", shut.clear, free.clear);
+}

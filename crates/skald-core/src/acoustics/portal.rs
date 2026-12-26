@@ -8,7 +8,7 @@ pub struct Portal {
     side: Vec3,
 }
 impl Portal {
-    fn new(d: &PortalDesc) -> Self {
+    pub(super) fn new(d: &PortalDesc) -> Self {
         let q = Quat::from_rotation_y(d.yaw.to_radians());
         Self { open: d.open, normal: q * Vec3::Z, side: q * Vec3::X, desc: d.clone() }
     }

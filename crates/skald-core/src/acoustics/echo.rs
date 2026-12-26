@@ -1,5 +1,6 @@
 use super::{
     Acoustics,
+    portal::passes,
     trace::{Chain, soil},
 };
 use crate::{audio::book::Surfaces, world::World};
@@ -76,12 +77,20 @@ impl Acoustics {
             let off = (hit.pos - wall.point).dot(wall.normal).abs();
             (off < 0.8 + hit.dist * 0.12).then_some(hit.pos + wall.normal * 0.05)
         };
-        let mut keep = |way: f32, back: [f32; 2], to: Vec3| {
-            let late = way - straight;
+        let mut keep = |back: [f32; 2], way: &[Vec3]| {
+            let (mut far, mut doors) = (0.0, [1.0; 3]);
+            for leg in way.windows(2) {
+                far += leg[0].distance(leg[1]);
+                let one = passes(&self.portals, leg[0], leg[1]);
+                (0..3).for_each(|i| doors[i] *= one[i]);
+            }
+            let late = far - straight;
             if late > 1.0 && late < 420.0 {
-                let gain = loud(way) * back[0] * 0.75 * self.desc.echo;
-                let clear = (back[1] * (-way / 90.0).exp()).clamp(0.06, 1.0);
-                let tap = Tap { delay: late / SPEED * RATE as f32, gain, clear, dir: (to - ear).normalize_or(Vec3::Y) };
+                let gain = loud(far) * back[0] * doors[1] * 0.75 * self.desc.echo;
+                let muffled = doors[2] / doors[1].max(1e-6);
+                let clear = (back[1] * muffled * (-far / 90.0).exp()).clamp(0.06, 1.0);
+                let dir = (way[1] - ear).normalize_or(Vec3::Y);
+                let tap = Tap { delay: late / SPEED * RATE as f32, gain, clear, dir };
                 found.push((gain * (1.0 + late * 0.06), tap));
             }
         };
@@ -92,7 +101,7 @@ impl Acoustics {
             }
             let image = mirror(src, a);
             if let Some(p) = aim(ear, image, a).filter(|p| free(*p, src)) {
-                keep(ear.distance(p) + p.distance(src), a.back, p);
+                keep(a.back, &[ear, p, src]);
             }
             for (j, b) in place.echo.0.iter().enumerate() {
                 if i == j || a.normal.dot(b.normal) > -0.6 || (image - b.point).dot(b.normal) <= 0.0 {
@@ -102,7 +111,7 @@ impl Acoustics {
                 let Some(p) = aim(ear, second, b) else { continue };
                 if let Some(q) = aim(p, image, a).filter(|q| free(*q, src)) {
                     let back = [a.back[0] * b.back[0] * 0.75, a.back[1] * b.back[1]];
-                    keep(ear.distance(p) + p.distance(q) + q.distance(src), back, p);
+                    keep(back, &[ear, p, q, src]);
                 }
             }
         }
