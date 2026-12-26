@@ -83,6 +83,9 @@ impl Sheet {
         let inner = self.inner.first()?.as_ref()?;
         inner.get(way).or_else(|| p.default_of(way))
     }
+    pub fn has_same_parts(&self, other: &Self) -> bool {
+        self.parts.iter().map(|p| &p.word).eq(other.parts.iter().map(|p| &p.word))
+    }
     pub fn takes(&self, way: &str) -> bool {
         let own = self.place.iter().chain(&self.look).chain(&self.rest);
         own.chain(self.parts.iter().flat_map(|p| &p.lines)).any(|l| l.path == way)
