@@ -861,6 +861,7 @@ Change a scene made of objects one by one, without touching comments, order or f
 | `skald prefab` | `make`, `variant`, `changes`, `apply`, `revert`, `unpack` |
 | `skald edit` | `undo`, `redo`. Without one of these words it opens the [editor](#skald-edit) |
 | `skald scene` | `new`, `list`, `format`, `split` with the name of a scene. The other words belong to [the older form](#skald-scene) |
+| `skald screen` | `list`, `new`, `script`: [menus and displays](screens.md#commands). Their blocks are changed with `skald object … --in NAME` |
 | `skald git` | `state`, `changes`, `history`, `keep`, `back`, `start`, `name`: [versions](editor.md#versions) of the whole game |
 
 ```sh

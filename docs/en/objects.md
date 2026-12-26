@@ -332,4 +332,6 @@ An address says which objects are meant:
 
 `changed` in the answer names every key with its old and new value, file and line. An empty `key` is a new or deleted object, `file` and `order` say that it was moved, `text` that only spaces or comments changed.
 
+With `--in pause` nine of them change the blocks of a menu instead, see [Screens as files](screens.md#commands).
+
 `skald object` lists the commands, `skald object move --help` explains one, and agents find the same under the tools `object`, `component`, `prefab` and `edit`. `skald merge-file --install` lets git merge scenes object by object, see [Command line](cli.md#skald-merge-file).

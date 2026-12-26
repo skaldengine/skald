@@ -173,6 +173,17 @@ fn both_panels_for_2d_show_what_they_did() {
     Project::new("flat", "platformer2d").with("platformer").run("flat.json", &[]);
 }
 #[test]
+fn a_menu_is_built_by_clicks_and_taken_back_step_by_step() {
+    Project::cellar("screens").run("screens.json", &[]);
+}
+#[test]
+fn a_menu_is_tried_with_values_and_texts_of_its_own() {
+    let game = Project::cellar("stall");
+    std::fs::create_dir_all(game.0.join("screens")).unwrap();
+    std::fs::copy(steps("stall.toml"), game.0.join("screens/stall.toml")).unwrap();
+    game.run("stall.json", &[]);
+}
+#[test]
 fn objects_of_a_2d_scene_have_grips_for_body_and_light() {
     let game = Project::new("grove", "platformer2d").with("platformer");
     copy(&steps("grove"), &game.0);

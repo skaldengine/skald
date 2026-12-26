@@ -26,10 +26,10 @@ impl Project {
         let mut last = Answer::default();
         self.attempt(true, |p| {
             for (name, args) in before.iter().filter(|b| !is_in_files(&b.0)) {
-                p.attempt(false, |p| act(ALL, p, name, args)).ok();
+                p.attempt(false, |p| p.carried(find(ALL, name)?, args)).ok();
             }
             p.nameless();
-            last = p.attempt(false, |p| act(ALL, p, name, args))?;
+            last = p.attempt(false, |p| p.carried(find(ALL, name)?, args))?;
             Ok(Answer::default())
         })?;
         Ok(last)
@@ -40,7 +40,7 @@ impl Project {
         }
         find(ALL, name)?.check(args)?;
         self.attempt(false, |p| {
-            let whole = p.attempt(false, |p| act(ALL, p, name, args))?;
+            let whole = p.attempt(false, |p| p.carried(find(ALL, name)?, args))?;
             for c in &whole.changed {
                 if !leave.iter().any(|(object, key)| *object == c.object && *key == c.key) {
                     continue;

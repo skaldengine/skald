@@ -43,6 +43,7 @@ impl crate::Editor {
             || self.open_clips(file)
             || self.open_script(file, None)
             || self.open_shader(file, None)
+            || self.open_screen(file)
             || self.open_data(file)
     }
     pub fn open_file(&mut self, at: &str) {
