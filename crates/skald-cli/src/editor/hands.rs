@@ -1,5 +1,6 @@
 use super::{
     checks::{Rest, Which},
+    cost::Cost,
     script::Spot,
 };
 use anyhow::{Context, Result, bail};
@@ -26,6 +27,7 @@ pub struct Notes {
     pub names: Vec<(String, &'static str)>,
     pub wrong: Vec<String>,
     pub rests: Vec<Rest>,
+    pub costs: Vec<Cost>,
 }
 impl Default for Hand {
     fn default() -> Self {
@@ -50,6 +52,9 @@ pub trait Hands {
     fn shot(&mut self, p: &Path) -> Result<()>;
     fn rest(&mut self, _seconds: f32) -> Result<Rest> {
         bail!("only a run with --no-gpu counts frames")
+    }
+    fn cost(&mut self, _frames: u32) -> Result<Cost> {
+        bail!("a run with --no-gpu draws nothing, so it cannot say what a picture costs")
     }
 }
 

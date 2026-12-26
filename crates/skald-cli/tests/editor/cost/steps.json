@@ -1,0 +1,10 @@
+[
+  { "settle": 120 },
+  { "run": "window.reset" }, { "wait": 10 }, { "settle": 60 },
+  { "cost": 120 },
+  { "shot": "cache/editor/test/1_edited.png" },
+  { "key": "F5" }, { "wait": 120 }, { "see": "Playing" },
+  { "cost": 120 },
+  { "shot": "cache/editor/test/2_playing.png" },
+  { "key": "Shift+F5" }, { "wait": 10 }
+]

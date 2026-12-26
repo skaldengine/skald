@@ -1,5 +1,6 @@
 use super::{
     Opts, Project,
+    cost::Cost,
     desk::Desk,
     front::{Front, nowhere},
     hands::{Hand, Hands},
@@ -76,7 +77,8 @@ impl Stage {
             let st = &d.shell.ed.stats;
             json!({"ui": st.ui_ms, "cpu": st.cpu_ms, "gpu": st.gpu_ms, "memory_mb": st.memory[0], "passes": st.scopes})
         });
-        println!("{:#}", json!({"steps": n, "images": self.pictures, "ms": ms}));
+        let costs = &self.hand.notes.costs;
+        println!("{:#}", json!({"steps": n, "images": self.pictures, "ms": ms, "costs": costs}));
         Ok(())
     }
     fn open(&mut self, project: Option<Project>) -> Result<()> {
@@ -171,6 +173,9 @@ impl Hands for Stage {
             self.frames(1)?;
         }
         self.frames(5)
+    }
+    fn cost(&mut self, frames: u32) -> Result<Cost> {
+        self.measure(frames)
     }
     fn shot(&mut self, p: &Path) -> Result<()> {
         let (w, h, px) = self.canvas.capture()?;

@@ -4,6 +4,7 @@ mod agents;
 mod app;
 mod bare;
 mod checks;
+mod cost;
 mod desk;
 mod draw;
 mod front;
