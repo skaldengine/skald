@@ -44,6 +44,7 @@ pub struct Sync {
     shown: Weak<RefCell<World>>,
     text: Option<Box<SceneDesc>>,
     hidden: HashSet<Item>,
+    kept: HashMap<ThingId, Vec<u32>>,
     pub posed: bool,
     outside: bool,
     pub foreign: HashMap<ThingId, Instant>,

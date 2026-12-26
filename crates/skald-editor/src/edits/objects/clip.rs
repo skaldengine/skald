@@ -1,7 +1,7 @@
-use super::{commands::named, found, run, tops};
+use super::{commands::named, tops};
 use crate::{editor::Editor, toast::Tone};
 use anyhow::{Context, Result};
-use skald_edit::{Item, Project, ThingId, json};
+use skald_edit::{Item, Project, ThingId};
 
 pub fn copy(ed: &mut Editor) -> bool {
     let items = tops(&ed.docs.p, ed.select.items());
@@ -44,10 +44,8 @@ pub fn is_objects(text: &str) -> bool {
 pub fn paste_below(ed: &mut Editor, parent: Item) {
     let (file, parts) = (ed.stage_file(), crate::edits::clip::pieces(&ed.clip));
     let new = ed.edit("Paste as child", |p| {
-        let (_, to) = named(p, parent)?;
-        let new = put(p, &file, &parts)?;
-        let answer = run(p, "object.move", &new, json!({ "to": to, "keep": "local" }))?;
-        Ok(found(p, &file, &answer))
+        named(p, parent)?;
+        put(p, &file, &parts, Some(parent))
     });
     if let Some(new) = new.filter(|new| !new.is_empty()) {
         ed.select.set(new);
@@ -59,16 +57,24 @@ pub fn paste(ed: &mut Editor) -> bool {
         return false;
     }
     let parts = crate::edits::clip::pieces(&ed.clip);
-    let new = ed.edit("Paste", |p| put(p, &file, &parts));
+    let new = ed.edit("Paste", |p| put(p, &file, &parts, None));
     if let Some(new) = new {
         ed.select.set(new);
     }
     true
 }
-fn put(p: &mut Project, file: &str, parts: &[String]) -> Result<Vec<Item>> {
+fn beneath(p: &Project, parent: Item) -> Option<(String, ThingId)> {
+    let (all, i) = p.object_at(parent)?;
+    let front = if all.is_root(i) { String::new() } else { format!("{}/", all.path(i)) };
+    let last = (0..all.len()).filter(|k| *k == i || all.is_below(*k, i)).filter_map(|k| all.own(k)).last();
+    Some((front, last.unwrap_or(parent.thing)))
+}
+fn put(p: &mut Project, file: &str, parts: &[String], parent: Option<Item>) -> Result<Vec<Item>> {
     let mut heads: Vec<ThingId> = vec![];
     let mut heading: Option<(String, String)> = None;
-    let mut last = p.objects(file).and_then(|all| all.top().iter().rev().find_map(|i| all.own(*i)));
+    let above = parent.map(|i| beneath(p, i).context("the object does not exist any more")).transpose()?;
+    let last = || p.objects(file).and_then(|all| all.top().iter().rev().find_map(|i| all.own(*i)));
+    let mut last = above.as_ref().map(|a| a.1).or_else(last);
     for text in parts {
         let id = p.insert(file, last, text)?;
         last = Some(id);
@@ -80,7 +86,12 @@ fn put(p: &mut Project, file: &str, parts: &[String]) -> Result<Vec<Item>> {
         let new = match below {
             Some(new) => new,
             None => {
-                let new = if name.is_empty() { String::new() } else { free(p, file, &name, id)? };
+                let word = name.rsplit('/').next().filter(|w| !w.is_empty()).unwrap_or("object");
+                let new = match &above {
+                    Some((front, _)) => free(p, file, &format!("{front}{word}"), id)?,
+                    None if name.is_empty() => String::new(),
+                    None => free(p, file, &name, id)?,
+                };
                 heading = Some((name.clone(), new.clone())).filter(|h| !h.0.is_empty());
                 heads.push(id);
                 new

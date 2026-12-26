@@ -3,15 +3,17 @@ use skald_core::{
     scene::{EntityDesc, Scale, object},
     world::{AttachTo, Entity, Link, World},
 };
-use skald_edit::{Item, Project, Value, json};
+use skald_edit::{Item, Project, ThingId, Value, json};
 use std::collections::HashSet;
 
 pub type Made = (u32, Option<u32>);
+type Kept = Vec<(ThingId, Vec<u32>)>;
 
 struct Keep {
     name: String,
     prefab: Option<String>,
     with: Value,
+    ids: Vec<u32>,
     below: Vec<Keep>,
 }
 
@@ -106,14 +108,20 @@ fn look(w: &World, id: u32, inside: bool) -> Option<Keep> {
         with["active"] = false.into();
     }
     let part = |c: &u32| prefab.as_deref().is_some_and(|name| from(w, *c) == Some(name));
+    let (mut ids, mut next) = (vec![id], 0);
+    while let Some(at) = ids.get(next).copied() {
+        ids.extend(w.tree.children(at).iter().filter(|c| part(c)));
+        next += 1;
+    }
     let below = w.tree.children(id).iter().filter(|c| !part(c)).filter_map(|c| look(w, *c, true)).collect();
     let name = last(&d.name).split('#').next().filter(|n| !n.is_empty()).or(prefab.as_deref()).unwrap_or(&d.model);
-    Some(Keep { name: name.into(), prefab, with, below })
+    Some(Keep { name: name.into(), prefab, with, ids, below })
 }
-fn write(p: &mut Project, file: &str, parent: Option<Item>, keep: Keep) -> anyhow::Result<Item> {
+fn write(p: &mut Project, file: &str, parent: Option<Item>, keep: Keep, made: &mut Kept) -> anyhow::Result<Item> {
     let new = add_free(p, file, parent, &keep.name, keep.prefab.as_deref(), keep.with)?;
+    made.push((new.thing, keep.ids));
     for child in keep.below {
-        write(p, file, Some(new), child)?;
+        write(p, file, Some(new), child, made)?;
     }
     Ok(new)
 }
@@ -122,7 +130,9 @@ pub fn keep(cx: &mut Cx, id: u32) {
     let Some(keep) = look(&live.game.world.borrow(), id, false) else { return };
     let file = cx.ed.docs.main();
     let label = format!("Keep {}", if keep.name.is_empty() { "an object" } else { &keep.name });
-    if let Some(item) = cx.ed.edit(&label, |p| write(p, &file, None, keep)) {
+    let mut made = vec![];
+    if let Some(item) = cx.ed.edit(&label, |p| write(p, &file, None, keep, &mut made)) {
+        cx.ed.adopt(made);
         cx.ed.select.only(item);
     }
 }

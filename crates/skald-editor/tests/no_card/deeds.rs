@@ -96,7 +96,7 @@ fn files_are_dropped_on_an_object() {
     assert!(now(&h).ends_with("pos = [1, 2, 0]\ndriver = true\n"), "{}", now(&h));
     h.key("Ctrl+Z");
     for (asset, line) in [
-        (one(AssetKind::Model, "crate"), "name = \"cart/crate\"\npos = [0, 0, 0]\nmodel = \"crate\""),
+        (one(AssetKind::Model, "crate"), "name = \"cart/crate\"\nmodel = \"crate\""),
         (one(AssetKind::Prefab, "post"), "name = \"cart/post\"\nprefab = \"post\""),
     ] {
         drop_on(&mut h, Load::Assets(vec![asset]), "cart");
