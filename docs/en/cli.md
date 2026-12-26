@@ -67,7 +67,7 @@ From outside, `--game` takes the path: `skald --game path/to/mygame check`. If t
 
 ### `skald new NAME`
 
-Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `arena`, `platformer`, `platformer2d`, `metroidvania`, `topdown`, `topdown2d`, `rpg2d`, `racing`, `strategy`, `town`, `factory`, `wildlife`, `survival`, `tactics`, `football`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. At the end it prints the next commands, with the full path of the program if its folder is not on your `PATH`. `README.md` in the new game lists the keys, `AGENTS.md` has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `arena`, `platformer`, `platformer2d`, `metroidvania`, `topdown`, `topdown2d`, `rpg2d`, `racing`, `strategy`, `town`, `factory`, `wildlife`, `survival`, `tactics`, `football`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. If a kind needs [packages](packages.md), they are loaded right away. Without a connection the game is written all the same, and the message names `skald package fetch` for later and the kinds that need none. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. At the end it prints the next commands, with the full path of the program if its folder is not on your `PATH`. `README.md` in the new game lists the keys, `AGENTS.md` has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ```sh
 skald new duel --kind arena
@@ -803,7 +803,7 @@ If several fit, it names them: `Several recipes use 'rate': …`. If none does: 
 
 Lists the [demo games](demos.md), how large they are and where to get them. They are not part of the engine.
 
-### `skald object`, `component`, `prefab`, `edit`
+### `skald object`, `component`, `prefab`, `edit`, `git`
 
 Change a scene made of objects one by one, without touching comments, order or formatting. The table of these commands is in the program: `skald object` lists the commands of a group, `skald object move --help` the arguments of one, `skald docs commands` everything.
 
@@ -814,6 +814,7 @@ Change a scene made of objects one by one, without touching comments, order or f
 | `skald prefab` | `make`, `variant`, `changes`, `apply`, `revert`, `unpack` |
 | `skald edit` | `undo`, `redo`. Without one of these words it opens the [editor](#skald-edit) |
 | `skald scene` | `list`, `format`, `split` with the name of a scene. The other words belong to [the older form](#skald-scene) |
+| `skald git` | `state`, `changes`, `history`, `keep`, `back`, `start`, `name`: [versions](editor.md#versions) of the whole game |
 
 ```sh
 skald object list "car/*"
@@ -821,6 +822,8 @@ skald object set car/lamp light.power=90 pos=1;0;2
 skald object move flag --to taxi --dry
 skald component list light
 skald edit undo
+skald git keep "The lamps are warmer"
+skald git back last --file scenes/start.toml
 ```
 
 What is needed stands by its place, everything else is `--name value` or `--name=value`, in any order. A yes/no option alone means yes. `KEY=VALUE` may be repeated. A value is written as in a scene file, a list of numbers also as `1;2;3`, and `+0.5` or `*2` counts from the value of now. After `--` nothing is an option any more. In most shells `*`, `;` and spaces need quotes. Every command that changes something knows `--dry`, and `--scene` names a scene other than the start scene.

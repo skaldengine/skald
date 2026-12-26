@@ -9,9 +9,10 @@ use crate::{
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
 use skald_work::part;
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, time::Duration};
 
 pub(super) const SEED: u64 = 7;
+const SPARE: Duration = Duration::from_millis(4);
 
 pub(super) struct Mark {
     pub frame: usize,
@@ -102,6 +103,10 @@ impl Game {
     }
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
         self.open(a)?;
+        if skald_work::alone() {
+            part!("beside");
+            skald_work::spare(SPARE);
+        }
         let cells = input.cells.clone();
         let mut input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
         input.cells = cells;
@@ -242,7 +247,9 @@ impl Game {
 }
 fn discard(w: Shared) {
     if let Ok(w) = Rc::try_unwrap(w).map(RefCell::into_inner) {
-        let _ = std::thread::Builder::new().name("old scene".into()).spawn(move || drop(w));
+        if !skald_work::alone() {
+            skald_work::aside("old scene", move || drop(w));
+        }
     }
 }
 fn fresh(a: &Assets) -> Replay {

@@ -31,6 +31,8 @@ impl Project {
         let mut c = Command::new(env!("CARGO_BIN_EXE_skald"));
         c.current_dir(&self.0)
             .env("SKALD_HOME", home)
+            .env("GIT_CONFIG_GLOBAL", if cfg!(windows) { "NUL" } else { "/dev/null" })
+            .env("GIT_CONFIG_NOSYSTEM", "1")
             .args(["edit", "--no-gpu", "--script"])
             .arg(steps(file))
             .args(more);
@@ -78,6 +80,32 @@ fn playing_leaves_the_scene_as_it_was() {
 #[test]
 fn a_click_in_the_picture_selects_what_is_there() {
     Project::cellar("pick").run("pick.json", &[]);
+}
+#[test]
+fn a_game_is_kept_changed_and_brought_back() {
+    Project::cellar("versions").run("versions.json", &[]);
+}
+#[test]
+fn a_server_is_checked_and_built_without_a_graphics_card() {
+    let game = Project::cellar("build");
+    let mut program = vec![0; 64];
+    program[..4].copy_from_slice(b"\x7fELF");
+    program[18] = 62;
+    program.extend_from_slice(skald_server::MARK.as_bytes());
+    std::fs::create_dir_all(game.0.join("cache")).unwrap();
+    std::fs::write(game.0.join("cache/own-server"), program).unwrap();
+    std::fs::write(game.0.join("net.toml"), "players = 4\n").unwrap();
+    game.run("build.json", &[]);
+    let all = files(&game.0.join("dist"));
+    for name in ["server", "base.skp", "README.txt"] {
+        assert!(all.iter().any(|f| f.ends_with(name)), "{name} is missing in {all:?}");
+    }
+}
+#[test]
+fn what_the_check_finds_leads_to_the_file() {
+    let game = Project::cellar("wrong");
+    std::fs::write(game.0.join("scripts/attic.luau"), "function tick(dt\nend\n").unwrap();
+    game.run("wrong.json", &[]);
 }
 #[test]
 fn everything_is_found() {

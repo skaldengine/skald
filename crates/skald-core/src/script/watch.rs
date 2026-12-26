@@ -1,5 +1,7 @@
 use mlua::{Function, Lua, VmState, luau::InterruptHandle};
+use skald_work::{Instant, alone};
 use std::{
+    cell::Cell,
     collections::HashMap,
     sync::{
         Arc, LazyLock, Mutex, MutexGuard, PoisonError, Weak,
@@ -11,6 +13,8 @@ use std::{
 
 const LIMIT: u32 = 3000;
 const BEAT: Duration = Duration::from_millis(1);
+const LOOK: u32 = 1024;
+const AGAIN: u32 = 100;
 
 type Place = (&'static str, &'static str);
 #[derive(Default)]
@@ -18,6 +22,8 @@ struct Inner {
     on: AtomicBool,
     hits: AtomicU32,
     handle: Mutex<Option<InterruptHandle>>,
+    since: Mutex<Option<Instant>>,
+    next: AtomicU32,
     seen: Mutex<HashMap<Place, u32>>,
 }
 #[derive(Clone, Debug)]
@@ -39,17 +45,32 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+fn look(state: Weak<Inner>) -> impl Fn(&Lua) -> mlua::Result<VmState> {
+    let calls = Cell::new(0u32);
+    move |lua| {
+        calls.set(calls.get().wrapping_add(1));
+        if !calls.get().is_multiple_of(LOOK) {
+            return Ok(VmState::Continue);
+        }
+        state.upgrade().map_or(Ok(VmState::Continue), |s| s.look(lua))
+    }
+}
+
 impl Watch {
     pub fn new(lua: &Lua) -> Self {
         let me = Arc::new(Inner::default());
         let state = Arc::downgrade(&me);
-        let handle = lua.set_interrupt_oneshot(move |lua| match state.upgrade() {
+        let answer = move |lua: &Lua| match state.upgrade() {
             Some(s) => s.answer(lua),
             None => Ok(VmState::Continue),
-        });
-        *lock(&me.handle) = Some(handle);
+        };
+        if alone() {
+            lua.set_interrupt(look(Arc::downgrade(&me)));
+        } else {
+            *lock(&me.handle) = Some(lua.set_interrupt_oneshot(answer));
+            lock(&KNOCKER.all).push(Arc::downgrade(&me));
+        }
         lua.set_app_data(Pulse(Arc::downgrade(&me)));
-        lock(&KNOCKER.all).push(Arc::downgrade(&me));
         Self(me)
     }
     pub fn late(&self, lua: &Lua) -> mlua::Result<Function> {
@@ -57,16 +78,18 @@ impl Watch {
         lua.create_function(move |_, ()| Ok(state.upgrade().is_some_and(|s| s.hits.load(Relaxed) > LIMIT)))
     }
     pub fn call(&self) -> Call<'_> {
-        self.0.hits.store(0, Relaxed);
-        self.0.on.store(true, Relaxed);
-        KNOCKER.wake();
+        self.fresh();
         Call(&self.0)
     }
-    #[cfg(feature = "debug")]
     pub(super) fn fresh(&self) {
         self.0.hits.store(0, Relaxed);
+        self.0.next.store(0, Relaxed);
         self.0.on.store(true, Relaxed);
-        KNOCKER.wake();
+        if alone() {
+            *lock(&self.0.since) = Some(Instant::now());
+        } else {
+            KNOCKER.wake();
+        }
     }
     pub fn hot(&self) -> (Vec<Hot>, u32) {
         let seen = lock(&self.0.seen);
@@ -89,8 +112,22 @@ impl Drop for Call<'_> {
     }
 }
 impl Inner {
+    fn look(&self, lua: &Lua) -> mlua::Result<VmState> {
+        let now = Instant::now();
+        let mut since = lock(&self.since);
+        let ms = since.map_or(0, |t| (now - t).as_millis()).min(LOOK as u128) as u32;
+        if ms == 0 {
+            return Ok(VmState::Continue);
+        }
+        *since = Some(now);
+        drop(since);
+        self.hits.fetch_add(ms - 1, Relaxed);
+        self.answer(lua)
+    }
     fn answer(&self, lua: &Lua) -> mlua::Result<VmState> {
-        if self.hits.fetch_add(1, Relaxed) > LIMIT {
+        let hits = self.hits.fetch_add(1, Relaxed);
+        if hits > LIMIT && hits >= self.next.load(Relaxed) {
+            self.next.store(hits + AGAIN, Relaxed);
             return Err(mlua::Error::runtime(
                 "the script runs for more than 3 s: probably an endless loop without wait()",
             ));
@@ -146,5 +183,20 @@ impl Knocker {
                 self.asleep.store(false, Relaxed);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_script_that_ran_too_long_leaves_time_to_put_the_rest_in_order() {
+        let (lua, w) = (Lua::new(), Inner::default());
+        assert!(w.answer(&lua).is_ok());
+        w.hits.store(LIMIT + 1, Relaxed);
+        assert!(w.answer(&lua).is_err());
+        assert!((1..AGAIN).all(|_| w.answer(&lua).is_ok()));
+        assert!(w.answer(&lua).is_err());
     }
 }
