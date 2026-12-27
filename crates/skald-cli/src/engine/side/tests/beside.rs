@@ -19,13 +19,6 @@ fn begun(p: &Place) -> Engine {
     e.play_for_someone();
     e
 }
-fn coming(e: &mut Engine) {
-    let end = Instant::now() + Duration::from_secs(60);
-    while e.r.is_coming() {
-        assert!(Instant::now() < end, "the 3D side never comes");
-        frame(e);
-    }
-}
 
 #[test]
 fn the_menu_begins_while_the_3d_side_is_prepared() {
@@ -59,14 +52,10 @@ fn a_player_who_stays_in_the_menu_never_waits() {
     e.choose(&["graphics.upscale_mode=performance".into()]).unwrap();
     frame(&mut e);
     drop(gate);
-    coming(&mut e);
+    until(&mut e, "the 3D side is not there", |e| !e.r.is_coming(), frame);
     assert!(e.r.is_3d() && e.game.world.borrow().is_flat());
     assert!(e.r.pipelines.has_beside(), "what a lower quality needs is made in the menu too");
-    let end = Instant::now() + Duration::from_secs(60);
-    while e.r.pipelines.has_beside() {
-        assert!(Instant::now() < end, "what a lower quality needs is never ready");
-        frame(&mut e);
-    }
+    until(&mut e, "a lower quality is not ready", |e| !e.r.pipelines.has_beside(), frame);
     leave(&mut e, "page");
     frame(&mut e);
     leave(&mut e, "room");
