@@ -74,7 +74,7 @@ impl World {
             .with_context(|| format!("car '{name}' is not loaded. Add it to preload of the scene or of game.toml"))?
             .clone();
         let i = self.index(id).context("the entity is gone")?;
-        let ground = d.ground.then(|| self.on_road(d.pos.x, d.pos.z, 1e4)).flatten();
+        let ground = d.ground.then(|| self.on_road(d.pos.x, d.pos.z)).flatten();
         let e = &mut self.entities[i];
         if let Some(y) = ground {
             e.pos.y = d.pos.y + y;

@@ -105,6 +105,17 @@ gap = 6
         }
     }
     #[test]
+    fn the_height_of_a_road_is_that_of_the_nearest_place() {
+        let (r, _) = ring();
+        for k in 0..1000 {
+            let s = k as f32 * r.len / 1000.0;
+            let p = r.point(s, ((k * 7) % 11) as f32 - 5.0);
+            let y = r.height(p.x, p.z).unwrap();
+            assert!((y - p.y).abs() < 0.01, "{s}: {y} instead of {}", p.y);
+        }
+        assert_eq!(r.height(100.0, -100.0), None);
+    }
+    #[test]
     fn the_land_beside_the_road_has_no_steps() {
         let (r, _) = ring();
         for k in 0..300 {
