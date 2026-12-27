@@ -27,7 +27,10 @@ const ASIDE: [&str; 12] = [
 ];
 
 pub fn version(game: &Path, own: &str, brought: &[Pack]) -> u64 {
-    let begin = number(&format!("{own} {}", env!("CARGO_PKG_VERSION")));
+    version_with(env!("CARGO_PKG_VERSION"), game, own, brought)
+}
+fn version_with(engine: &str, game: &Path, own: &str, brought: &[Pack]) -> u64 {
+    let begin = number(&format!("{own} {engine}"));
     let sum = brought.iter().fold(files_of(game, begin, ""), |sum, p| sum.rotate_left(7) ^ number(&p.mark()));
     sum.max(1)
 }
@@ -136,6 +139,17 @@ mod tests {
         }
         put("packages/lamps/package.toml", "name = \"lamps\"\nversion = \"1.1.0\"\n");
         assert!(!seen.contains(&look()));
+        std::fs::remove_dir_all(home).ok();
+    }
+    #[test]
+    fn the_same_files_on_another_engine_are_another_version() {
+        let home = std::env::temp_dir().join(format!("skald-net-engine-{}", std::process::id()));
+        std::fs::remove_dir_all(&home).ok();
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::write(home.join("game.toml"), "").unwrap();
+        let on = |engine: &str| version_with(engine, &home, "", &[]);
+        assert_ne!(on("0.3.0"), on("0.3.1"));
+        assert_eq!(on(env!("CARGO_PKG_VERSION")), version(&home, "", &[]));
         std::fs::remove_dir_all(home).ok();
     }
 }
