@@ -65,7 +65,10 @@ float puddle(inout Work w, VOut v, float open) {
     float2 ripple = float2(vnoise_seen(float3(q, 1), px * 7), vnoise_seen(float3(q, 9), px * 7)) - .5;
     ring += ripple * .018 * length(a.wind);
     w.s.n = normalize(lerp(w.s.n, normalize(float3(ring.x, 1, ring.y)), k));
-    w.special = k * 3 > DITHER ? K_POOL * 4 : 0;
+    if (w.special == K_PAINT * 4)
+        hide(w, k, k, K_POOL * 4);
+    else
+        w.special = k * 3 > DITHER ? K_POOL * 4 : 0;
     return k;
 }
 

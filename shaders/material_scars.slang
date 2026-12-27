@@ -27,7 +27,7 @@ void scars(inout Work w, VOut v) {
         w.s.base = lerp(w.s.base, lerp(float3(.34, .33, .32), float3(.52, .52, .53), bare), cut * .85);
         w.s.rough = lerp(w.s.rough, lerp(.62, .38, bare), max(cut, spot * .45 * much));
         w.s.metal = lerp(w.s.metal, bare, cut);
-        if (cut > .45) w.special = 0;
+        hide(w, cut / .9, cut);
         float e = .03;
         float3 b = p * 6.5;
         float d0 = vnoise(b);

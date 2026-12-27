@@ -28,5 +28,5 @@ void dirty(inout Work w, VOut v) {
     w.s.rough = lerp(w.s.rough, .88, max(smoothstep(.22, .75, k), k * .18));
     if ((w.m.flags & M_BODY) != 0) return;
     w.s.metal *= 1 - veil;
-    if (k > .5) w.special = 0;
+    hide(w, k, veil);
 }

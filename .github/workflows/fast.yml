@@ -38,7 +38,9 @@ jobs:
           sound: ${{ steps.affected.outputs.crates != '' }}
       - name: Shaders
         if: steps.affected.outputs.shaders == 'true'
-        run: python3 scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
+        run: |
+          python3 scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
+          python3 scripts/ci/step.py Numbers -- python3 scripts/shader_numbers.py
       - uses: actions/cache/restore@v6
         if: steps.affected.outputs.crates != ''
         with:

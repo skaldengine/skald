@@ -124,6 +124,7 @@ GOut shade(VOut v) {
     w.sss = w.m.sss;
     w.special = 0;
     w.snowed = 0;
+    w.cover = NOTHING_ON_IT;
     w.geo = ng;
     bool soil = (w.m.flags & M_TERRAIN) != 0;
     if (soil) {

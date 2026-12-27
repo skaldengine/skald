@@ -516,6 +516,8 @@ paint = { color = [1, 1, 1], metal = 0.2 }
 
 One material serves for cars of every colour: `tint = [r, g, b, 1]` of the [entity](scene-format.md#entity-a-thing) multiplies `color` and `flip`. `vary`, `wear` and the contact with the ground are off for paint, unless the material names `contact`. Snow settles on it and rain makes it wet like everything else.
 
+[Layers](#layers), [dirt](#dirt), scratches, snow and puddles cover paint gradually. Up to half, both coats shine through. From there to the whole, more and more of the surface is only what lies on top, and the metal of the base coat never lies bare. If a layer is to show bare metal, as a scratch does, it has to say so with `metal`. A layer with `set = ""` is metal unless it says `metal = 0`: a film of water or a sticker needs that.
+
 The clear coat takes the reflection ray every pixel has anyway, the base coat takes the one for bounced light. Paint therefore costs no additional rays. In a view filled by one painted car, all materials together take 0.9 ms (1920×1080, Arc A750).
 
 ## Check it

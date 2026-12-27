@@ -72,6 +72,7 @@ jobs:
           python scripts/ci/step.py Texts -- bash scripts/ci/texts.sh
           python scripts/ci/step.py Website -- python scripts/site.py
           python scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
+          python scripts/ci/step.py Numbers -- python scripts/shader_numbers.py
       - name: No folder of this computer belongs into a finished game
         if: runner.os == 'Windows'
         run: echo "RUSTFLAGS=--remap-path-prefix=$(cygpath -w "$HOME")=~ -C target-feature=+crt-static" >> "$GITHUB_ENV"

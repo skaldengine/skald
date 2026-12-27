@@ -31,6 +31,7 @@ float touch(inout Work w, VOut v, out Foot foot) {
         w.s.base = lerp(w.s.base, c.dust_color * (.85 + .3 * fine), k * .8);
         w.s.rough = lerp(w.s.rough, .95, k);
         w.s.metal *= 1 - k;
+        w.cover.left *= 1 - k;
     }
     if (d > reach * 1.4 && litter <= .01) return 0;
     foot = contact_foot(w.f, v.world.xz, h);
@@ -105,7 +106,8 @@ void touch_end(inout Work w, inout VOut v, Own o) {
     w.sss = lerp(o.sss, w.sss, k);
     w.sparkle = lerp(o.sparkle, w.sparkle, k);
     w.emissive = o.emissive * (1 - k);
-    w.special = k > .5 ? 0 : o.special;
+    w.special = o.special;
+    hide(w, k, k);
 }
 
 void ground_near(inout Work w, inout VOut v, out float near) {

@@ -1,6 +1,7 @@
 #pragma once
 #include "common.slang"
 #include "geometry_triangle.slang"
+#include "paint_cover.slang"
 
 static bool RICH = false;
 static bool STUCK = true;
@@ -35,7 +36,14 @@ struct Work {
     float3 geo;
     float sparkle, sss, special;
     float snowed;
+    Cover cover;
 };
+void hide(inout Work w, float k, float share, float top = 0) {
+    if (w.special == K_PAINT * 4)
+        w.cover = covered(w.cover, k, share, top);
+    else if (k > .5)
+        w.special = top;
+}
 
 float3 stretch(InstanceView i) {
     return max(float3(length(float3(i.m0.x, i.m1.x, i.m2.x)), length(float3(i.m0.y, i.m1.y, i.m2.y)),

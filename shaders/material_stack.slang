@@ -74,6 +74,6 @@ void stack(inout Work w, VOut v) {
         float coat = o.coat * k;
         w.s.rough = lerp(w.s.rough, .07, coat);
         w.s.n = normalize(lerp(w.s.n, w.n, coat * .8));
-        if (k > .5) w.special = (o.flags & 2) != 0 ? 1 : 0;
+        hide(w, k, k, (o.flags & 2) != 0 ? 1 : 0);
     }
 }
