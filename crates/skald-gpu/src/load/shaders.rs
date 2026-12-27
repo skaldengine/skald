@@ -132,7 +132,7 @@ mod tests {
     }
     #[test]
     fn a_shader_nobody_measured_counts_by_its_size() {
-        let of = |name, kb| expected(name, Some(kb << 10));
+        let of = |name, kb: u64| expected(name, Some(kb << 10));
         assert_eq!((of("lighting", 700), of("lighting", 1)), (245.0, 245.0));
         assert!(of("mine", 40) < 5.0 && of("mine", 800) > 100.0);
         assert_eq!(expected("lighting", None), UNKNOWN);
