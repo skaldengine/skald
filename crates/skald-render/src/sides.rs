@@ -1,5 +1,5 @@
 use crate::{
-    Level, Overlay, Part, Quality, Rare, Renderer, Sheet, View,
+    Overlay, Part, Quality, Rare, Renderer, Sheet, View,
     frame::{
         Effects, Passes,
         flat::{Flat, Set},
@@ -7,6 +7,7 @@ use crate::{
     },
     own::{ShaderFile, Shelf},
     show,
+    workshop::{Made, Workshop, make},
 };
 use anyhow::{Context, Result};
 use skald_asset::Texture;
@@ -16,6 +17,7 @@ use std::{
     path::PathBuf,
     sync::Arc,
     thread::JoinHandle,
+    time::Duration,
 };
 
 #[derive(Clone, Default, Debug, PartialEq)]
@@ -23,6 +25,7 @@ pub struct Side {
     pub own: Vec<ShaderFile>,
     pub flat: bool,
     pub both: bool,
+    pub beside: bool,
     pub land: bool,
     pub rare: Rare,
     pub quality: Quality,
@@ -49,17 +52,19 @@ impl DerefMut for Solid {
     }
 }
 
-fn solid(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Passes> {
+pub(crate) fn solid(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Passes> {
     gpu.draws_3d()?;
     skald_gpu::slow("The 3D side of the renderer", || Passes::new(gpu, pl, gpu.draws_with_rays()))
 }
-fn effects(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Effects> {
+pub(crate) fn effects(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Effects> {
     let light = !gpu.draws_with_rays();
     pl.resting(|_| light, |pl| Effects::new(gpu, pl, light))
 }
 
 impl Renderer {
     pub fn ready_3d(&mut self) -> Result<()> {
+        self.hurry();
+        self.receive(Duration::MAX)?;
         if self.passes.0.is_none() {
             let p = solid(&self.gpu, &mut self.pipelines)?;
             if self.effects.is_none() {
@@ -81,7 +86,7 @@ impl Renderer {
         self.pipelines.refresh()?;
         Ok(Solid(Some(Box::new(p))))
     }
-    fn set_3d(&mut self, p: Passes) {
+    pub(crate) fn set_3d(&mut self, p: Passes) {
         self.upscalers = p.upscale.list(&self.gpu);
         self.passes.0 = Some(Box::new(p));
     }
@@ -93,19 +98,13 @@ impl Renderer {
             f.paint.effects(pl)?;
             self.flat = Some(Box::new(f));
         }
-        if !side.flat || side.both && self.gpu.draws_3d().is_ok() {
-            let p = solid(&self.gpu, pl)?;
-            self.effects = Some(effects(&self.gpu, pl)?);
-            let rare = Rare { hair: side.rare.hair && side.quality.hair != Level::Off, ..side.rare };
-            pl.soon(p.rare(rare).chain(p.light(&side.quality, rare.decals || rare.clear)));
-            let whole = side.both || skald_files::finished();
-            if let Some(r) = p.rays.as_ref().filter(|_| whole) {
-                pl.soon(r.geometry.sleepers(side.land, rare));
-            }
-            if let Some(r) = p.raster.as_ref().filter(|_| whole) {
-                pl.soon(r.expected(side.land, rare));
-            }
-            self.set_3d(p);
+        let both = side.both && self.gpu.draws_3d().is_ok();
+        if side.flat && both && side.beside {
+            self.workshop = Some(Workshop::open(&self.gpu, pl, side)?);
+        } else if !side.flat || both {
+            let Made { passes, effects, .. } = make(&self.gpu, pl, side)?;
+            self.effects = Some(effects);
+            self.set_3d(passes);
         }
         if !side.flat && side.both {
             let mut f = Flat::new(&self.gpu, pl)?;
@@ -180,6 +179,9 @@ impl Renderer {
         mut top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
         self.ready_2d()?;
+        if self.is_3d() {
+            self.pipelines.tend();
+        }
         if let Some(t) = self.t.take() {
             self.gpu.wait_idle();
             t.free(&self.gpu);

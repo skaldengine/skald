@@ -10,6 +10,12 @@
 - **Windows reports on `recv_from` that an earlier packet reached nobody.** That is no error of this socket, go on reading. `line/udp.rs`
 - The own address in the local network comes from a socket that is connected to 192.0.2.1 and sends nothing: the system only looks for the way out. 192.0.2.0/24 is reserved for examples. `line/mod.rs`
 
+## Who prepares a scene keeps the line
+
+A first start can prepare a scene for minutes, and the world does not run meanwhile. `Net::rest` then keeps the line alive in every frame: letters stay in order for later, states are forgotten, because they would be old and there would be thousands, and a guest asks for everything once it goes on (`Follow.missed`). Hosts who play do the same for their guests. `net/rest.rs`
+
+Not with `rollback`. If the line stayed alive there, all others would stand still until the last one is ready, and that one would have to compute the missed minutes afterwards. So the line falls silent, the others go on after 5 seconds, and after `grace` the place is lost.
+
 ## Speed of sending
 
 The rate follows loss and growing delay, like the congestion control of WebRTC: below 2 % loss it goes up, above 10 % down. Single lost packets do not brake, or no wireless network would be playable. What a line loses even with little traffic does not get better by braking. The measured delay has an upper limit, so that nobody makes packets pile up by holding back confirmations. `conn/pace.rs`

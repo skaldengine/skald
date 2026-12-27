@@ -40,6 +40,7 @@ pub struct Member {
     next: Time,
     off: (f64, u32, f32),
     pub word: Option<Value>,
+    pub rests: bool,
 }
 pub struct Party {
     pub air: Air,
@@ -72,8 +73,15 @@ impl Party {
         if o.players > most || o.watchers > seats {
             bail!("{} players and {} watchers: net.toml allows {most} and {seats}", o.players, o.watchers);
         }
-        let member =
-            |game, at, rate: u64| Member { game, at, frame: SEC / rate, next: SEC, off: (0.0, 0, 0.0), word: None };
+        let member = |game, at, rate: u64| Member {
+            game,
+            at,
+            frame: SEC / rate,
+            next: SEC,
+            off: (0.0, 0, 0.0),
+            word: None,
+            rests: false,
+        };
         let mut p = Self {
             air,
             host: member(host, at, 60),
@@ -113,7 +121,7 @@ impl Party {
         }
         game.set_bot(a, o.bot.as_deref())?;
         let (frame, next) = (SEC / RATES[k % RATES.len()], self.now + k as Time * 3000);
-        self.guests.push(Member { game, at, frame, next, off: (0.0, 0, 0.0), word: None });
+        self.guests.push(Member { game, at, frame, next, off: (0.0, 0, 0.0), word: None, rests: false });
         let most = self.now + 20 * SEC;
         while !self.sits(k)? {
             self.step(a)?;
@@ -211,6 +219,10 @@ impl Member {
     fn tick(&mut self, a: &Assets, now: Time, keys: Input, out: [u32; 2], heard: bool) -> Result<()> {
         net(&self.game)?.borrow_mut().set_time(now);
         self.next = now + self.frame;
+        if self.rests {
+            self.game.rest();
+            return Ok(());
+        }
         self.game.tick(a, keys, out)?;
         let mut w = self.game.world.borrow_mut();
         if !heard {

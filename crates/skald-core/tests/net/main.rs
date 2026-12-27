@@ -16,6 +16,7 @@ mod pair;
 mod picture;
 mod race;
 mod remembered;
+mod rests;
 mod room;
 mod saddle;
 mod stays;

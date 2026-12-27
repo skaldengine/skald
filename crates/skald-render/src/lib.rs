@@ -22,6 +22,7 @@ mod split;
 mod view;
 mod water;
 mod wide;
+mod workshop;
 
 pub use drying::Drying;
 pub use fields::{BLOCK as FIELD_BLOCK, Crowd, Dress, Field, Gait, Growth, Looks, MOST_WALKERS, Seed, Walker};
@@ -56,3 +57,5 @@ pub use water::{
     Cell, Cells, Edge, Hull, Live, Sea, SeaDesc, SeaKept, SeaView, Shelf as SeaShelf, Shore, SimDesc, SpringDesc,
     Swell, SwellDesc, TRAINS, Tide, Trail, Train, WaterDesc, WaterSet, sea_ground,
 };
+#[cfg(feature = "paper")]
+pub use workshop::GATE;

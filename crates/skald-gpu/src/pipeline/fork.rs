@@ -1,0 +1,42 @@
+use super::{Crew, Pipelines, aside::Aside};
+use anyhow::{Result, ensure};
+use ash::vk;
+use std::{
+    collections::{BTreeSet, HashMap},
+    sync::Arc,
+};
+
+impl Pipelines {
+    pub fn fork(&self, crew: &Arc<Crew>) -> Self {
+        Self {
+            make: self.make.clone(),
+            descs: self.descs.clone(),
+            raw: self.raw.iter().map(|r| (r.0, vk::Pipeline::null())).collect(),
+            asleep: self.asleep.clone(),
+            aside: Aside::default(),
+            rays: HashMap::new(),
+            late: BTreeSet::new(),
+            crew: crew.clone(),
+        }
+    }
+    pub fn whole(&mut self) -> Result<()> {
+        self.refresh()?;
+        ensure!(!self.crew.is_ended(), "nobody waits for these shaders any more");
+        Ok(())
+    }
+    pub fn absorb(&mut self, mut new: Self) -> Result<()> {
+        let old = self.descs.len();
+        ensure!(new.descs.starts_with(&self.descs), "other shaders came in between");
+        self.descs = std::mem::take(&mut new.descs);
+        self.raw.resize(self.descs.len(), (0, vk::Pipeline::null()));
+        for (i, r) in std::mem::take(&mut new.raw).into_iter().enumerate() {
+            if self.raw[i].1 == vk::Pipeline::null() && r.1 != vk::Pipeline::null() {
+                self.raw[i] = r;
+                self.asleep.remove(&i);
+            }
+        }
+        self.asleep.extend(new.asleep.drain().filter(|i| *i >= old));
+        self.rays.extend(new.rays.drain());
+        Ok(())
+    }
+}

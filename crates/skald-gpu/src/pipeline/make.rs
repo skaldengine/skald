@@ -2,14 +2,20 @@ use super::{PipeDesc, ShaderPaths, build::Built, cold};
 use crate::Gpu;
 use anyhow::Result;
 use ash::vk;
-use parking_lot::RwLock;
+use parking_lot::{Mutex, RwLock};
 use std::{
     collections::HashMap,
+    path::PathBuf,
     sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
+        Arc, Weak,
+        atomic::{AtomicBool, Ordering::Relaxed},
     },
+    time::{Duration, Instant},
 };
+
+const SHORT: Duration = Duration::from_secs(1);
+const PATIENCE: Duration = Duration::from_secs(1);
+static OPEN: Mutex<Vec<Weak<Cache>>> = Mutex::new(vec![]);
 
 #[derive(Clone)]
 pub(super) struct Maker {
@@ -21,8 +27,10 @@ pub(super) struct Maker {
 pub(super) struct Cache {
     gpu: Arc<Gpu>,
     pub raw: vk::PipelineCache,
-    stored: AtomicUsize,
+    file: PathBuf,
+    stored: Mutex<(usize, Instant)>,
     pub busy: RwLock<()>,
+    pub answers: AtomicBool,
 }
 impl Drop for Cache {
     fn drop(&mut self) {
@@ -30,34 +38,60 @@ impl Drop for Cache {
     }
 }
 impl Cache {
-    pub fn none(gpu: &Arc<Gpu>) -> Self {
-        Self { gpu: gpu.clone(), raw: vk::PipelineCache::null(), stored: AtomicUsize::new(0), busy: RwLock::new(()) }
+    fn with(gpu: &Arc<Gpu>, raw: vk::PipelineCache, file: PathBuf, size: usize) -> Self {
+        let (stored, busy) = (Mutex::new((size, Instant::now())), RwLock::new(()));
+        Self { gpu: gpu.clone(), raw, file, stored, busy, answers: AtomicBool::new(size == 0) }
     }
-    pub fn read(gpu: &Arc<Gpu>, paths: &ShaderPaths, forget: bool) -> Result<Self> {
+    pub fn none(gpu: &Arc<Gpu>) -> Self {
+        Self::with(gpu, vk::PipelineCache::null(), PathBuf::new(), 0)
+    }
+    pub fn read(gpu: &Arc<Gpu>, paths: &ShaderPaths, forget: bool) -> Result<Arc<Self>> {
         let blob = if forget || cold::forgets() { vec![] } else { std::fs::read(&paths.driver).unwrap_or_default() };
         let mut ci = vk::PipelineCacheCreateInfo::default();
         if !blob.is_empty() {
             ci = ci.initial_data(&blob);
         }
         let raw = unsafe { gpu.dev.create_pipeline_cache(&ci, None)? };
-        Ok(Self { gpu: gpu.clone(), raw, stored: blob.len().into(), busy: RwLock::new(()) })
+        let new = Arc::new(Self::with(gpu, raw, paths.driver.clone(), blob.len()));
+        let mut open = OPEN.lock();
+        open.retain(|c| c.strong_count() > 0);
+        open.push(Arc::downgrade(&new));
+        Ok(new)
     }
     fn size(&self) -> Result<usize, vk::Result> {
         let (get, mut n) = (self.gpu.dev.fp_v1_0().get_pipeline_cache_data, 0);
         unsafe { get(self.gpu.dev.handle(), self.raw, &mut n, std::ptr::null_mut()).result_with_success(n) }
     }
     pub fn is_new(&self) -> bool {
-        self.busy.try_write().is_some_and(|_alone| self.size().is_ok_and(|n| n < 4096))
+        let new = self.busy.try_write().is_some_and(|_alone| self.size().is_ok_and(|n| n < 4096));
+        self.answers.fetch_or(new, Relaxed);
+        new
     }
-    pub fn keep(&self, paths: &ShaderPaths) {
-        let Some(_alone) = self.busy.try_write().filter(|_| !cold::measuring()) else { return };
+    pub fn keep(&self) {
+        if let Some(_alone) = self.busy.try_write() {
+            self.write();
+        }
+    }
+    pub fn take_in(&self, own: vk::PipelineCache, took: Duration) {
+        let Some(_alone) = self.busy.try_write_for(PATIENCE).filter(|_| self.raw != vk::PipelineCache::null()) else {
+            return;
+        };
+        if let Err(e) = unsafe { self.gpu.dev.merge_pipeline_caches(self.raw, &[own]) } {
+            log::debug!("a pipeline is not kept for the next start: {e}");
+        }
+        if is_due(took, self.stored.lock().1.elapsed()) {
+            self.write();
+        }
+    }
+    fn write(&self) {
+        let mut stored = self.stored.lock();
         let Ok(size) = self.size() else { return };
-        if size == self.stored.load(Ordering::Relaxed) {
+        if cold::measuring() || size == stored.0 {
             return;
         }
         let Ok(b) = (unsafe { self.gpu.dev.get_pipeline_cache_data(self.raw) }) else { return };
-        self.stored.store(b.len(), Ordering::Relaxed);
-        let p = &paths.driver;
+        *stored = (b.len(), Instant::now());
+        let p = &self.file;
         p.parent().map(std::fs::create_dir_all);
         let tmp = p.with_extension(format!("{}.tmp", std::process::id()));
         if std::fs::write(&tmp, b).and_then(|_| std::fs::rename(&tmp, p)).is_err() {
@@ -65,6 +99,14 @@ impl Cache {
         }
     }
 }
+fn is_due(took: Duration, since: Duration) -> bool {
+    took.max(since) >= SHORT
+}
+pub fn keep_pipelines() {
+    let all: Vec<_> = OPEN.lock().iter().filter_map(Weak::upgrade).collect();
+    all.iter().for_each(|c| c.keep());
+}
+
 impl Maker {
     pub fn print(&self, d: &PipeDesc, files: &mut HashMap<String, u64>) -> Result<u64> {
         let mut all = 0u64;
@@ -87,4 +129,11 @@ impl Maker {
             Built::Skipped => {}
         }
     }
+}
+
+#[test]
+fn a_long_program_is_stored_at_once_and_short_ones_together() {
+    let ms = Duration::from_millis;
+    assert!(is_due(ms(1200), ms(0)) && is_due(ms(5), ms(1000)));
+    assert!(!is_due(ms(5), ms(300)));
 }

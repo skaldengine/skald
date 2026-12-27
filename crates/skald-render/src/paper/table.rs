@@ -69,6 +69,7 @@ fn find(name: &str) -> vk::PFN_vkVoidFunction {
         PFN_vkAllocateCommandBuffers = make::commands,
         PFN_vkFreeCommandBuffers = make::free_commands,
         PFN_vkGetPipelineCacheData = make::cache_data,
+        PFN_vkMergePipelineCaches = make::merge,
         PFN_vkDestroyBuffer = make::gone::<vk::Buffer>,
         PFN_vkDestroyImage = make::gone::<vk::Image>,
         PFN_vkDestroyImageView = make::gone::<vk::ImageView>,

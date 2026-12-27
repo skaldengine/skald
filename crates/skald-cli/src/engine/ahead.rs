@@ -27,6 +27,7 @@ pub struct Ahead {
     files: Job<Found>,
     side: Receiver<Side>,
     pub(super) lenient: bool,
+    pub(super) beside: bool,
 }
 pub(super) fn wanted(a: &Assets, first: &str, page: bool) -> Result<Side> {
     let flat = SceneDesc::head(a, first)?.is_flat();
@@ -76,13 +77,13 @@ impl Ahead {
             a.load_infos(&base.models)?;
             Ok(Found { a, models, base, skies, world })
         };
-        Ok(Self { files: aside("files", find)?, side, lenient: false })
+        Ok(Self { files: aside("files", find)?, side, lenient: false, beside: page && files::finished() })
     }
     pub fn lenient(self, on: bool) -> Self {
         Self { lenient: on, ..self }
     }
     pub(super) fn side(&self) -> Option<Side> {
-        self.side.recv().ok()
+        self.side.recv().ok().map(|s| Side { beside: self.beside, ..s })
     }
     pub(super) fn found(self) -> Result<Found> {
         wait(self.files)

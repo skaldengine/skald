@@ -11,6 +11,7 @@ pub struct Applied {
     pub player: bool,
     pub auto: bool,
     pub quiet: bool,
+    pub side: bool,
     low: bool,
 }
 impl Engine {

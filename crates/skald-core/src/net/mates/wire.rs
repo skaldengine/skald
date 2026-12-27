@@ -4,9 +4,10 @@ use super::{
         letters::{Letter, SAY, SORT, STATE, mark},
         own::Own,
         port,
+        rest::forget_cards,
         rules::Rules,
     },
-    MATES, Mate,
+    MATES, Mate, Mates,
 };
 use crate::world::World;
 use anyhow::{Result, bail};
@@ -53,6 +54,15 @@ impl Wire {
             }
         }
         None
+    }
+}
+impl Mates {
+    pub(in crate::net) fn rest(&mut self, now: Time) {
+        for w in self.list.values_mut().filter_map(|m| m.wire.as_mut()) {
+            w.door.pump(&mut *w.line, now);
+            forget_cards(&mut w.door.news);
+            w.door.flush(&mut *w.line, now);
+        }
     }
 }
 pub(in crate::net) fn inputs(w: &World, view: usize, own: &Own, epoch: u8) -> Vec<u8> {

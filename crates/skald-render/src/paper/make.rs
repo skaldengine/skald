@@ -170,6 +170,14 @@ pub(super) unsafe extern "system" fn free_commands(
         s.commands.remove(&raw(*c));
     }
 }
+pub(super) unsafe extern "system" fn merge(
+    _: vk::Device,
+    _: vk::PipelineCache,
+    _: u32,
+    _: *const vk::PipelineCache,
+) -> vk::Result {
+    vk::Result::SUCCESS
+}
 pub(super) unsafe extern "system" fn cache_data(
     _: vk::Device,
     _: vk::PipelineCache,

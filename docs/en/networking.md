@@ -432,6 +432,8 @@ Somebody who joins late gets the input of the whole round and computes it. How l
 
 Rollback needs the same program on all sides. Processors differ in how they round some functions, the engine switches Windows to the common way. Windows and Linux together are not promised to stay equal.
 
+Everybody should have finished [the first start of the game](shipping.md#the-first-start-on-another-computer), and seen a scene in 3D once, before they join: while one computer still prepares a scene, nothing comes from it, and after `grace` its player is out. With `model = "server"` such a player keeps the place, however long it takes.
+
 ## Hosting and finding games
 
 ```lua

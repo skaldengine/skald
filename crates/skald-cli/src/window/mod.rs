@@ -8,6 +8,7 @@ mod display;
 mod events;
 mod loading;
 mod pace;
+mod page;
 mod screen;
 mod watch;
 
@@ -81,6 +82,9 @@ pub fn run(o: Opts) -> Result<()> {
     if let Some(State::Running(s)) = &mut app.state {
         s.store(true);
         s.keep_prefs(true);
+    }
+    if app.result.is_ok() && skald_gpu::is_making() {
+        crate::leave::end(0);
     }
     app.result
 }

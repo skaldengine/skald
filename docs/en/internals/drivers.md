@@ -67,6 +67,7 @@ An address that differs from pixel to pixel is safe there, so most shaders never
 - **Numbers in a `switch` have no gaps.** Some drivers work for minutes on a selection with gaps. The number of a shader of the game on the card is its place plus one, and the shaders for materials, water and decals come first. `crates/skald-render/src/own/mod.rs`
 - **A game's material shader stands only where a material needs it.** The driver inlines every shader at every call and compiles it anew each time. `crates/skald-render/src/own/on.rs`
 - **Measuring a first start** needs `SKALD_COLD=1`. Drivers keep a cache of their own that belongs to all programs and that nobody can empty. Each shader gets a constant nobody reads: the same program for the card, a new one for the driver. `pipeline/cold.rs`
+- **A one-time command takes a pool of its own if the usual one is in use.** Otherwise a menu would stand still while the 3D side builds its first structure beside it. `device/upload.rs`
 - **The pipeline cache is written beside the old file and then renamed.** Half a file after a crash would make the driver compile everything again. `pipeline/make.rs`
 - **Every pipeline is registered, also those that are built late**, because `skald build` packs only what is registered. `pipeline/mod.rs`
 

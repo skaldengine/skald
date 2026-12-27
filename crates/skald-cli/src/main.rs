@@ -60,6 +60,7 @@ mod upscale;
 
 #[cfg(any(not(feature = "dev"), test))]
 mod launch;
+mod leave;
 #[cfg(not(feature = "dev"))]
 mod packaged;
 
@@ -79,7 +80,7 @@ fn main() {
         if !packaged::serves() {
             alert::show("The game had to stop", &crash::full("The game stopped because of a mistake in the program."));
         }
-        std::process::exit(101)
+        leave::end(101)
     });
     #[cfg(feature = "dev")]
     let result = run();
@@ -100,6 +101,6 @@ fn main() {
         if std::env::args().any(|a| a == editor::ALONE) || editor::double_clicked() {
             alert::show("Skald ended with an error", &text);
         }
-        std::process::exit(1);
+        leave::end(1);
     }
 }

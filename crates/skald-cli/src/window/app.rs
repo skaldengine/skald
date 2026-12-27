@@ -6,6 +6,7 @@ use super::{
     display::Display,
     loading::{Loading, begin},
     pace::Pace,
+    page::Page,
 };
 use crate::{boot, crash::Trail, engine::Ahead, hitch::Recorder, keys::Keys, session::Session};
 use anyhow::Result;
@@ -29,6 +30,7 @@ pub struct App {
     pub o: Opts,
     pub keys: Keys,
     pub state: Option<State>,
+    pub(super) page: Option<Page>,
     pub(super) swap: Option<Arc<Swapchain>>,
     gpu: Option<Arc<Gpu>>,
     pub window: Option<Window>,
@@ -60,6 +62,7 @@ impl App {
             o,
             keys: Keys::default(),
             state: None,
+            page: None,
             swap: None,
             gpu: None,
             window: None,
@@ -230,7 +233,21 @@ impl App {
                 s.e.aside.sent = Some(self.bench.sent(gpu));
             }
             s.e.aside.since = Some(t);
-            self.stale |= s.show(Some(swap), None)?;
+            self.survey |= std::mem::take(&mut s.e.applied.side);
+            if s.e.prepares() {
+                s.e.let_go()?;
+                let page = match &mut self.page {
+                    Some(p) => p,
+                    p => p.insert(Page::new(&s.e.a)?),
+                };
+                let stage = page.advance(dt, false);
+                self.stale |= page.draw(gpu, swap, stage, None)?;
+                s.rest();
+                self.hitches.iter_mut().for_each(Recorder::skip);
+            } else {
+                self.page = None;
+                self.stale |= s.show(Some(swap), None)?;
+            }
             s.seen();
             let work = t.elapsed().as_secs_f32() - gpu.waited.load(Ordering::Relaxed) as f32 * 1e-6;
             self.work = work.max(self.work * 0.95);

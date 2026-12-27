@@ -1,4 +1,4 @@
-use super::{Pipe, Pipelines, build::Built};
+use super::{Pipe, Pipelines, build::Built, crew::humble};
 use anyhow::Result;
 use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
 
@@ -28,6 +28,9 @@ impl Pipelines {
             }
         }
     }
+    pub fn has_beside(&self) -> bool {
+        !self.aside.jobs.is_empty() || !self.aside.next.is_empty()
+    }
     pub fn tend(&mut self) {
         let ready: Vec<_> = self.aside.jobs.iter().filter(|j| j.1.is_finished()).map(|j| *j.0).collect();
         for i in ready {
@@ -45,8 +48,8 @@ impl Pipelines {
                 humble();
                 let mut files = HashMap::new();
                 let print = make.print(&d, &mut files)?;
-                let built = make.build(&d, &files)?;
-                make.cache.keep(&make.paths);
+                let built = make.find(&d, &files)?;
+                make.cache.keep();
                 if Arc::strong_count(&make.cache) == 1 {
                     make.free(built);
                     return Ok((0, Built::Skipped));
@@ -73,17 +76,5 @@ impl Pipelines {
         self.asleep.remove(&i);
         self.put(i, print, built);
         Ok(())
-    }
-}
-
-fn humble() {
-    #[cfg(windows)]
-    {
-        #[link(name = "kernel32")]
-        unsafe extern "system" {
-            fn GetCurrentThread() -> *mut std::ffi::c_void;
-            fn SetThreadPriority(thread: *mut std::ffi::c_void, priority: i32) -> i32;
-        }
-        unsafe { SetThreadPriority(GetCurrentThread(), -2) };
     }
 }

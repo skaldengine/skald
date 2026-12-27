@@ -70,6 +70,7 @@ fn open(
         with_rays();
     }
     let (core, mut v11, mut v12, mut v13) = (Core::on(&want), V11::on(&want), V12::on(&want), V13::on(&want));
+    v13 = v13.pipeline_creation_cache_control(card.asks(instance));
     let (mut ms, mut asf, mut rq) = (Mesh::on(&want), Accel::on(&want), Query::on(&want));
     let mut rp = vk::PhysicalDeviceRayTracingPipelineFeaturesKHR::default().ray_tracing_pipeline(true);
     let prio = [1.0, 0.0, 1.0];

@@ -156,6 +156,7 @@ impl Engine {
         if self.waiting.is_some() {
             self.wait(Duration::from_millis(12))?;
             if self.waiting.is_some() {
+                self.game.rest();
                 return Ok(None);
             }
         }

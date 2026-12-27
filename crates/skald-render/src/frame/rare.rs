@@ -45,6 +45,10 @@ impl Rare {
     }
 }
 impl Passes {
+    pub(crate) fn spare(&self, r: Rare) -> impl Iterator<Item = Pipe> + use<> {
+        let low = Quality { shadows: crate::Rays::Half, ..Quality::default() };
+        self.light(&low, r.decals || r.clear)
+    }
     pub(crate) fn rare(&self, r: Rare) -> impl Iterator<Item = Pipe> + use<> {
         let marked = r.decals || r.contact;
         let mut all: Vec<Pipe> = vec![];
@@ -95,8 +99,7 @@ impl Renderer {
         if !self.live {
             return pl.wake(|| need.since(old), light);
         }
-        let low = Quality { shadows: crate::Rays::Half, ..Quality::default() };
-        pl.beside(light.chain(p.light(&low, need.decals || need.clear)));
+        pl.beside(light.chain(p.spare(need)));
         pl.tend();
         Ok(())
     }

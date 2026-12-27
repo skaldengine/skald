@@ -20,6 +20,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+const USUAL: Duration = Duration::from_secs(3);
+
 pub struct Loaded {
     pub(super) a: Assets,
     pub(super) r: Renderer,
@@ -59,6 +61,10 @@ impl Engine {
             wait(shaders)?
         };
         let (a, world, stock, base) = rest?;
+        if r.is_coming() && !LOAD.first() {
+            part!("3D side");
+            r.receive(USUAL)?;
+        }
         let took = skald_work::end();
         let parts: Vec<_> =
             took.iter().filter(|p| p.depth == 1).map(|p| format!("{} {:.1}", p.name, p.ms / 1e3)).collect();

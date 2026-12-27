@@ -20,6 +20,7 @@ pub struct Limits {
     pub ray_handle: [u64; 3],
     pub eight: bool,
     pub places: u32,
+    pub asks: bool,
 }
 impl Limits {
     pub fn is_small(&self) -> bool {
@@ -134,7 +135,14 @@ impl Card {
             eight: role.is_none_or(|r| r.subgroup[0] == 8)
                 && wide.min_subgroup_size == 8
                 && wide.required_subgroup_size_stages.contains(vk::ShaderStageFlags::COMPUTE),
+            asks: self.asks(instance),
         })
+    }
+    pub(super) fn asks(&self, instance: &ash::Instance) -> bool {
+        let mut v13 = vk::PhysicalDeviceVulkan13Features::default();
+        let mut f = vk::PhysicalDeviceFeatures2::default().push_next(&mut v13);
+        unsafe { instance.get_physical_device_features2(self.phys, &mut f) };
+        v13.pipeline_creation_cache_control != 0
     }
 }
 

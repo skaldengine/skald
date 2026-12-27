@@ -1,3 +1,4 @@
+mod beside;
 mod programs;
 mod quality;
 
@@ -50,9 +51,10 @@ impl Place {
         self.begun(scene, None)
     }
     fn begun(&self, scene: Option<&str>, opened: Option<Assets>) -> Engine {
-        let root = self.root();
-        let gpu = skald_render::paper(false).unwrap();
-        let ahead = Ahead::new(&root, "t", scene, opened).unwrap();
+        self.with(Ahead::new(&self.root(), "t", scene, opened).unwrap())
+    }
+    fn with(&self, ahead: Ahead) -> Engine {
+        let (root, gpu) = (self.root(), skald_render::paper(false).unwrap());
         let l = Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX).unwrap();
         Engine::new(gpu, l, SIZE, Default::default()).unwrap()
     }
@@ -80,8 +82,8 @@ fn leave(e: &mut Engine, scene: &str) {
 fn until(e: &mut Engine, what: &str, done: impl Fn(&Engine) -> bool, mut each: impl FnMut(&mut Engine)) {
     let begin = Instant::now();
     while !done(e) {
-        let state = (e.stock.share(&e.r), e.stock.arriving());
-        assert!(begin.elapsed() < PATIENCE, "{what} after {PATIENCE:?}: share, still loading {state:?}");
+        let state = (e.r.is_coming(), e.stock.share(&e.r), e.stock.arriving());
+        assert!(begin.elapsed() < PATIENCE, "{what} after {PATIENCE:?}: 3D side, share, still loading {state:?}");
         each(e);
         std::thread::sleep(Duration::from_millis(5));
     }
