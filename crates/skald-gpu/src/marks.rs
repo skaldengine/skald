@@ -23,6 +23,15 @@ pub fn mark(kind: &'static str, what: impl Into<String>, begin: Instant, bytes: 
     }
     v.push_back(m);
 }
+pub fn slow<T>(what: &str, f: impl FnOnce() -> T) -> T {
+    let begin = Instant::now();
+    let r = f();
+    let s = begin.elapsed().as_secs_f32();
+    if s > 1.0 {
+        log::info!("{what} took {s:.1} s to begin");
+    }
+    r
+}
 pub fn marks_since(t: Instant) -> Vec<Mark> {
     let v = MARKS.lock();
     let n = v.iter().rev().take_while(|m| m.end >= t).count();

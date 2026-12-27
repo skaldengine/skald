@@ -7,7 +7,7 @@ use anyhow::Result;
 use skald_core::{
     assets::Assets,
     text::{Back, Color, Flow, Kit, LOADING, LoadingDesc, Place},
-    texts::Texts,
+    texts::{Arg, Texts},
     ui::{Text, Ui},
 };
 use skald_gpu::{Gpu, Image, ImageDesc, Swapchain, Use, vk};
@@ -19,6 +19,7 @@ pub struct Progress<'a> {
     pub time: f32,
     pub stage: usize,
     pub first: bool,
+    pub left: Option<u32>,
     pub error: Option<&'a str>,
 }
 pub struct Screen {
@@ -150,6 +151,12 @@ impl Screen {
             let (key, note) = LOADING[6];
             let y = if corner { bar + 24.0 } else { row + 40.0 };
             self.text(&self.say(key, note), "loading_note", [x, y], align)?;
+        }
+        if let Some(minutes) = p.left {
+            let (key, words) = LOADING[7];
+            let n = |of: &str| (of == "minutes").then_some(Arg::Number(minutes as f64));
+            let (at, align) = if corner { ([x + BAR + 24.0, bar], 0.0) } else { ([x, row + 68.0], align) };
+            self.text(&self.texts.get(key, Some(words), &n), "loading_note", at, align)?;
         }
         if let Some(e) = p.error {
             let c = self.ui.width * 0.5;

@@ -54,6 +54,9 @@ impl Wipe {
     }
 }
 impl Decal {
+    pub fn is_mark(&self) -> bool {
+        self.wipe.is_none()
+    }
     pub fn place(pos: Vec3, dir: Vec3, spin: f32, size: Vec3) -> Mat4 {
         let z = -dir.normalize_or(Vec3::NEG_Y);
         let up = if z.y.abs() > 0.9 { Vec3::NEG_Z } else { Vec3::Y };

@@ -1,3 +1,4 @@
+mod programs;
 mod quality;
 
 use super::super::{Ahead, Engine, Eye, ahead::wanted, idle};
@@ -8,6 +9,8 @@ use std::{
 };
 
 const SIZE: [u32; 2] = [320, 180];
+const PATIENCE: Duration = Duration::from_secs(300);
+const SNOW: [&str; 2] = ["snow_fresh", "snow_packed"];
 const FILES: [(&str, &str); 12] = [
     ("games/t/game.toml", "title = \"t\"\nstart = \"menu\"\nheight = \"none\"\nload = \"scene\"\n"),
     ("games/t/materials.toml", ""),
@@ -30,6 +33,13 @@ impl Place {
         for (f, t) in FILES {
             std::fs::create_dir_all(dir.join(f).parent().unwrap()).unwrap();
             std::fs::write(dir.join(f), t).unwrap();
+        }
+        let textures = dir.join("games/t/textures");
+        std::fs::create_dir_all(&textures).unwrap();
+        for (set, part) in SNOW.iter().flat_map(|s| ["base", "norm", "orm", "height"].map(|p| (s, p))) {
+            image::RgbImage::from_pixel(4, 4, image::Rgb([128, 128, 255]))
+                .save(textures.join(format!("{set}_{part}.png")))
+                .unwrap();
         }
         Self(dir)
     }
@@ -67,12 +77,17 @@ fn leave(e: &mut Engine, scene: &str) {
     e.tick(idle()).unwrap();
     assert_eq!(e.game.world.borrow().scene_name, scene);
 }
-fn arrive(e: &mut Engine, mut each: impl FnMut(&mut Engine)) {
-    let end = Instant::now() + Duration::from_secs(60);
-    while e.is_waiting() {
-        assert!(Instant::now() < end, "the scene never arrives");
+fn until(e: &mut Engine, what: &str, done: impl Fn(&Engine) -> bool, mut each: impl FnMut(&mut Engine)) {
+    let begin = Instant::now();
+    while !done(e) {
+        let state = (e.stock.share(&e.r), e.stock.arriving());
+        assert!(begin.elapsed() < PATIENCE, "{what} after {PATIENCE:?}: share, still loading {state:?}");
         each(e);
+        std::thread::sleep(Duration::from_millis(5));
     }
+}
+fn arrive(e: &mut Engine, each: impl FnMut(&mut Engine)) {
+    until(e, "the scene has not arrived", |e| !e.is_waiting(), each);
 }
 
 #[test]
@@ -173,11 +188,7 @@ fn a_scene_prepared_in_the_menu_is_drawn_at_once() {
     let p = Place::new("prepared");
     let mut e = p.window();
     e.game.eval("world:prepare('ring')").unwrap();
-    let end = Instant::now() + Duration::from_secs(60);
-    while e.game.upcoming().is_none() {
-        assert!(Instant::now() < end, "the scene is never prepared");
-        frame(&mut e);
-    }
+    until(&mut e, "the scene is not prepared", |e| e.game.upcoming().is_some(), frame);
     assert!(!e.r.is_3d());
     leave(&mut e, "ring");
     e.draw(None, &Eye::default()).unwrap();

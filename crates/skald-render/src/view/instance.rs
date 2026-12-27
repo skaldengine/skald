@@ -46,6 +46,9 @@ pub struct Instance {
     pub decals: Option<Arc<Vec<Decal>>>,
 }
 impl Instance {
+    pub fn is_marked(&self) -> bool {
+        self.decals.as_ref().is_some_and(|d| d.iter().any(Decal::is_mark))
+    }
     pub fn new(mesh: u32, xform: Mat4) -> Self {
         Self {
             id: 0,

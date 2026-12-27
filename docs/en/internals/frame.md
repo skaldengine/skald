@@ -63,6 +63,7 @@ These pairs compute the same thing twice. Change both or neither.
 ## Materials and cost
 
 - **Which version of the material step runs depends on what is in the scene**, not on what is in the game. `res/rich.rs`
+- **A wiper is no mark.** What it wipes lies on the windscreen as a decal, but only the glass reads it. While it counted as one, every game with such a car drew all surfaces with the step for decals, and the first car stopped the picture until the driver had made two more programs. `Instance::is_marked`
 - **A list that stays the same moves to the card at the second time.** What changes in every frame costs nothing extra. `frame/kept.rs`
 - **Memory is handed from frame to frame.** Asking for a few MB anew costs more in page faults than filling them. `frame/instances.rs`
 - **Hexagonal tiling uses two cells of three** (after Mikkelsen, JCGT 2022): as expensive as two ordinary layers. `material_hex.slang`
@@ -79,6 +80,8 @@ The renderer starts only the side that the first scene needs, a finished game bo
 - **The picture for a saved game is asked from the side that draws next**, not from the one that drew last. `Renderer::snap`
 - **A window that begins in 2D prepares 3D too**, if the game has scenes in 3D: `ahead::wanted` answers as in a finished game. Otherwise the first change into 3D compiled everything in the main thread, more than 5 minutes behind a black picture on a new computer. Films, pictures and headless runs do not, they often never leave 2D. `engine/ahead.rs`
 - **The quality is measured in 3D only, and never on the picture that waits for a scene.** A flat menu took 0.2 ms and chose `ultra` for a race. Until then a guess counts that is not written down: `Saved.guess`. By itself the engine stops at `high`, because an almost empty first scene, such as a car in a menu, is as misleading as a flat one, and nothing tells it from a strong card. `session/detect.rs`
+- **The bar of the first start counts seconds, not bytes.** Tracing rays costs the driver up to twenty times as much per kilobyte: by size the bar stood near its end for minutes. The seconds of the long programs come from one start on an Intel Arc A750, `skald-gpu/src/load/shaders.rs`, the rest goes by size, and what is done tells how fast this computer is. The longest programs begin first, because the last one decides when it ends.
+- **Whatever wakes a program names itself**, `Pipelines::wake`. A program that comes late looks like any other pause in a recording, and only reading the code showed that wipers had asked for the decals. `Pipelines::late` lists them for tests.
 
 ## Two views of one world
 

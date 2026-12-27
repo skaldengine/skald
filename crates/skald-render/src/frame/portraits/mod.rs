@@ -84,11 +84,13 @@ impl Renderer {
             p.budget.step(&self.gpu.timings.lock(), self.quality.masses_ms, v.dt);
         }
         p.wish(&mut self.res, v, eye, now, !self.live)?;
-        match (&self.passes.rays, &self.passes.raster) {
-            (Some(r), _) if p.is_used() => r.geometry.far.want(&mut self.pipelines),
-            (None, Some(r)) if p.is_used() => self.pipelines.wake(r.wanted_far()),
-            _ => Ok(()),
+        if !p.is_used() {
+            return Ok(());
         }
+        let (near, light) = (self.passes.rays.as_ref(), self.passes.raster.as_ref());
+        let solid = near.map(|r| r.geometry.far.pipes()).into_iter().flatten();
+        let all = solid.chain(light.map(|r| r.wanted_far()).into_iter().flatten());
+        self.pipelines.wake(|| "distant trees".into(), all)
     }
     pub fn plants_left(&self) -> f32 {
         self.portraits.budget.plants()

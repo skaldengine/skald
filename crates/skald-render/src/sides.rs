@@ -1,5 +1,5 @@
 use crate::{
-    Overlay, Part, Quality, Rare, Renderer, Sheet, View,
+    Level, Overlay, Part, Quality, Rare, Renderer, Sheet, View,
     frame::{
         Effects, Passes,
         flat::{Flat, Set},
@@ -51,7 +51,7 @@ impl DerefMut for Solid {
 
 fn solid(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Passes> {
     gpu.draws_3d()?;
-    Passes::new(gpu, pl, gpu.draws_with_rays())
+    skald_gpu::slow("The 3D side of the renderer", || Passes::new(gpu, pl, gpu.draws_with_rays()))
 }
 fn effects(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Effects> {
     let light = !gpu.draws_with_rays();
@@ -96,9 +96,14 @@ impl Renderer {
         if !side.flat || side.both && self.gpu.draws_3d().is_ok() {
             let p = solid(&self.gpu, pl)?;
             self.effects = Some(effects(&self.gpu, pl)?);
-            pl.soon(p.rare(side.rare).chain(p.light(&side.quality, side.rare.decals || side.rare.clear)));
-            if let Some(r) = p.rays.as_ref().filter(|_| side.both || skald_files::finished()) {
-                pl.soon(r.geometry.sleepers(side.land, side.rare));
+            let rare = Rare { hair: side.rare.hair && side.quality.hair != Level::Off, ..side.rare };
+            pl.soon(p.rare(rare).chain(p.light(&side.quality, rare.decals || rare.clear)));
+            let whole = side.both || skald_files::finished();
+            if let Some(r) = p.rays.as_ref().filter(|_| whole) {
+                pl.soon(r.geometry.sleepers(side.land, rare));
+            }
+            if let Some(r) = p.raster.as_ref().filter(|_| whole) {
+                pl.soon(r.expected(side.land, rare));
             }
             self.set_3d(p);
         }

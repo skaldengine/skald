@@ -26,7 +26,8 @@ pub fn loading_screen(root: &Workspace, game: &str, size: [u32; 2], share: f32, 
         a.desk.settings.set(k, Val::parse(v)).map_err(anyhow::Error::msg)?;
     }
     let stage = (share.clamp(0.0, 1.0) * 5.0) as usize;
-    Screen::new(&a)?.picture(size, &Progress { bar: share, fade: 1.0, time: 0.7, stage, first: true, error: None })
+    Screen::new(&a)?
+        .picture(size, &Progress { bar: share, fade: 1.0, time: 0.7, stage, first: true, left: Some(3), error: None })
 }
 
 pub fn dress(w: WindowAttributes) -> WindowAttributes {

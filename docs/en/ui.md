@@ -263,7 +263,7 @@ size = 22
 | `icon` | – | A sign from `[icon]` that breathes above the text, in the corner in front of it |
 | `bar` | `true` | The progress bar, in the colors `accent` and `faint` |
 
-Fonts, sizes and colors come from the styles `loading_title`, `loading`, `loading_note` (the line at the first start) and `loading_icon`, which you change like any [style](#text). The languages work as everywhere: `skald text export` lists `ui.loading_title`, `ui.loading_text`, the steps `ui.loading_card` to `ui.loading_ready`, and `ui.loading_first`, the line that explains why only [the first start](shipping.md#the-first-start-on-another-computer) takes so long. A finished game already speaks the language of the player here.
+Fonts, sizes and colors come from the styles `loading_title`, `loading`, `loading_note` (the line at the first start) and `loading_icon`, which you change like any [style](#text). The languages work as everywhere: `skald text export` lists `ui.loading_title`, `ui.loading_text`, the steps `ui.loading_card` to `ui.loading_ready`, `ui.loading_first`, the line that explains why only [the first start](shipping.md#the-first-start-on-another-computer) takes so long, and `ui.loading_left`, how many minutes are left. That one appears only while more than a minute is left, and once enough shaders are done to know how fast this computer is. The number never goes up. A language without these words shows the English ones, and `skald text check` names them. A finished game already speaks the language of the player here.
 
 `skald shot --loading 0.4 -o cache/loading.png` shows it with its bar at 40 %, `--set game.language=de` in another language.
 

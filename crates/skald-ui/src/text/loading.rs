@@ -32,7 +32,7 @@ pub enum Place {
     Corner,
 }
 
-pub const LOADING: [(&str, &str); 7] = [
+pub const LOADING: [(&str, &str); 8] = [
     ("ui.loading_card", "Graphics card"),
     ("ui.loading_shaders", "Preparing shaders"),
     ("ui.loading_models", "Loading models"),
@@ -40,6 +40,7 @@ pub const LOADING: [(&str, &str); 7] = [
     ("ui.loading_world", "Building the world"),
     ("ui.loading_ready", "Ready"),
     ("ui.loading_first", "Being set up for your graphics card. This takes a while only the first time"),
+    ("ui.loading_left", "{minutes, plural, one {About a minute left} other {About # minutes left}}"),
 ];
 impl LoadingDesc {
     pub fn texts(&self) -> impl Iterator<Item = (String, String, String)> {
@@ -55,7 +56,7 @@ fn a_game_says_what_its_loading_screen_shows() {
     let d: LoadingDesc = toml::from_str("title = \"\"\ntext = \"Into the hills\"\nback = [0, 0, 0]").unwrap();
     assert!(d.bar && d.back == Some(Back::Plain([0.0; 3])) && d.place == Place::Middle);
     let keys: Vec<_> = d.texts().map(|t| t.0).collect();
-    assert_eq!(keys, ["ui.loading_text", "ui.loading_first"]);
+    assert_eq!(keys, ["ui.loading_text", "ui.loading_first", "ui.loading_left"]);
     assert_eq!(LoadingDesc::default().texts().count(), LOADING.len());
     let p: LoadingDesc = toml::from_str("back = \"dawn\"\nplace = \"corner\"").unwrap();
     assert_eq!(p.back, Some(Back::Picture("dawn".into())));

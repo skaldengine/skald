@@ -1,6 +1,6 @@
 pub use super::dll::Libraries;
 use super::{Method, Upscaler, dll, dlss::Dlss, xess::Xess};
-use skald_gpu::Gpu;
+use skald_gpu::{Gpu, slow};
 use std::sync::Arc;
 
 pub struct Foreign {
@@ -9,7 +9,7 @@ pub struct Foreign {
 }
 impl Foreign {
     pub fn new(gpu: &Arc<Gpu>) -> Self {
-        Self { xess: Xess::new(gpu), dlss: Dlss::new(gpu) }
+        slow("XeSS and DLSS", || Self { xess: Xess::new(gpu), dlss: Dlss::new(gpu) })
     }
     pub fn status(&self, m: Method) -> (bool, String) {
         let lib = |l: Result<(&str, &Option<String>), &String>, on: bool| match l {

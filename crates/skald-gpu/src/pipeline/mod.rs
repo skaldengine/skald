@@ -21,7 +21,7 @@ pub use own::{OWN, Own};
 pub(crate) use pushed::{MOST, Nothing};
 pub use rays::Rays;
 
-use crate::Gpu;
+use crate::{Gpu, load::expected};
 use anyhow::{Result, anyhow};
 use ash::vk;
 use aside::Aside;
@@ -36,6 +36,8 @@ use std::{
     },
     time::Instant,
 };
+
+const NOTICED: f32 = 0.1;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct Pipe(usize);
@@ -58,6 +60,7 @@ pub struct Pipelines {
     asleep: HashSet<usize>,
     aside: Aside,
     rays: HashMap<usize, Rays>,
+    late: BTreeSet<&'static str>,
 }
 
 impl Drop for Pipelines {
@@ -82,6 +85,7 @@ impl Pipelines {
             asleep: HashSet::new(),
             aside: Aside::default(),
             rays: HashMap::new(),
+            late: BTreeSet::new(),
         }
     }
     pub fn add(&mut self, d: PipeDesc) -> Pipe {
@@ -117,8 +121,24 @@ impl Pipelines {
             self.asleep.remove(&p.0);
         }
     }
-    pub fn wake(&mut self, all: impl Iterator<Item = Pipe>) -> Result<()> {
+    pub fn late(&self) -> impl Iterator<Item = &'static str> {
+        self.late.iter().copied()
+    }
+    pub fn wake(&mut self, who: impl FnOnce() -> String, all: impl Iterator<Item = Pipe>) -> Result<()> {
         let new: Vec<Pipe> = all.filter(|p| self.asleep.contains(&p.0)).collect();
+        if new.is_empty() {
+            return Ok(());
+        }
+        let (begin, names) = (Instant::now(), new.iter().map(|p| self.descs[p.0].name).collect::<Vec<_>>());
+        self.late.extend(&names);
+        let r = self.rouse(new);
+        let s = begin.elapsed().as_secs_f32();
+        if s > NOTICED {
+            log::info!("The picture waited {s:.1} s for {}, which came with {}", names.join(", "), who());
+        }
+        r
+    }
+    fn rouse(&mut self, new: Vec<Pipe>) -> Result<()> {
         for p in &new {
             self.fetch(p.0)?;
             self.asleep.remove(&p.0);
@@ -160,12 +180,15 @@ impl Pipelines {
             }
         }
         let (make, descs) = (&self.make, &self.descs);
-        let weight = |i: usize| make.paths.weight(&descs[i], &hashes);
-        let mut todo: Vec<_> = todo.into_iter().map(|(i, h)| (i, h, weight(i))).collect();
-        todo.sort_by_key(|t| std::cmp::Reverse(t.2));
-        crate::LOAD.begin_shaders(todo.iter().map(|t| t.2).sum(), !todo.is_empty() && make.cache.is_new());
-        let one = |&(i, h, w): &(usize, u64, u64)| (i, h, crate::LOAD.shader(w, || make.build(&descs[i], &hashes)));
+        let sizes: Vec<_> = todo.iter().map(|t| make.paths.weight(&descs[t.0], &hashes)).collect();
+        let sure = sizes.iter().all(Option::is_some);
+        let one = |((i, h), size): ((usize, u64), Option<u64>)| (i, h, expected(descs[i].name, size));
+        let mut todo: Vec<_> = todo.into_iter().zip(sizes).map(one).collect();
+        todo.sort_by(|a, b| b.2.total_cmp(&a.2));
         let hands = if make.careful { 1 } else { rayon::current_num_threads().min(todo.len().max(1)) };
+        let first = !todo.is_empty() && make.cache.is_new();
+        crate::LOAD.begin_shaders(todo.iter().map(|t| t.2).collect(), hands, sure, first);
+        let one = |&(i, h, e): &(usize, u64, f32)| (i, h, crate::LOAD.shader(e, || make.build(&descs[i], &hashes)));
         let own = rayon::ThreadPoolBuilder::new().num_threads(hands);
         let next = AtomicUsize::new(0);
         let hand = |_: rayon::BroadcastContext| {

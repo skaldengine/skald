@@ -26,6 +26,7 @@ pub struct Loading {
     time: f32,
     desk: Desk,
     pub wait: f32,
+    minutes: Minutes,
 }
 impl Loading {
     pub fn new(gpu: &Arc<Gpu>, a: &Assets, ahead: Ahead, o: &Opts) -> Result<Self> {
@@ -41,10 +42,11 @@ impl Loading {
             fade: 0.0,
             time: 0.0,
             wait: 0.0,
+            minutes: Minutes::default(),
         })
     }
     pub fn retry(&mut self, gpu: &Arc<Gpu>, o: &Opts) {
-        (self.error, self.shown) = (None, 0.0);
+        (self.error, self.shown, self.minutes) = (None, 0.0, Minutes::default());
         let (root, game, scene, desk) = (o.root.clone(), o.game.clone(), o.scene.clone(), self.desk.clone());
         self.job = Some(start(gpu, o, move || {
             let mut a = Assets::open(&root, &game)?;
@@ -67,7 +69,8 @@ impl Loading {
         let Some(swap) = swap else { return Ok(false) };
         let t = Instant::now();
         let (bar, fade, time) = (self.shown, self.fade, self.time);
-        let p = Progress { bar, fade, time, stage, first: LOAD.first(), error: self.error.as_deref() };
+        let left = self.minutes.tell(LOAD.left().filter(|_| self.ready.is_none()));
+        let p = Progress { bar, fade, time, stage, first: LOAD.first(), left, error: self.error.as_deref() };
         let stale = self.screen.draw(gpu, swap, &p)?;
         self.wait = t.elapsed().as_secs_f32().min(0.5);
         Ok(stale)
@@ -88,6 +91,16 @@ impl Loading {
     }
     pub fn done(&mut self) -> Option<Loaded> {
         if self.leaving() && self.fade <= 0.0 { self.ready.take() } else { None }
+    }
+}
+
+#[derive(Default)]
+struct Minutes(Option<u32>);
+impl Minutes {
+    fn tell(&mut self, left: Option<f32>) -> Option<u32> {
+        let now = left.map(|s| if s > 60.0 { (s / 60.0).round() as u32 } else { 0 })?;
+        self.0 = Some(self.0.map_or(now, |old| old.min(now)));
+        self.0.filter(|m| *m > 0)
     }
 }
 
@@ -133,4 +146,11 @@ pub fn begin(gpu: &Arc<Gpu>, l: Loaded, o: &Opts, size: [u32; 2]) -> Result<Sess
     s.prefs = o.prefs.clone();
     s.record = s.record.take().filter(|_| o.hitches && o.bench.is_none());
     Ok(s)
+}
+
+#[test]
+fn the_minutes_that_are_left_never_go_up_and_end_with_the_last_one() {
+    let mut m = Minutes::default();
+    let all = [None, Some(290.0), Some(400.0), Some(170.0), None, Some(80.0), Some(50.0), Some(200.0)];
+    assert_eq!(all.map(|s| m.tell(s)), [None, Some(5), Some(5), Some(3), None, Some(1), None, None]);
 }

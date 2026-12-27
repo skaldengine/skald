@@ -120,7 +120,7 @@ pub fn table(
     let [stuck, flesh, thin] = [false; 3].map(AtomicBool::new);
     each_with(into, GRAIN, |k, row| {
         *row = entry(&things[k]);
-        note(&stuck, row.flags >> DECALS_AT & 31 != 0);
+        note(&stuck, row.flags >> DECALS_AT & 31 != 0 && things[k].is_marked());
         note(&flesh, meshes[row.mesh as usize].flesh);
         note(&thin, row.dissolve < 0.0);
     });

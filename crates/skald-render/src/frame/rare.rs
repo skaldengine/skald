@@ -2,7 +2,7 @@ use super::{
     Passes,
     raster::{self, Kinds},
 };
-use crate::{LOOK_HAZE, MaterialDesc, Quality, Renderer, View};
+use crate::{Instance, LOOK_HAZE, MaterialDesc, Quality, Renderer, View};
 use anyhow::Result;
 use skald_gpu::Pipe;
 
@@ -14,6 +14,8 @@ pub struct Rare {
     pub own_rich: bool,
     pub clear: bool,
     pub water: bool,
+    pub hair: bool,
+    pub far: bool,
 }
 impl Rare {
     pub fn of(mats: &[(String, MaterialDesc)]) -> Self {
@@ -23,8 +25,23 @@ impl Rare {
             rich: any(MaterialDesc::may_be_rich),
             own_rich: any(MaterialDesc::may_be_own_rich),
             clear: any(|d| d.glass.is_some() || d.veil.is_some()),
+            hair: any(|d| d.groom.is_some()),
             ..Self::default()
         }
+    }
+    fn since(self, old: Self) -> String {
+        let all = |r: Self| [r.decals, r.contact, r.rich, r.own_rich, r.clear, r.water];
+        let words = [
+            "decals",
+            "[env.contact]",
+            "layered materials",
+            "shaders of the game on layered materials",
+            "glass",
+            "water",
+        ];
+        let new = all(self).into_iter().zip(all(old)).zip(words).filter(|((now, before), _)| *now && !before);
+        let new: Vec<_> = new.map(|n| n.1).collect();
+        if new.is_empty() { "the quality".into() } else { new.join(", ") }
     }
 }
 impl Passes {
@@ -36,6 +53,7 @@ impl Passes {
         all.extend(p.lighting.rare().filter(|_| r.decals || r.clear));
         all.extend(self.glass.rare().into_iter().filter(|_| r.clear));
         all.extend(self.water.rare().filter(|_| r.water));
+        all.extend(p.hair.pipes().filter(|_| r.hair));
         all.into_iter()
     }
 }
@@ -59,21 +77,23 @@ impl Renderer {
                 all.extend(self.passes.haze.pipes().into_iter().filter(|_| bent));
             }
             all.extend(self.passes.volumes.pipes().into_iter().filter(|_| !res.volumes.is_empty()));
-            return self.pipelines.wake(all.into_iter());
+            return self.pipelines.wake(|| "effects, the sky or new materials".into(), all.into_iter());
         }
         let need = Rare {
-            decals: res.has_decals() || !v.decals.is_empty() || v.instances.iter().any(|i| i.decals.is_some()),
+            decals: res.has_decals() || !v.decals.is_empty() || v.instances.iter().any(Instance::is_marked),
             contact: v.env.contact.is_some(),
             rich: res.rich,
             own_rich: res.own_rich,
             clear: self.t.as_ref().is_some_and(|t| t.glass.is_some()),
             water: self.passes.water.is_wet(),
+            ..Rare::default()
         };
+        let old = std::mem::replace(&mut self.needed, need);
         let (p, pl) = (&*self.passes, &mut self.pipelines);
-        pl.wake(p.rare(need))?;
+        pl.wake(|| need.since(old), p.rare(need))?;
         let light = p.light(&self.quality, need.decals || need.clear);
         if !self.live {
-            return pl.wake(light);
+            return pl.wake(|| need.since(old), light);
         }
         let low = Quality { shadows: crate::Rays::Half, ..Quality::default() };
         pl.beside(light.chain(p.light(&low, need.decals || need.clear)));
@@ -94,4 +114,12 @@ fn materials_tell_what_a_game_can_show() {
     assert!(of(r#"{"a": {"set": "wall"}, "fabric": {}, "shader": "x"}"#).own_rich);
     assert!(!of(r#"{"a": {"set": ""}, "shader": "x"}"#).own_rich);
     assert!(of(r#"{"a": {"set": "moss"}, "decal": {}}"#).decals);
+    assert!(of(r#"{"a": {"set": "coat"}, "groom": {}}"#).hair);
+}
+#[test]
+fn a_late_program_names_what_is_new_in_the_picture() {
+    let glass = Rare { clear: true, ..Rare::default() };
+    let all = Rare { decals: true, contact: true, ..glass };
+    assert_eq!(all.since(glass), "decals, [env.contact]");
+    assert_eq!(all.since(all), "the quality");
 }
