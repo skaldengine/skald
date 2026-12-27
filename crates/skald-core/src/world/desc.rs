@@ -34,6 +34,7 @@ impl Entity {
             channels: (1..=8).filter(|k| self.channels & 1 << (k - 1) != 0).collect(),
             mark: self.mark,
             fire: self.fire.clone(),
+            mist: self.mist,
             effect: self.effect.clone().map(EffectRef::Full),
             origin: self.origin.clone(),
             sound: self.sound.clone(),

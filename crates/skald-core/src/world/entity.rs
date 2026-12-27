@@ -1,7 +1,7 @@
 use super::{Char, tree::Bond};
 use crate::{
     phys::{BoatDesc, Flight},
-    scene::{ColliderDesc, EffectAt, EmitterDesc, FireDesc, LightDesc, Origin},
+    scene::{ColliderDesc, EffectAt, EmitterDesc, FireDesc, LightDesc, MistDesc, Origin},
     traverse::{Cord, LadderDesc},
 };
 use glam::{Mat4, Quat, Vec3};
@@ -41,6 +41,7 @@ pub struct Entity {
     pub mark: u8,
     pub scars: u32,
     pub fire: Option<FireDesc>,
+    pub mist: Option<MistDesc>,
     pub effect: Option<EffectAt>,
     pub sprite: Option<Box<crate::flat::Sprite>>,
     pub body2: Option<Box<crate::flat::Body2>>,

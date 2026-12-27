@@ -1,4 +1,4 @@
-use super::{EffectRef, EmitterDesc, FireDesc, Hang, LightDesc, Origin};
+use super::{EffectRef, EmitterDesc, FireDesc, Hang, LightDesc, MistDesc, Origin};
 use crate::{BoatDesc, LadderDesc, PlaneDesc, RopeDesc};
 use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
@@ -95,6 +95,8 @@ pub struct EntityDesc {
     pub channels: Vec<u8>,
     pub mark: u8,
     pub fire: Option<FireDesc>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mist: Option<MistDesc>,
     pub effect: Option<EffectRef>,
     #[serde(skip)]
     pub origin: Option<Arc<Origin>>,
@@ -147,6 +149,7 @@ impl Default for EntityDesc {
             channels: vec![1],
             mark: 0,
             fire: None,
+            mist: None,
             effect: None,
             origin: None,
             hang: None,

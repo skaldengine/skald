@@ -1,5 +1,5 @@
 use super::quat_deg;
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
 use skald_render::MistGpu;
 
@@ -12,7 +12,7 @@ pub enum MistShape {
     Cylinder,
     Cone,
 }
-#[derive(Clone, Copy, Deserialize, Serialize, Debug)]
+#[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct MistDesc {
     pub shape: MistShape,
@@ -44,9 +44,15 @@ impl Default for MistDesc {
 }
 impl MistDesc {
     pub fn gpu(&self) -> MistGpu {
-        let (q, s) = (quat_deg(self.rot), self.size.max(Vec3::splat(0.05)));
+        self.put(self.pos, quat_deg(self.rot))
+    }
+    pub fn gpu_on(&self, pos: Vec3, rot: Quat) -> MistGpu {
+        self.put(pos + rot * self.pos, rot * quat_deg(self.rot))
+    }
+    fn put(&self, pos: Vec3, q: Quat) -> MistGpu {
+        let s = self.size.max(Vec3::splat(0.05));
         MistGpu {
-            pos: self.pos.into(),
+            pos: pos.into(),
             density: self.density,
             x: (q * Vec3::X / s.x).into(),
             rise: self.rise,

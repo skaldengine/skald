@@ -1,8 +1,8 @@
 use super::things::CHAR;
 use super::{Char, Entity, World};
-use crate::{fx::Scenery, scene::MistDesc};
+use crate::fx::Scenery;
 use glam::Vec3;
-use skald_render::{Camera, EffectGust, Instance, MistGpu, Room, Tread, View};
+use skald_render::{Camera, EffectGust, Instance, Room, Tread, View};
 use skald_work::part;
 use std::{collections::HashMap, iter::once};
 
@@ -60,7 +60,7 @@ impl World {
             water: self.water.clone(),
             tide: self.tide(self.seen_from.unwrap_or(cam.pos)),
             drops: self.drops.clone(),
-            mists: self.mists(),
+            mists: self.mists(cam.pos),
             rooms: self.rooms(),
             treads: self.treads(),
             rubber: self.garage.as_ref().and_then(|g| g.marks.rubber.clone()),
@@ -117,9 +117,6 @@ impl World {
             cam.roll += n(0.6, 1.0) * cam.sway * 0.35;
         }
         cam
-    }
-    fn mists(&self) -> Vec<MistGpu> {
-        self.places().flat_map(|s| &s.mist).map(MistDesc::gpu).collect()
     }
     fn rooms(&self) -> Vec<Room> {
         let own = self.places().flat_map(|s| &s.indoor).map(|r| r.room());

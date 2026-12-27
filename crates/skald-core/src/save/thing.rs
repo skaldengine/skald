@@ -1,7 +1,7 @@
 use super::{body::Made, look::lamp};
 use crate::{
     scene::{
-        ColliderDesc,
+        ColliderDesc, MistDesc,
         flat2d::{SpriteDesc, puppet::Marks},
     },
     world::{Entity, Link, World},
@@ -79,6 +79,7 @@ pub struct Thing {
     fire_tint: Option<[f32; 3]>,
     paint: Option<Arc<BTreeMap<String, String>>>,
     lamp: Option<Value>,
+    mist: Option<MistDesc>,
     solid: Option<bool>,
     body: Option<Solid>,
     pub(super) link: Link,
@@ -129,6 +130,7 @@ impl Thing {
             fire_tint: e.fire.as_ref().map(|f| f.tint),
             paint: e.paint.clone(),
             lamp: lamp(e),
+            mist: e.mist,
             solid: e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.wish)),
             link: Link::default(),
             follows: false,
@@ -187,6 +189,7 @@ impl Thing {
         put("fire_tint", tint.is_some(), list(&tint.unwrap_or_default()));
         put("paint", self.paint != base.paint, json!(self.paint.as_deref()));
         put("lamp", self.lamp.is_some() && self.lamp != base.lamp, json!(self.lamp));
+        put("mist", self.mist != base.mist, json!(self.mist));
         put("solid", self.solid != base.solid, json!(self.solid));
         let other = |new: &Solid, old: &Solid| new.0 != old.0 || new.1 > 0.0 && apart(new.1, old.1);
         let made = self.body.as_ref().filter(|b| base.body.as_ref().is_none_or(|o| other(b, o)));
@@ -234,6 +237,9 @@ pub fn put_on(e: &mut Entity, m: &Map<String, Value>) {
     }
     if let (Some(t), Some(f)) = (m.get("fire_tint").and_then(floats::<3>), &mut e.fire) {
         f.tint = t;
+    }
+    if let Some(v) = m.get("mist") {
+        e.mist = Option::deserialize(v).unwrap_or(e.mist);
     }
     if let Some(n) = m.get("name").and_then(Value::as_str) {
         e.name = n.into();
