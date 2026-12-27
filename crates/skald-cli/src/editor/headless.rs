@@ -166,6 +166,10 @@ impl Hands for Stage {
             std::thread::sleep(Duration::from_millis(5));
             self.frames(1)?;
         }
+        if let Some(s) = self.shell().map(|s| &s.ed.sync).filter(|s| s.fetches()) {
+            s.await_model(end);
+            self.frames(2)?;
+        }
         Ok(())
     }
     fn settle(&mut self, most: f32) -> Result<()> {

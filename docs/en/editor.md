@@ -907,7 +907,7 @@ The same key can do different things in different windows: Ctrl+Shift+F aligns w
 | `project` | open the project in this folder, also from the window with the projects |
 | `panel` | id of a panel to bring to the front, for example `sound` |
 | `camera` | `pos`, `target` |
-| `wait` | frames, 60 per second. Then the editor finishes reading files that have just changed, for at most 10 seconds |
+| `wait` | frames, 60 per second. Then the editor finishes reading files that have just changed and a model that has just come into the scene, for at most 10 seconds |
 | `settle` | wait until everything is loaded and every preview is drawn, at most this many seconds |
 | `see`, `miss` | this text must be visible, must not be visible |
 | `eval` | Luau in the world that is visible, `is` is the expected result |

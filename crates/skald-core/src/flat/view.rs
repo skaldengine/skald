@@ -5,7 +5,7 @@ use super::{
     paint::paint,
     shock, tiles, water,
 };
-use crate::world::{DRAWN, Entity, World};
+use crate::world::{DRAWN, World};
 use glam::Vec2;
 use skald_render::*;
 use skald_scene::flat2d::{CanvasDesc, Sort};
@@ -124,7 +124,8 @@ impl World {
             tiles::paint(&mut e, m, self.clock());
         }
         chain::paint(&mut e);
-        for t in self.entities.of(DRAWN).filter(|t| t.is_drawn() && !self.hidden_here(t)) {
+        let away = self.hidden_here();
+        for t in self.entities.of(DRAWN).filter(|t| t.is_drawn() && away.binary_search(&t.id).is_err()) {
             if let Some(s) = &t.sprite {
                 e.who = t.id;
                 paint(&mut e, t, s);
@@ -201,11 +202,6 @@ fn layers(p: &Plane) -> Vec<LayerGpu> {
     p.desc.layers.iter().map(one).collect()
 }
 
-impl World {
-    pub(super) fn hidden_here(&self, e: &Entity) -> bool {
-        self.panes.hides(e.id) || e.parent().is_some_and(|p| self.panes.hides(p))
-    }
-}
 impl Eye2 {
     pub fn frame(&self, fit: Fit) -> [f32; 4] {
         let h = Vec2::from(fit.size) * 0.5;

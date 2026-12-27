@@ -7,7 +7,7 @@ use crate::{
     Instance,
     gpu_types::{InstanceGpu, rows},
     res::{Resources, Skinned},
-    view::{I_CLEAR, I_GLASS, I_MOVED, I_PIERCED},
+    view::{I_CLEAR, I_GLASS, I_MOVED, I_PIERCED, I_UNSEEN},
 };
 use glam::{Mat4, Vec3};
 use skald_gpu::TlasInstance;
@@ -15,6 +15,7 @@ use skald_work::each_with;
 
 pub const MAX_RAYS: usize = 65_536;
 pub const MAX_CLEAR: usize = 4096;
+const SHOWN: u8 = 64;
 const GRAIN: usize = 128;
 
 #[derive(Default)]
@@ -46,7 +47,8 @@ impl Rays {
         } else {
             new(mask | 128, false).open()
         });
-        let t = new(if s.rt { kinds } else { 128 }, false);
+        let shown = if s.flags & I_UNSEEN == 0 { SHOWN } else { 0 };
+        let t = new(shown | if s.rt { kinds } else { 128 }, false);
         self.clear.push(if pure { t } else { t.open() });
     }
     pub fn add(&mut self, from: &Self, by: u32) {
@@ -144,6 +146,22 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use crate::frame::raster::tests::{number, text};
+    #[test]
+    fn hidden_glass_is_missing_for_the_eye_and_there_for_every_other_ray() {
+        let mut r = Rays::default();
+        for (row, hidden) in [(0, 0), (1, I_UNSEEN)] {
+            for (flags, rt) in [(I_GLASS | I_CLEAR | 2 << 8, true), (I_GLASS | 4 << 8, false)] {
+                let s = See { flags: flags | hidden, rt, casts: rt, far: false, rough: 1.0, thin: false };
+                r.put(&Mat4::IDENTITY, row, 1, 7, &s);
+            }
+        }
+        let masks: Vec<u32> = r.clear.iter().map(|t| t.id_mask >> 24).collect();
+        assert_eq!(masks, [2 | 64, 128 | 64, 2, 128]);
+        assert_eq!(r.all[..2].iter().map(|t| t.id_mask >> 24).collect::<Vec<_>>(), [128 | 32, 128]);
+        assert_eq!(number(&text("common_clear.slang").unwrap(), "SHOWN"), SHOWN as u32);
+    }
     #[test]
     fn a_coarser_thing_may_be_that_much_further_off() {
         assert_eq!([1.0, 0.05, 0.1].map(super::rough), [1.0, 20.0, 10.0]);
