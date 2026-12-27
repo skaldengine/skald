@@ -144,6 +144,7 @@ float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
 bool mirrors(Frame* f, Lit s) {
     if (is_pool(s.mt.w)) return true;
     if (s.mt.x >= f->reach.z) return false;
+    if (is_stay(s.mt.w)) return true;
     return f->air->wet <= .01 || s.mt.x < f->reach.z * (1 - .45 * f->air->wet) || open_sky(f, s.p + s.n * .05) < .5;
 }
 float3 mirror_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {

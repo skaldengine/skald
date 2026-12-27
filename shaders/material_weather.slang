@@ -52,7 +52,7 @@ float puddle(inout Work w, VOut v, float open) {
     float px = foot_of(w.wx, w.wy), patch = fbm_seen(float3(v.place.xz * .42, 4), 4, px * .42);
     float deep = hollow * .75 + (patch - .5) * .95 + (.5 - w.s.height) * .30 + smoothstep(.96, 1, w.n.y) * .18;
     float full = deep - (1.02 - a.pool * .72);
-    float k = smoothstep(0, .07, full) * smoothstep(.05, .5, open);
+    float k = smoothstep(0, .07, full) * smoothstep(.05, .5, open) * w.m.rain;
     if (k <= .003) return 0;
     float3 trueb = float3(.060, .052, .040);
     w.s.base = lerp(w.s.base, lerp(w.s.base * .55, trueb, smoothstep(.02, .34, full)), k);
@@ -111,6 +111,7 @@ void weathered(inout Work w, VOut v) {
     autumn_leaves(w, v);
     bool terrain = (w.m.flags & M_TERRAIN) != 0;
     if (a.wet <= .004 && rained(w.i) <= .004 && a.pool <= .01 && !(terrain && a.snow_depth > .0008)) return;
+    if (w.m.rain < 1 && w.m.rain <= DITHER && w.special == 0) w.special = K_STAY * 4;
     bool figure = given(w.i.skinned);
     float px = foot_of(w.wx, w.wy), hit = figure ? 0 : a.wet * facing_rain(a, w.n), open = 1;
     if (!SPARE_DRY || terrain || hit > 0 || (!figure && a.pool > .01 && w.n.y >= .90)) {
@@ -133,6 +134,7 @@ void weathered(inout Work w, VOut v) {
     }
     float patch = vnoise_seen(v.place * 1.9, px * 1.9) * .6 + vnoise_seen(v.place * 7, px * 7) * .4;
     wetness = saturate(wetness * 1.55 - (1 - wetness) * (patch * .8 + (w.s.height - .5) * .5)) * (w.sss > .3 ? .35 : 1);
+    wetness *= w.m.rain;
     if (wetness > .01) {
         soak(w, wetness);
         if (RICH && (w.m.flags & M_PAINT) != 0)

@@ -9,7 +9,7 @@ pub fn lands(a: &Assets, err: &mut Errors) {
         return;
     }
     let moods: BTreeSet<String> = a.list("moods", "toml").into_iter().collect();
-    let mats: BTreeSet<String> = a.materials().unwrap_or_default().into_iter().map(|m| m.0).collect();
+    let mats: Option<BTreeSet<String>> = a.materials().ok().map(|all| all.into_iter().map(|m| m.0).collect());
     for n in &lands {
         let at = |e: String| format!("lands/{n}.toml: {e}");
         let d = match a.land_desc(n) {
@@ -29,7 +29,7 @@ pub fn lands(a: &Assets, err: &mut Errors) {
             let wires = s.place.iter().filter_map(|p| Some(&p.wires.as_ref()?.material));
             for m in [&s.surface, &s.material, &s.bridge].into_iter().chain(kerb).chain(wires).filter(|m| !m.is_empty())
             {
-                if !mats.contains(m) {
+                if mats.as_ref().is_some_and(|all| !all.contains(m)) {
                     err.insert(at(format!("[[spline]] '{}': there is no material '{m}'", s.name)));
                 }
             }

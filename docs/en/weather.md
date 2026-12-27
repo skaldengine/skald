@@ -252,6 +252,28 @@ A mistyped state is an error when the scene starts, and it names all that exist:
 - Characters get wet and dry one by one, and faster in the wind. `ent.wet` reads and sets it. Wading makes them wet as well.
 - Snow lies on what faces up, drifts away from the wind and is pushed aside by feet. It melts when no snow falls, faster in the sun and in rain.
 - The `snow` of an entity still adds to it. The material key `snow` limits how much stays, `0` keeps glass and hot things clear.
+- The material key [`rain`](scene-format.md#materials) says how much a surface takes part, from 1, the default, down to 0.
+
+A material with `rain = 0` looks in the rain as it does when it is dry. A road whose pictures already show it wet needs that, or it gets wet twice, too dark and too shiny:
+
+```toml
+# materials.toml
+[wet_road]
+a = { set = "asphalt_wet", size = 3 }
+rain = 0
+```
+
+| | With `rain = 0` |
+|---|---|
+| Darker colour, more shine, water that runs down, drops on [paint](materials.md#car-paint) and [glass](transparency.md) | gone |
+| Puddles and the rings of drops in them | gone |
+| Falling rain and its splashes, also on this surface | stay |
+| Snow | stays, the key `snow` is for that |
+| Water from [wading](#what-gets-wet-and-white), from the shore, from a waterfall, damp from [`[env.contact]`](materials.md#contact-with-the-ground) | stays |
+| Layers with the condition [`wet`](materials.md#layers) | stay, they ask for the weather and not for the surface |
+| Grip of tyres | stays: a wet road is slippery, however it looks |
+
+Values in between take a share of all that. The ground of a [land](land.md) always gets wet, because several of its materials lie over each other there: `rain` in a `[[ground]]` is an error. Roads of a land that have a `surface` are things with a material of their own and obey it.
 
 How long it takes with `pace = 1`:
 

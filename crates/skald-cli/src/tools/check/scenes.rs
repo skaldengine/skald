@@ -7,11 +7,11 @@ use anyhow::{Result, ensure};
 use skald_core::{assets::Assets, scene::SceneDesc, script::Game, world::AudioCmd};
 
 pub fn models(a: &mut Assets, all: bool, err: &mut Errors) -> bool {
-    let mats = match a.materials() {
-        Ok(m) => m,
+    let (mats, read) = match a.materials() {
+        Ok(m) => (m, true),
         Err(e) => {
             err.insert(format!("{e:#}"));
-            vec![]
+            (vec![], false)
         }
     };
     if all && !mats.is_empty() {
@@ -31,7 +31,7 @@ pub fn models(a: &mut Assets, all: bool, err: &mut Errors) -> bool {
         return false;
     }
     for (n, i) in &a.models {
-        for m in i.materials.iter().filter(|m| !mats.iter().any(|x| x.0 == **m)) {
+        for m in i.materials.iter().filter(|m| read && !mats.iter().any(|x| x.0 == **m)) {
             err.insert(format!("Model '{n}' needs material '{m}', which is missing in materials.toml"));
         }
     }

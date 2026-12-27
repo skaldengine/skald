@@ -55,6 +55,25 @@ fn a_sky_that_is_not_there_is_a_mistake() {
     assert_eq!(place.mistakes("plain"), "");
 }
 #[test]
+fn rain_on_the_ground_of_a_land_is_told_in_one_sentence() {
+    let place = Place::new("rain");
+    fs::create_dir_all(place.0.join("games/plain/lands")).unwrap();
+    let land = |keys: &str| {
+        let ground = format!("[[ground]]\nname = \"meadow\"\nmaterial = {{ set = \"rock\"{keys} }}\n");
+        place.put("games/plain/lands/hill.toml", &format!("size = 64\nbase = 2\n{ground}"));
+        place.mistakes("plain")
+    };
+    let told = |all: &str| all.lines().filter(|l| l.contains("rain")).count();
+    assert_eq!(told(&land("")), 0);
+    let says = land(", rain = 0.5");
+    assert_eq!(told(&says), 1, "{says}");
+    assert!(
+        says.contains("lands/hill.toml, [[ground]] 'meadow', material: rain does not work on the ground"),
+        "{says}"
+    );
+    assert!(!says.contains("missing in materials.toml"), "{says}");
+}
+#[test]
 fn a_mistake_is_told_once() {
     let place = Place::new("once");
     place.put("games/plain/scripts/start.luau", "require('skald/player').new(world:spawn({ name = 'cube' }))\n");

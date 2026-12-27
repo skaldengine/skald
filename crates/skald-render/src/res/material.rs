@@ -129,6 +129,7 @@ impl Resources {
             stack_n: 0,
             relief: relief(d),
             pane: d.pane.clamp(0.0, 1.0),
+            rain: d.rain,
             glass: row,
             paint: match (&lack, cloth, &d.groom) {
                 (Some(p), ..) => paint::row(name, p)?,

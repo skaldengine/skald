@@ -162,6 +162,12 @@ impl Assets {
             for g in self.land_desc(&n)?.ground {
                 let at = || format!("lands/{n}.toml, [[ground]] '{}', material", g.name);
                 let mut layer = g.material.clone();
+                ensure!(
+                    !layer.contains_key("rain"),
+                    "{}: rain does not work on the ground of a land, which always gets wet. Take it out here, it works \
+                     on materials of things and roads",
+                    at()
+                );
                 let own = ["shader", "values"].into_iter().filter_map(|k| Some((k.to_string(), layer.remove(k)?)));
                 let own: toml::Table = own.collect();
                 let GroundShader { shader, values } = toml::Value::Table(own).try_into().with_context(at)?;
