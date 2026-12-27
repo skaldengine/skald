@@ -1,6 +1,7 @@
 #pragma once
 #include "brdf.slang"
 #include "glass_body.slang"
+#include "glass_fog.slang"
 #include "view.slang"
 
 static float4 HAZE;
@@ -16,7 +17,9 @@ float3 behind(Frame* f, float2 uv, float blur) {
             + T2[pc.s->back].SampleLevel(S_LINEAR, uv - float2(r.x, -r.y), k).rgb);
     return max(c - HAZE.rgb, 0) / HAZE.a;
 }
-float3 end_at(Frame* f, Next h, float3 o, float3 d, float cone, inout uint s) {
+float3 end_at(Frame* f, Next h, float3 o, float3 d, float cone, inout uint s, out bool bare) {
+    bare = false;
+    SEEN = false;
     float3 p = o + d * h.t;
     float4 q = mul(f->vp, float4(p, 1));
     if (q.w > f->near) {
@@ -39,7 +42,8 @@ float3 end_at(Frame* f, Next h, float3 o, float3 d, float cone, inout uint s) {
         }
     }
     float3 c;
-    if (last_seen(f, o + d * h.t, c)) return c;
+    bare = true;
+    if (last_seen(f, o + d * h.t, c, true)) return c;
     return shade(f, hit_at(f, h.id, h.prim, h.bc, o, d, h.t, .003 + cone), d, s, 1, false, true);
 }
 float3 sky_end(Frame* f, float3 d, float cone) {

@@ -108,9 +108,11 @@ void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout 
     spec = limit(spec, f, 60);
 }
 float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, float own, inout uint r, out float t,
-    bool sharp = false) {
+    out bool sky, bool mirror = false, bool sharp = false) {
     Hit h;
-    float3 c = trace_lit(f, o, d, max(reach, indoor_at(f, o) * 300), cone, own, sharp, r, h);
+    float3 c = trace_lit(f, o, d, max(reach, indoor_at(f, o) * 300), cone, own, sharp, r, h, mirror);
+    sky = h.sky;
+    if (SEEN) c = cleared(f, h.pos, c);
     if (h.sky) c = sky_map(f, d, 1);
     t = h.t;
     if (f->bounces >= 2 && FRESH) {
@@ -130,11 +132,13 @@ float3 glossy_dir(Lit s, float a, float2 u) {
 float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float k = pane_side(s, r);
     float3 d = cosine_dir(s.nd, u);
-    if (is_kind(s.mt.w, K_PAINT) && rnd(r) < s.mt.y) d = glossy_dir(s, max(s.mt.z * s.mt.z, .02), u);
+    bool sky, paint = is_kind(s.mt.w, K_PAINT) && rnd(r) < s.mt.y;
+    if (paint) d = glossy_dir(s, max(s.mt.z * s.mt.z, .02), u);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
     reach *= clamp(s.dist / 150, 1, 8);
     float t;
-    float3 c = seen(f, s.o, d, reach, .08, 0, r, t);
+    float3 c = seen(f, s.o, d, reach, .08, 0, r, t, sky, paint);
+    if (paint) c = in_fog(f, s.o, d, t, sky, c, r);
     return float4(limit(c, f, 12) * k, t);
 }
 bool mirrors(Frame* f, Lit s) {
@@ -144,11 +148,15 @@ bool mirrors(Frame* f, Lit s) {
 float3 mirror_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float3 d = glossy_dir(s, s.a, u);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
+    bool sky;
     float way, own = 1 - smoothstep(.015, .10, s.a);
-    float3 e, c = seen(f, s.o, d, reach, .003 + s.mt.x * .15, own, r, way, s.mt.x < .25);
+    float3 e, c = seen(f, s.o, d, reach, .003 + s.mt.x * .15, own, r, way, sky, true, s.mt.x < .25);
     Light l;
-    if (f->lamps->shown_n > 0 && lamp_seen(f, s.o, d, way, e, l)) c = e * (1 - gloss_share(l, s.a));
-    return limit(c, f, 40);
+    if (f->lamps->shown_n > 0 && lamp_seen(f, s.o, d, way, e, l)) {
+        c = e * (1 - gloss_share(l, s.a));
+        sky = false;
+    }
+    return in_fog(f, s.o, d, way, sky, limit(c, f, 40), r);
 }
 float3 plain_mirror(Frame* f, Lit s, float3 diff) {
     float3 q = reflect(-s.v, s.n);

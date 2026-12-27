@@ -59,6 +59,7 @@ Read this page before you plan a game, not after half a year. It says what does 
 - [Clouds](weather.md) can be flown through, but nothing stirs them: a plane leaves no hole and no trail in them. They do not show up in ray traced reflections one by one: mirrors see them as part of the sky.
 - There is one weather around the camera. [Regions of a landscape](land.md#regions) can have their own, which begins when the camera enters: standing in the sun you do not see the rain in the next valley. Only the front that passes when the weather changes is seen from afar.
 - Lamps reach about 1 km from the camera. Beyond the distance `env.fog_far` they do not light the fog.
+- Rays for reflections and glass see [`fog`](scene-format.md#env-light-weather-look) and [`[[mist]]`](scene-format.md#mist-spray-and-haze) along their own way, but simplified: the fog is even instead of patchy, a mist is looked up in six places, and one ray asks for the light in it. In glass this ray and the glow of lamps in the fog are left out. The fog bank of the [weather](weather.md) and the blue of distant air are missing there. Surfaces too rough for rays of their own mirror the sky without fog. On [cards without rays](graphics-cards.md#optional-features) all reflections ignore the fog on their way.
 - [Projector pictures and profiles](lights.md#pictures-and-profiles) are loaded once at the start.
 
 ## 2D

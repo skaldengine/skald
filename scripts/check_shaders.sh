@@ -22,6 +22,7 @@ for f in shaders/*.slang; do
   perl -0777 -ne "$entries" "$f" | while read -r e s; do echo "$f $e $s"; done
 done | xargs -P "${JOBS:-10}" -L 1 bash -c 'one "$@"' _
 lacks='
+  use List::Util qw(sum0);
   BEGIN {
     %why = (
       55 => "it reads a storage image without stating its format (StorageImageReadWithoutFormat), which older "
@@ -31,9 +32,26 @@ lacks='
   open(my $file, "<:raw", $_) or die "$_ cannot be read: $!\n";
   local $/;
   my @word = unpack("V*", <$file>);
+  my ($name) = m{([^/]+)\.spv$};
+  my (%size, %count, %kind, $shared);
+  for (my $i = 5; $i < @word; $i += ($word[$i] >> 16) || 1) {
+    my ($op, @w) = ($word[$i] & 0xffff, @word[$i + 1 .. $i + ($word[$i] >> 16) - 1]);
+    $size{$w[0]} = 4 if $op == 20;
+    $size{$w[0]} = $w[1] / 8 if $op == 21 || $op == 22;
+    $size{$w[0]} = $size{$w[1]} * $w[2] if $op == 23 || $op == 24;
+    $size{$w[0]} = $size{$w[1]} * $count{$w[2]} if $op == 28;
+    $size{$w[0]} = sum0(map { $size{$_} // 0 } @w[1 .. $#w]) if $op == 30;
+    $count{$w[1]} = $w[2] if $op == 43;
+    $kind{$w[0]} = $w[2] if $op == 32 && $w[1] == 4;
+    $shared += $size{$kind{$w[0]}} if $op == 59 && $w[2] == 4;
+  }
+  if ($shared > 16384) {
+    print "FAILED $name: it shares $shared bytes in a group (groupshared), Vulkan promises only 16384. "
+      . "Make the arrays smaller.";
+    $bad = 1;
+  }
   for (my $i = 5; $i < @word && ($word[$i] & 0xffff) == 17; $i += $word[$i] >> 16) {
     my $why = $why{$word[$i + 1]} or next;
-    my ($name) = m{([^/]+)\.spv$};
     print "FAILED $name: $why";
     $bad = 1;
   }

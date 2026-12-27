@@ -24,7 +24,7 @@ float3 around(float3 n, float2 u) {
     float z = u.x * 2 - 1, r = sqrt(1 - z * z);
     return float3(r * cos(6.2832 * u.y), z, r * sin(6.2832 * u.y));
 }
-float3 mirrored(Frame* f, Later m, float2 u, inout uint s) {
+float3 mirrored(Frame* f, Later m, float2 u, uint which, inout uint s) {
     float3 d = m.d;
     if (m.rough > .02) {
         float3 t, b;
@@ -34,10 +34,20 @@ float3 mirrored(Frame* f, Later m, float2 u, inout uint s) {
     }
     Hit h;
     bool sharp = !m.dim && lum(m.w) > .15;
-    float3 c = limit(trace_lit(f, m.o, d, 160, .003 + sq(m.rough) * .3, 1, sharp, s, h), f, m.dim ? 12 : 40);
+    float3 c = limit(trace_lit(f, m.o, d, 160, .003 + sq(m.rough) * .3, 1, sharp, s, h, !m.dim), f, m.dim ? 12 : 40);
     if (h.sky) c = m.dim ? sky_map(f, d, 4) : sky_full(f, d, false);
-    if (saves(f, T_GLASS_MIRROR) && (m.dim || lum(m.w) < .1) && !FRESH && !h.sky && h.t < 6) return m.w * c;
-    return m.w * behind_glass(f, m.o, d, h.sky ? 160 : h.t, 1, c);
+    if (saves(f, T_GLASS_MIRROR) && (m.dim || lum(m.w) < .1) && !FRESH && !h.sky && h.t < 6) {
+        if (m.dim) return m.w * c;
+        hazy(which, m.o, d, h.t, false, m.w, c, 1, 0);
+        return 0;
+    }
+    bool seen = SEEN;
+    float3 tint, add;
+    glass_before(f, m.o, d, h.sky ? 160 : h.t, 1, tint, add);
+    if (m.dim) return m.w * (c * tint + add);
+    SEEN = seen;
+    hazy(which, m.o, d, h.t, h.sky, m.w, c, tint, add);
+    return 0;
 }
 float3 second(Frame* f, Sight r, float2 u, inout uint s) {
     Ask a = r.ask;
@@ -50,7 +60,7 @@ float3 second(Frame* f, Sight r, float2 u, inout uint s) {
         m = y;
     } else
         m.w /= max(1 - turn, .5);
-    return lum(m.w) > .0015 ? c + mirrored(f, m, u, s) : c;
+    return lum(m.w) > .0015 ? c + mirrored(f, m, u, HAZY_INNER, s) : c;
 }
 float2 motion_of(Frame* f, float2 uv, float3 prev) {
     float4 q = mul(f->vp_prev, float4(prev, 1));
@@ -83,6 +93,7 @@ Old recall(Frame* f, int2 px, float2 uv, float2 motion, float most) {
 
 Cast look(Frame* f, int2 px, float z) {
     Cast o = {};
+    for (uint i = 0; i < 3; i++) HAZY[i * 64 + SLOT].kind = 0;
     float2 uv = (float2(px) + .5) * f->res_inv;
     float3 d = ray_dir(f, uv);
     float lo, hi, t = z / dot(d, ahead(f));
@@ -93,6 +104,8 @@ Cast look(Frame* f, int2 px, float z) {
     float zap = blue2(f, px, 13).x;
     Sight r = {};
     [loop] for (uint k = 0; k < 3; k++) {
+        if (k == 1) HAZY[SLOT].w_c.x = 0;
+        if (k == 2) HAZY[SLOT].w_c.z = 0;
         Sight w = sight(f, uv, d, lo, t * 1.0001 + .0002, hi, k == 0 ? 3 : k * 2 - 2, zap, s);
         if (k == 0) r = w;
         else if (k == 1) r.c.r = w.c.r;
@@ -102,7 +115,7 @@ Cast look(Frame* f, int2 px, float z) {
     if (!r.any) return o;
     if (lum(r.shine.w) > .001) r.c += glints(f, r.shine, s);
     float2 u = blue2(f, px, 14), way = motion_of(f, uv, r.first.prev);
-    if (lum(r.mirror[0].w) > .0015) r.c += mirrored(f, r.mirror[0], u, s);
+    if (lum(r.mirror[0].w) > .0015) r.c += mirrored(f, r.mirror[0], u, HAZY_FRONT, s);
     float3 share = r.ask.all + r.mirror[1].w;
     if (lum(share) > 1e-4) {
         bool rare = saves(f, T_GLASS_REST);
@@ -117,6 +130,8 @@ Cast look(Frame* f, int2 px, float z) {
         if (now) {
             c = lerp(c, min(second(f, r, u, s) / max(share, 1e-4), 60 / f->exposure), 1 / (old.n + 1));
             c = select(isfinite(c), c, float3(0));
+            hazy_less(HAZY_INNER, max(share, 1e-4) * (old.n + 1));
+            set_share(share);
         }
         o.glow = float4(c, old.n + (now ? 1 : 0));
         r.c += c * share;
@@ -129,6 +144,19 @@ Cast look(Frame* f, int2 px, float z) {
     o.kind = (r.first.mat + 1) | (r.bent ? BENT : 0u);
     o.mask = r.first.g.kind == G_VEIL ? .8 : .5;
     return o;
+}
+void add_hazy(Frame* f, inout Cast o) {
+    [loop] for (uint i = 0; i < 3; i++) {
+        if (HAZY[i * 64 + SLOT].kind == 0) continue;
+        float3 c = hazed(f, i);
+        c = select(isfinite(c), max(c, 0), float3(0));
+        if (i == HAZY_INNER) {
+            c = min(c, 60 / f->exposure / max(o.glow.a, 1));
+            o.glow.rgb += c;
+            c *= share_of();
+        }
+        o.c += c;
+    }
 }
 void finish(Frame* f, int2 px, Cast o) {
     float3 c = o.c;
@@ -172,8 +200,15 @@ void shade_glass(uint3 g: SV_GroupID, uint k: SV_GroupIndex) {
         GroupMemoryBarrierWithGroupSync();
         uint i = LIST[k];
         if (i != NOBODY) {
+            SLOT = i;
+            CAST[i] = look(f, base + int2(i & 7, i >> 3), NEAR[i]);
+        }
+        GroupMemoryBarrierWithGroupSync();
+        if (i != NOBODY) {
             int2 q = base + int2(i & 7, i >> 3);
-            o = look(f, q, NEAR[i]);
+            SLOT = i;
+            o = CAST[i];
+            if (o.kind != 0) add_hazy(f, o);
             CAST[i] = o;
             if (o.kind != 0) finish(f, q, o);
             else if (pc.behind == 0) RW[pc.s->glow_out][q] = 0;
