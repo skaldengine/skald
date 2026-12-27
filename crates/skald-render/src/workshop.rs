@@ -4,7 +4,7 @@ use crate::{
     sides::{effects, solid},
 };
 use anyhow::{Result, anyhow};
-use skald_gpu::{Crew, Gpu, LOAD, Pipelines};
+use skald_gpu::{Crew, Gpu, LOAD, Pipe, Pipelines};
 use std::{
     sync::{Arc, Mutex, PoisonError},
     thread::JoinHandle,
@@ -16,6 +16,7 @@ pub static GATE: Mutex<()> = Mutex::new(());
 pub(crate) struct Made {
     pub passes: Passes,
     pub effects: Effects,
+    spare: Vec<Pipe>,
 }
 pub(crate) fn make(gpu: &Arc<Gpu>, pl: &mut Pipelines, side: &Side) -> Result<Made> {
     let p = solid(gpu, pl)?;
@@ -29,7 +30,8 @@ pub(crate) fn make(gpu: &Arc<Gpu>, pl: &mut Pipelines, side: &Side) -> Result<Ma
     if let Some(r) = p.raster.as_ref().filter(|_| whole) {
         pl.soon(r.expected(side.land, rare));
     }
-    Ok(Made { passes: p, effects })
+    let spare = p.spare(rare).collect();
+    Ok(Made { passes: p, effects, spare })
 }
 
 pub(crate) struct Workshop {
@@ -77,6 +79,9 @@ impl Renderer {
             Ok(m) => {
                 self.effects = Some(m.effects);
                 self.set_3d(m.passes);
+                if self.live {
+                    self.pipelines.beside(m.spare.into_iter());
+                }
                 log::info!("The 3D side was prepared beside the menu in {:.1} s", w.since.elapsed().as_secs_f32());
                 Ok(true)
             }

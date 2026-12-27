@@ -61,6 +61,12 @@ fn a_player_who_stays_in_the_menu_never_waits() {
     drop(gate);
     coming(&mut e);
     assert!(e.r.is_3d() && e.game.world.borrow().is_flat());
+    assert!(e.r.pipelines.has_beside(), "what a lower quality needs is made in the menu too");
+    let end = Instant::now() + Duration::from_secs(60);
+    while e.r.pipelines.has_beside() {
+        assert!(Instant::now() < end, "what a lower quality needs is never ready");
+        frame(&mut e);
+    }
     leave(&mut e, "page");
     frame(&mut e);
     leave(&mut e, "room");

@@ -28,6 +28,9 @@ impl Pipelines {
             }
         }
     }
+    pub fn has_beside(&self) -> bool {
+        !self.aside.jobs.is_empty() || !self.aside.next.is_empty()
+    }
     pub fn tend(&mut self) {
         let ready: Vec<_> = self.aside.jobs.iter().filter(|j| j.1.is_finished()).map(|j| *j.0).collect();
         for i in ready {

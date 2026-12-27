@@ -102,7 +102,7 @@ impl Renderer {
         if side.flat && both && side.beside {
             self.workshop = Some(Workshop::open(&self.gpu, pl, side)?);
         } else if !side.flat || both {
-            let Made { passes, effects } = make(&self.gpu, pl, side)?;
+            let Made { passes, effects, .. } = make(&self.gpu, pl, side)?;
             self.effects = Some(effects);
             self.set_3d(passes);
         }
@@ -179,6 +179,9 @@ impl Renderer {
         mut top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
         self.ready_2d()?;
+        if self.is_3d() {
+            self.pipelines.tend();
+        }
         if let Some(t) = self.t.take() {
             self.gpu.wait_idle();
             t.free(&self.gpu);
