@@ -97,9 +97,7 @@ fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat, record: bool) 
     let src = a.text(&format!("bots/{bot}.luau"))?;
     let scene = scene(&src).unwrap_or_else(|| a.info.start.clone());
     let limit: f32 = head(&src, "time").and_then(|t| t.parse().ok()).unwrap_or(120.0);
-    let mut a = a.clone();
-    (a.saves, a.trials) = Default::default();
-    let a = &a;
+    let a = &a.apart();
     if let Some(n) = head(&src, "net") {
         let (ok, text, game_secs) = together(a, bot, scene, limit, &n, seat)?;
         let secs = t.elapsed().as_secs_f32();

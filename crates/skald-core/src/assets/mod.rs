@@ -127,6 +127,11 @@ impl Assets {
         a.refresh_words()?;
         Ok(a)
     }
+    pub fn apart(&self) -> Self {
+        let (saves, trials) = Default::default();
+        let (texts, kit) = (Arc::new(self.texts.apart()), Arc::new(self.kit.apart()));
+        Self { saves, trials, texts, kit, ..self.clone() }
+    }
     pub fn name(&self) -> &str {
         self.game.file_name().and_then(|n| n.to_str()).unwrap_or("game")
     }
