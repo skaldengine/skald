@@ -365,7 +365,7 @@ Read only:
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
 | `e:ignite(pos)`, `e:extinguish()` | Set it on [fire](materials.md#fire), at this place or at its foot, and put it out. `ignite` returns whether it burns now |
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. A boat only loses its deck and goes on floating. |
-| `e:paint{ material = "other", … }` | Exchange materials of this one entity, `e:paint{}` gives the old ones back |
+| `e:paint{ material = "other", … }` | Exchange materials of this one entity. Every call replaces the whole list, so put all exchanges into one call; `e:paint{}` gives the old ones back. A material the model does not have is an error that names those it has. The wheels of a car are entities of their own, `spawn` with `paint` reaches them too |
 | `e:shade{ melt = 0.5 }`, `world:shade("ice", { melt = 0.5 })` | Values for a [shader of the game](shaders.md#from-a-script), for this thing or for a material everywhere. An empty table gives those of `materials.toml` back, without one it only returns what is set |
 | `world:compute("ripples", { hit = v3(0, 0, 1) })` | Values for a [`[[compute]]`](shaders.md#memory) of the scene. An empty table gives those of the scene back |
 | `world:cell("ripples", x, y)` | The four numbers in a [cell](shaders.md#reading-cells-from-a-script) of a `[[compute]]`, as they were a few frames ago. `nil` until the graphics card has answered |

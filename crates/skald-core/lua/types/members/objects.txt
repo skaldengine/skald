@@ -59,7 +59,7 @@ Object.attach(to: Object, bone: string?, offset: vector?, turn: vector?): () -- 
 Object.attach_like(body: Object, like: Object, own: Object): () -- Hangs it on body the way like hangs on own, for a copy made of parts
 Object.detach(): () -- Lets go of what it was attached to
 Object.collider(on: boolean): () -- Switches its collider off or on
-Object.paint(materials: { [string]: string }): () -- Exchanges materials: { old = "new" }. An empty table gives the old ones back
+Object.paint(materials: { [string]: string }): () -- Exchanges materials: { old = "new" }. Every call replaces the whole list, an empty table gives the old ones back
 Object.shade(values: { [string]: any }?): any -- Values for the shader of the game on it. An empty table gives the old ones back, without one it only returns them
 Object.light(keys: any?): any -- Changes keys of its lamp, or gives it one: { power = 5 }. Returns all keys, false removes the lamp
 Object.view(options: { [string]: any }?): () -- Holds it in front of the eye, for hands and weapons in first person: { pos, rot, fov, on, view }

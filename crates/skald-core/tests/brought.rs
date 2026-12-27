@@ -31,7 +31,7 @@ fn garage(name: &str, begin: &str) -> Assets {
         name,
         &[
             ("game.toml", GAME),
-            ("materials.toml", "[paint]\nrough = 0.4\n"),
+            ("materials.toml", "[paint]\nspecial = \"paint\"\n"),
             ("scenes/s.toml", FLOOR),
             ("scenes/ring.toml", FLOOR),
             ("scripts/s.luau", begin),
