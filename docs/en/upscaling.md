@@ -201,6 +201,7 @@ Waiting as long as possible is only safe if the engine is ready in time. If the 
 - Every frame tells how much of the margin it needed. The next ones get the most that any frame of the last ten seconds needed, plus 0.3 ms. The margin is at least 1.5 ms and at most 9.5 ms.
 - One late frame is enough for the margin to grow. It shrinks only when ten seconds passed without a frame that needed it.
 - For the time of the graphics card the shortest of the last 16 frames counts. If a frame takes longer than that, it only waits a moment. If the engine expected too much, the card would stand still.
+- After a late frame the engine counts from the moment that frame was sent off, and sleeps as before. It neither begins the next one at once nor waits for two after that, which would look like a hitch although no time was lost.
 - A late frame does not count if the screen or the desktop gave back the picture of the window too late, or if it was later than a whole frame, as after loading. An earlier start would not have helped.
 
 If frames are late five times within ten seconds all the same, low latency steps aside for a minute, as if it were off, and the log says so. If the trouble comes back within five minutes after that, the next pause is twice as long, up to 16 minutes. The setting itself stays as it is.

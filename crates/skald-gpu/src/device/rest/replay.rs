@@ -67,9 +67,15 @@ fn play(planner: &mut Planner, seconds: i64, from: i64, delay: impl Fn(i64) -> i
     let (mut free, mut late, mut pauses) = (from, 0, 0);
     let mut seen = Seen::default();
     for k in 0..seconds * 60 {
-        pauses += planner.review(Seen { now: free, free: (!seen.dry).then_some(free), ..seen }).is_some() as usize;
-        let card = planner.card(CARD);
-        let nap = if seen.dry || planner.is_paused(free) { 0 } else { planner.nap(free, card, WORK) };
+        let nap = if planner.is_paused(free) {
+            planner.forget();
+            0
+        } else {
+            let now = Seen { now: free, free: (!seen.dry).then_some(free), ..seen };
+            let (nap, pause) = planner.rest(now, CARD, WORK);
+            pauses += pause.is_some() as usize;
+            nap
+        };
         let sent = free + nap + WORK + if nap > 0 { delay(k) } else { 0 };
         let done = free + CARD;
         seen = Seen { sent, dry: sent > done, ..Seen::default() };
@@ -77,6 +83,34 @@ fn play(planner: &mut Planner, seconds: i64, from: i64, delay: impl Fn(i64) -> i
         free = done.max(sent);
     }
     (late, pauses)
+}
+
+fn gaps(card: impl Fn(i64) -> i64, delay: impl Fn(i64) -> i64) -> (usize, Vec<i64>) {
+    const WORK: i64 = 2_600;
+    let mut planner = Planner::new(false);
+    let (mut free, mut late, mut seen, mut begun) = (0, 0, Seen::default(), vec![]);
+    for k in 0..80 {
+        let now = Seen { now: free, free: (!seen.dry).then_some(free), ..seen };
+        let (nap, _) = planner.rest(now, card(k - 2), WORK);
+        let begin = free + nap + delay(k);
+        begun.push(begin);
+        let (sent, done) = (begin + WORK, free + card(k));
+        seen = Seen { sent, dry: sent > done, ..Seen::default() };
+        late += seen.dry as usize;
+        free = done.max(sent);
+    }
+    (late, begun[20..].windows(2).map(|w| w[1] - w[0]).collect())
+}
+
+#[test]
+fn after_a_late_frame_the_next_one_neither_hurries_nor_waits_for_two() {
+    const CARD: i64 = 47_500;
+    let short = gaps(|k| if k == 40 { 44_900 } else { CARD }, |_| 0);
+    let overslept = gaps(|_| CARD, |k| if k == 40 { 8_450 } else { 0 });
+    for (late, gaps) in [short, overslept] {
+        assert_eq!(late, 1);
+        assert!(gaps.iter().all(|g| (CARD * 3 / 4..CARD * 5 / 4).contains(g)), "{gaps:?}");
+    }
 }
 
 #[test]

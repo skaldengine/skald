@@ -49,7 +49,16 @@ impl Planner {
     pub fn forget(&mut self) {
         self.plan = None;
     }
-    pub fn review(&mut self, s: Seen) -> Option<i64> {
+    pub fn rest(&mut self, s: Seen, last: i64, work: i64) -> (i64, Option<i64>) {
+        let pause = self.review(s);
+        let card = self.card(last);
+        let free = match self.rule {
+            Rule::Old(_) => s.free,
+            Rule::New(_) => s.free.or(Some(s.sent)),
+        };
+        (free.map_or(0, |f| self.nap(f, s.now - f, card, work)), pause)
+    }
+    fn review(&mut self, s: Seen) -> Option<i64> {
         let verdict = self.plan.take().map_or(Verdict::Unknown, |p| judge(p, s));
         let long = self.is_long(s.sent);
         let passed = (s.now - self.rested).clamp(0, LONGEST_FRAME);
@@ -80,9 +89,9 @@ impl Planner {
     pub fn late(&mut self, now: i64) -> Option<i64> {
         if matches!(self.rule, Rule::Old(_)) { None } else { self.patience.late(now) }
     }
-    pub fn nap(&mut self, free: i64, card: i64, work: i64) -> i64 {
+    fn nap(&mut self, free: i64, gone: i64, card: i64, work: i64) -> i64 {
         let margin = self.margin();
-        let nap = (card - work - margin).clamp(0, LONGEST_NAP);
+        let nap = card.saturating_sub(work + margin + gone).clamp(0, LONGEST_NAP);
         self.plan = (nap > 0).then_some(Plan { margin, free, card });
         nap
     }
