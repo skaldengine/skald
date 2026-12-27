@@ -257,6 +257,8 @@ impl Engine {
         for z in self.game.world.borrow().zones.iter().filter(|z| z.in_world()) {
             need.add(&self.a.needs_with(&z.desc.scene, &[], m)?);
         }
+        self.a.load_infos(&need.models)?;
+        self.suits(&need)?;
         self.renew_needs(need);
         self.stock.fill_missing(&mut self.r)?;
         if !self.r.res.own.shelf.suits(m) {

@@ -10,6 +10,8 @@ mod gate;
 mod git;
 #[path = "commands/guides.rs"]
 mod guides;
+#[path = "commands/late_material.rs"]
+mod late_material;
 #[path = "commands/mcp.rs"]
 mod mcp;
 #[path = "commands/playing.rs"]

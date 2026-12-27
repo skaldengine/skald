@@ -1,6 +1,6 @@
 use super::{Engine, detail::Gaze};
 use anyhow::Result;
-use skald_core::assets::Needs;
+use skald_core::assets::{Needs, is_outlook};
 use skald_gpu::Swapchain;
 use skald_render::{Overlay, View};
 use std::{
@@ -56,6 +56,14 @@ impl Engine {
         for n in all.map(|(n, _)| n.clone()).collect::<Vec<_>>() {
             self.r.res.drop_mesh(&n);
         }
+    }
+    #[cfg(feature = "dev")]
+    pub(super) fn suits(&self, need: &Needs) -> Result<()> {
+        let names = self.r.res.names();
+        let own = need.models.iter().filter(|m| !is_outlook(m));
+        let lacks: Vec<_> = own.filter_map(|m| names.lacks(m, &self.a.models.get(m)?.materials)).collect();
+        anyhow::ensure!(lacks.is_empty(), "{}", lacks.join("\n"));
+        Ok(())
     }
     #[cfg(feature = "dev")]
     pub fn know(&mut self, models: &std::collections::BTreeSet<String>) -> Result<()> {
