@@ -75,8 +75,8 @@ impl World {
         self.keys.now = now;
     }
     fn keyed(&self) -> Vec<(&Entity, KeyLight)> {
-        let eye = self.keys.eye;
-        let shown = |e: &&Entity| !self.hidden(e) && !e.unseen && !self.panes.hides(e.id);
+        let (eye, away) = (self.keys.eye, self.hidden_here());
+        let shown = |e: &&Entity| !self.hidden(e) && !e.unseen && away.binary_search(&e.id).is_err();
         let mut all: Vec<_> = self
             .entities
             .of(CHAR)

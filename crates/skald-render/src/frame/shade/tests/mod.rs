@@ -3,7 +3,7 @@ mod lamps;
 
 use super::{
     cascades::{BASIC, Fit, MODEST, heart},
-    casters::{Caster, stamp},
+    casters::{Caster, casts, stamp},
     lists,
     look::IMAGES,
     memory,
@@ -14,11 +14,20 @@ use crate::{
     Instance,
     frame::raster::tests::{fits, number, text, whole},
     gpu_layout::read::Code,
+    view::{I_CLEAR, I_UNSEEN},
 };
 use glam::{Mat4, Vec2, Vec3, Vec4Swizzles};
 use skald_draw::Go;
 use std::collections::HashSet;
 
+#[test]
+fn what_the_camera_hides_still_casts_its_shadow() {
+    let thing = Instance::new(0, Mat4::IDENTITY);
+    assert!(casts(&thing, 0) && casts(&thing, I_UNSEEN) && !casts(&thing, I_CLEAR));
+    let figure = Instance { skinned: Some(0), ..thing.clone() };
+    assert!(casts(&figure, 0) && !casts(&figure, I_UNSEEN));
+    assert!(!casts(&Instance { rt: false, ..thing }, 0));
+}
 #[test]
 fn both_sides_agree() {
     let pass = plan::pass().unwrap();

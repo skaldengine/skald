@@ -1,9 +1,9 @@
-use super::super::{eye::Eye, figures::Skins};
+use super::super::eye::Eye;
 use crate::{
     Instance, Lamp,
     gpu_types::InstanceGpu,
     res::{Resources, SOLID},
-    view::I_GLASS,
+    view::{I_GLASS, I_UNSEEN},
 };
 use glam::{Vec2, Vec3, Vec4Swizzles};
 
@@ -23,14 +23,7 @@ pub struct Seen {
     pub casters: Vec<Caster>,
 }
 
-pub fn scan(
-    res: &Resources,
-    things: &[Instance],
-    table: &[InstanceGpu],
-    skins: &Skins,
-    eye: &Eye,
-    copies: &[(Vec3, f32)],
-) -> Seen {
+pub fn scan(res: &Resources, things: &[Instance], table: &[InstanceGpu], eye: &Eye, copies: &[(Vec3, f32)]) -> Seen {
     let mut s = Seen { n: copies.len() as u32, ..Default::default() };
     let mut part = Part { lo: Vec2::MAX, hi: Vec2::MIN, grid: vec![0; 2 * CELLS as usize] };
     copies.iter().for_each(|(mid, r)| part.add(eye, *mid, *r));
@@ -47,8 +40,7 @@ pub fn scan(
         if g.flags >> 8 & SOLID != 0 && i.rt && r < 1.2 && far < 14.0 && i.skinned.is_none() {
             s.casters.push(Caster { id: k as u32, mesh: i.mesh, mid, r });
         }
-        let hidden = i.skinned.is_some_and(|n| !skins.get(&n).is_some_and(|p| p.seen));
-        if !hidden {
+        if g.flags & I_UNSEEN == 0 {
             part.add(eye, mid, r);
         }
     }

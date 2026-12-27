@@ -27,11 +27,12 @@ impl World {
             if whole { (vec![], shown) } else { shown.into_iter().partition(split) };
         let gaze = self.any_held().then(|| self.gaze(self.panes.now));
         let white = self.scene.weather.is_some().then(|| self.weather_here().cover());
+        let away = self.hidden_here();
         let mut out = self.spare.take();
         out.resize_with(shown.len(), || Instance::new(0, Mat4::IDENTITY));
-        each_with(&mut out, CHUNK / 4, |k, i| *i = self.placed(&shown[k], gaze.as_ref(), white));
+        each_with(&mut out, CHUNK / 4, |k, i| *i = self.placed(&shown[k], gaze.as_ref(), white, &away));
         for s in &broken {
-            let like = self.placed(s, gaze.as_ref(), white);
+            let like = self.placed(s, gaze.as_ref(), white, &away);
             if let Some(w) = self.wrecks.of(s.e) {
                 w.show(mesh, &like, &mut out);
             } else if let Some(hurt) = self.wrecks.cracked(s.e) {
@@ -80,8 +81,11 @@ impl World {
             out.push(Shown { e, mesh: m, skinned, size: size * thin.0, faint, model });
         }
     }
-    fn placed(&self, s: &Shown, gaze: Option<&Gaze>, white: Option<f32>) -> Instance {
+    fn placed(&self, s: &Shown, gaze: Option<&Gaze>, white: Option<f32>, away: &[u32]) -> Instance {
         let mut i = self.instance(s.e, s.mesh, s.skinned, white);
+        if s.e.unseen || away.binary_search(&s.e.id).is_ok() {
+            i.flags |= I_UNSEEN;
+        }
         if s.size != 1.0 && s.skinned.is_none() {
             let k = Mat4::from_scale(Vec3::splat(s.size));
             (i.xform, i.prev) = (i.xform * k, i.prev * k);
@@ -136,16 +140,10 @@ impl World {
         (i.glow, i.tint, i.variation, i.dissolve) = (e.glow, e.tint, e.variation, e.dissolve);
         (i.rt, i.rt_detail) = (e.rt, e.rt_detail);
         i.id = e.id;
-        if e.unseen {
-            i.flags |= I_UNSEEN;
-        }
         i.skinned = skinned;
         i.scars = e.scars;
         if e.light.as_ref().is_some_and(|l| l.kind == Kind::Mesh && l.strength() > 0.0) {
             i.flags |= I_LAMP;
-        }
-        if self.panes.hides(e.id) || e.parent().is_some_and(|p| self.panes.hides(p)) {
-            i.flags |= I_UNSEEN;
         }
         let who = e.parent().and_then(|p| self.get(p)).unwrap_or(e);
         i.channels = e.channels as u16 | if self.keys.meets(who) { KEYED } else { 0 };
