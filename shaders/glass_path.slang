@@ -44,8 +44,8 @@ struct Walk {
         }
         if (!bare) r.c += thr * (c + glow);
         else if (band == 3) hazy(HAZY_END, o, d, t, sky, thr, c, 1, glow);
-        else if (band == 0) HAZY[SLOT].c.r = c.r;
-        else HAZY[SLOT].c.b = c.b;
+        else if (band == 0) hazy_part(0, c.r);
+        else hazy_part(2, c.b);
         done = true;
     }
     [mutating]

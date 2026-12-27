@@ -77,6 +77,8 @@ These pairs compute the same thing twice. Change both or neither.
 
 ## Glass, water, smoke
 
+- **The glass pass shares at most 16384 bytes in a group**, the least that Vulkan promises. No real card is asked before the shader is compiled, and a shader that fails ends the game while it loads, even without glass in the scene. So `Hazy` keeps its colours as half floats: 16132 bytes instead of 20996, and at most 5 of 255 difference in a pixel. `glass_fog.slang`
+- **The time of the glass pass depends on how the driver translates it**, not only on what it computes. On an Arc A750 the same picture took between 7.6 and 15.6 ms with small changes of the text. Measure after every change, in a scene without fog too. `glass_shade.slang`
 - **Entry and exit of a body come in any order**, so its length counts with a sign. `glass_light.slang`
 - **Haze behind a pane is drawn before the glass**, or the reflection on the pane wobbles too. `frame/effects/haze.rs`
 - **Neighbouring tiles of water differ by at most a factor of two**, or there are cracks. `frame/water/tiles.rs`

@@ -2,20 +2,36 @@
 #include "trace.slang"
 
 struct Hazy {
-    float3 o, d, w, c, tint, add;
+    float3 o, d;
     float t;
     uint kind;
+    uint3 w_c, tint_add;
 };
 static const uint H_THERE = 1, H_SKY = 2, H_SEEN = 4;
 static const uint HAZY_END = 0, HAZY_FRONT = 1, HAZY_INNER = 2;
 
 groupshared Hazy HAZY[3 * 64];
-groupshared float3 SHARE[64];
+groupshared uint2 SHARE[64];
 static uint SLOT;
 
+uint3 halves(float3 a, float3 b) { return f32tof16(min(a, 65000)) | f32tof16(min(b, 65000)) << 16; }
+float3 lower(uint3 v) { return f16tof32(v & 0xffff); }
+float3 upper(uint3 v) { return f16tof32(v >> 16); }
+void set_share(float3 c) { SHARE[SLOT] = halves(c, float3(c.z, 0, 0)).xy; }
+float3 share_of() { return float3(lower(SHARE[SLOT].xyy).xy, upper(SHARE[SLOT].xxx).x); }
+
 void hazy(uint which, float3 o, float3 d, float t, bool sky, float3 w, float3 c, float3 tint, float3 add) {
-    Hazy h = { o, d, w, c, tint, add, t, H_THERE | (sky ? H_SKY : 0u) | (SEEN ? H_SEEN : 0u) };
+    uint kind = H_THERE | (sky ? H_SKY : 0u) | (SEEN ? H_SEEN : 0u);
+    Hazy h = { o, d, t, kind, halves(w, c), halves(tint, add) };
     HAZY[which * 64 + SLOT] = h;
+}
+void hazy_part(uint part, float c) {
+    uint v = HAZY[SLOT].w_c[part];
+    HAZY[SLOT].w_c[part] = (v & 0xffff) | f32tof16(min(c, 65000)) << 16;
+}
+void hazy_less(uint which, float3 k) {
+    uint3 v = HAZY[which * 64 + SLOT].w_c;
+    HAZY[which * 64 + SLOT].w_c = halves(lower(v) / k, upper(v));
 }
 float4 mists_plain(Frame* f, float3 o, float3 d, float t) {
     float4 sum = 0;
@@ -50,7 +66,8 @@ float3 in_fog_plain(Frame* f, float3 o, float3 d, float t, bool sky, float3 c) {
 }
 float3 hazed(Frame* f, uint which) {
     Hazy h = HAZY[which * 64 + SLOT];
-    float3 c = h.c;
+    float3 c = upper(h.w_c);
     if ((h.kind & H_SEEN) != 0) c = cleared(f, h.o + h.d * h.t, c);
-    return h.w * in_fog_plain(f, h.o, h.d, h.t, (h.kind & H_SKY) != 0, c * h.tint + h.add);
+    c = c * lower(h.tint_add) + upper(h.tint_add);
+    return lower(h.w_c) * in_fog_plain(f, h.o, h.d, h.t, (h.kind & H_SKY) != 0, c);
 }

@@ -128,8 +128,8 @@ Cast look(Frame* f, int2 px, float z) {
         if (now) {
             c = lerp(c, min(second(f, r, u, s) / max(share, 1e-4), 60 / f->exposure), 1 / (old.n + 1));
             c = select(isfinite(c), c, float3(0));
-            HAZY[HAZY_INNER * 64 + SLOT].w /= max(share, 1e-4) * (old.n + 1);
-            SHARE[SLOT] = share;
+            hazy_less(HAZY_INNER, max(share, 1e-4) * (old.n + 1));
+            set_share(share);
         }
         o.glow = float4(c, old.n + (now ? 1 : 0));
         r.c += c * share;
@@ -151,7 +151,7 @@ void add_hazy(Frame* f, inout Cast o) {
         if (i == HAZY_INNER) {
             c = min(c, 60 / f->exposure / max(o.glow.a, 1));
             o.glow.rgb += c;
-            c *= SHARE[SLOT];
+            c *= share_of();
         }
         o.c += c;
     }
