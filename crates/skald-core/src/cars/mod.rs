@@ -10,6 +10,7 @@ mod guide;
 mod keep;
 mod load;
 mod marks;
+mod meet;
 mod noise;
 mod note;
 mod pace;
