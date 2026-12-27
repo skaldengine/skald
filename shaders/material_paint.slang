@@ -39,7 +39,7 @@ void paint(inout Work w, VOut v) {
     w.s.n = normalize(w.s.n + (float3(vnoise(q), vnoise(q + 17), vnoise(q + 43)) - .5) * .022 * near);
 }
 void paint_done(inout Work w, VOut v) {
-    if ((w.m.flags & M_PAINT) == 0 || w.special == 0) return;
+    if ((w.m.flags & M_PAINT) == 0 || w.special <= K_POOL * 4) return;
     if (w.snowed > .5) {
         w.special = 0;
         return;

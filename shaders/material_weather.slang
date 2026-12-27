@@ -1,4 +1,5 @@
 #pragma once
+#include "face.slang"
 #include "ground_maps.slang"
 #include "material_drops.slang"
 #include "material_snow.slang"
@@ -64,7 +65,7 @@ float puddle(inout Work w, VOut v, float open) {
     float2 ripple = float2(vnoise_seen(float3(q, 1), px * 7), vnoise_seen(float3(q, 9), px * 7)) - .5;
     ring += ripple * .018 * length(a.wind);
     w.s.n = normalize(lerp(w.s.n, normalize(float3(ring.x, 1, ring.y)), k));
-    w.special = 0;
+    w.special = k * 3 > DITHER ? K_POOL * 4 : 0;
     return k;
 }
 

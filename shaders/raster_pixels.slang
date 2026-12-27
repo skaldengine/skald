@@ -91,7 +91,8 @@ void put_lit(Scene f, uint2 px, GOut o, float3 p) {
     float2 uv = (float2(px) + .5) * f.res_inv;
     float2 close = close_at(f, px, max(dot(d, -float3(f.view[2].xyz)), 1e-3));
     float4 mirror = 0;
-    if (pc.mirror != 0) mirror = mirror_at(f, p, oct_dec(o.normal.xy * 2 - 1), o.material.x, px);
+    float rough = is_pool(o.material.w) ? min(o.material.x, .25) : o.material.x;
+    if (pc.mirror != 0) mirror = mirror_at(f, p, oct_dec(o.normal.xy * 2 - 1), rough, px);
     float3 c = through_air(f, uv, lit(f, o, p, int2(px), close, mirror), d / t, t, false);
     put(px, c, o.motion, float4(o.normal.xy, o.material.x, 1));
 }
