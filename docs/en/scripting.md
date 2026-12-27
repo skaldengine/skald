@@ -219,7 +219,7 @@ Files from anywhere on the computer come in with [`skald import`](importing.md),
 | `world:rays(from, dirs, max, options)` | Many rays in one call, computed on several cores: feelers of a swarm, a radar, cover behind a hundred points. `from` is one point or as many as there are directions. With `points = true` the list holds points instead of directions, and each ray ends at its point. `radius` makes them spheres. The other options are those of `world:ray`. Returns columns: `dist[i]` (`max` if nothing was hit), `pos[i]`, `normal[i]` (zero if nothing was hit), `entity[i]` (only where there is one), and `free`, the number of rays that hit nothing. |
 | `world:ray(from, dir, max, options)` | First hit as `{ pos, normal, dist, entity, plant, building }` or nil. `entity` is nil for terrain. `plant` is the id of a tree or rock of a [landscape](land.md#biomes), `building` that of a house of the [simulation](simulation.md). Characters are not hit. `options` is a table: `ignore = e` lets the ray through a thing, for example the one it starts in, `soil = false` leaves out the terrain, `loose = false` what lies around loose, `fixed = false` what stands fast, and `limbs = true` counts ragdolls and debris. |
 | `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
-| `world:prepare(scene)` | Build a scene in the background and fetch its models and textures |
+| `world:prepare(scene, options)` | Build a scene in the background and fetch its models and textures. `options` knows [`preload`](#models-for-one-visit) |
 | `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |
 | `world.restored` | True if the scene comes out of a [save](saving.md) or a world that stays, and not from its file |
 | `world.show_physics` | Draws [colliders, joints and cloth](physics.md#in-scripts) over the picture. Read and write, false |
@@ -272,7 +272,26 @@ A model that no scene mentions has to be listed under `preload` in `game.toml` b
 
 `world:load("cave")` is a cut: the new scene begins from its file, only `store` and the music come along. The music plays on until the new scene chooses another. Loops of the old scene and its script fade out, unless the new one names them within a second. Call `world:prepare("cave")` some seconds earlier and there is no waiting.
 
-With a second argument the change is seamless. The player walks from one scene into the next and sees nothing of it:
+#### Models for one visit
+
+What a player chooses is not known when the scene file is written: six cars out of twenty-five, the armour somebody wears. Name it with the change of scene:
+
+```lua
+local cars = { "coupe", "van", "racer" }
+world:prepare("ring", { preload = cars })  -- optional, some seconds earlier
+world:load("ring", { preload = cars })
+```
+
+- The names are those of [`preload`](scene-format.md#gametoml) in a scene file: models, characters, cars, prefabs, materials and `"weapons/*"`. A car brings everything along that its file names, wheels, calipers and loose parts too.
+- They come on top of what the scene names itself, stay as long as the scene and go with it. This saves graphics memory only with [`load = "scene"`](scene-format.md#gametoml), because otherwise everything stays loaded.
+- A plain `world:load("ring")` takes what `world:prepare` was told. If the two lists differ, the scene is built again with the list of `world:load`.
+- A name that does not exist is an error that says so.
+- A [saved game](saving.md), `skald restart` and the other players in a [network game](networking.md) get the same list.
+- `skald build` packs every model and character that a script names in quotes, and all files in `cars/`, as soon as one script contains `preload =`. A name put together from pieces has to stand in quotes somewhere.
+
+#### Without a cut
+
+With `shift` in the second argument the change is seamless. The player walks from one scene into the next and sees nothing of it:
 
 ```lua
 -- in the gorge, when the player enters the tunnel

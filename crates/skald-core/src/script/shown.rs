@@ -35,7 +35,7 @@ fn go(lua: &Lua, scene: Option<String>, mut store: Map<String, Value>, under_way
             store.insert(UNDER_WAY.into(), true.into());
         }
         let scene = scene.unwrap_or_else(|| w.scene_name.clone());
-        w.goto = Some(Goto { scene, seam: None, store: Some(store) });
+        w.goto = Some(Goto::restored(scene, store));
     })
 }
 pub(super) fn register(lua: &Lua) -> R<()> {

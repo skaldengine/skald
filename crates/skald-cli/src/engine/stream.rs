@@ -29,7 +29,7 @@ impl Engine {
         if let (Some(n), Some(name)) = (self.game.upcoming(), self.game.preparing()) {
             next.add(n);
             self.game.upcoming_zones().into_iter().for_each(|n| next.add(n));
-            self.ahead = Some((name.into(), n.clone()));
+            self.ahead = Some((name.into(), self.game.preparing_with().to_vec(), n.clone()));
         }
         self.stock.enter(need, next);
         let new = self.stock.learn(&self.a);
@@ -65,15 +65,15 @@ impl Engine {
         self.a.load_infos(models)
     }
     pub(super) fn follow_scene(&mut self) -> Result<()> {
-        let (now, moved) = {
+        let (now, more, moved) = {
             let mut w = self.game.world.borrow_mut();
-            (w.scene_name.clone(), w.moved.take())
+            (w.scene_name.clone(), w.scene.brought.clone(), w.moved.take())
         };
         let changed = std::mem::replace(&mut self.changes, self.game.changes) != self.game.changes;
         if changed && moved.is_none() {
             self.backlog.clear();
         }
-        if now == self.scene && moved.is_none() {
+        if (&now, &more) == (&self.scene, &self.brought) && moved.is_none() {
             if changed {
                 self.slots.clear(&self.r);
                 self.r.trail_fresh = true;
@@ -81,13 +81,13 @@ impl Engine {
             self.follow_needs();
             return Ok(());
         }
-        let base = match self.ahead.take().filter(|a| a.0 == now) {
-            Some((_, n)) => n,
-            None => self.a.needs(Some(&now))?,
+        let base = match self.ahead.take().filter(|a| (&a.0, &a.1) == (&now, &more)) {
+            Some((_, _, n)) => n,
+            None => self.a.needs_for(&now, &more)?,
         };
         self.a.load_infos(&base.models)?;
         self.a.upload_example(&mut self.r, &now)?;
-        self.scene = now;
+        (self.scene, self.brought) = (now, more);
         skald_gpu::mark("changing the scene to", self.scene.as_str(), Instant::now(), 0);
         self.renew_needs(base);
         self.waiting = Some(Instant::now());

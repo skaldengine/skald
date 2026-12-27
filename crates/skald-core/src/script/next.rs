@@ -10,6 +10,7 @@ use std::sync::{Arc, OnceLock};
 
 pub(super) struct Next {
     pub scene: String,
+    pub more: Vec<String>,
     pub ahead: Arc<Ahead>,
     pub job: Aside<Result<Box<World>>>,
 }
@@ -20,18 +21,18 @@ pub(super) struct Ahead {
     pub water: OnceLock<Arc<WaterSet>>,
 }
 impl Next {
-    pub fn begin(a: &Assets, scene: String, seed: u64) -> Result<Self> {
+    pub fn begin(a: &Assets, scene: String, more: Vec<String>, seed: u64) -> Result<Self> {
         a.text(&format!("scenes/{scene}.toml")).with_context(|| format!("world:prepare(\"{scene}\")"))?;
-        let (a, s) = (a.clone(), scene.clone());
+        let (a, s, m) = (a.clone(), scene.clone(), more.clone());
         let ahead = Arc::new(Ahead::default());
-        let work = make(a, s, seed, ahead.clone());
-        Ok(Self { scene, ahead, job: aside_in_pieces("next scene", work) })
+        let work = make(a, s, m, seed, ahead.clone());
+        Ok(Self { scene, more, ahead, job: aside_in_pieces("next scene", work) })
     }
 }
-async fn make(a: Assets, scene: String, seed: u64, told: Arc<Ahead>) -> Result<Box<World>> {
-    let _ = told.need.set(a.find_needs(Some(&scene)).await?);
+async fn make(a: Assets, scene: String, more: Vec<String>, seed: u64, told: Arc<Ahead>) -> Result<Box<World>> {
+    let _ = told.need.set(a.find_needs(Some(&scene), &more).await?);
     rest().await;
-    let w = raise(&a, &scene, seed).await?;
+    let w = raise(&a, &scene, &more, seed).await?;
     let _ = (told.water.set(w.water.clone()), told.zones.set(w.zone_needs().0));
     rest().await;
     code::warm(&a.packs).await;
@@ -41,9 +42,12 @@ impl Game {
     pub fn preparing(&self) -> Option<&str> {
         self.next.as_ref().map(|n| &n.scene[..])
     }
-    pub(super) fn prepare(&mut self, a: &Assets, scene: &str, seed: u64) -> Result<()> {
-        if self.preparing() != Some(scene) {
-            self.next = Some(Next::begin(a, scene.into(), seed)?);
+    pub fn preparing_with(&self) -> &[String] {
+        self.next.as_ref().map_or(&[], |n| &n.more[..])
+    }
+    pub(super) fn prepare(&mut self, a: &Assets, scene: &str, more: Vec<String>, seed: u64) -> Result<()> {
+        if self.preparing() != Some(scene) || self.preparing_with() != more {
+            self.next = Some(Next::begin(a, scene.into(), more, seed)?);
         }
         Ok(())
     }

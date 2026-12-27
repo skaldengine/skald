@@ -34,7 +34,7 @@ impl ZoneDesc {
 
 impl SceneDesc {
     pub fn is_zone(a: &Folder, name: &str) -> bool {
-        let of = |s: &String| Self::read(a, s).is_ok_and(|d| d.zone.iter().any(|z| z.scene == name));
+        let of = |s: &String| Self::read(a, s, &[]).is_ok_and(|d| d.zone.iter().any(|z| z.scene == name));
         a.list("scenes", "toml").iter().any(of)
     }
     pub(super) fn check_zones(&self, a: &Folder, name: &str) -> Result<()> {
@@ -56,7 +56,7 @@ impl SceneDesc {
                 "{}: stand_in = \"auto\" works only in 3D, leave it out in a scene with [canvas]",
                 here()
             );
-            let d = Self::read(a, &z.scene).with_context(here)?;
+            let d = Self::read(a, &z.scene, &[]).with_context(here)?;
             ensure!(d.zone.is_empty(), "{}: a zone cannot contain zones of its own", here());
             ensure!(d.land.is_none(), "{}: a zone cannot bring a land, that belongs into scenes/{name}.toml", here());
             for n in named(&d) {

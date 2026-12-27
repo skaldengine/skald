@@ -30,7 +30,7 @@ pub fn mark(kind: u8, epoch: u8) -> u8 {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Letter {
-    Begin { session: u64, epoch: u8, scene: String },
+    Begin { session: u64, epoch: u8, scene: String, preload: Vec<String> },
     Roster(Vec<(usize, String, bool, bool, u16, Rank)>),
     Kind(u32, String),
     Gone(Vec<u32>),
@@ -63,11 +63,15 @@ impl Letter {
     pub fn write(&self, r: &Rules) -> Vec<u8> {
         let mut w = Writer::new();
         match self {
-            Letter::Begin { session, epoch, scene } => {
+            Letter::Begin { session, epoch, scene, preload } => {
                 w.put(1, KINDS);
                 w.long(*session);
                 w.put(*epoch as u32, 8);
                 w.text(scene);
+                if !preload.is_empty() {
+                    w.small(preload.len() as u32);
+                    preload.iter().for_each(|n| w.text(n));
+                }
             }
             Letter::Sim(b) => {
                 w.put(0, KINDS);
@@ -175,7 +179,11 @@ impl Letter {
         let count = |r: &mut Reader, most: u32| r.small().and_then(|n| if n > most { Err(Bad("list")) } else { Ok(n) });
         Ok(match r.get(KINDS)? {
             0 => Letter::Sim(r.blob(4 << 20)?),
-            1 => Letter::Begin { session: r.long()?, epoch: r.get(8)? as u8, scene: r.text(200)? },
+            1 => {
+                let (session, epoch, scene) = (r.long()?, r.get(8)? as u8, r.text(200)?);
+                let n = if r.left() < 8 { 0 } else { count(&mut r, 256)? };
+                Letter::Begin { session, epoch, scene, preload: (0..n).map(|_| r.text(200)).collect::<Got<_>>()? }
+            }
             2 => {
                 let one = |r: &mut Reader| {
                     let (k, name) = (r.get(6)? as usize, r.text(64)?);

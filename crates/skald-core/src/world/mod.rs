@@ -183,7 +183,7 @@ pub struct World {
     pub time_scale: f32,
     pub hitstop: f32,
     pub goto: Option<Goto>,
-    pub prepare: Option<String>,
+    pub prepare: Option<(String, Vec<String>)>,
     pub arrival: Option<serde_json::Value>,
     pub moved: Option<Moved>,
     pub lead: f64,
