@@ -451,7 +451,7 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `car:clear_laps()` | Laps, times and sectors begin anew, for the next race. |
 | `car:state()`, `car:restore(t)` | Everything that moves, as a table, for ghosts and networks |
 
-`on("crash", function(e) … end)` reports collisions: `e.who`, `e.with`, `e.speed`, `e.pos`, `e.normal`. `on("part", …)` reports a part that came off: `e.who`, `e.name`, `e.thing`.
+`on("crash", function(e) … end)` reports collisions: `e.who`, `e.with`, `e.speed`, `e.pos`, `e.normal`. The road and the land are not among them: a car that scrapes over them with its underside or lands on its roof reports no `crash` and no `touch`. `on("part", …)` reports a part that came off: `e.who`, `e.name`, `e.thing`.
 
 A car that has stood still for a second without a driver and without gas rests and costs next to nothing, so a full car park is cheap. It wakes up as soon as somebody touches a pedal or something pushes it, and about twice a second it looks whether the ground is still there.
 
