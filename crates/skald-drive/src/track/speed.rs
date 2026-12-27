@@ -9,13 +9,14 @@ pub struct Skill {
     pub mass: f32,
     pub drag: f32,
     pub down: f32,
+    pub fast: Vec<[f32; 2]>,
     pub pull: Vec<[f32; 2]>,
     pub single: bool,
 }
 impl Skill {
     pub fn of(d: &CarDesc, t: &[TyreDesc; 2], wet: f32) -> Self {
         let share = d.balance;
-        let side = Self::corner(d, t);
+        let side = Self::corner(d, t, 0.0);
         let mu = t[0].grip * share + t[1].grip * (1.0 - share);
         let damp = 1.0 - (1.0 - (t[0].wet + t[1].wet) * 0.5) * wet.clamp(0.0, 1.0);
         let one = d.lean.map(|l| l.most.to_radians().tan());
@@ -55,25 +56,38 @@ impl Skill {
             mass: d.mass,
             drag: 0.6 * d.aero.drag,
             down: 0.6 * (d.aero.front + d.aero.rear),
+            fast: if one.is_some() { vec![[0.0, 1.0]] } else { Self::fast(d, t) },
             pull,
             single: one.is_some(),
         }
     }
-    fn corner(d: &CarDesc, t: &[TyreDesc; 2]) -> f32 {
+    pub fn keeps(&self, v: f32) -> f32 {
+        along(&self.fast, v)
+    }
+    fn fast(d: &CarDesc, t: &[TyreDesc; 2]) -> Vec<[f32; 2]> {
+        let still = Self::corner(d, t, 0.0);
+        let press = |v: f32| (1.0 + 0.6 * (d.aero.front + d.aero.rear) * v * v / (d.mass * G)).max(0.1);
+        let part = |v: f32| (Self::corner(d, t, v) / (still * press(v))).min(1.0);
+        (0..=24).map(|k| k as f32 * 5.0).map(|v| [v, part(v)]).collect()
+    }
+    fn corner(d: &CarDesc, t: &[TyreDesc; 2], v: f32) -> f32 {
         let axles = [&d.front, &d.rear];
         let share = [d.balance, 1.0 - d.balance];
         let stiff = axles.map(|a| (a.spring + a.bar) * a.track * a.track);
+        let wing = [d.aero.front, d.aero.rear].map(|a| 0.6 * a * v * v / (d.mass * G));
+        let most = 4.0 * (1.0 + (wing[0] + wing[1]).max(0.0));
         let arm = d.centre - axles[0].roll_centre * share[0] - axles[1].roll_centre * share[1];
         let holds = |a: f32| {
             (0..2).all(|i| {
                 let (x, own) = (axles[i], share[i] * 0.5);
                 let roll = arm * stiff[i] / (stiff[0] + stiff[1]) + share[i] * x.roll_centre;
-                let moved = (a * roll / x.track).min(own) / own;
-                let mu = |l: f32| l * (1.0 - t[i].load * (l - 1.0) * if l > 1.0 { 1.0 } else { 0.7 });
-                t[i].grip * (mu(1.0 + moved) + mu(1.0 - moved)) * 0.5 >= a
+                let load = (1.0 + wing[i] / share[i]).max(0.1);
+                let moved = (a * roll / x.track).min(own * load) / own;
+                let mu = |l: f32| l * (1.0 - t[i].load * (l - 1.0).min(3.0) * if l > 1.0 { 1.0 } else { 0.7 });
+                t[i].grip * (mu(load + moved) + mu(load - moved)) * 0.5 >= a
             })
         };
-        let (mut low, mut high) = (0.1, 4.0);
+        let (mut low, mut high) = (0.1, most);
         for _ in 0..20 {
             let mid = (low + high) * 0.5;
             if holds(mid) { low = mid } else { high = mid }
@@ -94,9 +108,20 @@ pub fn pace(l: &Line, c: &Skill, level: f32, grip: &dyn Fn(usize) -> f32) -> Pac
     let mut v: Vec<f32> = (0..n)
         .map(|i| {
             let (k, b) = (l.k[i].abs(), l.bank[i] * l.k[i].signum());
-            let mu = c.side * part(i);
-            let need = k * (1.0 - mu * b) - mu * (l.up[i] + c.down / c.mass);
-            if need < 1e-5 { top } else { (G * (mu + b).max(0.05) / need).sqrt().min(top) }
+            let holds = |v: f32| {
+                let mu = c.side * c.keeps(v) * part(i);
+                let need = k * (1.0 - mu * b) - mu * (l.up[i] + c.down / c.mass);
+                if need < 1e-5 { top } else { (G * (mu + b).max(0.05) / need).sqrt().min(top) }
+            };
+            let (mut low, mut high) = (0.0, holds(0.0));
+            if holds(high) >= high {
+                return high;
+            }
+            for _ in 0..14 {
+                let mid = (low + high) * 0.5;
+                if holds(mid) >= mid { low = mid } else { high = mid }
+            }
+            low
         })
         .collect();
     (0..n).for_each(|i| {
@@ -106,7 +131,8 @@ pub fn pace(l: &Line, c: &Skill, level: f32, grip: &dyn Fn(usize) -> f32) -> Pac
     });
     let hold = |i: usize, v: f32, mu: f32| {
         let press = (G + v * v * (l.up[i] + c.down / c.mass)).max(0.5);
-        let side = (v * v * l.k[i].abs() - G * l.bank[i] * l.k[i].signum()).max(0.0) / (c.side * part(i) * press);
+        let side =
+            (v * v * l.k[i].abs() - G * l.bank[i] * l.k[i].signum()).max(0.0) / (c.side * c.keeps(v) * part(i) * press);
         let round = (1.0 - side * side).max(0.0).sqrt();
         let left = if c.single { (round + (1.0 - side).max(0.0)) * 0.5 } else { round };
         mu * part(i) * press * left
@@ -151,4 +177,39 @@ pub fn pace(l: &Line, c: &Skill, level: f32, grip: &dyn Fn(usize) -> f32) -> Pac
         }
     }
     p
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        Surfaces,
+        track::{Road, TrackDesc, line},
+    };
+
+    #[test]
+    fn short_bends_stay_as_quick_as_they_were() {
+        for text in [include_str!("../../tests/ring.toml"), include_str!("../../tests/loop.toml")] {
+            let r = Road::new(&TrackDesc::parse(text).unwrap(), &Surfaces::default(), &|_, _| 0.0).unwrap();
+            for name in ["hatchback", "muscle", "gt", "rally", "kart", "truck", "bike"] {
+                let (d, t) = CarDesc::preset(name).unwrap();
+                let l = line::best(&r, d.lane() * 0.5 + 0.35);
+                let new = Skill::of(&d, &t, 0.0);
+                let old = Skill { fast: vec![[0.0, 1.0]], ..new.clone() };
+                let [new, old] = [new, old].map(|s| pace(&l, &s, 0.95, &|_| 1.0).lap);
+                println!("{name}: {old:.2} s, now {new:.2} s");
+                assert!((0.9999..1.01).contains(&(new / old)), "{name}: {old:.2} s, now {new:.2} s");
+            }
+        }
+    }
+    #[test]
+    fn a_wing_is_worth_less_than_its_weight() {
+        let (mut d, t) = CarDesc::preset("gt").unwrap();
+        assert!((0.9..0.99).contains(&Skill::of(&d, &t, 0.0).keeps(60.0)));
+        (d.aero.front, d.aero.rear) = (1.8, 2.8);
+        let s = Skill::of(&d, &t, 0.0);
+        assert!(s.keeps(0.0) == 1.0 && s.keeps(20.0) > 0.95 && s.keeps(70.0) < 0.85);
+        (d.aero.front, d.aero.rear) = (0.0, 0.0);
+        assert!(Skill::of(&d, &t, 0.0).keeps(90.0) == 1.0);
+    }
 }
