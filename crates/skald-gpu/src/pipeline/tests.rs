@@ -75,7 +75,7 @@ fn a_finished_game_has_every_shader_and_needs_no_compiler() {
     fs::write(&slow, CODE.repeat(3)).unwrap();
     assert!(here.weight(&all[0], &hash) > here.weight(&all[1], &hash));
     fs::write(&slow, CODE).unwrap();
-    assert!(here.weight(&PipeDesc::compute("a.slang", "third"), &hash) > 1 << 30);
+    assert_eq!(here.weight(&PipeDesc::compute("a.slang", "third"), &hash), None);
     let there = paths(&root.join("player"));
     fs::create_dir_all(&there.spirv).unwrap();
     for f in ship {

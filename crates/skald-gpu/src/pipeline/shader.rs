@@ -87,10 +87,10 @@ impl ShaderPaths {
         let ready = self.ready.join(&name);
         if skald_files::exists(&ready) { ready } else { self.spirv.join(name) }
     }
-    pub(super) fn weight(&self, d: &PipeDesc, hash: &HashMap<String, u64>) -> u64 {
+    pub(super) fn weight(&self, d: &PipeDesc, hash: &HashMap<String, u64>) -> Option<u64> {
         let one = |(e, _): &(&str, vk::ShaderStageFlags)| {
             let file = self.real(d.file, e);
-            skald_files::size(self.spv(file, e, hash[file])).unwrap_or(1 << 32)
+            skald_files::size(self.spv(file, e, hash[file])).ok()
         };
         d.entries.iter().map(one).sum()
     }
