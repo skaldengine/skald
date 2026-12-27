@@ -76,6 +76,7 @@ The renderer starts only the side that the first scene needs, a finished game bo
 - **The picture for a saved game is asked from the side that draws next**, not from the one that drew last. `Renderer::snap`
 - **A window that begins in 2D prepares 3D too**, if the game has scenes in 3D: `ahead::wanted` answers as in a finished game. Otherwise the first change into 3D compiled everything in the main thread, more than 5 minutes behind a black picture on a new computer. Films, pictures and headless runs do not, they often never leave 2D. `engine/ahead.rs`
 - **The quality is measured in 3D only, and never on the picture that waits for a scene.** A flat menu took 0.2 ms and chose `ultra` for a race. Until then a guess counts that is not written down: `Saved.guess`. By itself the engine stops at `high`, because an almost empty first scene, such as a car in a menu, is as misleading as a flat one, and nothing tells it from a strong card. `session/detect.rs`
+- **Whatever wakes a program names itself**, `Pipelines::wake`. A program that comes late looks like any other pause in a recording, and only reading the code showed that wipers had asked for the decals. `Pipelines::late` lists them for tests.
 
 ## Two views of one world
 

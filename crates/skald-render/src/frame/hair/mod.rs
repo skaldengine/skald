@@ -87,6 +87,10 @@ impl Hair {
             job: None,
         }
     }
+    pub fn pipes(&self) -> impl Iterator<Item = Pipe> + use<> {
+        let p = &self.pipes;
+        [p.seed, p.bind, p.comb, p.grow, p.args, p.draw, p.resolve].into_iter().chain(self.shade.pipes())
+    }
     pub fn begin(
         &mut self,
         pl: &mut Pipelines,
@@ -120,9 +124,7 @@ impl Hair {
         self.near.truncate(MOST);
         self.kept.tidy(self.turn);
         if !self.near.is_empty() {
-            let p = &self.pipes;
-            let own = [p.seed, p.bind, p.comb, p.grow, p.args, p.draw, p.resolve];
-            pl.wake(own.into_iter().chain(self.shade.pipes()))?;
+            pl.wake(|| "hair".into(), self.pipes())?;
         }
         Ok(self.near.iter().map(|n| n.skin).collect())
     }

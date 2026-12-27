@@ -28,7 +28,7 @@ use super::{
     shade::{self as shadow, Shadows},
     volumes::Volumes,
 };
-use crate::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, Level, Quality, Rays, lamps::Store};
+use crate::{AIR_CLOUDS, AIR_SKY, AIR_WEATHER, Level, Quality, Rare, Rays, lamps::Store};
 use anyhow::{Context, Result};
 use clouds::Clouds;
 use far::FarTrees;
@@ -127,6 +127,13 @@ impl Raster {
         let some = |on: u32, pipes: &[Pipe]| if air & on != 0 { pipes.to_vec() } else { vec![] };
         let sky = some(AIR_CLOUDS, self.clouds.pipes()).into_iter().chain(some(AIR_SKY, self.stars.pipes()));
         self.shade.wanted(k).chain(sky).chain(some(AIR_WEATHER, self.rain.pipes())).chain(self.water.pipes())
+    }
+    pub fn expected(&self, land: bool, r: Rare) -> impl Iterator<Item = Pipe> + use<> {
+        let of = |marked| Kinds { rich: r.rich, marked, land, far: false };
+        let air = AIR_CLOUDS | AIR_SKY | AIR_WEATHER;
+        let marked = Some(of(true)).filter(|_| r.decals).into_iter().flat_map(|k| self.shade.wanted(k));
+        let far = Some(()).filter(|_| r.far).into_iter().flat_map(|_| self.wanted_far());
+        self.wanted(of(false), air).chain(marked).chain(far).collect::<Vec<_>>().into_iter()
     }
     pub fn wanted_far(&self) -> impl Iterator<Item = Pipe> + use<> {
         let shade = self.shade.wanted(Kinds { far: true, ..Default::default() });

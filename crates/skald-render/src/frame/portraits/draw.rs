@@ -1,5 +1,4 @@
 use crate::frame::pipes::solid;
-use anyhow::Result;
 use skald_gpu::{Pipe, PipeDesc, Pipelines, vk};
 
 pub struct Pipes {
@@ -18,7 +17,7 @@ impl Pipes {
             resolve: pl.later(PipeDesc::compute(file, "resolve_portrait")),
         }
     }
-    pub fn want(&self, pl: &mut Pipelines) -> Result<()> {
-        pl.wake([self.bake, self.draw, self.resolve].into_iter())
+    pub fn pipes(&self) -> [Pipe; 3] {
+        [self.bake, self.draw, self.resolve]
     }
 }

@@ -7,7 +7,7 @@ use crate::{
 };
 use anyhow::Result;
 use glam::Mat4;
-use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
+use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance, slow};
 use std::sync::Arc;
 
 struct Room {
@@ -38,7 +38,7 @@ impl Room {
 }
 impl Decals {
     pub fn new(gpu: &Gpu, rays: bool) -> Result<Self> {
-        let cube = if rays { Some(gpu.box_blas()?) } else { None };
+        let cube = if rays { Some(slow("The first structure for ray tracing", || gpu.box_blas())?) } else { None };
         Ok(Self { cube, room: None, plain: None, held: None, n: 0 })
     }
     pub fn record(&mut self, cmd: &Cmd, res: &Resources, all: &Arc<Vec<Decal>>) -> Result<()> {

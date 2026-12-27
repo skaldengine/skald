@@ -1,3 +1,4 @@
+mod programs;
 mod quality;
 
 use super::super::{Ahead, Engine, Eye, ahead::wanted, idle};
