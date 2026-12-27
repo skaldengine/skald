@@ -17,8 +17,8 @@ impl App {
     pub(super) fn first_start(&mut self) {
         let free = !self.o.dev && self.o.bench.is_none();
         let Some(s) = self.session() else { return };
-        if free && s.prefs.is_some() && !s.e.a.desk.settings.chosen("graphics.preset") {
-            s.e.game.world.borrow_mut().desk.detect = true;
+        if free && s.prefs.is_some() {
+            s.choose_by_itself();
         }
         if free {
             self.grab(true);
@@ -42,10 +42,7 @@ impl App {
     fn follow(&mut self, hidden: bool) -> Result<()> {
         let pad = self.keys.playstation();
         let Some(State::Running(s)) = &mut self.state else { return Ok(()) };
-        let now = due(&mut s.e.game.world.borrow_mut().desk.detect, hidden);
-        if now {
-            s.detect()?;
-        }
+        s.follow_quality(hidden)?;
         let mut changed = false;
         let set = &s.e.a.desk.settings;
         if set.saved != self.desk.settings.saved {
@@ -106,19 +103,5 @@ impl App {
             }
             _ => 0.0,
         }
-    }
-}
-
-fn due(wish: &mut bool, hidden: bool) -> bool {
-    !hidden && std::mem::take(wish)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn the_card_is_measured_once_and_only_while_the_window_has_a_size() {
-        let mut wish = true;
-        assert_eq!([true, true, false, false].map(|hidden| due(&mut wish, hidden)), [false, false, true, false]);
     }
 }

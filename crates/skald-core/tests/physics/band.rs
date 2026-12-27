@@ -62,7 +62,7 @@ fn pieces_and_soft_bodies_are_shown_between_two_steps() {
     let (a, sack_a) = (stones(&y), sack(&y));
     y.run(1.0 / 60.0);
     let (b, sack_b) = (stones(&y), sack(&y));
-    let mut shown = y.g.world.borrow_mut().glide(&before, 0.5, None);
+    let mut shown = y.g.world.borrow_mut().glide(&before, 0.5, None, 1.0 / 60.0);
     let mid = |x: &[Vec3], a: &[Vec3], b: &[Vec3]| {
         x.iter().zip(a.iter().zip(b)).map(|(x, (a, b))| x.distance((*a + *b) * 0.5)).fold(0.0, f32::max)
     };

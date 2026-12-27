@@ -97,7 +97,7 @@ impl Renderer {
             let p = solid(&self.gpu, pl)?;
             self.effects = Some(effects(&self.gpu, pl)?);
             pl.soon(p.rare(side.rare).chain(p.light(&side.quality, side.rare.decals || side.rare.clear)));
-            if let Some(r) = p.rays.as_ref().filter(|_| skald_files::finished()) {
+            if let Some(r) = p.rays.as_ref().filter(|_| side.both || skald_files::finished()) {
                 pl.soon(r.geometry.sleepers(side.land, side.rare));
             }
             self.set_3d(p);
@@ -226,10 +226,10 @@ impl Renderer {
         let l = self.passes.0.as_ref().map(|p| &p.lamps.now);
         l.map_or([0; 2], |l| [l.count, l.shown])
     }
-    pub fn snap(&mut self) {
+    pub fn snap(&mut self, flat: bool) {
         match &mut self.flat {
-            Some(f) if self.t.is_none() => f.snap.ask(),
-            _ => self.passes.snap.ask(),
+            Some(f) if flat => f.snap.ask(),
+            _ => self.passes.0.iter_mut().for_each(|p| p.snap.ask()),
         }
     }
     pub fn snapped(&mut self) -> Option<Vec<u8>> {

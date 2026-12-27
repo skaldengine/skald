@@ -33,6 +33,7 @@ impl World {
             g.sing(self);
         }
         self.garage = Some(g);
+        self.calm_wheels(self.dt);
     }
 }
 

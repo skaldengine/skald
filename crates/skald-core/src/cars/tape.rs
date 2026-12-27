@@ -10,6 +10,7 @@ pub struct Tape {
     frames: VecDeque<Frame>,
     at: Option<f64>,
     shown: f64,
+    step: f32,
     before: BTreeMap<u32, Vehicle>,
 }
 struct Frame {
@@ -21,10 +22,15 @@ impl Frame {
         self.cars.binary_search_by_key(&id, |c| c.0).ok().map(|i| &self.cars[i].1)
     }
 }
+impl Tape {
+    pub(super) fn passed(&self) -> Option<f32> {
+        self.at.map(|_| self.step)
+    }
+}
 impl Garage {
     pub fn record(&mut self, keep: f32) {
         self.unplay();
-        let tape = Tape { keep, frames: VecDeque::new(), at: None, shown: 0.0, before: BTreeMap::new() };
+        let tape = Tape { keep, frames: VecDeque::new(), at: None, shown: 0.0, step: 0.0, before: BTreeMap::new() };
         self.tape = (keep > 0.0).then(|| Box::new(tape));
     }
     pub fn recorded(&self) -> Option<(f64, f64)> {
@@ -80,6 +86,7 @@ impl Garage {
         let Some(t) = &mut self.tape else { return };
         let (Some(at), true) = (t.at, t.frames.len() > 1) else { return };
         let dt = (at - std::mem::replace(&mut t.shown, at)) as f32;
+        t.step = dt;
         let i = t.frames.partition_point(|f| f.time <= at).clamp(1, t.frames.len() - 1);
         let (a, b) = (&t.frames[i - 1], &t.frames[i]);
         let gap = ((b.time - a.time) as f32).max(1e-3);

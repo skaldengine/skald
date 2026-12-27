@@ -28,7 +28,9 @@ impl Renderer {
     }
     pub fn average(&mut self) {
         self.n = START + ((self.n ^ START) & 1);
-        self.passes.upscale.forget();
+        if self.is_3d() {
+            self.passes.upscale.forget();
+        }
     }
     pub fn once_more(&mut self) {
         self.n -= 1;

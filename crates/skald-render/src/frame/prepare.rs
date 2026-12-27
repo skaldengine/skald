@@ -140,7 +140,7 @@ impl Renderer {
         data.shades = shades;
         let seen = match rays.clear.is_empty() {
             true => Default::default(),
-            false => glass::scan(&self.res, things, inst, &skins, &eye, &self.fields.near.balls),
+            false => glass::scan(&self.res, things, inst, &eye, &self.fields.near.balls),
         };
         let stuck = !v.decals.is_empty() || has.stuck;
         let sticky = stuck && self.res.own.stickers() && self.res.sticky(v, things);

@@ -29,6 +29,7 @@ use std::{
 };
 
 const PATIENCE: Duration = Duration::from_secs(3);
+const MODEL: Duration = Duration::from_secs(10);
 const NO_PICTURE: &str = "this editor runs with --no-gpu, so there is no picture of it. In words: skald editor windows";
 
 pub struct Table {
@@ -127,6 +128,13 @@ impl Table {
         changed
     }
     pub fn catch_up(&mut self) {
+        self.keep_up();
+        if self.shell.ed.sync.fetches() && !self.shell.ed.docs.p.is_open() {
+            self.shell.ed.sync.await_model(Instant::now() + MODEL);
+            self.keep_up();
+        }
+    }
+    fn keep_up(&mut self) {
         let end = Instant::now() + PATIENCE;
         while !self.shell.ed.docs.p.is_open() && self.follow() && Instant::now() < end {
             std::thread::sleep(Duration::from_millis(1));

@@ -177,3 +177,20 @@ fn a_quality_to_begin_with_can_be_taken_back() {
     s.begin_with("");
     assert!(s.saved.is_empty() && s.base() == "high" && !s.chosen("graphics.preset"));
 }
+#[test]
+fn a_guessed_quality_counts_until_somebody_chooses_and_is_never_written() {
+    let mut s = Settings::builtin();
+    s.set("graphics.shadows", "low".into()).unwrap();
+    s.guess("medium");
+    assert!(s.base() == "medium" && s.is_open() && !s.chosen("graphics.preset"));
+    let t = s.text().unwrap();
+    assert!(!t.contains("preset") && !t.contains("guess") && t.contains("shadows"), "{t}");
+    s.set("graphics.preset", "medium".into()).unwrap();
+    assert!(s.chosen("graphics.preset") && s.text().unwrap().contains("preset = \"medium\""));
+}
+#[test]
+fn a_game_can_settle_the_quality_itself() {
+    let of = |t: &str| Settings::of_text("", t).unwrap();
+    assert!(of("[defaults]\n\"graphics.preset\" = \"high\"").catalog.settled);
+    assert!(!of("[defaults]\n\"picture.motion_blur\" = 30").catalog.settled);
+}

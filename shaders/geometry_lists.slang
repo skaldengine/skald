@@ -50,7 +50,8 @@ struct Push {
     uint level;
     uint vis;
     uint2 size;
-    uint dst[5];
+    uint dst[6];
+    uint pad;
 };
 [[vk::push_constant]] Push pc;
 

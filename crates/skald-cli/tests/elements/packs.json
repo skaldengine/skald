@@ -10,7 +10,7 @@
   {"wait": 5},
   {"tree": {"file": "packs/whole.txt", "inside": "Files"}},
   {"drag": {"from": {"element": "lanterns/post", "kind": "tile", "inside": "Files"}, "to": {"world": [1.4, 0, 1.4]}}},
-  {"wait": 10},
+  {"wait": 2},
   {"eval": {"code": "local n = 0 for _, e in world:all() do if e.model == 'post' then n += 1 end end return n", "is": 1}},
   {"drag": {"from": {"element": "post", "kind": "tile", "inside": "Files"}, "to": {"world": [-1.4, 0, 1.4]}}},
   {"wait": 10},

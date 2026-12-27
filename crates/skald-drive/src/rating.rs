@@ -75,7 +75,7 @@ impl Rating {
             time += h;
         }
         let top = (1..=240).map(|k| k as f32 * 0.5).take_while(|v| push(&s, *v) > 0.0).last().unwrap_or(0.0);
-        let side = |v: f32| s.side * (1.0 + v * v * s.down / s.mass / G);
+        let side = |v: f32| s.side * s.keeps(v) * (1.0 + v * v * s.down / s.mass / G);
         let hold = s.brake * (G + 0.4 * HUNDRED * HUNDRED * s.down / s.mass);
         Self {
             points,

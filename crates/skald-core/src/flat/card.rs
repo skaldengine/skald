@@ -79,8 +79,9 @@ impl World {
         }
         let mut out = Cards::default();
         let (mut ids, mut bright) = (HashMap::new(), vec![]);
-        let gone = |t: &Entity| t.far > 0.0 && t.pos.distance(cam.pos) >= t.far;
-        for t in self.entities.of(DRAWN).filter(|t| !self.hidden(t) && !self.hidden_here(t) && !gone(t)) {
+        let away = self.hidden_here();
+        let gone = |t: &Entity| t.far > 0.0 && t.pos.distance(cam.pos) >= t.far || away.binary_search(&t.id).is_ok();
+        for t in self.entities.of(DRAWN).filter(|t| !self.hidden(t) && !gone(t)) {
             let Some(s) = t.sprite.as_deref() else { continue };
             let art = s.drawn.art();
             let nr = *ids.entry(art.id).or_insert_with(|| {

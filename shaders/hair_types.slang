@@ -94,8 +94,7 @@ struct HairPush {
     uint material;
     uint sun_map;
     uint sun_light;
-    uint dst[5];
-    uint pad;
+    uint dst[6];
 };
 [[vk::push_constant]] HairPush pc;
 

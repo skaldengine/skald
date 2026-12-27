@@ -18,7 +18,7 @@ bool is_glass(Frame* f, uint id, uint prim) {
     if ((i->flags & I_CLEAR) != 0) return true;
     return (f->materials[i->materials[ray_tri(i, f->meshes + i->mesh, prim).w]].flags & M_GLASS) != 0;
 }
-Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid) {
+Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid, uint mask = 0xff) {
     Next r = {};
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc y;
@@ -29,7 +29,7 @@ Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid) {
     if (solid)
         q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 129, y);
     else
-        q.TraceRayInline(RaytracingAccelerationStructure(f->clear_world), RAY_FLAG_NONE, 0xff, y);
+        q.TraceRayInline(RaytracingAccelerationStructure(f->clear_world), RAY_FLAG_NONE, mask, y);
     while (q.Proceed()) {
         if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
         uint id = q.CandidateInstanceID(), prim = q.CandidatePrimitiveIndex();

@@ -9,6 +9,7 @@ static const bool CLEAR = true;
 static const uint I_GLASS = 128;
 static const uint I_CLEAR = 64;
 static const uint M_GLASS = 1u << 14;
+static const uint SHOWN = 64;
 
 struct Glass {
     float3 absorb;

@@ -18,6 +18,7 @@
 
 - **The body of a car does not meet the road and the land in rapier.** `ground` in `crates/skald-drive/src/car/body.rs` sends a ray from the centre of gravity to each of 14 corners, the wheels send theirs downwards. So these contacts are in `car.out.scrape` and not among the crashes.
 - **A ray on a land is only answered once the point lies on the surface.** Three quick steps towards the slope are enough for a wheel. A flat ray to a corner runs far away on a wavy land and is anywhere after three steps, also in the air above it. Then the ray is searched from its start. `cars/meet.rs`
+- **Downforce is worth less to a driver than weight.** A tyre pressed twice as hard holds clearly less than twice as much. A driver who counts all of it asks for more in long fast bends than the tyres have, and the car slides out over the front. `Skill::keeps` is the share that is left at a speed, 1 for a car without wings. `crates/skald-drive/src/track/speed.rs`
 
 ## Breaking things
 

@@ -19,7 +19,8 @@ struct GeoPush {
     level: u32,
     vis: u32,
     size: [u32; 2],
-    dst: [u32; 5],
+    dst: [u32; 6],
+    pad: u32,
 }
 const WIDE: u32 = 256;
 
@@ -161,7 +162,8 @@ impl Geometry {
             level: 0,
             vis: t.vis.tex,
             size: t.res,
-            dst: t.rays.as_ref().map_or([0; 5], |g| g.surface(&t.motion, x.cur).map(|i| i.rw[0])),
+            dst: t.rays.as_ref().map_or([0; 6], |g| g.surface(&t.motion, x.cur).map(|i| i.rw[0])),
+            pad: 0,
         };
         let indirect =
             |cmd: &Cmd, p: Pipe, push: &GeoPush, q: u64| cmd.dispatch_indirect(pl.get(p), push, &s.lists, q * QUEUE);

@@ -11,6 +11,7 @@ pub mod measure;
 mod picture;
 mod prefs;
 mod ripen;
+mod side;
 mod slots;
 mod stock;
 mod stop;

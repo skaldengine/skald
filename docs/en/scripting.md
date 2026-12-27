@@ -465,7 +465,7 @@ Further fields of entities with a `character`:
 | `e:aim(target, { with, weight, fade, at })` | Turn [arms and chest](moves.md#aiming) so that what is in the hand points at an entity or place. Defaults `"hand_r"`, 1 and 0.15 s. nil ends it |
 | `e:grip(point, { aim, line, up })` | The left hand takes hold of the thing in the right one. `point` is measured in the right fist: x along its stick, z towards the knuckles, y to the right. Far from the fist the hand carries from below, close to it it wraps around. nil lets go. `aim` turns the right hand until what it holds points along this direction of the world. `line` and `up` say which way that thing points and where its top is, in the same axes, normally `v3(0, 0, 1)` and `v3(1, 0, 0)`. Call it again when the direction changes. [`skald/shooter`](weapons.md) does this for guns. |
 | `e:view{ pos, rot, fov, on }` | Hold a thing with a model in front of the eye, with its own field of view, for hands and weapons in first person. `rot` is `v3(pitch, yaw, roll)`. `on` is another thing in front of the eye that it sticks to, `view` the picture of a [split screen](building-blocks.md#skaldplayers) whose player holds it. It has to be named in every call. `e:view()` ends it. |
-| `e.unseen` | Only shadow and reflection are left, for the own body in first person |
+| `e.unseen` | Only shadow and reflection are left, for the own body in first person. Without rays a figure loses its shadow as well |
 | `e:spot(point)` | Where a point of the model is in the world, also when it is held in front of the eye |
 | `e:events(clip)` | Markers of a clip as `{ { t, name, value }, … }` |
 | `e:look(target)` | Head and eyes follow an entity or a point. nil ends it. |

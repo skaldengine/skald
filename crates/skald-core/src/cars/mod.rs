@@ -23,6 +23,7 @@ mod scars;
 mod soil;
 mod spawn;
 mod spill;
+mod spokes;
 mod streets;
 mod tape;
 mod tick;

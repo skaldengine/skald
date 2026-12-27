@@ -28,11 +28,11 @@ pub struct Ahead {
     side: Receiver<Side>,
     pub(super) lenient: bool,
 }
-fn wanted(a: &Assets, first: &str) -> Result<Side> {
+pub(super) fn wanted(a: &Assets, first: &str, page: bool) -> Result<Side> {
     let flat = SceneDesc::head(a, first)?.is_flat();
     let mut s = Side { own: a.shaders(), flat, quality: a.desk.settings.quality(), ..Side::default() };
     let mut scenes = vec![first.to_string()];
-    if files::finished() {
+    if files::finished() || page && flat {
         scenes = a.list("scenes", "toml");
         for d in scenes.iter().filter_map(|n| SceneDesc::head(a, n).ok()) {
             s.both |= d.is_flat() != flat;
@@ -53,13 +53,14 @@ pub(super) struct Found {
 }
 impl Ahead {
     pub fn new(root: &Workspace, game: &str, scene: Option<&str>, opened: Option<Assets>) -> Result<Self> {
+        let page = opened.is_some();
         let (root, game, scene) = (root.clone(), game.to_string(), scene.map(String::from));
         let (tell, side) = channel();
         let find = move || {
             let mut a = opened.map_or_else(|| Assets::open(&root, &game), Ok)?;
             a.far = Far::Now;
             let scene = scene.unwrap_or(a.info.start.clone());
-            let _ = tell.send(wanted(&a, &scene)?);
+            let _ = tell.send(wanted(&a, &scene, page)?);
             let models = a.models_for(&scene)?;
             a.ready(&models)?;
             let skies = {

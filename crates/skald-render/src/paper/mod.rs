@@ -1,6 +1,8 @@
 #[cfg(test)]
 mod burning;
 mod card;
+#[cfg(test)]
+mod change;
 mod cmd;
 #[cfg(test)]
 mod diff;

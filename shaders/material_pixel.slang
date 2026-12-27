@@ -2,6 +2,7 @@
 #include "common.slang"
 #include "geometry_triangle.slang"
 #include "paint_cover.slang"
+#include "view.slang"
 
 static bool RICH = false;
 static bool STUCK = true;
@@ -57,10 +58,15 @@ struct GOut {
     float4 albedo;
     float4 normal;
     float4 material;
-    float2 motion;
+    float3 motion;
     float4 emissive;
 };
 
+float3 motion_of(Scene f, VOut v) {
+    float4 q = mul(f.vp_prev, float4(v.world + v.shift, 1));
+    float2 ndc = v.pixel * f.res_inv * 2 - 1;
+    return float3((q.xy / q.w - (ndc - f.jitter * 2 * f.res_inv)) * .5, drift_of(f, v.shift));
+}
 float relief_end(Scene f, float height) { return min(height * f.lod_px * .5, 45); }
 float relief_fade(Scene f, float height, float dist) {
     float end = relief_end(f, height);

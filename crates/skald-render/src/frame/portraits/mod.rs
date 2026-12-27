@@ -94,7 +94,7 @@ impl Renderer {
         self.portraits.budget.plants()
     }
     pub fn grass_near(&self) -> f32 {
-        if self.passes.rays.is_some() { 0.0 } else { self.quality.grass }
+        if self.gpu.draws_with_rays() { 0.0 } else { self.quality.grass }
     }
 }
 impl Portraits {

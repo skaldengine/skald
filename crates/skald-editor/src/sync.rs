@@ -59,6 +59,11 @@ impl Sync {
     pub fn fetches(&self) -> bool {
         self.fetch.is_some()
     }
+    pub fn await_model(&self, end: Instant) {
+        while self.fetch.as_ref().is_some_and(|j| !j.is_finished()) && Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
     pub fn waits(&self) -> bool {
         self.fetches() || !self.foreign.is_empty()
     }

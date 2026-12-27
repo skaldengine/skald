@@ -27,9 +27,9 @@ void tint(uint3 id: SV_DispatchThreadID) {
     float len = 0;
     if (f->reset == 0 && all(q > 0) && all(q < 1)) {
         float4 h = T2[pc.s->tint_old].SampleLevel(S_LINEAR, q, 0);
-        float4 w = mul(f->vp_prev, float4(p, 1));
+        float w = was_deep(f, p, T2[pc.s->drift].Load(int3(px, 0)).x);
         float old = f->near / max(T2[pc.s->prev_depth].SampleLevel(S_POINT, q, 0).x, 1e-7);
-        if (h.a > 0 && abs(old - w.w) < w.w * .03 + .02) {
+        if (h.a > 0 && abs(old - w) < w * .03 + .02) {
             len = min(h.a * 255, 20);
             c = lerp(h.rgb, c, 1 / (len + 1));
         }

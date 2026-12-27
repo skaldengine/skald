@@ -196,11 +196,12 @@ struct Walk {
         Spot p = {};
         if (r.bent && m == 0 && (dull || saves(f, T_GLASS_SCREEN)))
             p = pictured(f, o, d, max(tmax - gone, .1), dull ? .012 + cone : .012, !dull);
+        uint mask = r.bent ? 0xff : SHOWN;
         Next h = {};
-        if (first > 0) h = next(f, o, d, tmin, first, false);
+        if (first > 0) h = next(f, o, d, tmin, first, false, mask);
         if (!h.any && !(p.any && dull)) {
             float far = p.any ? min(p.t * .999, 300) : r.bent ? 300 : max(tmax - gone, 0);
-            h = next(f, o, d, tmin, far, r.bent && !p.any);
+            h = next(f, o, d, tmin, far, r.bent && !p.any, mask);
         }
         if (m != 0) {
             uint2 e = in_.e[m - 1];

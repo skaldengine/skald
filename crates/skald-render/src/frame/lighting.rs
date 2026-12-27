@@ -76,6 +76,7 @@ impl Lighting {
             &g.normal[cur],
             &g.material,
             &t.motion,
+            &g.drift,
             &g.emissive,
             &t.vis,
             &t.depth[old],
@@ -91,7 +92,7 @@ impl Lighting {
         if lamps > 0 {
             cmd.scope("lamps", |cmd| {
                 let mut v = [0; 14];
-                v[..9].copy_from_slice(&[
+                v[..10].copy_from_slice(&[
                     t.depth[cur].tex,
                     g.normal[cur].tex,
                     g.material.tex,
@@ -101,6 +102,7 @@ impl Lighting {
                     was.tex,
                     g.normal[old].tex,
                     plain,
+                    g.drift.tex,
                 ]);
                 let p = Push { f: x.f, pools: [last, now], visible, v };
                 cmd.dispatch_px(x.pl.get(self.first), &p, t.res[0], t.res[1]);
