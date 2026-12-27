@@ -17,6 +17,7 @@ fn turned(g: &Game) -> Vec<(f32, f32)> {
         let (_, was, _) = e.prev.to_scale_rotation_translation();
         let axle = e.rot * Vec3::X;
         let rim: Quat = e.rot * was.inverse();
+        let rim = if rim.w < 0.0 { -rim } else { rim };
         (was.angle_between(e.rot).to_degrees(), rim.to_scaled_axis().dot(axle) * axle.x.signum())
     };
     v.wheels.iter().map(one).collect()
