@@ -41,10 +41,10 @@ pub struct Kit {
     lang: RwLock<String>,
     keys: RwLock<BTreeMap<String, String>>,
     pub stamp: String,
-    atlas: Mutex<Atlas>,
+    atlas: Arc<Mutex<Atlas>>,
     texts: Mutex<HashMap<u64, Arc<Layout>>>,
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Family {
     faces: Vec<u16>,
     lang: BTreeMap<String, Vec<u16>>,
@@ -63,6 +63,17 @@ impl Kit {
             stamp: String::new(),
             atlas: Default::default(),
             texts: Default::default(),
+        }
+    }
+    pub fn apart(&self) -> Self {
+        Self {
+            desc: self.desc.clone(),
+            faces: self.faces.clone(),
+            families: self.families.clone(),
+            pictures: self.pictures.clone(),
+            stamp: self.stamp.clone(),
+            atlas: self.atlas.clone(),
+            ..Self::bare(self.old.clone())
         }
     }
     pub fn load(a: &Folder, old: Font) -> Result<Self> {
@@ -159,6 +170,9 @@ impl Kit {
     pub fn set_language(&self, code: &str) {
         *self.lang.write().unwrap() = code.into();
         self.texts.lock().unwrap().clear();
+    }
+    pub fn begins(&self, code: &str) -> bool {
+        self.atlas.lock().unwrap().warm.insert(code.into())
     }
     pub fn is_rtl(&self) -> bool {
         let l = self.lang.read().unwrap();

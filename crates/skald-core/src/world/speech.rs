@@ -24,7 +24,9 @@ impl World {
         }
         if self.ui.kit.language() != code {
             self.ui.kit.set_language(&code);
-            self.warm();
+            if self.ui.kit.begins(&code) {
+                self.warm();
+            }
         }
         Ok(())
     }

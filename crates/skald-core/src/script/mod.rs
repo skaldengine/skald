@@ -45,6 +45,7 @@ mod kit;
 mod lamp;
 mod land;
 mod mind;
+mod mist;
 mod motion;
 mod nav;
 mod net;

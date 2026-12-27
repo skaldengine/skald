@@ -597,7 +597,7 @@ The `collider` of a boat is its deck, not its hull: a flat box or a `mesh` where
 
 ### `[[mist]]`: spray and haze
 
-A body of fog, lit by the sun and every lamp, with shadows. Up to 32 at once.
+A body of fog, lit by the sun and every lamp, with shadows. A picture shows up to 32 at once. If there are more, these are the 32 nearest to the camera: the nearest 24 at full strength, the others the thinner the further away they are, so that none appears or vanishes at once while the camera moves.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -611,6 +611,28 @@ A body of fog, lit by the sun and every lamp, with shadows. Up to 32 at once.
 | `rise` | 0.2 | Speed at which it drifts upwards, in m/s |
 | `color` | `[1, 1, 1]` | |
 | `dust` | 0 | Motes that light up in beams, 1 = many |
+
+#### Mist from a script
+
+An entity can carry a mist, with the same keys. `pos` and `rot` are measured from the entity, `size` stays in metres whatever its `scale` is. It moves, turns, hides and goes with the entity:
+
+```lua
+local puff = world:spawn{ pos = v3(0, 1, 0), mist = { size = v3(3, 1, 3), density = 0.2 } }
+go(function()
+    for k = 1, 40 do
+        wait(0.1)
+        puff.pos += v3(0, 0.05, 0)
+        puff:mist{ density = 0.2 * (1 - k / 40) }
+    end
+    puff:remove()
+end)
+```
+
+`e:mist{ … }` changes some keys, or gives a mist to an entity without one. `e:mist()` returns all keys, `e:mist(false)` takes it away. With `density` and `dust` at 0 it costs nothing and takes none of the 32 places. Let a new one begin thin: with more than 32 in the scene it takes the place of another at once.
+
+- In the file of a scene or a prefab, mist is always a row `[[mist]]` of its own.
+- A saved game keeps the mist of an entity that it keeps. In a [network game](networking.md) guests see the mist an entity was spawned with. What `e:mist` changes later stays on the computer that called it, so call it on each of them.
+- Many small things such as sparks, smoke and spray that fly on their own belong into an [effect](effects.md).
 
 ### `[[decal]]`: blood, moss, cracks, runes
 
@@ -778,7 +800,7 @@ snow = 0.0
 | `snow` | 1 | How readily snow stays, 0 or less = never |
 | `evergreen` | false | Leaves that keep their colour in [autumn](weather.md#weather) |
 | `two_sided` | false | For thin sheets such as leaves and flags |
-| `cutout` | false | The alpha of the colour texture cuts out the shape, and light shines through: leaves, grass, ferns. `skald import` sets it. |
+| `cutout` | false | The picture `<set>_alpha.png` cuts out the shape, white stays and black is a hole, and light shines through: leaves, grass, ferns. `skald import` sets it. |
 | `cloth` | false | Soft sheen at grazing angles |
 | `fabric` | – | Values of [fabric](materials.md#fabric): threads, fuzz, hanging folds. Includes `cloth`, needs no textures |
 | `burns` | – | Values of [fire](materials.md#fire): it catches fire, passes it on and turns black. `burns = {}` = like wood |

@@ -23,6 +23,7 @@ mod lens;
 mod lights;
 mod mire;
 mod mirror;
+mod mist;
 mod mood;
 mod mount;
 mod objects;

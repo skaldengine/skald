@@ -14,6 +14,11 @@
 - **Several cores are used from a number of awake bodies on.** A thousand cost one core 1 ms. On a busy computer the cores hold each other up, then one alone is up to a hundred times faster. `phys/many.rs` measures that and waits longer before each new try.
 - **Games that run beside each other, as in `skald test`, have one core each.** All would wait for the same one otherwise. `phys/many.rs`
 
+## Cars
+
+- **The body of a car does not meet the road and the land in rapier.** `ground` in `crates/skald-drive/src/car/body.rs` sends a ray from the centre of gravity to each of 14 corners, the wheels send theirs downwards. So these contacts are in `car.out.scrape` and not among the crashes.
+- **A ray on a land is only answered once the point lies on the surface.** Three quick steps towards the slope are enough for a wheel. A flat ray to a corner runs far away on a wavy land and is anywhere after three steps, also in the air above it. Then the ray is searched from its start. `cars/meet.rs`
+
 ## Breaking things
 
 - **Hulls of neighbours that were connected a moment ago overlap a little.** Deeper than 8 mm does not count, or the solver throws whole pieces of wall into the air. `phys/joint/apart.rs`

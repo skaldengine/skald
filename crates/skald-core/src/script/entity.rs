@@ -208,6 +208,7 @@ impl UserData for Ent {
         if FLAT {
             return absent::thing(m);
         }
+        super::mist::methods(m);
         super::decals::wiper(m);
         super::water::boat(m);
         physics::methods(m);

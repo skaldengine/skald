@@ -1,4 +1,7 @@
-use super::soil::{Beds, Names};
+use super::{
+    meet::meet,
+    soil::{Beds, Names},
+};
 use crate::{assets::Height, land::Country, phys::Phys};
 use glam::{Vec3, Vec3Swizzles};
 use skald_drive::{
@@ -49,22 +52,9 @@ impl Floor<'_> {
         if dir.y > -0.05 || from.y < h.at(from.x, from.z) {
             return None;
         }
-        let (mut dist, mut normal) = (0.0, Vec3::Y);
-        for _ in 0..3 {
-            let p = from + dir * dist;
-            normal = h.normal(p.x, p.z);
-            let lean = normal.dot(dir);
-            if lean > -0.02 {
-                return None;
-            }
-            let go = (h.at(p.x, p.z) - p.y) * normal.y / lean;
-            dist += go;
-            if go.abs() < 5e-4 {
-                break;
-            }
-        }
+        let (dist, normal) = meet(h, from, dir, max)?;
         let p = from + dir * dist;
-        ((0.0..=max).contains(&dist) && !h.open(p.x, p.z)).then_some(Spot {
+        (!h.open(p.x, p.z)).then_some(Spot {
             dist,
             normal,
             surface: self.names.soil,
