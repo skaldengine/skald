@@ -185,7 +185,9 @@ These are the names for `settings:get`, `[defaults]`, `use`, `hide`, `skald sett
 
 ## Quality
 
-At the first start a game measures the graphics card with a few pictures of its first scene, and chooses. That takes about half a second and never leads to `cinematic`. On a small card, one in the processor with less than 6 GB of memory, it begins with `low` and only tries more if that is fast enough. The player can measure again in the menu. `skald dev` does not measure, it begins with `high`.
+At the first start a game measures the graphics card with a few pictures of its first scene in 3D, and chooses. That takes about half a second and never leads to more than `high`: the first scene is often only a menu with little in it, and says little about the rest. The player can measure again in the menu, `settings:detect()` for a script, and that can lead to `ultra`, never to `cinematic`. On a small card, one in the processor with less than 6 GB of memory, it begins with `low` and only tries more if that is fast enough. `skald dev` does not measure, it begins with `high`.
+
+A scene in 2D is never measured. If a game begins with one, a careful value counts until the first scene in 3D is there: `low` on a small card or with less than 3.5 GB of memory, `medium` with less than 6 GB, `high` otherwise. It is not written into the settings of the player. Whoever measures in a menu in 2D gets the same careful value, and the next scene in 3D decides. A choice always counts more than a measurement: the one of the player, and `"graphics.preset"` under `[defaults]` in the `settings.toml` of the game. Then nothing is measured by itself.
 
 | | `low` | `medium` | `high` | `ultra` | `cinematic` |
 |---|---|---|---|---|---|
@@ -391,7 +393,7 @@ An entry of `settings:list(page)` has `key`, `group`, `kind` (`"slider"`, `"choi
 | `settings:key_name(key, device)` | What is printed on the key |
 | `settings:listen(device)`, `settings:heard()` | Wait for the next key and fetch its name. `listen(nil)` stops waiting. |
 | `settings:stats()` | `gpu_ms`, `fps`, `memory`, `memory_total` (MB), `render`, `output`, `card`, `measuring` |
-| `settings:detect()` | Measure the graphics card again |
+| `settings:detect()` | Measure the graphics card again, in a scene in 2D as soon as the next one in 3D is there |
 
 Settings are part of a recording, so a replay runs with the settings of that time. `settings:stats()` is not. Never let it decide anything in the game.
 

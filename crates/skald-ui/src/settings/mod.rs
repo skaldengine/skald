@@ -30,6 +30,8 @@ const PRESET: &str = "graphics.preset";
 pub struct Saved {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub preset: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub guess: bool,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub values: BTreeMap<String, Val>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -108,14 +110,20 @@ impl Settings {
         self.saved.values.get(key).cloned().unwrap_or_else(|| self.default(key))
     }
     pub fn chosen(&self, key: &str) -> bool {
-        if key == PRESET { !self.saved.preset.is_empty() } else { self.saved.values.contains_key(key) }
+        if key == PRESET { !self.is_open() } else { self.saved.values.contains_key(key) }
+    }
+    pub fn is_open(&self) -> bool {
+        self.saved.guess || self.saved.preset.is_empty()
+    }
+    pub fn guess(&mut self, preset: &str) {
+        (self.saved.preset, self.saved.guess) = (preset.into(), true);
     }
     pub fn set(&mut self, key: &str, v: Val) -> Result<(), String> {
         let o = self.catalog.get(key).ok_or_else(|| option::unknown(key))?;
         let v = o.fit(v)?;
         if key == PRESET {
             if v.text() != "custom" {
-                self.saved.preset = v.text().into();
+                (self.saved.preset, self.saved.guess) = (v.text().into(), false);
                 self.drop_values(|o| !o.presets.is_empty());
             }
         } else if v == self.default_of(o) {
@@ -126,7 +134,7 @@ impl Settings {
         Ok(())
     }
     pub fn begin_with(&mut self, preset: &str) {
-        self.saved.preset = preset.into();
+        (self.saved.preset, self.saved.guess) = (preset.into(), false);
         self.drop_values(|o| !o.presets.is_empty());
     }
     pub fn with_preset(&self, preset: &str) -> Self {

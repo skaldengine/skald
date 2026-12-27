@@ -1,3 +1,5 @@
+mod quality;
+
 use super::super::{Ahead, Engine, Eye, idle};
 use skald_core::files::Workspace;
 use std::{

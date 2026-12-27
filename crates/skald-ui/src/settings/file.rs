@@ -77,7 +77,7 @@ impl Settings {
                 g.insert(n.into(), v);
             }
         };
-        if !self.saved.preset.is_empty() {
+        if !self.is_open() {
             put(super::PRESET, self.saved.preset.clone().into());
         }
         if self.saved.welcomed {
