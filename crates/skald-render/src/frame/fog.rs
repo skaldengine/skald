@@ -13,6 +13,7 @@ pub struct Fog {
     img: [Image; 3],
     coming: Later<([u32; 3], [Image; 3])>,
     left: Option<Image>,
+    fresh: bool,
 }
 impl Fog {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines, rays: bool) -> Result<Self> {
@@ -24,6 +25,7 @@ impl Fog {
             img: images(gpu, size)?,
             coming: Later::default(),
             left: None,
+            fresh: true,
         })
     }
     pub fn sum(&self) -> &Image {
@@ -49,9 +51,15 @@ impl Fog {
         }
         let [a, b, sum] = std::mem::replace(&mut self.img, img);
         let (keep, drop) = if n & 1 == 0 { (b, a) } else { (a, b) };
-        (self.size, self.left) = (size, Some(keep));
+        (self.size, self.left, self.fresh) = (size, Some(keep), true);
         [drop, sum].into_iter().for_each(|i| gpu.destroy_image(i));
         Ok(())
+    }
+    pub fn last(&mut self, cmd: &Cmd) -> &Image {
+        if std::mem::take(&mut self.fresh) {
+            cmd.clear(&self.img[2]);
+        }
+        &self.img[2]
     }
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx, sky: &Sky) {
         let (new, sum) = (&self.img[x.cur], &self.img[2]);

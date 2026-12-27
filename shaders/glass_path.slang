@@ -16,31 +16,45 @@ struct Walk {
     bool fanned;
     Sight r;
 
-    float3 colours(float3 c, float t, bool sky) {
+    float3 colours(float3 c, float t, bool sky, bool bare) {
+        bool seen = SEEN;
         for (uint k = 0; k < 2; k++) {
             float3 e = fan[k], x;
             if (sky) x = sky_end(f, e, cone);
             else {
                 Spot p = pictured(f, o, e, t, .012 + cone, false);
-                if (p.any && p.t < SKYWARD) x = behind(f, p.at, cone * p.t * f->res.y * .8 / p.w);
-                else if (!last_seen(f, o + e * t, x)) continue;
+                if (p.any && p.t < SKYWARD && !bare) x = behind(f, p.at, cone * p.t * f->res.y * .8 / p.w);
+                else if (bare && !seen || !last_seen(f, o + e * t, x, bare)) continue;
             }
-            x = limit(x, f, 60) + lamps(f, o, e, t, cone);
+            x = limit(x, f, 60);
             if (k == 0) c.r = x.r;
             else c.b = x.b;
         }
+        SEEN = seen;
         return c;
     }
     [mutating]
-    void arrive(float3 c, float t, bool sky) {
-        c = limit(c, f, 60) + lamps(f, o, d, t, cone);
-        r.c += thr * (fanned ? colours(c, t, sky) : c);
+    void arrive(float3 c, float t, bool sky, bool bare) {
+        c = limit(c, f, 60);
+        float3 glow = lamps(f, o, d, t, cone);
+        if (fanned) {
+            c = colours(c, t, sky, bare);
+            glow.r = lamps(f, o, fan[0], t, cone).r;
+            glow.b = lamps(f, o, fan[1], t, cone).b;
+        }
+        if (!bare) r.c += thr * (c + glow);
+        else if (band == 3) hazy(HAZY_END, o, d, t, sky, thr, c, 1, glow);
+        else if (band == 0) HAZY[SLOT].c.r = c.r;
+        else HAZY[SLOT].c.b = c.b;
         done = true;
     }
     [mutating]
     void end(Next h) {
         if (r.bent) {
-            arrive(h.any ? end_at(f, h, o, d, cone, s) : sky_end(f, d, cone), h.any ? h.t : 300, !h.any);
+            bool bare = true;
+            SEEN = false;
+            float3 c = h.any ? end_at(f, h, o, d, cone, s, bare) : sky_end(f, d, cone);
+            arrive(c, h.any ? h.t : 300, !h.any, bare);
             return;
         }
         r.keep = thr;
@@ -194,7 +208,8 @@ struct Walk {
         if (p.any && !h.any) {
             bool sky = p.t >= SKYWARD;
             float3 c = sky ? sky_end(f, d, cone) : behind(f, p.at, cone * p.t * f->res.y * .8 / p.w);
-            arrive(c, min(p.t, 300), sky);
+            SEEN = false;
+            arrive(c, min(p.t, 300), sky, sky);
             return;
         }
         if (!h.any || !h.clear) {

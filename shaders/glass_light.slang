@@ -149,9 +149,17 @@ float3 through(Frame* f, float3 o, float3 d, float tmax) {
     }
     return r * exp(-max(deep + max(open, 0) * tmax, 0));
 }
-float3 behind_glass(Frame* f, float3 o, float3 d, float tmax, float blur, float3 c) {
-    if (!CLEAR || f->glass_n == 0) return c;
+void glass_before(Frame* f, float3 o, float3 d, float tmax, float blur, out float3 tint, out float3 add) {
+    tint = 1;
+    add = 0;
+    if (!CLEAR || f->glass_n == 0) return;
     Way w = way(f, o, d, tmax, 256, 0xff);
-    if (w.first >= tmax) return c;
-    return c * w.t + w.add + w.mirror * sky_map(f, reflect(d, w.n), max(blur, 1));
+    if (w.first >= tmax) return;
+    tint = w.t;
+    add = w.add + w.mirror * sky_map(f, reflect(d, w.n), max(blur, 1));
+}
+float3 behind_glass(Frame* f, float3 o, float3 d, float tmax, float blur, float3 c) {
+    float3 tint, add;
+    glass_before(f, o, d, tmax, blur, tint, add);
+    return c * tint + add;
 }

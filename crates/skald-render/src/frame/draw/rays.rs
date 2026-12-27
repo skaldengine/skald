@@ -28,7 +28,8 @@ impl RayPasses {
         self.hair.record(cmd, w.gpu, x, g)?;
         let was = p.cards.behind(x);
         let (visible, lamps) = (self.geometry.clusters().addr, p.lamps.now.count);
-        self.lighting.record(cmd, x, How { q: w.quality, g, visible, lamps, glass: &p.glass, was });
+        let fog = p.fog.last(cmd);
+        self.lighting.record(cmd, x, How { q: w.quality, g, visible, lamps, glass: &p.glass, was, fog });
         if !self.reference.record(cmd, x, g) {
             self.denoise.record(cmd, x, g, w.quality.denoise, was);
         }

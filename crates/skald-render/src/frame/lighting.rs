@@ -18,6 +18,7 @@ pub struct How<'a> {
     pub lamps: u32,
     pub glass: &'a Glass,
     pub was: &'a Image,
+    pub fog: &'a Image,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -66,7 +67,7 @@ impl Lighting {
         std::iter::once(self.clear[0])
     }
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx, how: How) {
-        let How { q, g, visible, lamps, glass, was } = how;
+        let How { q, g, visible, lamps, glass, was, fog } = how;
         let (t, cur, old) = (x.t, x.cur, x.old);
         let last_hdr = glass.clean(x).unwrap_or(&t.hdr[old]);
         let read = [
@@ -82,6 +83,7 @@ impl Lighting {
             last_hdr,
             was,
             &g.hist[old][2],
+            fog,
         ];
         let [now, last] = [g.pool[0].addr, g.pool[1].addr];
         let plain = q.reference as u32;

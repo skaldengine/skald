@@ -73,8 +73,10 @@ float3 through(Frame* f, float3 o, float3 d, float3 n, float a, inout uint r) {
     float3 q = refract(d, n, 1.333);
     if (dot(q, q) < .5) return 0;
     Hit h;
-    float3 c = trace_lit(f, o - n * .03, q, 200, .01 + a, 1, false, r, h);
-    return h.sky ? sky_full(f, q, true) : limit(c, f, 40);
+    float3 c = trace_lit(f, o - n * .03, q, 200, .01 + a, 1, false, r, h, true);
+    if (SEEN) c = cleared(f, h.pos, c);
+    c = h.sky ? sky_full(f, q, true) : limit(c, f, 40);
+    return in_fog(f, o, q, h.t, h.sky, c, r);
 }
 float inside(float nv) {
     float s2 = 1.777 * (1 - nv * nv);

@@ -39,6 +39,8 @@ These pairs compute the same thing twice. Change both or neither.
 - **Rays start a little higher than the error of the mesh** (`lift_at`), because the drawn surface deviates as well. `res/stream/rays.rs`, `rays.slang`
 - **Small things are left out of ray tracing**: they cost more there than one sees. `view/instance.rs`
 - **The remembered light is kept alive only by rays for the picture.** Otherwise the cache keeps itself awake and runs full. `cache_cell.slang`
+- **The light pass reads the fog of the last frame**, because the fog of this frame comes after it. This is right: it takes the fog out of the picture of the last frame. Glass and water come later and read the fog of this frame, so in a fast turn through patchy fog they take out slightly too much or too little. `ray_fog.slang`, `glass_fog.slang`
+- **A new fog image is cleared to 0 before the light pass reads it**, at the start and after a change of the fog quality. 0 means that no light came through, so `last_seen` refuses for one frame and every hit is shaded anew. `frame/fog.rs`
 - **Work lies densely at the beginning of each group of 8 × 8**, so the card has no empty lanes. Leaving out single points saves nothing, it always computes sixteen together. `rt_sparse.slang`, `glass_shade.slang`
 
 ## Denoising and stability

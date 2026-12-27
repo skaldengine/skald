@@ -101,16 +101,14 @@ float3 mirror(Frame* f, Spot s, float3 o, float3 n, float waves, float rough, bo
     float3 q = reflect(s.d, normalize(n + (bl.y - .5) * float3(a, 0, 0) + (bl.x - .5) * float3(0, 0, a)));
     if (!back && q.y < .01 && s.steep < .4) q = normalize(float3(q.x, .01 + abs(q.y) * .2, q.z));
     Hit h;
-    float3 c = trace_lit(f, o, q, float4(50, 100, 160, 240)[f->water - 1], .004 + a * .2, 1, true, r, h);
+    float3 c = trace_lit(f, o, q, float4(50, 100, 160, 240)[f->water - 1], .004 + a * .2, 1, true, r, h, true);
+    if (SEEN) c = cleared(f, h.pos, c);
     float3 shine;
     Light lamp;
-    if (f->lamps->shown_n > 0 && lamp_seen(f, o, q, h.t, shine, lamp)) return limit(shine, f, 40);
+    if (f->lamps->shown_n > 0 && lamp_seen(f, o, q, h.t, shine, lamp))
+        return in_fog(f, o, q, h.t, false, limit(shine, f, 40), r);
     c = h.sky ? sky_full(f, q, false) : limit(c, f, 40);
-    if (!h.sky) {
-        float k = 1 - exp(-max(h.t - 8, 0) * f->fog_density * .5);
-        c = lerp(c, sky_base(f, normalize(float3(q.x, .05, q.z))) * .8, k);
-    }
-    return c;
+    return in_fog(f, o, q, h.t, h.sky, c, r);
 }
 
 float3 light_on_foam(Frame* f, Spot s, Foam m, float3 n, float3 sun, inout uint r, float2 bl) {

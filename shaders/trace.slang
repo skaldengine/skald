@@ -11,11 +11,12 @@
 #include "math.slang"
 #include "noise.slang"
 #include "pane_kind.slang"
+#include "ray_fog.slang"
 #include "rays.slang"
 #include "sky.slang"
 
 static uint PREV_HDR, PREV_DEPTH;
-static bool FRESH;
+static bool FRESH, SEEN;
 
 struct Hit {
     float3 pos, n, albedo, emissive;
@@ -148,8 +149,9 @@ float pane_side(inout Hit h, inout uint s) {
     h.n = -h.n;
     return 2 * h.pane;
 }
-bool last_seen(Frame* f, float3 p, out float3 c) {
+bool last_seen(Frame* f, float3 p, out float3 c, bool clear = false) {
     c = 0;
+    SEEN = false;
     if (f->reset != 0) return false;
     float4 q = mul(f->vp_prev, float4(p, 1));
     if (q.w <= f->near) return false;
@@ -159,18 +161,21 @@ bool last_seen(Frame* f, float3 p, out float3 c) {
     if (abs(f->near / max(z, 1e-7) - q.w) >= q.w * .015 + .01) return false;
     float4 last = T2[PREV_HDR].SampleLevel(S_LINEAR, uv, 0);
     c = last.rgb;
+    if (clear && foggy(f) && !(fog_seen(f, uv, q.w).a > (q.w > f->fog_far ? .5 : .25))) return false;
+    SEEN = clear && last.a > .9;
     return last.a > .9;
 }
 float3 trace_lit(Frame* f, float3 o, float3 d, float tmax, float cone, float own, bool sharp, inout uint s,
-    out Hit h) {
+    out Hit h, bool clear = false) {
     FRESH = false;
+    SEEN = false;
     h = nothing(tmax);
     Struck k = first_hit(f, o, d, tmax);
     if (k.t < 0) return 0;
     float3 c;
     bool lamp = own < 1 && (f->instances[k.thing].flags & I_LAMP) != 0;
     bool keyed = (f->instances[k.thing].channels & LF_KEYED) != 0;
-    if (!lamp && !keyed && last_seen(f, o + d * k.t, c)) {
+    if (!lamp && !keyed && last_seen(f, o + d * k.t, c, clear)) {
         h.sky = false;
         h.t = k.t;
         h.pos = o + d * k.t;
