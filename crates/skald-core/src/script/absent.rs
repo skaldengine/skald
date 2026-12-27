@@ -4,7 +4,7 @@ use mlua::{Lua, MultiValue, Table, UserData, UserDataMethods, Value};
 pub(super) const THING: &str = "smash crumble mend fall strike rise stand slack loosen kick force torque nature grab \
     throw slide go_to halt senses profile knows known tell forget enter param overlay grip fingers sheathe aim act acts \
     can strain traverse steer release grapple moving leaps grips mount sit sit_aim dismount unseat reins feet \
-    attach_like turn_to view spot fly ignite extinguish wiper sail moor";
+    attach_like turn_to view spot fly ignite extinguish wiper sail moor mist";
 pub(super) const WORLD: &str = "pair joint rope volume vehicle cloth slash blast overlap sweep heat heat_at quench \
     water pool shoot track track_wet rate_car traffic track_at record_cars replay_cars recorded_cars spline ground_kind \
     region plants cut_plant fell_plant dig dug ledge ripple";

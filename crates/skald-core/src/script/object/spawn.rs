@@ -59,6 +59,13 @@ fn sort(lua: &Lua, t: Table) -> R<Order> {
             "at" => o.at = Some(lua.unpack(v)?),
             "active" => o.off = v == Value::Boolean(false),
             "parts" => o.parts = v.as_table().cloned(),
+            "mist" if !matches!(component::is_own(lua, &name)?, Ok(true)) => {
+                if prefab {
+                    return bad("world:spawn: 'mist' cannot be set for a whole prefab. \
+                         Set it on the object afterwards: e:mist{ density = 0.1 }");
+                }
+                rest.set(key, v)?;
+            }
             "body2d" if flat => rest.set("body", v)?,
             _ if later(&name, &v, flat) => o.engine.push((name, v)),
             _ if if prefab { PREFAB.contains(&&*name) } else { KEYS.contains(&name) } => rest.set(key, v)?,

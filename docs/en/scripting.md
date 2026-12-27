@@ -381,6 +381,7 @@ Read only:
 | `e:pin{ … }`, `e:unpin(name)`, `e:soft{ firm, air }`, `e:slash(a, b, radius)` | For [cloth](physics.md#in-scripts). `unpin` and `slash` return how many points came loose and how many triangles were cut |
 | `e:wiper(pane, { reach = {0.1, 0.56}, swing = {0, 105} })` | This entity wipes the [rain](transparency.md#rain-on-glass) off a pane from now on, `e:wiper()` ends it |
 | `e:light{ kind, power, … }` | Change some keys of its [lamp](lights.md), or give it one. Returns all keys. `e:light(false)` removes it. |
+| `e:mist{ size, density, … }` | Change some keys of the [mist](scene-format.md#mist-from-a-script) it carries, or give it one. Returns all keys. `e:mist(false)` removes it. |
 
 `where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand_r"` or `"hand_l"` (the grip of the right or left hand, which closes around the thing), or nil for the entity's origin. `"hand"` and `"hand_left"` are older words for the two hands. `"bone:hand_r"` means the bone itself, at the wrist.
 

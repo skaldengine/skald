@@ -62,6 +62,7 @@ Object.collider(on: boolean): () -- Switches its collider off or on
 Object.paint(materials: { [string]: string }): () -- Exchanges materials: { old = "new" }. Every call replaces the whole list, an empty table gives the old ones back
 Object.shade(values: { [string]: any }?): any -- Values for the shader of the game on it. An empty table gives the old ones back, without one it only returns them
 Object.light(keys: any?): any -- Changes keys of its lamp, or gives it one: { power = 5 }. Returns all keys, false removes the lamp
+Object.mist(keys: any?): any -- Changes keys of the mist it carries, or gives it one: { density = 0.1 }. Returns all keys, false removes the mist
 Object.view(options: { [string]: any }?): () -- Holds it in front of the eye, for hands and weapons in first person: { pos, rot, fov, on, view }
 Object.spot(point: vector?): vector -- Where a point of the model is in the world, also when it is held in front of the eye
 Object.wiper(pane: Object?, options: any?): () -- Lets it wipe the rain off a pane: { reach = { 0.1, 0.56 }, swing = { 0, 105 } }. Without values it ends

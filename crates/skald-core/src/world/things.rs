@@ -7,6 +7,7 @@ use words::Words;
 
 pub type What = u16;
 pub const CHAR: What = 1;
+pub const MISTY: What = 2;
 pub const LOOSE: What = 4;
 pub const SHINES: What = 8;
 pub const NAMED: What = 16;
@@ -31,6 +32,7 @@ fn what(e: &Entity) -> What {
     bit(e.char.is_some(), CHAR)
         | bit(e.body.as_ref().is_some_and(|b| b.mass > 0.0), LOOSE)
         | bit(e.light.is_some() || e.fire.is_some(), SHINES)
+        | bit(e.mist.is_some(), MISTY)
         | bit(!e.name.is_empty(), NAMED)
         | bit(e.rope.is_some() || e.ladder.is_some(), CLIMB)
         | bit(e.held.is_some(), HELD)
