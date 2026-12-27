@@ -117,7 +117,7 @@ impl Game {
         }
         let part = n.borrow_mut().round().map_or(1.0, |r| r.part());
         if let Some(from) = &self.rolled.before {
-            let s = self.world.borrow_mut().glide(from, part, self.rolled.shown.as_ref());
+            let s = self.world.borrow_mut().glide(from, part, self.rolled.shown.as_ref(), dt);
             self.rolled.shown = Some(s);
         }
         wrong.end()

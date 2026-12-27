@@ -97,6 +97,7 @@ These pairs compute the same thing twice. Change both or neither.
 - **Where nothing moves on its own, all samples count the share.** With half of them the smear had eight steps. The offset of a pixel spans the whole gap between two samples of the same kind for the same reason.
 - **Depth and motion belong to the small picture, so its shift is added, and the pixel itself takes the nearest of the four depths around it.** The color is already sharp there, and a pixel with the color of the trunk and the depth of the sky stays behind as a dotted seam. `post_blur.slang`
 - **`tests/blur.rs` runs `blur_mix.slang` itself in `slangi`, against the mean over time.** The interpreter knows neither `min` nor `length`, so the test brings its own. It also gets the product of a vector and a number wrong from the second part on (`float2(10, 2) * -.9` is `-9, -18` in 2026.24.2), so the test moves only sideways and looks only at red.
+- **The picture never learns that a wheel turned by more than 30 degrees.** Motion is a straight line between two places. At 51 m/s a wheel turns by about 140 degrees per frame, the line runs almost through the hub, and tyre and rim become rays. The side comes from the speed of the wheel, because above half a turn two poses alone say it runs backwards. Only the last pose is changed, never the wheel itself. `skald-core/src/cars/spokes.rs`
 
 ## Upscaling and shaders of the game
 
