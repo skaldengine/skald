@@ -244,6 +244,8 @@ mod tests {
     fn a_server_names_only_files_of_the_game_but_may_write_any_text() {
         let sent = |d: &EntityDesc| led(&serde_json::to_string(d).unwrap());
         let sign = serde_json::json!({ "sign": { "text": "Press E: open ..." } });
+        let mist = Some(crate::scene::MistDesc { density: 0.3, ..Default::default() });
+        assert_eq!(sent(&EntityDesc { mist, ..Default::default() }).unwrap().mist, mist);
         let d = EntityDesc {
             name: "Door: north".into(),
             tags: vec!["team:red".into()],

@@ -188,6 +188,7 @@ impl Entity {
         (self.dissolve, self.visible, self.wind, self.far) = (a.dissolve, a.visible, a.wind, a.far);
         (self.rt, self.rt_detail) = (a.rt, a.rt_detail);
         (self.light, self.fire, self.paint) = (a.light.clone(), a.fire.clone(), a.paint.clone());
+        self.mist = a.mist;
         self.decals = Arc::new(a.decals.iter().filter(|d| d.wipe.is_none()).cloned().collect());
         (self.channels, self.mark, self.shade, self.unseen) = (a.channels, a.mark, a.shade.clone(), a.unseen);
     }

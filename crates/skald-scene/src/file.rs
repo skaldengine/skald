@@ -137,6 +137,8 @@ pub(super) fn things<'t>(
     }
 }
 fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result<()> {
+    let single = matches!(i.origin.kind, ThingKind::Entity | ThingKind::Place) && i.table.contains_key("mist");
+    ensure!(!single, "{}: mist of a scene or a prefab is a row of its own: [[mist]]", i.origin);
     match i.origin.kind {
         ThingKind::Object => bail!("{}: [[object]] cannot stand beside the old form", i.origin),
         ThingKind::Entity => {

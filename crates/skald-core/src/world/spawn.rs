@@ -31,6 +31,7 @@ impl World {
             self.entities[i].paint = (!d.paint.is_empty()).then(|| Arc::new(d.paint.clone()));
         }
         self.check_light(d)?;
+        self.check_mist(d)?;
         check_plane(d)?;
         self.entities[i].describe(d);
         self.dress2(id, d)?;
@@ -102,6 +103,7 @@ impl World {
             mark: 0,
             scars: 0,
             fire: None,
+            mist: None,
             effect: None,
             sprite: None,
             body2: None,
@@ -213,7 +215,7 @@ impl Entity {
         (self.rt, self.rt_detail) = (d.rt, d.rt_detail);
         self.shade = (!d.shade.is_empty()).then(|| Arc::new(d.shade.clone()));
         (self.breaks, self.falls) = (d.breaks, d.falls);
-        (self.light, self.fire) = (d.light.clone(), d.fire.clone());
+        (self.light, self.fire, self.mist) = (d.light.clone(), d.fire.clone(), d.mist);
         self.effect = d.effect.as_ref().map(|e| e.at());
         self.plane = d.plane.as_ref().map(|p| Box::new(Flight::new(Arc::new(p.clone()))));
         (self.channels, self.mark) = (bits(&d.channels), d.mark);

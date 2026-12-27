@@ -18,6 +18,7 @@ impl World {
     pub fn redo(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
         self.check_paint(d)?;
         self.check_light(d)?;
+        self.check_mist(d)?;
         check_plane(d)?;
         self.phys.remove(id);
         let y = if d.ground { self.ground(d.pos.x, d.pos.z) } else { 0.0 };

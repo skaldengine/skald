@@ -60,6 +60,7 @@ fn described(w: &World, e: &Entity) -> EntityDesc {
         channels: (1..=8).filter(|k| e.channels >> (k - 1) & 1 == 1).collect(),
         mark: e.mark,
         fire: e.fire.clone(),
+        mist: e.mist,
         effect: e.effect.clone().map(crate::scene::EffectRef::Full),
         climb: e.climb,
         ladder: e.ladder.clone(),

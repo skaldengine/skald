@@ -1,5 +1,6 @@
 mod arms;
 mod cars;
+mod cutouts;
 mod cutscenes;
 mod effects;
 mod folders;
@@ -99,6 +100,7 @@ pub fn hints(root: &Workspace, game: &str) -> Result<Vec<String>> {
     v.extend(ground::hints(&a));
     v.extend(sims::hints(&a));
     v.extend(cars::hints(&a));
+    v.extend(cutouts::hints(&a));
     v.extend(marks::hints(&a));
     v.extend(effects::hints(&a));
     v.extend(modules::hints(&a, &Sounds::find(&a)));

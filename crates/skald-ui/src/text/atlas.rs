@@ -2,7 +2,10 @@ use super::{Kit, outline::Field, svg};
 use rayon::prelude::*;
 use skald_render::Sheet;
 use skald_work::gather;
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{BTreeSet, HashMap},
+    sync::Arc,
+};
 
 pub const SIZE: [u32; 2] = [4096, 2048];
 pub const ICONS: u16 = u16::MAX - 1;
@@ -22,10 +25,11 @@ pub struct Atlas {
     pub sheet: Arc<Sheet>,
     cells: HashMap<Key, Option<Cell>>,
     row: [u32; 3],
+    pub warm: BTreeSet<String>,
 }
 impl Default for Atlas {
     fn default() -> Self {
-        Self { sheet: Arc::new(Sheet::empty([4, 4], 1)), cells: HashMap::new(), row: [0; 3] }
+        Self { sheet: Arc::new(Sheet::empty([4, 4], 1)), cells: HashMap::new(), row: [0; 3], warm: BTreeSet::new() }
     }
 }
 impl Atlas {
@@ -40,6 +44,7 @@ impl Atlas {
         let made = gather(todo.len(), 1, |some, out| out.extend(todo[some].iter().map(|k| (*k, kit.field(*k)))));
         if !self.set(kit, made) {
             self.cells.clear();
+            self.warm.clear();
             self.row = [0; 3];
             log::info!("The glyph sheet is full and starts again");
             self.need(kit, keys);
