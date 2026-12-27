@@ -4,9 +4,10 @@ use glam::{Mat4, Quat, Vec3};
 use skald_core::script::Game;
 use support::{game, run};
 
-const SCENE: &str = "preload = [\"gt\"]\n[[entity]]\npos = [0, -0.5, 0]\n\
+const SCENE: &str = "preload = [\"own\"]\n[[entity]]\npos = [0, -0.5, 0]\n\
                  collider = { shape = \"box\", size = [2000, 0.5, 2000] }";
-const SCRIPT: &str = "car = world:spawn({ name = \"car\", car = \"gt\" })";
+const SCRIPT: &str = "car = world:spawn({ name = \"car\", car = \"own\" })";
+const CAR: &str = "preset = \"gt\"\n[front]\nwheel = \"worm\"\n[rear]\nwheel = \"worm\"\n";
 
 fn turned(g: &Game) -> Vec<(f32, f32)> {
     let w = g.world.borrow();
@@ -23,7 +24,7 @@ fn turned(g: &Game) -> Vec<(f32, f32)> {
 
 #[test]
 fn the_picture_never_learns_that_a_wheel_turned_further_than_its_blur_can_follow() {
-    let a = game("spokes", &[("scenes/s.toml", SCENE), ("scripts/s.luau", SCRIPT)]);
+    let a = game("spokes", &[("scenes/s.toml", SCENE), ("scripts/s.luau", SCRIPT), ("cars/own.toml", CAR)]);
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
     run(&mut g, &a, 60);
     let mut at = |speed: f32| {
