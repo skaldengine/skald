@@ -11,7 +11,7 @@ const SIZE: [u32; 2] = [320, 180];
 const FILES: [(&str, &str); 12] = [
     ("games/t/game.toml", "title = \"t\"\nstart = \"menu\"\nheight = \"none\"\nload = \"scene\"\n"),
     ("games/t/materials.toml", ""),
-    ("games/t/lands/hill.toml", "size = 64\nbase = 2\n[[ground]]\nname = \"meadow\"\nmaterial = {}\n"),
+    ("games/t/lands/hill.toml", "size = 64\nbase = 2\n[[ground]]\nname = \"meadow\"\nmaterial = { set = \"\" }\n"),
     ("games/t/scenes/menu.toml", "[canvas]\nheight = 10\n"),
     ("games/t/scenes/page.toml", "[canvas]\nheight = 10\n"),
     ("games/t/scenes/room.toml", ""),

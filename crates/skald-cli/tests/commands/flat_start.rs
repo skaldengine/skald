@@ -7,7 +7,7 @@ const SENTENCE: &str = "This scene is 3D, but SKALD_WITHOUT turns off";
 fn place(name: &str) -> Project {
     let p = Project::new(name);
     let game = "title = \"t\"\nstart = \"menu\"\nheight = \"none\"\nload = \"scene\"\n";
-    let land = "size = 64\nbase = 2\n[[ground]]\nname = \"meadow\"\nmaterial = {}\n";
+    let land = "size = 64\nbase = 2\n[[ground]]\nname = \"meadow\"\nmaterial = { set = \"\" }\n";
     let files = [
         ("game.toml", game),
         ("materials.toml", ""),
