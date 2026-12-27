@@ -58,6 +58,7 @@ impl Engine {
         mut top: Option<&mut dyn Overlay>,
         beside: Option<&Beside>,
     ) -> Result<bool> {
+        self.ready_side()?;
         let (main, single) = (beside.is_none(), eye.free() || beside.is_some());
         let other = self.second.follows.take().filter(|_| main);
         self.r.set_follows(other.is_some());
@@ -149,7 +150,7 @@ impl Engine {
         drop(w);
         if snap.is_some() {
             self.snapping = snap;
-            self.r.snap();
+            self.r.snap(views[0].flat.is_some());
         }
         part!("render");
         self.render(views, swap, top)

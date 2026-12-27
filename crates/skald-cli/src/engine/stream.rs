@@ -2,7 +2,7 @@ use super::{Engine, detail::Gaze};
 use anyhow::Result;
 use skald_core::assets::{Needs, is_outlook};
 use skald_gpu::Swapchain;
-use skald_render::{Overlay, View};
+use skald_render::{FlatView, Overlay, View};
 use std::{
     sync::Arc,
     time::{Duration, Instant},
@@ -152,6 +152,7 @@ impl Engine {
         swap: Option<&Swapchain>,
         top: Option<&mut dyn Overlay>,
     ) -> Result<bool> {
+        let flat = self.ready_side()?;
         let mut w = self.game.world.borrow_mut();
         let (k, x) = (self.stock.share(&self.r), w.ui.width / 2.0 - 160.0);
         let show = (begin.elapsed().as_secs_f32() - 0.6).clamp(0.0, 1.0);
@@ -163,6 +164,7 @@ impl Engine {
             cut: true,
             dt: 1.0 / 60.0,
             ui: std::mem::replace(&mut w.ui.items, old),
+            flat: flat.then(|| Box::new(FlatView::empty(self.size))),
             ..Default::default()
         };
         self.r.render_with(&v, self.size, swap, top)

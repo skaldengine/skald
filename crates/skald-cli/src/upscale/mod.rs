@@ -65,6 +65,7 @@ pub struct Opts {
 pub fn run(root: &Workspace, game: &str, validate: bool, o: &Opts) -> Result<()> {
     let start = o.bot.as_ref().and_then(|b| crate::tools::bot_scene(root, game, b));
     let mut e = Engine::headless(root, game, o.scene.as_deref().or(start.as_deref()), o.size, validate)?;
+    e.r.ready_3d()?;
     if o.list {
         println!("{}", serde_json::to_string_pretty(&e.r.upscalers)?);
         return Ok(());

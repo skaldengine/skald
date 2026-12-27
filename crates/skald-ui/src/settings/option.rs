@@ -143,6 +143,7 @@ pub struct Catalog {
     pub groups: Vec<Section>,
     pub languages: Vec<String>,
     pub hidden: Vec<String>,
+    pub settled: bool,
     brought: Brought,
 }
 #[derive(Clone, Debug, Default)]
@@ -193,6 +194,7 @@ impl Catalog {
                 None => self.list.push(o),
             }
         }
+        self.settled |= f.defaults.contains_key(super::PRESET);
         for (k, v) in f.defaults {
             let o = self.list.iter_mut().find(|o| o.key == k).with_context(|| unknown(&k))?;
             o.default = o.fit(v).map_err(anyhow::Error::msg)?;

@@ -4,6 +4,8 @@ mod agents;
 mod asking;
 #[path = "commands/first_game.rs"]
 mod first_game;
+#[path = "commands/flat_start.rs"]
+mod flat_start;
 #[path = "commands/gate.rs"]
 mod gate;
 #[path = "commands/git.rs"]
