@@ -22,12 +22,25 @@ float3 backdrop(Frame* f, float3 d) {
     return sky_in_view(f, d);
 }
 
+bool drawn_on(Frame* f, Pixel s, int2 px) {
+    float bright = max(s.albedo.r, max(s.albedo.g, s.albedo.b));
+    for (int y = -2; y <= 2; y++)
+        for (int x = -2; x <= 2; x++) {
+            if (x * x + y * y > 5 || (x == 0 && y == 0)) continue;
+            int2 q = clamp(px + int2(x, y), int2(0), int2(f->res) - 1);
+            float3 a = T2[pc.albedo].Load(int3(q, 0)).rgb, by = abs(a - s.albedo);
+            if (max(by.r, max(by.g, by.b)) > .01 + .25 * max(bright, max(a.r, max(a.g, a.b)))) return true;
+            if (dot(oct_dec(T2[pc.normal].Load(int3(q, 0)).xy * 2 - 1), s.n) < .9) return true;
+        }
+    return false;
+}
 float mirror_share(Frame* f, Pixel s, int2 px, float z, float3 c) {
     if (is_kind(s.special, K_FUR)) return 0;
     float3 f0 = is_kind(s.special, K_PAINT) ? float3(.04) : lerp(float3(.04), s.albedo, s.metal);
     float part = lum(s.spec * env_brdf(f0, s.rough, max(dot(s.n, s.v), .02))) / max(lum(c), 1e-5);
     float3 n = oct_dec(T2[pc.normal].Load(int3(px, 0)).zw * 2 - 1);
     if (part < .05 || !unbroken(pc.normal, pc.depth, px, int2(f->res) - 1, n, z)) return 0;
+    if (drawn_on(f, s, px)) return 0;
     return smoothstep(.05, .35, part);
 }
 void moved(Frame* f, int2 px, float2 uv, float3 old) {
