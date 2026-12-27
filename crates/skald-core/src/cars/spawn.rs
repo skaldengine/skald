@@ -7,7 +7,8 @@ use skald_drive::{
     car::Help,
     track::{Lap, walls::walls},
 };
-use std::sync::Arc;
+use skald_scene::cars::Make;
+use std::{collections::BTreeSet, sync::Arc};
 
 impl World {
     pub(crate) fn open_garage(&mut self, a: &Assets) -> Result<()> {
@@ -73,8 +74,9 @@ impl World {
             .get(name)
             .with_context(|| format!("car '{name}' is not loaded. Add it to preload of the scene or of game.toml"))?
             .clone();
+        self.check_livery(&make, d)?;
         let i = self.index(id).context("the entity is gone")?;
-        let ground = d.ground.then(|| self.on_road(d.pos.x, d.pos.z, 1e4)).flatten();
+        let ground = d.ground.then(|| self.on_road(d.pos.x, d.pos.z)).flatten();
         let e = &mut self.entities[i];
         if let Some(y) = ground {
             e.pos.y = d.pos.y + y;
@@ -165,6 +167,16 @@ impl World {
         }
         for t in self.car(id).map_or_else(Vec::new, |v| v.things().collect()) {
             self.get_mut(t).into_iter().for_each(|e| e.prev = e.xform());
+        }
+        Ok(())
+    }
+    fn check_livery(&self, make: &Make, d: &EntityDesc) -> Result<()> {
+        let models = make.models().chain([&d.model]);
+        let all: BTreeSet<&String> = models.flat_map(|m| self.materials_of(m)).collect();
+        let own = d.paint.iter().filter(|p| !all.is_empty() && make.desc.paint.get(p.0) != Some(p.1));
+        for (from, to) in own {
+            ensure!(all.contains(from), "paint: car '{}' has no material '{from}'. Available: {all:?}", make.name);
+            ensure!(self.materials.contains(to), "paint: material '{to}' is missing in materials.toml");
         }
         Ok(())
     }

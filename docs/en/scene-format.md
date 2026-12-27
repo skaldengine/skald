@@ -259,7 +259,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `tint` | `[1, 1, 1, 0]` | Colour, and how strongly it applies. Three numbers apply fully |
 | `dirt` | 0 | 0–1: [mud and dust](materials.md#dirt), 1 = caked |
 | `dirt_color` | `[0.20, 0.135, 0.08]` | |
-| `paint` | `{}` | Swap materials for this entity only: `{ w_cloak = "cloak_red" }` |
+| `paint` | `{}` | Swap materials for this entity only: `{ w_cloak = "cloak_red" }`. A material the model does not have is an error that names those it has |
 | `shade` | `{}` | Values for a [shader of the game](shaders.md), for this entity only: `{ melt = 0.4 }` |
 | `visible` | true | |
 | `wind` | false | Bend with the wind, for plants. They also give way to the feet of characters and to the downwash of flying creatures. The alpha of the vertex colours says how far a point moves: 1 = about a metre, a blade of grass wants 0.1 at the tip and 0 at the root. |

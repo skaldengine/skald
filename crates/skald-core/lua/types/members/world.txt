@@ -17,15 +17,15 @@ World.all(tag_or_model: string?): { Object } -- All objects with this tag or mod
 World.near(pos: vector, far: number, what: string?): { Object } -- The objects within so many metres, nearest first. what is a tag, a model or a name
 World.components(name: string): { any } -- All components of this name in the scene
 World.copies(model: string?, pos: vector?, radius: number?): number -- How many scattered copies of a model there are
-World.load(scene: string, options: any?): () -- Changes to another scene
-World.prepare(scene: string): () -- Gets a scene ready in the background, so that changing to it takes no time
+World.load(scene: string, options: any?): () -- Changes to another scene. { preload = { "red_car" } } loads models, characters and cars for this visit only
+World.prepare(scene: string, options: { preload: { string } }?): () -- Gets a scene ready in the background, so that changing to it takes no time. preload as in world:load
 World.quit(): () -- Ends the game
 World.random(least: number, most: number): number -- A random number between the two
 World.mood(name: string?, seconds: number?): () -- Blends to a mood, nil = back to that of the scene
 World.env_here(key: string): any -- The value of [env] at the camera, with all moods
 World.env_pin(path: string, value: any): () -- Sets a value of [env] and keeps moods from covering it. The old value releases it
 World.zone(name: string): boolean -- Is this zone of the world complete?
-World.ground(x: number, z: number, y: number?): number -- Height of the terrain. With y the height of whatever carries there, such as a bridge
+World.ground(x: number, z: number, y: number?): number -- Height of the terrain or of the race track on it. With y the height of whatever carries there, such as a bridge
 World.ray(from: vector, dir: vector, most: number, options: any?): RayHit? -- The first thing a ray hits, nil if nothing. { ignore = e } lets it pass a thing
 World.rays(from: any, dirs: { vector }, most: number?, options: { [string]: any }?): any -- Many rays in one call. { points = true }: the list holds points instead of directions
 World.shoot(options: { from: vector, dir: vector, range: number, by: Object?, skip: { Object }?, width: number?, pierce: number?, bodies: number? }): { ShotHit } -- Everything a shot hits, one after the other, characters too. It hurts nobody

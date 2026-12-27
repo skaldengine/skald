@@ -133,7 +133,7 @@ skald look --at crate     # goes there
 |---|---|
 | `Model '…' is not loaded. Add it to preload in game.toml.` | Only a script makes this model, so nobody knew that it would be needed. Add it to `preload` |
 | `Prefab '…' is not loaded. Add it to preload in the scene file. Loaded: …` | The same for a prefab |
-| `Model '…' needs material '…', which is missing in materials.toml` | Add the table. `skald import` writes it for you |
+| `Model '…' needs material '…', which is missing in materials.toml` | Add the table. `skald import` writes it for you. A running `skald dev` says the same about a mesh, keeps the last working state and goes on by itself as soon as the material is there |
 | It disappears a few metres away | `far` at the entity or in `[[scatter]]` |
 | One can look through from one side | The faces are one-sided and turned around, `inspect` calls that `hole`. Turn them in the modelling program, or write `two_sided = true` in the material |
 | `The scene has … visible entities, only the nearest … are drawn. …` | More than the [fixed limits](performance.md#fixed-limits) allow |

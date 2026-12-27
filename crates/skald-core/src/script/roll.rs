@@ -1,6 +1,6 @@
 use super::{Game, SharedNet, fault::Faults, net::Heap};
 use crate::{
-    assets::Assets,
+    assets::{Assets, brought_in},
     input::Input,
     net::{Hush, Kept as Seats},
     world::{AudioCmd, Goto, Kept, Moment, Shown},
@@ -142,9 +142,9 @@ impl Game {
         if let Some(g) = w.goto.take() {
             self.rolled.goto.get_or_insert((t, g, false));
         }
-        if let Some(scene) = w.prepare.take() {
+        if let Some((scene, more)) = w.prepare.take() {
             drop(w);
-            wrong.note(self.prepare(a, &scene, self.replay.seed));
+            wrong.note(self.prepare(a, &scene, more, self.replay.seed));
         }
         wrong.end()
     }
@@ -235,9 +235,9 @@ impl Game {
     fn join_round(&mut self, a: &Assets, n: &SharedNet) -> Result<Option<Goto>> {
         let n = n.borrow();
         let Some(c) = n.coming() else { return Ok(None) };
-        self.prepare(a, &c.scene, c.seed)?;
+        self.prepare(a, &c.scene, brought_in(&c.store), c.seed)?;
         let done = n.is_simulated() || self.is_prepared();
-        Ok(done.then(|| Goto { scene: c.scene.clone(), seam: None, store: Some(c.store.clone()) }))
+        Ok(done.then(|| Goto::restored(c.scene.clone(), c.store.clone())))
     }
     fn leave_round(&mut self, n: &SharedNet) -> Option<Goto> {
         let mut n = n.borrow_mut();

@@ -93,6 +93,7 @@ pub struct Net {
     packs: Packages,
     brought: Vec<Pack>,
     pub scene: String,
+    brings: Vec<String>,
     pub stage: Stage,
     pub players: Vec<Option<Player>>,
     pub parted: Vec<(usize, Player)>,
@@ -134,6 +135,7 @@ impl Net {
             packs: packs.clone(),
             brought: vec![],
             scene: w.scene_name.clone(),
+            brings: w.scene.brought.clone(),
             me: Some(0),
             mates: Mates::default(),
             role: Role::Alone,
@@ -188,7 +190,7 @@ impl Net {
         if self.rules.roll() {
             return self.enter_round(w);
         }
-        self.scene = w.scene_name.clone();
+        (self.scene, self.brings) = (w.scene_name.clone(), w.scene.brought.clone());
         (self.talks, self.moves) = (false, false);
         self.arrive();
         let lead = self.leads();

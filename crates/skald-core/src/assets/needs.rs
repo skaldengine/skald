@@ -1,10 +1,10 @@
 use super::{Assets, Load};
-use crate::{files, world::CharDesc};
-use anyhow::{Context, Result, bail, ensure};
+use crate::world::CharDesc;
+use anyhow::{Context, Result, ensure};
 use skald_render::MaterialDesc;
 use skald_scene::SceneDesc;
 use skald_work::{rest, through};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 #[derive(Default, Debug, PartialEq, Clone)]
 pub struct Needs {
@@ -35,6 +35,9 @@ impl CharDesc {
 impl Assets {
     fn character(&self, name: &str) -> Result<CharDesc> {
         self.toml(&format!("characters/{name}.toml"))
+    }
+    pub(super) fn models_of(&self, character: &str) -> Result<Vec<String>> {
+        Ok(self.character(character)?.models().collect())
     }
     pub fn all_models(&self) -> Result<BTreeSet<String>> {
         through(self.find_all_models())
@@ -86,89 +89,39 @@ impl Assets {
         Ok(m)
     }
 
-    pub fn ready(&self, models: &BTreeSet<String>) -> Result<()> {
-        let miss = self.lacks(models)?;
-        if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
-    }
-    pub fn ready_unseen(&self, models: &BTreeSet<String>) -> Result<()> {
-        let miss = self.no_models(models);
-        if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
-    }
-    fn no_models(&self, models: &BTreeSet<String>) -> Vec<String> {
-        models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("model '{m}'")).collect()
-    }
-    pub fn lacks(&self, models: &BTreeSet<String>) -> Result<Vec<String>> {
-        if crate::FLAT {
-            return Ok(vec![]);
-        }
-        let mats = self.materials()?;
-        let mut miss = self.no_models(models);
-        let all = !(files::finished() && self.info.load == Load::Scene);
-        let used = mats.iter().filter(|_| all);
-        let shelf = self.shelf_for(&mats);
-        let sets: BTreeMap<_, _> = used.flat_map(|(n, m)| m.every_set(&shelf).map(move |s| (s, n))).collect();
-        miss.extend(
-            sets.into_iter()
-                .filter(|(s, _)| !self.cook.has_set(s))
-                .map(|(s, m)| format!("texture set '{s}' (material '{m}')")),
-        );
-        let more = self.shader_sets(None)?.into_iter().filter(|s| !self.cook.has_set(s));
-        miss.extend(more.map(|s| format!("texture set '{s}' (a shader in effects/ or scenes/)")));
-        Ok(miss)
-    }
-    pub fn is_flat_game(&self) -> bool {
-        let all = self.list("scenes", "toml");
-        !all.is_empty() && all.iter().all(|s| SceneDesc::head(self, s).is_ok_and(|s| s.is_flat()))
-    }
-    fn missing(&self, miss: &[String]) -> String {
-        let (n, name) = (miss.len(), self.game.file_name().unwrap_or_default().to_string_lossy());
-        let [own, art] = [&self.game, &self.cook.art].map(|p| p.display().to_string());
-        let mut t = format!(
-            "The game '{name}' is missing {n} files: {}{}",
-            miss[..n.min(5)].join(", "),
-            if n > 5 { format!(" and {} more ('skald check --all' lists them)", n - 5) } else { String::new() }
-        );
-        t += &format!("\nSearched for models/ and textures/ in {own}, then in {art}.");
-        let gone = |f: &&&str| self.game.join(f).is_symlink() && !self.game.join(f).exists();
-        for folder in ["models", "textures"].iter().filter(gone) {
-            t += &format!(
-                "\nThe folder {folder}/ of the game is a link, and the folder it leads to does not exist: bring that \
-                 folder back, or put the files themselves into {folder}/ of the game."
-            );
-        }
-        if n > 5 && !self.cook.art.join("models").read_dir().is_ok_and(|mut d| d.next().is_some()) {
-            t += "\nMany games keep their models and textures outside of the repository. The README of the game \
-                  says where to get them.\n\
-                  A game that needs nothing else:  skald new mygame";
-        }
-        t
-    }
-
     pub fn needs(&self, scene: Option<&str>) -> Result<Needs> {
-        through(self.find_needs(scene))
+        through(self.find_needs(scene, &[]))
     }
-    pub fn needs_with(&self, scene: Option<&str>, mats: &[(String, MaterialDesc)]) -> Result<Needs> {
-        through(self.find_needs_with(scene, mats))
+    pub fn needs_for(&self, scene: &str, more: &[String]) -> Result<Needs> {
+        through(self.find_needs(Some(scene), more))
+    }
+    pub fn needs_with(&self, scene: &str, more: &[String], mats: &[(String, MaterialDesc)]) -> Result<Needs> {
+        through(self.find_needs_with(Some(scene), more, mats))
     }
     pub fn needs_of(&self, scene: &str) -> Result<Needs> {
         through(self.find_needs_of(scene))
     }
-    pub(crate) async fn find_needs(&self, scene: Option<&str>) -> Result<Needs> {
+    pub(crate) async fn find_needs(&self, scene: Option<&str>, more: &[String]) -> Result<Needs> {
         let mats = self.materials()?;
         rest().await;
-        self.find_needs_with(scene, &mats).await
+        self.find_needs_with(scene, more, &mats).await
     }
     pub(crate) async fn find_needs_of(&self, scene: &str) -> Result<Needs> {
         let mats = self.materials()?;
         rest().await;
-        self.of_scene(scene, &mats).await
+        self.of_scene(scene, &[], &mats).await
     }
-    async fn find_needs_with(&self, scene: Option<&str>, mats: &[(String, MaterialDesc)]) -> Result<Needs> {
+    async fn find_needs_with(
+        &self,
+        scene: Option<&str>,
+        more: &[String],
+        mats: &[(String, MaterialDesc)],
+    ) -> Result<Needs> {
         if crate::FLAT {
             return Ok(Needs::default());
         }
         if let Some(scene) = scene.filter(|_| self.info.load == Load::Scene) {
-            return self.of_scene(scene, mats).await;
+            return self.of_scene(scene, more, mats).await;
         }
         let mut sets = base_sets(mats, self.is_flat_game());
         {
@@ -179,9 +132,18 @@ impl Assets {
         sets.extend(self.shader_sets(None)?);
         rest().await;
         let mut models = self.find_all_models().await?;
+        match scene {
+            None => models.extend(self.told_models()?),
+            Some(s) if !more.is_empty() => {
+                let own = self.of_scene(s, more, mats).await?;
+                sets.extend(own.sets);
+                models.extend(own.models);
+            }
+            _ => {}
+        }
         let example = scene.filter(|s| self.packs.is_example(s));
         if let Some(s) = example {
-            let own = self.of_scene(s, mats).await?;
+            let own = self.of_scene(s, more, mats).await?;
             sets.extend(own.sets);
             models.extend(own.models);
             models.extend(self.example_models(s)?);
@@ -194,7 +156,7 @@ impl Assets {
         }
         Ok(Needs { models, sets })
     }
-    async fn of_scene(&self, scene: &str, mats: &[(String, MaterialDesc)]) -> Result<Needs> {
+    async fn of_scene(&self, scene: &str, more: &[String], mats: &[(String, MaterialDesc)]) -> Result<Needs> {
         if crate::FLAT {
             return Ok(Needs::default());
         }
@@ -204,7 +166,7 @@ impl Assets {
             sets.extend(self.shader_sets(Some(scene))?);
         }
         rest().await;
-        let (models, used) = self.scene_needs(scene, mats).await?;
+        let (models, used) = self.scene_needs(scene, more, mats).await?;
         rest().await;
         let shelf = self.shelf_for(mats);
         sets.extend(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| m.every_set(&shelf)).cloned());
@@ -213,9 +175,10 @@ impl Assets {
     async fn scene_needs(
         &self,
         scene: &str,
+        more: &[String],
         mats: &[(String, MaterialDesc)],
     ) -> Result<(BTreeSet<String>, BTreeSet<String>)> {
-        let d = self.scene(scene)?;
+        let d = self.scene_with(scene, more)?;
         rest().await;
         let mut models: BTreeSet<String> = d.models().cloned().collect();
         models.extend(crate::sim::sim_models(&d, self)?);
@@ -251,38 +214,5 @@ impl Assets {
             rest().await;
         }
         Ok((models, used))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::{fs, path::Path};
-
-    #[cfg(unix)]
-    fn link(to: &Path, at: &Path) {
-        std::os::unix::fs::symlink(to, at).unwrap();
-    }
-    #[cfg(windows)]
-    fn link(to: &Path, at: &Path) {
-        let made = std::process::Command::new("cmd").args(["/C", "mklink", "/J"]).arg(at).arg(to).output().unwrap();
-        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
-    }
-    #[test]
-    fn a_link_that_leads_nowhere_is_named_when_files_are_missing() {
-        let d = std::env::temp_dir().join(format!("skald-needs-{}", std::process::id()));
-        fs::remove_dir_all(&d).ok();
-        fs::create_dir_all(d.join("game/textures")).unwrap();
-        fs::create_dir_all(d.join("elsewhere")).unwrap();
-        let mut a = Assets::bare();
-        a.folder.game = d.join("game");
-        let miss = ["model 'chair'".to_string()];
-        assert!(!a.missing(&miss).contains("a link"), "{}", a.missing(&miss));
-        link(&d.join("elsewhere"), &d.join("game").join("models"));
-        assert!(!a.missing(&miss).contains("a link"), "{}", a.missing(&miss));
-        fs::remove_dir(d.join("elsewhere")).unwrap();
-        let told = a.missing(&miss);
-        assert!(told.contains("folder models/ of the game is a link") && !told.contains("folder textures/"), "{told}");
-        fs::remove_dir_all(d).ok();
     }
 }

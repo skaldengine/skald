@@ -9,8 +9,10 @@ impl World {
         (self.entities.len(), self.next)
     }
     pub fn ground(&self, x: f32, z: f32) -> f32 {
-        let road = self.garage.as_ref().and_then(|_| self.on_road(x, z, 1e4));
-        road.unwrap_or_else(|| self.height.as_ref().map_or(0.0, |h| h.at(x, z)))
+        let soil = || self.height.as_ref().map(|h| h.at(x, z));
+        let Some(road) = self.on_road(x, z) else { return soil().unwrap_or(0.0) };
+        let hollow = self.height.as_ref().is_some_and(|h| h.open(x, z));
+        if hollow { road } else { soil().map_or(road, |y| y.max(road)) }
     }
     pub fn below(&self, x: f32, z: f32, y: f32) -> Ground {
         self.phys.footing(self.height.as_deref(), 0).top(x, z, y + 0.01, 1e4)

@@ -1,5 +1,10 @@
 use super::Game;
-use crate::{assets::Assets, input::Replay, net::Trial, world::Goto};
+use crate::{
+    assets::{Assets, bring},
+    input::Replay,
+    net::Trial,
+    world::Goto,
+};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Map, Value};
 use skald_work::Instant;
@@ -84,14 +89,19 @@ impl Game {
         {
             log::warn!("store: {e:#}");
         }
-        let store = self.world.borrow().restarted(store, example);
+        let store = {
+            let w = self.world.borrow();
+            let mut store = w.restarted(store, example);
+            bring(&mut store, if w.scene_name == scene { &w.scene.brought } else { &[] });
+            store
+        };
         let mut g = Self::new(a, scene, store.clone())?;
         drop(trial);
         if self.is_online() {
             g.net = self.net.clone();
             g.net.iter().for_each(|n| self.script.net_remember(n));
             g.net.iter().for_each(|n| n.borrow_mut().round_again());
-            g.enter(a, Goto { scene: scene.into(), seam: None, store: Some(store) })?;
+            g.enter(a, Goto::restored(scene.into(), store))?;
             g.set_bot(a, self.bot.as_deref())?;
         }
         Ok(g)

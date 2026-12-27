@@ -12,7 +12,7 @@ use super::{
     player::PlayerU,
 };
 use crate::{
-    assets::Assets,
+    assets::{Assets, brought_in},
     net::{Halt, HostOpts, Lasting, Net, Spot},
     save::Remember,
     world::World,
@@ -162,7 +162,7 @@ impl Game {
         lift_alone(a, &mut l)?;
         let new = || (scene.unwrap_or(&a.info.start).to_string(), Map::new());
         let (scene, store) = l.begin.take().unwrap_or_else(new);
-        let mut w = build(a, &scene, SEED)?;
+        let mut w = build(a, &scene, &brought_in(&store), SEED)?;
         w.store = store.clone();
         w.memory.remember = Remember::All;
         let running = run(a, w, None, Some(l))?;

@@ -1,4 +1,5 @@
 use super::{AudioCmd, Body, Entity, Mount, World, tree::Stage};
+use crate::assets::brought_in;
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use std::sync::Arc;
@@ -8,6 +9,15 @@ pub struct Goto {
     pub scene: String,
     pub seam: Option<Seam>,
     pub store: Option<serde_json::Map<String, serde_json::Value>>,
+    pub preload: Option<Vec<String>>,
+}
+impl Goto {
+    pub fn restored(scene: String, store: serde_json::Map<String, serde_json::Value>) -> Self {
+        Self { scene, seam: None, store: Some(store), preload: None }
+    }
+    pub(crate) fn brings(&self) -> Option<Vec<String>> {
+        self.preload.clone().or_else(|| self.store.as_ref().map(brought_in))
+    }
 }
 #[derive(Clone, Debug)]
 pub struct Seam {

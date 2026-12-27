@@ -171,7 +171,7 @@ fn everybody_begins_where_the_save_ends() {
     let mut p = Party::new(&a, &opts(2, 0.0, 30, false)).unwrap();
     run(&mut p, &a, 1.0);
     let saved = serde_json::json!({ "_here": { "scene": "two", "rules": { "gravity": [0, -3, 0] } } });
-    let goto = Goto { scene: "two".into(), seam: None, store: saved.as_object().cloned() };
+    let goto = Goto::restored("two".into(), saved.as_object().cloned().unwrap());
     p.host.game.world.borrow_mut().goto = Some(goto);
     run(&mut p, &a, 2.0);
     for m in p.guests.iter_mut().chain([&mut p.host]) {

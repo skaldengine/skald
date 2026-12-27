@@ -34,6 +34,12 @@ struct Held {
     message: usize,
     args: Vec<Value>,
 }
+pub struct Call {
+    pub session: u64,
+    pub epoch: u8,
+    pub scene: String,
+    pub preload: Vec<String>,
+}
 pub struct Follow {
     pub door: Door,
     pub line: Box<dyn Line>,
@@ -41,7 +47,7 @@ pub struct Follow {
     pub clock: Clock,
     pub kinds: Vec<Option<EntityDesc>>,
     pub here: Option<(u64, u8)>,
-    pub next: Option<(u64, u8, String)>,
+    pub next: Option<Call>,
     pub seat: usize,
     waiting: BTreeSet<u16>,
     away: BTreeSet<u16>,
@@ -128,15 +134,15 @@ impl Follow {
     }
 }
 impl Net {
-    pub fn wanted(&self) -> Option<&str> {
+    pub fn wanted(&self) -> Option<(&str, &[String])> {
         match &self.role {
-            Role::Follow(f) => f.next.as_ref().map(|n| &n.2[..]),
+            Role::Follow(f) => f.next.as_ref().map(|n| (&n.scene[..], &n.preload[..])),
             _ => None,
         }
     }
     pub(super) fn arrive(&mut self) {
         let Some(f) = self.role.follow() else { return };
-        let Some((session, epoch, _)) = f.next.take_if(|n| n.2 == self.scene) else { return };
+        let Some(Call { session, epoch, .. }) = f.next.take_if(|n| n.scene == self.scene) else { return };
         let old = f.here.replace((session, epoch));
         if old.is_none_or(|o| o.0 != session) {
             let (k, name) = (f.seat, f.door.wish.name.clone());

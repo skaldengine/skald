@@ -204,7 +204,7 @@ impl Net {
     pub fn begin_world(&mut self, w: &mut World) {
         self.keep_all(w);
         if let Some((scene, store)) = self.lasting.as_mut().and_then(|l| l.begin.take()) {
-            w.goto = Some(Goto { scene, seam: None, store: Some(store) });
+            w.goto = Some(Goto::restored(scene, store));
         }
     }
     pub(super) fn keep_all(&self, w: &mut World) {

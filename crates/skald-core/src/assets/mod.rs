@@ -1,9 +1,11 @@
 mod breakables;
+mod brought;
 mod cooker;
 mod example;
 mod faces;
 mod grasp;
 mod held;
+mod missing;
 mod needs;
 mod outlook;
 mod parts;
@@ -38,6 +40,7 @@ use crate::{
     world::Impacts,
 };
 use anyhow::{Context, Result, ensure};
+pub(crate) use brought::{bring, brought_in};
 pub(crate) use cooker::stamp;
 use skald_asset::{MeshInfo, Model, Texture};
 use skald_render::MaterialDesc;

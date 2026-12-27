@@ -23,6 +23,7 @@ pub fn models(a: &mut Assets, all: bool, err: &mut Errors) -> bool {
     }
     let r = a
         .all_models()
+        .and_then(|m| Ok(m.into_iter().chain(a.told_models()?).collect()))
         .and_then(|m| if mats.is_empty() { Ok(m) } else { a.ready(&m).map(|_| m) })
         .and_then(|m| a.load_infos(&m));
     if let Err(e) = r {
