@@ -790,6 +790,7 @@ A texture set is a group of square or rectangular PNGs with power-of-two sizes i
 | `<set>_norm.png` | Normal map |
 | `<set>_orm.png` | Occlusion, roughness, metalness |
 | `<set>_height.png` | Height |
+| `<set>_alpha.png` | Optional shape for `cutout` and decals: white stays, black is a hole. An alpha channel in `<set>_base.png` is not read |
 | `<set>_mask.png` | Optional mask for glow and special materials |
 
 Cooking packs them into three block-compressed textures with mips: BC7 for colour and height, BC5 for normals, BC7 for occlusion, roughness, metalness and mask. Detail lost from normals in smaller mips is added to the roughness, which keeps distant surfaces from sparkling.

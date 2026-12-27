@@ -74,6 +74,25 @@ fn rain_on_the_ground_of_a_land_is_told_in_one_sentence() {
     assert!(!says.contains("missing in materials.toml"), "{says}");
 }
 #[test]
+fn a_cutout_without_its_shape_is_named() {
+    let place = Place::new("cutout");
+    let leaves = "[leaf]\na = { set = \"leaf\" }\ncutout = true\n[fern]\na = { set = \"fern\" }\ncutout = true\n\
+                  [bark]\na = { set = \"leaf\" }\n";
+    place.put("games/plain/materials.toml", leaves);
+    fs::create_dir_all(place.0.join("games/plain/textures")).unwrap();
+    let says = || {
+        let all = hints(&Workspace::shared(HOME, &place.0), "plain").unwrap();
+        all.into_iter().filter(|h| h.contains("cutout")).collect::<Vec<_>>()
+    };
+    assert_eq!(says(), Vec::<String>::new(), "no set is there at all, that is a mistake of its own");
+    place.put("games/plain/textures/leaf_base.png", "");
+    let found = says();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("the material 'leaf' needs the picture textures/leaf_alpha.png"), "{found:?}");
+    place.put("games/plain/textures/leaf_alpha.png", "");
+    assert_eq!(says(), Vec::<String>::new());
+}
+#[test]
 fn a_mistake_is_told_once() {
     let place = Place::new("once");
     place.put("games/plain/scripts/start.luau", "require('skald/player').new(world:spawn({ name = 'cube' }))\n");

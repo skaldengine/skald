@@ -49,7 +49,7 @@ It compiles every script and every [shader of the game](shaders.md), reads all s
 
 If models or texture sets are missing, no scene can start. The message then names the first five. `skald check --all` names every one, each in a line of its own. A `sky_image` without its file is named together with its scene.
 
-Lines that begin with `Hint:` are no errors: a game that still uses [names from before 0.3.0](changed-names.md), a scene file that has grown too long, scenes that put things on the ground although the game has no height map, effects whose smoke is missing, and sounds that a module such as `skald/combat` plays by itself but the game does not have.
+Lines that begin with `Hint:` are no errors: a game that still uses [names from before 0.3.0](changed-names.md), a scene file that has grown too long, scenes that put things on the ground although the game has no height map, effects whose smoke is missing, materials with [`cutout`](scene-format.md#materials) without the picture of their shape, `<set>_alpha.png`, and sounds that a module such as `skald/combat` plays by itself but the game does not have.
 
 ```console
 $ skald check
@@ -100,7 +100,7 @@ end
 | Several players | One table for each device beside or instead of it: `{ keys = { x = 1 }, pad2 = { jump = true } }`, names as in [`input:device`](building-blocks.md#skaldplayers) |
 | `pass(text)`, `fail(text)` | End the test. The first verdict counts: a `pass` after a `fail` in the same frame changes nothing. |
 
-Each bot begins with an empty `store` and saved games of its own that are gone afterwards. `skald test` runs all bots side by side, as fast as the processor allows and without drawing. `skald test <bot>` runs one. Without a name, the files in `balance/` are [played](matches.md#balance) too. As many run at the same time as there are cores and free memory for, `--jobs 2` allows at most two: each one holds its scene in memory, 2 to 3 GB for a large one. The result shows what one step cost on average, and a game can [limit that](performance.md#limits-for-a-scene). With characters in the scene it also shows what walking and posing them takes per frame, in processor time of one core, so that other programs on the machine do not change the number. In the game the work is spread over several cores. A bot also fails if a script reports an error, if the time runs out, or after ten minutes of real time.
+Each bot begins with an empty `store`, in the first language of the game, and with saved games of its own that are gone afterwards. `language:set` in one bot leaves the others alone. Only the players of one bot with `-- net` share their language. `skald test` runs all bots side by side, as fast as the processor allows and without drawing. `skald test <bot>` runs one. Without a name, the files in `balance/` are [played](matches.md#balance) too. As many run at the same time as there are cores and free memory for, `--jobs 2` allows at most two: each one holds its scene in memory, 2 to 3 GB for a large one. The result shows what one step cost on average, and a game can [limit that](performance.md#limits-for-a-scene). With characters in the scene it also shows what walking and posing them takes per frame, in processor time of one core, so that other programs on the machine do not change the number. In the game the work is spread over several cores. A bot also fails if a script reports an error, if the time runs out, or after ten minutes of real time.
 
 ### Reading the result
 
