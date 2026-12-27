@@ -1,0 +1,101 @@
+"""Runs functions of the shaders on the processor and checks their numbers: python scripts/shader_numbers.py
+Needs slangc and a C++ compiler, no graphics card. What is computed stands in scripts/numbers/."""
+
+import argparse, os, re, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OPTIONS = "-entry numbers -stage compute -target cpp -warnings-disable 39001,41012,39029,30856,41017".split()
+STEPS = 101
+COVERS = [f"{cover} in {place} surroundings" for cover in ("dirt", "film", "steel") for place in ("dark", "bright")]
+HOST = """#include <vector>
+#include <cstdio>
+#include "numbers.cpp"
+int main() {
+    std::vector<uint64_t> frame(1 << 18), thing(1 << 12);
+    std::vector<float> out(SIZE);
+    void* on[] = { frame.data(), thing.data(), out.data() };
+    std::vector<uint64_t> all(1 << 12);
+    ((GlobalParams_0*)all.data())->FIELD = (On_0*)on;
+    ComputeVaryingInput at = {};
+    at.endGroupID = uint3(KINDS, STEPS, 1);
+    numbers(&at, nullptr, all.data());
+    for (float x : out) printf("%.9g\\n", x);
+}
+"""
+
+
+def tool(own, names, why):
+    found = [os.environ.get(own), *(shutil.which(n) for n in names)]
+    if path := next((str(p) for p in found if p and Path(p).is_file()), None):
+        return path
+    sys.exit(why)
+
+
+def slangc():
+    folder = ROOT / "tools/slang/bin"
+    why = "slangc is missing. Set it up once with scripts/setup.ps1 (Windows) or scripts/setup.sh (Linux)"
+    return tool("SKALD_SLANGC", [str(folder / "slangc.exe"), str(folder / "slangc"), "slangc"], why)
+
+
+def build(source, program):
+    if os.name != "nt":
+        cxx = tool("CXX", ["c++", "g++", "clang++"], "A C++ compiler is missing. Install g++ or clang")
+        return subprocess.run([cxx, "-std=c++17", "-O1", "-w", source, "-o", program], capture_output=True, text=True)
+    where = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio/Installer/vswhere.exe"
+    ask = [where, "-latest", "-products", "*", "-property", "installationPath"]
+    home = subprocess.run(ask, capture_output=True, text=True).stdout.strip() if where.is_file() else ""
+    if not home:
+        sys.exit("A C++ compiler is missing. Install Visual Studio with C++")
+    ready = Path(home) / "VC/Auxiliary/Build/vcvars64.bat"
+    call = f'call "{ready}" >nul && cl /nologo /std:c++17 /EHsc /w "{source}" /Fe:"{program}"'
+    return subprocess.run(f'cmd /s /c "{call}"', cwd=program.parent, capture_output=True, text=True)
+
+
+def numbers(name, kinds):
+    with tempfile.TemporaryDirectory() as folder:
+        to = Path(folder)
+        file, made = ROOT / f"scripts/numbers/{name}.slang", to / "numbers.cpp"
+        call = [slangc(), file, *OPTIONS, "-I", ROOT / "shaders", "-o", made]
+        run = subprocess.run(call, capture_output=True, text=True)
+        if run.returncode:
+            sys.exit(f"{file.name} does not compile:\n{run.stdout}{run.stderr}")
+        field = re.search(r"On_0\* (on_\d+);", made.read_text("utf8"))[1]
+        host = HOST.replace("SIZE", str(kinds * STEPS * 2)).replace("FIELD", field)
+        host = host.replace("KINDS", str(kinds)).replace("STEPS", str(STEPS))
+        (to / "main.cpp").write_text(host, "utf8")
+        run = build(to / "main.cpp", to / "numbers.exe")
+        if run.returncode:
+            sys.exit(f"The C++ of {file.name} does not compile:\n{run.stdout[-3000:]}{run.stderr[-3000:]}")
+        out = subprocess.run([to / "numbers.exe"], capture_output=True, text=True, check=True).stdout.split()
+    flat = [float(x) for x in out]
+    return [[flat[(k * STEPS + s) * 2 :][:2] for s in range(STEPS)] for k in range(kinds)]
+
+
+def paint():
+    wrong = []
+    for name, row in zip(COVERS, numbers("paint", len(COVERS))):
+        light, shown = [r[0] for r in row], [r[1] for r in row]
+        low, high = min(light[0], light[-1]), max(light[0], light[-1])
+        jump = max(abs(a - b) for a, b in zip(light, light[1:]))
+        print(f"{name:29}", *(f"{p} %: {light[p]:.3f} ({shown[p]:.0%})" for p in (0, 25, 50, 51, 75, 99, 100)))
+        if any(s < 0.999 for s in shown[:51]):
+            wrong.append(f"{name} takes the paint away although it covers no more than half of it")
+        if shown[-1] > 0:
+            wrong.append(f"{name} that covers everything still shows paint")
+        if jump > 0.05 * high:
+            wrong.append(f"{name}: from one percent to the next the brightness jumps by {jump:.3f}")
+        if "steel" in name:
+            continue
+        if max(light) > high * 1.1:
+            wrong.append(f"{name}: in between it is brighter ({max(light):.3f}) than both ends ({high:.3f})")
+        if min(light) < low * 0.9:
+            wrong.append(f"{name}: in between it is darker ({min(light):.3f}) than both ends ({low:.3f})")
+    return wrong
+
+
+if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    faults = paint()
+    print("\n".join(faults) or "All numbers of the shaders are right")
+    sys.exit(bool(faults))

@@ -798,6 +798,7 @@ snow = 0.0
 | `sparkle` | 0 | Ice crystals that flash from single angles |
 | `pane` | 0 | 0–1: a cloudy pane, for example frosted glass, oiled paper or thin cloth. You cannot see through it, but this share of the light on the other side arrives scattered. Such a window lights the room behind it like a large lamp. The pane may be up to 40 cm thick. |
 | `snow` | 1 | How readily snow stays, 0 or less = never |
+| `rain` | 1 | 0–1: how much rain and puddles change its look. 0 = it stays as it is, for a surface that is already painted wet. See [what gets wet](weather.md#what-gets-wet-and-white). Not on the ground of a [land](land.md) |
 | `evergreen` | false | Leaves that keep their colour in [autumn](weather.md#weather) |
 | `two_sided` | false | For thin sheets such as leaves and flags |
 | `cutout` | false | The picture `<set>_alpha.png` cuts out the shape, white stays and black is a hole, and light shines through: leaves, grass, ferns. `skald import` sets it. |

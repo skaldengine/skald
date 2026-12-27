@@ -39,16 +39,18 @@ void paint(inout Work w, VOut v) {
     w.s.n = normalize(w.s.n + (float3(vnoise(q), vnoise(q + 17), vnoise(q + 43)) - .5) * .022 * near);
 }
 void paint_done(inout Work w, VOut v) {
-    if ((w.m.flags & M_PAINT) == 0 || w.special == 0) return;
-    if (w.snowed > .5) {
-        w.special = 0;
-        return;
-    }
+    if ((w.m.flags & M_PAINT) == 0 || w.special != K_PAINT * 4) return;
+    if (w.snowed > 0) hide(w, w.snowed, w.snowed);
     if (any(w.emissive > .01)) {
         w.special = 0;
         return;
     }
     Paint p = w.m.paint;
+    if (!paint_shows(w.cover, DITHER)) {
+        w.special = w.cover.top;
+        w.s.metal = metal_on_paint(w.cover, w.s.metal, p.metal);
+        return;
+    }
     float bare = p.metal > .05 ? saturate(w.s.metal / p.metal) : 1;
     w.sparkle = 0;
     w.sss = p.rough;

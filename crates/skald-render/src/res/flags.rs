@@ -52,6 +52,11 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         d.skin.is_none() || d.special == "skin",
         "Material '{name}': the table skin describes pores and sweat and needs special = \"skin\""
     );
+    ensure!(
+        (0.0..=1.0).contains(&d.rain),
+        "Material '{name}': rain = {} does not work, it goes from 0 (stays dry) to 1 (gets wet)",
+        d.rain
+    );
     let mut flags = 0;
     for (on, f) in [
         (d.a.uv, UV_A),
@@ -168,6 +173,16 @@ mod tests {
     fn only_a_surface_that_asks_for_it_keeps_its_size_in_metres() {
         let of = |metres| flags("wall", &MaterialDesc { metres, ..Default::default() }).unwrap() & METRES;
         assert_eq!([of(false), of(true)], [0, METRES]);
+    }
+    #[test]
+    fn rain_wets_a_surface_wholly_in_part_or_not_at_all() {
+        let of = |rain| flags("road", &MaterialDesc { rain, ..Default::default() });
+        assert_eq!(MaterialDesc::default().rain, 1.0);
+        assert!([0.0, 0.4, 1.0].into_iter().all(|k| of(k).is_ok()));
+        for wrong in [-0.1, 1.5, f32::NAN] {
+            let says = of(wrong).unwrap_err().to_string();
+            assert!(says.starts_with("Material 'road': rain = ") && says.contains("from 0 (stays dry) to 1"), "{says}");
+        }
     }
     #[test]
     fn only_terrain_ages_unless_told_otherwise() {

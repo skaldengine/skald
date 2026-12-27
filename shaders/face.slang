@@ -31,6 +31,8 @@ static const uint M_HAIR = 1u << 23;
 static const uint M_FOLD_MAPS = 1u << 24;
 static const uint M_BODY = M_SKIN | M_TEETH | M_EYE | M_HAIR;
 
+static const float K_STAY = 1 / 255.;
+static const float K_POOL = 2 / 255.;
 static const float K_SKIN = 5 / 255.;
 static const float K_HAIR = 10 / 255.;
 static const float K_EYE = 15 / 255.;
@@ -40,6 +42,8 @@ static const float K_FABRIC = 36 / 255.;
 static const float K_FABRIC_SOFT = 58 / 255.;
 bool is_fabric(float w) { return w > 34.5 / 255. && w < 59.5 / 255.; }
 bool is_kind(float w, float k) { return abs(w - k) < .008; }
+bool is_stay(float w) { return abs(w - K_STAY) < .002; }
+bool is_pool(float w) { return abs(w - K_POOL) < .002; }
 
 float3 through_skin(float mm) { return exp(-mm * float3(.28, .85, 1.3)); }
 float3 through_red(float r) { return pow(max(r, 1e-5), float3(1, 3.04, 4.64)); }

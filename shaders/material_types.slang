@@ -35,6 +35,7 @@ struct Material {
     uint stack, stack_n;
     float relief;
     float pane;
+    float rain;
     Glass glass;
     Paint paint;
 };

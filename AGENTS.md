@@ -95,6 +95,7 @@ skald check       # all files, all scenes for 3 seconds, no GPU
 skald test        # bots play the game, no GPU
 skald compare     # fixed views against reference pictures
 scripts/check_shaders.sh   # after shader changes
+python scripts/shader_numbers.py   # after changes to paint and what covers it: runs the shader on the processor
 python scripts/compare_shaders.py  # after moving shader code: does it still compile to the same?
 cargo fmt --all            # after Rust changes
 python scripts/check_size.py  # no file over 300 lines
