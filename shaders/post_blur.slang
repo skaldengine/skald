@@ -1,13 +1,23 @@
 #pragma once
+#include "blur_mix.slang"
 #include "math.slang"
 #include "noise.slang"
 #include "post_types.slang"
 #include "view.slang"
 
+float2 inner(Frame* f, float2 uv) { return uv + f->jitter * f->res_inv; }
+float deep(Frame* f, float2 uv) { return T2[pc.depth].SampleLevel(S_POINT, inner(f, uv), 0).x; }
+float3 deepest(Frame* f, float2 uv) {
+    float2 at = floor(inner(f, uv) * f->res - .5) + 1;
+    float4 z = T2[pc.depth].GatherRed(S_POINT, at * f->res_inv);
+    float2 a = z.x > z.y ? float2(-.5, z.x) : float2(.5, z.y), b = z.w > z.z ? float2(-.5, z.w) : float2(.5, z.z);
+    float3 best = a.y > b.y ? float3(a.x, .5, a.y) : float3(b.x, -.5, b.y);
+    return float3((at + best.xy) * f->res_inv - f->jitter * f->res_inv, best.z);
+}
 float2 streak(Frame* f, float2 uv, float z, float most) {
     float2 mv;
     if (z > 0)
-        mv = T2[pc.aux].SampleLevel(S_POINT, uv, 0).xy;
+        mv = T2[pc.aux].SampleLevel(S_POINT, inner(f, uv), 0).xy;
     else {
         float4 q = mul(f->vp_prev, float4(ray_dir(f, uv) * 1000 + f->cam, 1));
         mv = q.xy / q.w * .5 + .5 - uv;
@@ -28,7 +38,7 @@ void tiles(uint3 id: SV_DispatchThreadID) {
     for (float y = at.y; y < a.y + pc.mode; y += step.y)
         for (float x = at.x; x < a.x + pc.mode; x += step.x) {
             float2 uv = min(float2(x, y), f->out_res - .5) / f->out_res;
-            float2 v = streak(f, uv, T2[pc.depth].SampleLevel(S_POINT, uv, 0).x, pc.mode);
+            float2 v = streak(f, uv, deep(f, uv), pc.mode);
             float l = dot(v, v);
             if (l > best) {
                 best = l;
@@ -55,10 +65,14 @@ void spread(uint3 id: SV_DispatchThreadID) {
     RW[pc.dst][id.xy] = float4(most, 0, 0);
 }
 
-float cone(float d, float v) { return saturate(1 - d / max(v, .5)); }
-float disc(float d, float v) { return 1 - smoothstep(.95 * v, 1.05 * v + .5, d); }
-float before(float a, float b) { return saturate(1 - (a - b) / (.02 * min(a, b) + .05)); }
-
+struct Picture : IMoving {
+    Frame* f;
+    Seen look(float2 at) {
+        float2 uv = clamp(at, .5, pc.size - .5) / pc.size;
+        float z = deep(f, uv);
+        return { T2[pc.src].SampleLevel(S_LINEAR, uv, 0).rgb, f->near / max(z, 1e-6), streak(f, uv, z, pc.tile) };
+    }
+}
 [shader("compute")] [numthreads(8, 8, 1)]
 void blur(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -67,26 +81,12 @@ void blur(uint3 id: SV_DispatchThreadID) {
     float3 c = T2[pc.src].Load(int3(id.xy, 0)).rgb;
     float2 j = blue2(f, id.xy, 9);
     float2 vn = T2[pc.near_].SampleLevel(S_POINT, (px / pc.tile + (j - .5) * .5) / pc.tiles, 0).xy;
-    float ln = length(vn);
-    if (ln < .5) {
+    if (length(vn) < .5) {
         RW[pc.dst][id.xy] = float4(c, 1);
         return;
     }
-    float z0 = T2[pc.depth].SampleLevel(S_POINT, uv, 0).x, zc = f->near / max(z0, 1e-6);
-    float2 vc = streak(f, uv, z0, pc.tile);
-    float lc = length(vc);
-    float2 own = lc > .5 ? vc : vn;
-    float w = pc.mode / (40 * max(lc, .5)) * 2;
-    float3 sum = c * w;
-    for (uint i = 0; i < pc.mode; i++) {
-        float t = lerp(-1, 1, (i + .5 + (j.x - .5) * .95) / pc.mode);
-        float2 way = ((i & 1) != 0 ? own : vn) * t;
-        float2 q = clamp(px + way, .5, pc.size - .5) / pc.size;
-        float z = T2[pc.depth].SampleLevel(S_POINT, q, 0).x;
-        float zs = f->near / max(z, 1e-6), ls = length(streak(f, q, z, pc.tile)), d = length(way);
-        float k = before(zs, zc) * cone(d, ls) + before(zc, zs) * cone(d, lc) + disc(d, ls) * disc(d, lc) * 2;
-        sum += T2[pc.src].SampleLevel(S_LINEAR, q, 0).rgb * k;
-        w += k;
-    }
-    RW[pc.dst][id.xy] = float4(sum / max(w, 1e-4), 1);
+    float3 z = deepest(f, uv);
+    Seen me = { c, f->near / max(z.z, 1e-6), streak(f, z.xy, z.z, pc.tile) };
+    Picture all = { f };
+    RW[pc.dst][id.xy] = float4(blurred(all, px, me, vn, pc.mode, j.x), 1);
 }

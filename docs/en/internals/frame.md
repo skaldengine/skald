@@ -90,6 +90,14 @@ These pairs compute the same thing twice. Change both or neither.
 - **The grid of a fire grows but does not shrink**, there is still smoke in it. The farthest source leaves when it no longer fits: two torches that move apart would stretch it without end. `crates/skald-core/src/fx/flow.rs`
 - **The sheltering map of rain uses the wind without gusts.** Otherwise it would have to be measured all the time. `crates/skald-core/src/weather/wind.rs`
 
+## Motion blur
+
+- **A pixel is a share of time, not a mean of what lies around it.** Half of the samples follow the fastest movement nearby and count how long something in front covers the pixel, the other half follow the pixel's own movement and give what is seen the rest of the time. Weights by distance, as in the usual recipe, counted a surface's own samples several times over: a trunk stayed solid up to its outline, and the outline has the steps of the small picture. A background that moved by more than half a pixel even hid the smear completely. `blur_mix.slang`
+- **Nothing is reached means the pixel's own color counts, the weight is not left out.** Otherwise the one sample that does hit something decides alone, and the smear turns into dots.
+- **Where nothing moves on its own, all samples count the share.** With half of them the smear had eight steps. The offset of a pixel spans the whole gap between two samples of the same kind for the same reason.
+- **Depth and motion belong to the small picture, so its shift is added, and the pixel itself takes the nearest of the four depths around it.** The color is already sharp there, and a pixel with the color of the trunk and the depth of the sky stays behind as a dotted seam. `post_blur.slang`
+- **`tests/blur.rs` runs `blur_mix.slang` itself in `slangi`, against the mean over time.** The interpreter knows neither `min` nor `length`, so the test brings its own. It also gets the product of a vector and a number wrong from the second part on (`float2(10, 2) * -.9` is `-9, -18` in 2026.24.2), so the test moves only sideways and looks only at red.
+
 ## Upscaling and shaders of the game
 
 - **The upscaler of the light way reads the small picture once for each tile of 8 × 8 pixels**, colour already converted, and shares it: 128 looks instead of 640 at half the resolution. The result is the same to the last bit, `skald perf savings upscale_group` compares both. A tile covers at most 11 pixels of the small picture as long as that is not larger than the big one, otherwise every pixel looks for itself. `raster_smooth.slang`
