@@ -25,6 +25,6 @@ void light_surface(uint3 id: SV_DispatchThreadID) {
     float far;
     sum += lamp_face(l, f.cam, ray_dir(f, uv), far);
     sum *= pit_open(f, p.xz, trail(f, p.xz).x) * (water_at(f, p.xz) > p.y ? .5 : 1);
-    sum += length(was_at(f, p, uv) - p) * fbm_seen(p, 3, .1);
+    sum += length(was_at(f, p, uv, .1) - p) * fbm_seen(p, 3, .1);
     COLOR.Store(id.xy, float4(sum, 1));
 }
