@@ -40,7 +40,7 @@ pub use streets::Streets;
 pub use wounds::Wounds;
 
 use crate::world::World;
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use skald_drive::{
     Car, Surfaces,
     desc::Tune,
@@ -92,7 +92,7 @@ pub struct Vehicle {
     pub ghost: f32,
     lies: bool,
     through: bool,
-    sent: (Vec3, glam::Quat, Vec3, Vec3),
+    sent: (Vec3, Quat, Vec3, Vec3),
     rest: rest::Rest,
     since_crash: f32,
     aground: f32,
@@ -133,9 +133,19 @@ impl World {
     pub fn car_mut(&mut self, id: u32) -> Option<&mut Vehicle> {
         self.garage.as_mut()?.one_mut(id)
     }
-    pub fn on_road(&self, x: f32, z: f32, from: f32) -> Option<f32> {
-        let r = self.garage.as_ref()?.own_road()?;
-        r.surface(Vec3::new(x, from, z)).map(|s| s.0)
+    pub fn on_road(&self, x: f32, z: f32) -> Option<f32> {
+        self.garage.as_ref()?.own_road()?.height(x, z)
+    }
+    pub fn on_track(&self, along: f32, across: f32) -> Option<(Vec3, Quat, f32)> {
+        let r = self.garage.as_ref()?.road()?;
+        let s = r.wrap(along + r.start);
+        let ((mut p, q), half) = (r.pose(s, across), r.at(s).half);
+        if r.desc.on_land() {
+            let g = self.phys.footing(self.height.as_deref(), 0).top(p.x, p.z, p.y + 0.1, 1.0);
+            let bridge = across.abs() <= half && g.entity == 0 && g.y < p.y - 1.0;
+            p.y = if bridge { p.y } else { g.y };
+        }
+        Some((p, q, half))
     }
     pub fn car_of(&self, id: u32) -> Option<u32> {
         let g = self.garage.as_ref()?;

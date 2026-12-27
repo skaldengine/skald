@@ -12,7 +12,7 @@ from site_markdown import esc, markdown, picture_size
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/skaldengine/skald"
 URL = "https://skaldengine.github.io/skald/"
-DOWNLOAD = f"{REPO}/releases/download/v0.3.0/skald-0.3.0-windows-x86_64.zip"
+DOWNLOAD = "https://github.com/skaldengine/hub/releases/latest"
 DRAFTS = {"editor-commands"}
 NAV = [
     ("Begin", [

@@ -7,7 +7,8 @@ fn letters_arrive_and_nonsense_does_not_hurt() {
     let r = Rules::parse("[message.a]\nargs = [\"text 9\", \"0..9\", \"vector\", \"entity\", \"player\"]").unwrap();
     let say = |args: Vec<Value>| Letter::Say { message: 0, at: 77, args };
     let all = [
-        Letter::Begin { session: 5, epoch: 2, scene: "a".into() },
+        Letter::Begin { session: 5, epoch: 2, scene: "a".into(), preload: vec![] },
+        Letter::Begin { session: 5, epoch: 2, scene: "a".into(), preload: vec!["red_car".into(), "x".into()] },
         Letter::Roster(vec![(3, "Ada".into(), false, true, 80, Rank::Helper)]),
         Letter::Pings(vec![(0, 0), (63, 9999)]),
         Letter::Kind(3, "{}".into()),

@@ -95,7 +95,10 @@ impl SceneDesc {
         v
     }
     pub fn load(a: &Folder, name: &str) -> Result<Self> {
-        let s = Self::read(a, name)?;
+        Self::load_with(a, name, &[])
+    }
+    pub fn load_with(a: &Folder, name: &str, more: &[String]) -> Result<Self> {
+        let s = Self::read(a, name, more)?;
         s.verify(a, name)?;
         s.check_flat(name)?;
         s.check_accept(name)?;
@@ -115,7 +118,7 @@ impl SceneDesc {
         s.set_head(&f, t)?;
         Ok(s)
     }
-    pub(super) fn read(a: &Folder, name: &str) -> Result<Self> {
+    pub(super) fn read(a: &Folder, name: &str, more: &[String]) -> Result<Self> {
         let (mut s, mut pre, mut sheets) = (Self::default(), Prefabs::new(a), vec![]);
         s.warnings.clone_from(&pre.known.failed);
         let texts = Self::files(a, name).into_iter().map(|file| a.text(&file).map(|text| (file, text)));
@@ -151,6 +154,8 @@ impl SceneDesc {
         if !sheets.is_empty() {
             object::scene(&mut pre, sheets, &mut s)?;
         }
+        s.brought = more.to_vec();
+        s.preload.extend_from_slice(more);
         for n in s.preload.iter().chain(&a.info.preload) {
             if a.has(&format!("prefabs/{n}.toml")) {
                 pre.plain(n)?;

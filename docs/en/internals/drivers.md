@@ -76,7 +76,7 @@ An address that differs from pixel to pixel is safe there, so most shaders never
 - **`ALL_COMMANDS` does not include the processor.** Whatever it reads after a frame needs `HOST` in the barrier. `device/upload.rs`, `cmd/sync.rs`
 - **Render targets belong to the first queue alone.** Shared ones cannot be compressed on some cards. Buffers can be shared for free. `device/image.rs`, `device/buffer.rs`
 - **New memory is not empty.** Where the processor reads before the card wrote for the first time, the buffer is cleared. `device/buffer.rs`
-- **The head start of a frame grows after every miss** and shrinks to a half within about a second. When Windows wakes the thread too late, the card runs out of work, one frame comes late and the next right behind it. `device/margin.rs`
+- **The head start of a frame grows after every miss** and shrinks only when ten seconds passed without one. When Windows wakes the thread too late, the card runs out of work, one frame comes late. The one after it sleeps all the same, counted from the moment the late one was sent off. Without that sleep it would follow after 3 ms, and the next would wait for two. `device/rest/margin.rs`, `device/rest/planner.rs`
 - **Asking Windows for the used graphics memory is slow**, so one answer is valid for a while. `device/memory.rs`
 - **When the card is full, memory comes from the computer.** That is slow, but the game goes on until textures and meshes made room. `device/memory.rs`
 - **Bottom level structures are built in small groups.** Before they are compacted they need much memory for a short time. `rt/fixed.rs`

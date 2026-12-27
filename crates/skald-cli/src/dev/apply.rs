@@ -1,5 +1,6 @@
 use super::{Dev, cook::Cooked, files::Kind};
 use crate::{
+    crash::lost_card,
     engine::{
         Img,
         measure::{measure, r2},
@@ -18,6 +19,12 @@ struct Snapshot {
     memory: u64,
 }
 
+fn drawn<T>(r: Result<T>) -> Result<Result<T, String>> {
+    match r {
+        Err(e) if lost_card(&e) => Err(e),
+        r => Ok(r.map_err(|e| format!("{e:#}"))),
+    }
+}
 impl Dev {
     pub(super) fn apply(
         &mut self,
@@ -30,9 +37,16 @@ impl Dev {
         let ms = || t.elapsed().as_secs_f32() * 1000.0;
         let blind = s.e.gpu.is_paper();
         let visual = !self.light && !blind && (!cooked.is_empty() || kinds.iter().any(|k| *k != Kind::Sound));
-        let before = if visual { Some(self.snapshot(s)?) } else { None };
+        let before = if visual { drawn(self.snapshot(s))?.ok() } else { None };
         let mut errors = self.install(s, &kinds, cooked);
         s.banner = (!errors.is_empty()).then(|| errors.join("\n"));
+        let after = if visual { Some(drawn(self.snapshot(s))?) } else { None };
+        if let Some(Err(why)) = &after
+            && !errors.contains(why)
+        {
+            errors.push(why.clone());
+            s.banner = Some(errors.join("\n"));
+        }
         errors.extend(s.e.game.script.faults());
         self.id += 1;
         let mut rep = json!({"id": self.id, "files": files, "errors": errors, "ms": ms().round()});
@@ -40,8 +54,7 @@ impl Dev {
             rep["picture"] = json!(unseen::none());
         }
         let mut text = files.join(", ");
-        if let Some(a) = before {
-            let b = self.snapshot(s)?;
+        if let (Some(a), Some(Ok(b))) = (before, after) {
             text += &self.compare(s, &a, &b, errors.is_empty(), &mut rep)?;
         }
         std::fs::write(self.dir.join("change.json"), serde_json::to_vec_pretty(&rep)?)?;

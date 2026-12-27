@@ -1,7 +1,7 @@
 pub(super) use super::boot::{Running, build, load, run};
 use super::{Script, SharedNet, access::Shared, fault::Faults, next::Next, roll::Rolled};
 use crate::{
-    assets::Assets,
+    assets::{Assets, bring},
     files,
     input::{Input, Replay},
     save::settled,
@@ -41,7 +41,7 @@ impl Game {
         Self::start(a, Replay { seed, scene: scene.into(), store, ..fresh(a) })
     }
     pub fn world(a: &Assets, scene: &str) -> Result<World> {
-        build(a, scene, SEED)
+        build(a, scene, &[], SEED)
     }
     pub fn with(a: &Assets, w: World, store: Map<String, Value>) -> Result<Self> {
         Self::begin(a, w, store, SEED)
@@ -60,7 +60,7 @@ impl Game {
         Self { world, script, mark, replay, bot: None, next: None, net, rolled: Default::default(), changes: 0 }
     }
     pub fn drill(a: &Assets, scene: &str, module: &str, store: Map<String, Value>, seed: u64) -> Result<Self> {
-        let mut w = build(a, scene, seed)?;
+        let mut w = build(a, scene, &[], seed)?;
         w.scene.script = Some(module.into());
         Self::begin(a, w, store, seed)
     }
@@ -163,10 +163,10 @@ impl Game {
         }
         let (next, goto) = {
             let mut w = self.world.borrow_mut();
-            (w.prepare.take_if(|s| files::has_scene(s)), w.goto.take_if(|g| files::has_scene(&g.scene)))
+            (w.prepare.take_if(|s| files::has_scene(&s.0)), w.goto.take_if(|g| files::has_scene(&g.scene)))
         };
-        if let Some(scene) = next {
-            wrong.note(self.prepare(a, &scene, self.replay.seed));
+        if let Some((scene, more)) = next {
+            wrong.note(self.prepare(a, &scene, more, self.replay.seed));
         }
         if let Some(g) = goto {
             wrong.note(self.enter(a, g));
@@ -175,7 +175,7 @@ impl Game {
     }
     pub fn lacks(&self) -> Option<String> {
         let w = self.world.borrow();
-        let wanted = w.goto.as_ref().map(|g| &g.scene).or(w.prepare.as_ref());
+        let wanted = w.goto.as_ref().map(|g| &g.scene).or(w.prepare.as_ref().map(|s| &s.0));
         wanted.filter(|s| !files::has_scene(s)).cloned()
     }
     pub fn stands_still(&self) -> bool {
@@ -206,21 +206,24 @@ impl Game {
             }
             w.prepare = None;
         }
-        let Some(scene) = n.wanted() else { return Ok(None) };
-        let (scene, now) = (scene.to_string(), n.is_simulated());
+        let Some((scene, more)) = n.wanted() else { return Ok(None) };
+        let (scene, more, now) = (scene.to_string(), more.to_vec(), n.is_simulated());
         drop(n);
-        self.prepare(a, &scene, self.replay.seed)?;
-        Ok((now || self.is_prepared()).then_some(Goto { scene, seam: None, store: None }))
+        self.prepare(a, &scene, more.clone(), self.replay.seed)?;
+        let ready = now || self.is_prepared();
+        Ok(ready.then_some(Goto { scene, seam: None, store: None, preload: Some(more) }))
     }
     pub(super) fn enter(&mut self, a: &Assets, g: Goto) -> Result<()> {
         part!("change of scene");
-        let ready = self.next.take().filter(|n| n.scene == g.scene);
+        let said = g.brings();
+        let ready = self.next.take().filter(|n| n.scene == g.scene && said.as_ref().is_none_or(|m| *m == n.more));
+        let more = said.or_else(|| ready.as_ref().map(|n| n.more.clone())).unwrap_or_default();
         let mut w = match ready {
             Some(n) => {
                 let w = n.job.join().unwrap_or_else(|_| anyhow::bail!("preparing the scene crashed"));
                 w.map(|w| *w)
             }
-            None => build(a, &g.scene, self.replay.seed),
+            None => build(a, &g.scene, &more, self.replay.seed),
         }
         .with_context(|| format!("scene '{}'", g.scene))?;
         let loaded = g.store.is_some();
@@ -239,7 +242,8 @@ impl Game {
                 old.store.clone()
             }
         };
-        let store = settled(store, a.example_of(&g.scene));
+        let mut store = settled(store, a.example_of(&g.scene));
+        bring(&mut store, &more);
         w.store = store.clone();
         w.store_dirty = true;
         w.desk.carry(&self.world.borrow().desk);

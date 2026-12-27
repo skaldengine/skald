@@ -1,6 +1,6 @@
 use super::{Script, SharedNet, access::Shared, code};
 use crate::{
-    assets::Assets,
+    assets::{Assets, brought_in},
     input::Replay,
     net::{Lasting, Net, Rules},
     save::settled,
@@ -11,20 +11,23 @@ use skald_work::{part, rest, through, within};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 pub(super) fn load(a: &Assets, r: &Replay) -> Result<Running> {
-    let mut w = build(a, &r.scene, r.seed)?;
+    let mut w = build(a, &r.scene, &brought_in(&r.store), r.seed)?;
     w.store = settled(r.store.clone(), a.example_of(&r.scene));
     w.desk.settings.saved = r.settings.clone();
     run(a, w, None, None)
 }
-pub(super) fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
-    through(raise(a, scene, seed)).map(|w| *w)
+pub(super) fn build(a: &Assets, scene: &str, more: &[String], seed: u64) -> Result<World> {
+    through(raise(a, scene, more, seed)).map(|w| *w)
 }
-pub(super) async fn raise(a: &Assets, scene: &str, seed: u64) -> Result<Box<World>> {
+pub(super) async fn raise(a: &Assets, scene: &str, more: &[String], seed: u64) -> Result<Box<World>> {
     let work = async {
         let example = a.example_with_models(scene)?;
         let a = example.as_ref().unwrap_or(a);
         rest().await;
-        let desc = a.scene(scene)?;
+        let knowing = a.knowing(scene, more).await?;
+        let a = knowing.as_ref().unwrap_or(a);
+        rest().await;
+        let desc = a.scene_with(scene, more)?;
         rest().await;
         World::rise(a, scene, desc, seed).await
     };

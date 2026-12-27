@@ -27,6 +27,7 @@ impl Phys {
     }
 }
 const FAR: f32 = 24.0;
+const STEEP: f32 = -0.7;
 pub(super) const END: f32 = 1e5;
 
 pub fn hit_ground(from: Vec3, d: Vec3, limit: f32, h: &Height) -> Option<Hit> {
@@ -51,6 +52,13 @@ pub fn hit_ground(from: Vec3, d: Vec3, limit: f32, h: &Height) -> Option<Hit> {
             for _ in 0..12 {
                 let m = (a + b) * 0.5;
                 if below(m).0 { b = m } else { a = m }
+            }
+            if a > FAR && d.y < STEEP {
+                let p = from + d * a;
+                a += (p.y - h.at(p.x, p.z)) / -d.y;
+                if a > limit {
+                    return None;
+                }
             }
             let p = from + d * a;
             return Some(Hit { entity: 0, pos: p, normal: h.normal(p.x, p.z), dist: a });

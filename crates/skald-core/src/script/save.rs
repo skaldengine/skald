@@ -102,5 +102,5 @@ fn load(lua: &Lua, (slot, store): (String, Option<Table>)) -> R<()> {
         }
     }
     let store = store.map(|t| lua.from_value(Value::Table(t))).transpose()?.unwrap_or(saved);
-    with(lua, |w| w.goto = Some(Goto { scene: head.scene, seam: None, store: Some(store) }))
+    with(lua, |w| w.goto = Some(Goto::restored(head.scene, store)))
 }

@@ -3,6 +3,8 @@ use glam::{Vec2, Vec3};
 
 const CELL: f32 = 12.0;
 const EACH: usize = 4;
+const APART: f32 = 45.0;
+const LAYERS: usize = 3;
 
 #[derive(Clone, Debug, Default)]
 pub struct Grid {
@@ -101,6 +103,32 @@ impl Road {
         }
         Some(at)
     }
+    pub fn height(&self, x: f32, z: f32) -> Option<f32> {
+        let q = Vec2::new(x, z);
+        let near = EACH as f32 * self.step;
+        let mut left = [f32::NAN; LAYERS];
+        let mut top: Option<f32> = None;
+        for n in 0..LAYERS {
+            let next = |i: &u16| {
+                let (at, s) = (*i as f32 * near, &self.list[*i as usize * EACH]);
+                let far = Vec2::new(s.p.x, s.p.z).distance_squared(q);
+                let wide = s.half + s.out[0].max(s.out[1]) + near * 1.5;
+                let new = far <= wide * wide && left[..n].iter().all(|o| self.gap(*o, at).abs() > APART);
+                new.then_some((far, at))
+            };
+            let all = self.grid.near(x, z).iter().filter_map(next);
+            let Some((_, s)) = all.min_by(|a, b| a.0.total_cmp(&b.0)) else { break };
+            left[n] = s;
+            let at = self.drop(q, s);
+            let c = self.at(at.s);
+            let past = (q - Vec2::new(c.p.x, c.p.z)).dot(c.t).abs() > 0.05;
+            if !past && at.t.abs() <= c.half + c.out[(at.t > 0.0) as usize] {
+                let y = self.cut(&c, at.s, at.t).y;
+                top = Some(top.map_or(y, |t| t.max(y)));
+            }
+        }
+        top
+    }
     pub(super) fn places(&self, x: f32, z: f32) -> Vec<Place> {
         let q = Vec2::new(x, z);
         let far = |i: u16| {
@@ -112,14 +140,14 @@ impl Road {
         let mut out: Vec<Place> = vec![];
         for i in near {
             let s = i as f32 * EACH as f32 * self.step;
-            if out.iter().all(|o| self.gap(o.s, s).abs() > 45.0) {
+            if out.iter().all(|o| self.gap(o.s, s).abs() > APART) {
                 let at = self.drop(q, s);
                 let c = self.at(at.s);
                 if out.is_empty() || (q - Vec2::new(c.p.x, c.p.z)).dot(c.t).abs() < 0.3 {
                     out.push(at);
                 }
             }
-            if out.len() == 3 {
+            if out.len() == LAYERS {
                 break;
             }
         }

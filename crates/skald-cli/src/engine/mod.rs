@@ -65,10 +65,11 @@ pub struct Engine {
     pub audio: Option<Audio>,
     pub backlog: Vec<Stamp>,
     scene: String,
+    brought: Vec<String>,
     changes: u32,
     pub stock: Stock,
     base: Needs,
-    ahead: Option<(String, Needs)>,
+    ahead: Option<(String, Vec<String>, Needs)>,
     key: (u64, u8, Option<String>),
     flood: Option<Arc<skald_render::WaterSet>>,
     waiting: Option<Instant>,
@@ -100,7 +101,10 @@ impl Engine {
         Ok(Self::with(gpu, a, r, game, stock, base, size))
     }
     fn with(gpu: Arc<Gpu>, a: Assets, r: Renderer, game: Game, stock: Stock, base: Needs, size: [u32; 2]) -> Self {
-        let (scene, changes) = (game.world.borrow().scene_name.clone(), game.changes);
+        let (scene, brought, changes) = {
+            let w = game.world.borrow();
+            (w.scene_name.clone(), w.scene.brought.clone(), game.changes)
+        };
         Self {
             a,
             cells: r.cells.clone(),
@@ -113,6 +117,7 @@ impl Engine {
             audio: None,
             backlog: vec![],
             scene,
+            brought,
             changes,
             stock,
             base,
@@ -191,8 +196,11 @@ impl Engine {
         self.obey(false);
         self.waiting = None;
         self.slots.clear(&self.r);
-        let scene = self.game.world.borrow().scene_name.clone();
-        let base = self.a.needs(Some(&scene))?;
+        let (scene, more) = {
+            let w = self.game.world.borrow();
+            (w.scene_name.clone(), w.scene.brought.clone())
+        };
+        let base = self.a.needs_for(&scene, &more)?;
         self.a.load_infos(&base.models)?;
         self.a.upload_example(&mut self.r, &scene)?;
         self.renew_needs(base);
@@ -208,7 +216,7 @@ impl Engine {
     }
     #[cfg(feature = "dev")]
     pub fn restock(&mut self) -> Result<()> {
-        let need = self.a.needs(Some(&self.scene))?;
+        let need = self.a.needs_for(&self.scene, &self.brought)?;
         self.renew_needs(need);
         Ok(())
     }
@@ -245,10 +253,12 @@ impl Engine {
         }
         self.r.res.set_materials(m)?;
         self.stock.set_materials(m, &shelf);
-        let mut need = self.a.needs_with(Some(&self.scene), m)?;
+        let mut need = self.a.needs_with(&self.scene, &self.brought, m)?;
         for z in self.game.world.borrow().zones.iter().filter(|z| z.in_world()) {
-            need.add(&self.a.needs_with(Some(&z.desc.scene), m)?);
+            need.add(&self.a.needs_with(&z.desc.scene, &[], m)?);
         }
+        self.a.load_infos(&need.models)?;
+        self.suits(&need)?;
         self.renew_needs(need);
         self.stock.fill_missing(&mut self.r)?;
         if !self.r.res.own.shelf.suits(m) {
