@@ -104,6 +104,8 @@ Cast look(Frame* f, int2 px, float z) {
     float zap = blue2(f, px, 13).x;
     Sight r = {};
     [loop] for (uint k = 0; k < 3; k++) {
+        if (k == 1) HAZY[SLOT].w_c.x = 0;
+        if (k == 2) HAZY[SLOT].w_c.z = 0;
         Sight w = sight(f, uv, d, lo, t * 1.0001 + .0002, hi, k == 0 ? 3 : k * 2 - 2, zap, s);
         if (k == 0) r = w;
         else if (k == 1) r.c.r = w.c.r;

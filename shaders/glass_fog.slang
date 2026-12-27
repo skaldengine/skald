@@ -25,9 +25,13 @@ void hazy(uint which, float3 o, float3 d, float t, bool sky, float3 w, float3 c,
     Hazy h = { o, d, t, kind, halves(w, c), halves(tint, add) };
     HAZY[which * 64 + SLOT] = h;
 }
-void hazy_part(uint part, float c) {
-    uint v = HAZY[SLOT].w_c[part];
-    HAZY[SLOT].w_c[part] = (v & 0xffff) | f32tof16(min(c, 65000)) << 16;
+void hazy_red(float w, float c, float add) {
+    HAZY[SLOT].w_c.x = halves(w, c).x;
+    HAZY[SLOT].tint_add.x = halves(1, add).x;
+}
+void hazy_blue(float w, float c, float add) {
+    HAZY[SLOT].w_c.z = halves(w, c).x;
+    HAZY[SLOT].tint_add.z = halves(1, add).x;
 }
 void hazy_less(uint which, float3 k) {
     uint3 v = HAZY[which * 64 + SLOT].w_c;

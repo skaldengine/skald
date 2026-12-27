@@ -17,14 +17,14 @@ struct Walk {
     Sight r;
 
     float3 colours(float3 c, float t, bool sky, bool bare) {
-        bool seen = SEEN;
+        bool seen = SEEN, fog = foggy(f);
         for (uint k = 0; k < 2; k++) {
             float3 e = fan[k], x;
             if (sky) x = sky_end(f, e, cone);
             else {
                 Spot p = pictured(f, o, e, t, .012 + cone, false);
-                if (p.any && p.t < SKYWARD && !bare) x = behind(f, p.at, cone * p.t * f->res.y * .8 / p.w);
-                else if (bare && !seen || !last_seen(f, o + e * t, x, bare)) continue;
+                if (p.any && p.t < SKYWARD && !(fog && bare)) x = behind(f, p.at, cone * p.t * f->res.y * .8 / p.w);
+                else if (fog && !seen || !last_seen(f, o + e * t, x, fog)) continue;
             }
             x = limit(x, f, 60);
             if (k == 0) c.r = x.r;
@@ -44,8 +44,9 @@ struct Walk {
         }
         if (!bare) r.c += thr * (c + glow);
         else if (band == 3) hazy(HAZY_END, o, d, t, sky, thr, c, 1, glow);
-        else if (band == 0) hazy_part(0, c.r);
-        else hazy_part(2, c.b);
+        else if (HAZY[SLOT].kind == 0) r.c += thr * (c + glow);
+        else if (band == 0) hazy_red(thr.r, c.r, glow.r);
+        else hazy_blue(thr.b, c.b, glow.b);
         done = true;
     }
     [mutating]
