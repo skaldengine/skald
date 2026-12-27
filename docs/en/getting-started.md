@@ -20,7 +20,9 @@ Unknown words are explained in [the glossary](glossary.md).
 
 ## Get Skald
 
-The engine is one folder. Unpack [skald-0.3.0-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.3.0/skald-0.3.0-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
+If you have the [Skald Hub](https://github.com/skaldengine/hub/releases/latest), you need no ZIP: choose *Versions*, then *Install*. You also make and open your projects in the Hub, so you can go on with [your first game in the editor](first-game-editor.md). For the commands on this page you need the folder of the engine. The button with the folder beside the installed version opens it. Use its path wherever this page says `C:\Skald`.
+
+Without the Hub you take the engine alone. It is one folder: unpack [skald-0.3.0-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.3.0/skald-0.3.0-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
 
 In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.3.0-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
 
@@ -115,7 +117,7 @@ Without the `PATH`, write the full path wherever this documentation says `skald`
 
 ### A newer version of Skald
 
-Close the editor and every dev mode. Unpack the new version, then replace the old folder by the new one under the same name, so that your `PATH` stays right. Your games are not in there, unless you made one inside: `skald new` warns about that with `The game is inside the folder of the engine. Move it to a folder of your own before you replace Skald.`
+In the Hub, install it under *Versions*. Without the Hub, close the editor and every dev mode. Unpack the new version, then replace the old folder by the new one under the same name, so that your `PATH` stays right. Your games are not in there, unless you made one inside: `skald new` warns about that with `The game is inside the folder of the engine. Move it to a folder of your own before you replace Skald.`
 
 Then, in each game, run `skald check` before you go on. Keys and functions can change between versions, and the check names every one it no longer knows, with file and line. Whoever wants to be able to go back keeps the old folder under another name and the game under version control.
 
