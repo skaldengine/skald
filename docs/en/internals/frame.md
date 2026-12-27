@@ -59,6 +59,7 @@ These pairs compute the same thing twice. Change both or neither.
 ## Materials and cost
 
 - **Which version of the material step runs depends on what is in the scene**, not on what is in the game. `res/rich.rs`
+- **A wiper is no mark.** What it wipes lies on the windscreen as a decal, but only the glass reads it. While it counted as one, every game with such a car drew all surfaces with the step for decals, and the first car stopped the picture until the driver had made two more programs. `Instance::is_marked`
 - **A list that stays the same moves to the card at the second time.** What changes in every frame costs nothing extra. `frame/kept.rs`
 - **Memory is handed from frame to frame.** Asking for a few MB anew costs more in page faults than filling them. `frame/instances.rs`
 - **Hexagonal tiling uses two cells of three** (after Mikkelsen, JCGT 2022): as expensive as two ordinary layers. `material_hex.slang`
