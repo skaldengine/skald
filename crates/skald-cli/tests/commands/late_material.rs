@@ -1,5 +1,5 @@
 use super::{Project, playing::without_a_card};
-use serde_json::Value;
+use serde_json::{Value, json};
 use skald_asset::RawMesh;
 use std::fs;
 
@@ -15,7 +15,9 @@ fn add(p: &Project, file: &str, text: &str) {
     fs::write(p.0.join(file), p.read(file) + text).unwrap();
 }
 fn told(p: &Project, last: &mut u64) -> String {
-    let c = p.works("change");
+    let out = p.command(env!("CARGO_BIN_EXE_skald")).arg("change").output().unwrap();
+    let c: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(out.status.success(), c["errors"] == json!([]), "{c}");
     let id = c["id"].as_u64().unwrap();
     assert!(id > *last, "nothing was read: {c}");
     *last = id;
