@@ -1,4 +1,6 @@
 mod cost;
+#[cfg(test)]
+mod tests;
 
 use super::crew::{self, Seat};
 use crate::{
