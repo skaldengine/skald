@@ -40,6 +40,8 @@ These pairs compute the same thing twice. Change both or neither.
 - **Rays start a little higher than the error of the mesh** (`lift_at`), because the drawn surface deviates as well. `res/stream/rays.rs`, `rays.slang`
 - **Small things are left out of ray tracing**: they cost more there than one sees. `view/instance.rs`
 - **The remembered light is kept alive only by rays for the picture.** Otherwise the cache keeps itself awake and runs full. `cache_cell.slang`
+- **The light pass reads the fog of the last frame**, because the fog of this frame comes after it. This is right: it takes the fog out of the picture of the last frame. Glass and water come later and read the fog of this frame, so in a fast turn through patchy fog they take out slightly too much or too little. `ray_fog.slang`, `glass_fog.slang`
+- **A new fog image is cleared to 0 before the light pass reads it**, at the start and after a change of the fog quality. 0 means that no light came through, so `last_seen` refuses for one frame and every hit is shaded anew. `frame/fog.rs`
 - **Work lies densely at the beginning of each group of 8 × 8**, so the card has no empty lanes. Leaving out single points saves nothing, it always computes sixteen together. `rt_sparse.slang`, `glass_shade.slang`
 
 ## Denoising and stability
@@ -77,6 +79,10 @@ These pairs compute the same thing twice. Change both or neither.
 
 ## Glass, water, smoke
 
+- **The glass pass shares at most 16384 bytes in a group**, the least that Vulkan promises. No real card is asked before the shader is compiled, and a shader that fails ends the game while it loads, even without glass in the scene. So `Hazy` keeps its colours as half floats: 16132 bytes instead of 20996, and at most 5 of 255 difference in a pixel. `glass_fog.slang`
+- **A colour of split light must not come out of the last picture as it is.** That picture has the fog between camera and point in it, and the glass pass adds that fog once more: crystal in fog became purple. In fog, red and blue are taken from there only if green was too, and then lose the fog together. `colours` in `glass_path.slang`
+- **At the highest quality red, green and blue are three looks through the glass**, each with a weight and a lamp of its own. Reading a colour by a number, as in `c[band]`, may cost the driver a lot: written out for red and blue the pass took 7.5 ms, the first way 17. `hazy_red` in `glass_fog.slang`
+- **The time of the glass pass depends on how the driver translates it**, not only on what it computes. On an Arc A750 the same picture took between 7.6 and 15.6 ms with small changes of the text. Measure after every change, in a scene without fog too. `glass_shade.slang`
 - **Entry and exit of a body come in any order**, so its length counts with a sign. `glass_light.slang`
 - **Haze behind a pane is drawn before the glass**, or the reflection on the pane wobbles too. `frame/effects/haze.rs`
 - **Neighbouring tiles of water differ by at most a factor of two**, or there are cracks. `frame/water/tiles.rs`
