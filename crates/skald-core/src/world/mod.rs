@@ -199,7 +199,7 @@ pub struct World {
     pub grasps: Grasps,
     pub garage: Option<Box<crate::cars::Garage>>,
     pub(crate) models: HashMap<String, Arc<skald_asset::MeshInfo>>,
-    materials: BTreeSet<String>,
+    pub(crate) materials: BTreeSet<String>,
     pub shades: Shades,
     pub steps: Steps,
     pub screens: Screens,
