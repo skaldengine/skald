@@ -39,9 +39,10 @@ impl Maker {
         }
         let dev = &self.gpu.dev;
         let cache = unsafe { dev.create_pipeline_cache(&Default::default(), None)? };
+        let begin = Instant::now();
         let r = self.make(d, hash, How { cache, known: false });
         if r.is_ok() {
-            self.cache.take_in(cache);
+            self.cache.take_in(cache, begin.elapsed());
         }
         unsafe { dev.destroy_pipeline_cache(cache, None) };
         r?.with_context(nothing)

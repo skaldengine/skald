@@ -52,11 +52,21 @@ impl Panes {
         *u = if on { *u | bit } else { *u & !bit };
         self.unseen.retain(|u| u.1 != 0);
     }
-    pub(crate) fn hides(&self, id: u32) -> bool {
-        !self.unseen.is_empty() && self.unseen.iter().any(|u| u.0 == id && u.1 >> self.now & 1 == 1)
-    }
 }
 impl World {
+    pub(crate) fn hidden_here(&self) -> Vec<u32> {
+        let mut all = vec![];
+        for (id, _) in self.panes.unseen.iter().filter(|u| u.1 >> self.panes.now & 1 == 1) {
+            for one in self.tree.stretch(*id) {
+                all.push(one);
+                let parts = self.car(one).into_iter().flat_map(|v| v.things());
+                all.extend(parts.flat_map(|t| self.tree.stretch(t)));
+            }
+        }
+        all.sort_unstable();
+        all.dedup();
+        all
+    }
     pub fn split(&mut self, n: usize, layout: Layout, gap: f32) {
         let (cam, mirror) = (self.cam, self.panes.mirror.take());
         let seen = mirror.and_then(|_| self.panes.more.pop());

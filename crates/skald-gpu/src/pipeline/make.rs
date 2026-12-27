@@ -13,7 +13,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const OFTEN: Duration = Duration::from_secs(30);
+const SHORT: Duration = Duration::from_secs(1);
 const PATIENCE: Duration = Duration::from_secs(1);
 static OPEN: Mutex<Vec<Weak<Cache>>> = Mutex::new(vec![]);
 
@@ -72,14 +72,14 @@ impl Cache {
             self.write();
         }
     }
-    pub fn take_in(&self, own: vk::PipelineCache) {
+    pub fn take_in(&self, own: vk::PipelineCache, took: Duration) {
         let Some(_alone) = self.busy.try_write_for(PATIENCE).filter(|_| self.raw != vk::PipelineCache::null()) else {
             return;
         };
         if let Err(e) = unsafe { self.gpu.dev.merge_pipeline_caches(self.raw, &[own]) } {
             log::debug!("a pipeline is not kept for the next start: {e}");
         }
-        if self.stored.lock().1.elapsed() > OFTEN {
+        if is_due(took, self.stored.lock().1.elapsed()) {
             self.write();
         }
     }
@@ -98,6 +98,9 @@ impl Cache {
             std::fs::remove_file(&tmp).ok();
         }
     }
+}
+fn is_due(took: Duration, since: Duration) -> bool {
+    took.max(since) >= SHORT
 }
 pub fn keep_pipelines() {
     let all: Vec<_> = OPEN.lock().iter().filter_map(Weak::upgrade).collect();
@@ -126,4 +129,11 @@ impl Maker {
             Built::Skipped => {}
         }
     }
+}
+
+#[test]
+fn a_long_program_is_stored_at_once_and_short_ones_together() {
+    let ms = Duration::from_millis;
+    assert!(is_due(ms(1200), ms(0)) && is_due(ms(5), ms(1000)));
+    assert!(!is_due(ms(5), ms(300)));
 }

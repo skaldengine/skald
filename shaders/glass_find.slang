@@ -50,7 +50,7 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
                 r.Direction = d;
                 r.TMin = lo;
                 r.TMax = hi;
-                q.TraceRayInline(RaytracingAccelerationStructure(f->clear_world), RAY_FLAG_NONE, 0xff, r);
+                q.TraceRayInline(RaytracingAccelerationStructure(f->clear_world), RAY_FLAG_NONE, SHOWN, r);
                 while (q.Proceed()) {
                     if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
                     Instance* i = f->instances + q.CandidateInstanceID();

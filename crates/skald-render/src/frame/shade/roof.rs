@@ -1,14 +1,10 @@
 use super::{
-    casters::{MOST_THINGS, Stage, stamp},
+    casters::{MOST_THINGS, Stage, casts, stamp},
     gpu::{SightGpu, Work},
     lists::{Lists, NODES, SIGHTS},
     plan,
 };
-use crate::{
-    AirGpu,
-    frame::Ctx,
-    view::{I_CLEAR, I_UNSEEN},
-};
+use crate::{AirGpu, frame::Ctx};
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec2, Vec3, Vec4};
 use skald_gpu::{Bind, Bound, Buffer, Cmd, Gpu, Image, ImageDesc, Steps, vk};
@@ -189,7 +185,7 @@ fn under(s: &Stage, fit: &Fit) -> Under {
     let found = gather(s.things.len().min(MOST_THINGS), GRAIN, |r, out| {
         out.extend(r.filter_map(|k| {
             let (i, row) = (&s.things[k], &s.table[k]);
-            if !i.rt || i.skinned.is_some() || i.dissolve >= 0.5 || row.flags & (I_CLEAR | I_UNSEEN) != 0 {
+            if i.skinned.is_some() || !casts(i, row.flags) {
                 return None;
             }
             let m = &s.meshes[i.mesh as usize];

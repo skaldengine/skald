@@ -11,6 +11,7 @@ use std::{
 
 const SIZE: [u32; 2] = [320, 180];
 const PATIENCE: Duration = Duration::from_secs(300);
+const SNOW: [&str; 2] = ["snow_fresh", "snow_packed"];
 const FILES: [(&str, &str); 12] = [
     ("games/t/game.toml", "title = \"t\"\nstart = \"menu\"\nheight = \"none\"\nload = \"scene\"\n"),
     ("games/t/materials.toml", ""),
@@ -33,6 +34,13 @@ impl Place {
         for (f, t) in FILES {
             std::fs::create_dir_all(dir.join(f).parent().unwrap()).unwrap();
             std::fs::write(dir.join(f), t).unwrap();
+        }
+        let textures = dir.join("games/t/textures");
+        std::fs::create_dir_all(&textures).unwrap();
+        for (set, part) in SNOW.iter().flat_map(|s| ["base", "norm", "orm", "height"].map(|p| (s, p))) {
+            image::RgbImage::from_pixel(4, 4, image::Rgb([128, 128, 255]))
+                .save(textures.join(format!("{set}_{part}.png")))
+                .unwrap();
         }
         Self(dir)
     }
