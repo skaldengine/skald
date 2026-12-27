@@ -7,7 +7,7 @@ float frames_mirrored(Scene f, float3 p, float2 uv, float2 way, float rough) {
     float4 q = mul(f.vp_prev, float4(p, 1));
     if (q.w <= 0) return LONG * 2;
     float2 still = q.xy / q.w * .5 + .5 - uv + f.jitter * f.res_inv;
-    float soft = (.004 + 2.5 * rough * rough) * f.res.y;
+    float soft = (.0012 + 2.5 * rough * rough) * f.res.y;
     return soft / max(length((way - still) * f.res), 1e-3);
 }
 bool unbroken(uint normal, uint depth, int2 px, int2 most, float3 n, float z) {
