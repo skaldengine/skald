@@ -173,7 +173,7 @@ impl World {
     fn check_livery(&self, make: &Make, d: &EntityDesc) -> Result<()> {
         let models = make.models().chain([&d.model]);
         let all: BTreeSet<&String> = models.flat_map(|m| self.materials_of(m)).collect();
-        let own = d.paint.iter().filter(|p| !all.is_empty() && !make.desc.paint.contains_key(p.0));
+        let own = d.paint.iter().filter(|p| !all.is_empty() && make.desc.paint.get(p.0) != Some(p.1));
         for (from, to) in own {
             ensure!(all.contains(from), "paint: car '{}' has no material '{from}'. Available: {all:?}", make.name);
             ensure!(self.materials.contains(to), "paint: material '{to}' is missing in materials.toml");

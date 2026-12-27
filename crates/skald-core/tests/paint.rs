@@ -56,4 +56,5 @@ fn a_car_says_which_materials_it_has() {
     g.eval("add({ lack = 'blue', alloy = 'chrome' })").unwrap();
     assert_eq!(wears(&g, "rim"), [("alloy".to_string(), "chrome".to_string())]);
     assert!(wears(&g, "shell").contains(&("lack".to_string(), "blue".to_string())));
+    g.eval("add({ gone = 'red' })").unwrap();
 }
