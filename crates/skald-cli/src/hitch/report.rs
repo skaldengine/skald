@@ -28,7 +28,8 @@ pub fn report(s: &Session, log: &Log, k: usize, mid: f32) -> Value {
         "gpu": l.name, "driver": l.driver, "output": s.e.size, "scale": r2(f.scale),
         "passes_now_and_usual": passes,
         "low_latency": hold(&f.hold),
-        "columns": ["at_ms", "ms", "step", "draw", "wait", "gpu", "fetch", "overslept", "margin", "queue"],
+        "columns": ["at_ms", "ms", "step", "draw", "wait", "gpu", "fetch", "overslept", "margin", "queue", "turn", "nap",
+                    "dry", "scale"],
         "frames": log.frames.iter().map(|x| row(x, f)).collect::<Vec<_>>(),
         "beside": marks.iter().map(|m| beside(m, f)).collect::<Vec<_>>(),
         "replay_frame": f.replay,
@@ -47,7 +48,8 @@ pub fn hold(h: &Hold) -> Value {
 fn row(x: &Frame, f: &Frame) -> Value {
     let h = &x.hold;
     let own = [x.real, x.step, x.draw, x.wait, x.gpu, h.fetch, h.overslept, h.margin, h.queue].map(r2);
-    std::iter::once(after(x.at, f)).chain(own).collect::<Vec<_>>().into()
+    let more = [h.turn, h.nap, h.dry as u8 as f32, x.scale].map(r2);
+    std::iter::once(after(x.at, f)).chain(own).chain(more).collect::<Vec<_>>().into()
 }
 fn beside(m: &Mark, f: &Frame) -> Value {
     let end = after(m.end, f);

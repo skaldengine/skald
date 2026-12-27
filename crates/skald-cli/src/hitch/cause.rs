@@ -36,6 +36,9 @@ pub fn causes(f: &Frame, before: &[&Frame], marks: &[Mark]) -> Vec<String> {
         let margin = f.hold.margin;
         out.push((0.0, format!("The graphics card ran out of work, low latency left a margin of {margin:.1} ms")));
     }
+    if let Some(p) = before.last().and_then(|p| hurried(f, p, mid(|f| f.real))) {
+        out.push(p);
+    }
     let known: f32 = out.iter().map(|o| o.0).sum();
     let late = f.real - mid(|f| f.real);
     if known < late * 0.4 && f.wait - mid(|f| f.wait) > LEAST {
@@ -52,6 +55,17 @@ pub fn causes(f: &Frame, before: &[&Frame], marks: &[Mark]) -> Vec<String> {
     near.sort_by(|a, b| b.0.total_cmp(&a.0));
     out.extend(near);
     out.into_iter().map(|o| o.1).collect()
+}
+
+fn hurried(f: &Frame, last: &Frame, usual: f32) -> Option<(f32, String)> {
+    let both = f.real + last.real;
+    let even = last.real < usual * 0.5 && both < usual * 2.4 && f.wait > usual;
+    even.then(|| {
+        let (now, was) = (f.real, last.real);
+        let text = "Uneven frames, no lost time: the frame before did not wait for the graphics card, this one waited \
+                    for two";
+        (now - usual, format!("{text} ({was:.1} and {now:.1} ms instead of twice {usual:.1} ms)"))
+    })
 }
 
 fn beside(f: &Frame, marks: &[Mark]) -> Vec<(f32, String)> {
@@ -132,6 +146,17 @@ mod tests {
         let c = causes(&bad, &usual.iter().collect::<Vec<_>>(), &[]);
         assert!(c[0].starts_with("The screen or the desktop") && c[1].starts_with("The operating system"), "{c:?}");
         assert!(c[2].contains("margin of 1.5 ms") && c.len() == 3, "{c:?}");
+    }
+    #[test]
+    fn a_frame_that_waits_for_two_is_told_from_a_slow_one() {
+        let t = Instant::now();
+        let mut usual: Vec<_> = (0..20).map(|_| frame(t, 48.2, 2.0, &[])).collect();
+        let bad = Frame { wait: 78.7, ..frame(t, 81.3, 2.0, &[]) };
+        let told = |usual: &[Frame]| causes(&bad, &usual.iter().collect::<Vec<_>>(), &[]);
+        assert!(told(&usual)[0].starts_with("Waiting for the graphics card"));
+        usual.push(frame(t, 3.1, 2.0, &[]));
+        let c = told(&usual);
+        assert!(c.len() == 1 && c[0].ends_with("(3.1 and 81.3 ms instead of twice 48.2 ms)"), "{c:?}");
     }
     #[test]
     fn nothing_slower_blames_nobody() {

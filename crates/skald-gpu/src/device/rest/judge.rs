@@ -31,6 +31,7 @@ pub fn judge(p: Plan, s: Seen) -> Verdict {
         (true, _) if held > 0 && held >= over => Verdict::Screen,
         (true, _) => Verdict::Late((p.margin + over - held).max(p.margin + STEP)),
         (false, Some(free)) => Verdict::OnTime((p.margin - (free - s.sent) - held).max(0)),
+        (false, None) if s.now - s.sent < STEP => Verdict::OnTime((p.margin - held).max(0)),
         (false, None) => Verdict::Unknown,
     }
 }
@@ -46,7 +47,12 @@ mod tests {
     fn a_picture_on_time_tells_how_much_it_needed() {
         assert_eq!(judge(PLAN, seen(10_700, false, Some(12_000), 0)), Verdict::OnTime(700));
         assert_eq!(judge(PLAN, seen(9_000, false, Some(12_000), 0)), Verdict::OnTime(0));
-        assert_eq!(judge(PLAN, seen(11_000, false, None, 0)), Verdict::Unknown);
+    }
+    #[test]
+    fn a_card_that_is_done_right_after_the_picture_came_needed_the_whole_margin() {
+        let s = seen(11_000, false, None, 0);
+        assert_eq!(judge(PLAN, s), Verdict::OnTime(2_000));
+        assert_eq!(judge(PLAN, Seen { now: 15_000, ..s }), Verdict::Unknown);
     }
     #[test]
     fn a_late_one_asks_for_what_was_missing_and_at_least_a_step() {

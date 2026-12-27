@@ -85,13 +85,10 @@ impl Gpu {
             let mut s = self.rest.state.lock();
             let fetch = (s.hold.fetch * 1000.0) as i64;
             let free = free.map(|t| self.rest.at(t));
-            announce({
-                let seen = Seen { now: self.rest.at(now), sent: s.sent, dry: s.hold.dry, free, fetch };
-                s.planner.review(seen)
-            });
-            let card = s.planner.card(last);
+            let seen = Seen { now: self.rest.at(now), sent: s.sent, dry: s.hold.dry, free, fetch };
+            let (nap, pause) = s.planner.rest(seen, last, work.as_micros() as i64);
+            announce(pause);
             let margin = s.planner.margin();
-            let nap = free.map_or(0, |f| s.planner.nap(f, card, work.as_micros() as i64));
             (Duration::from_micros(nap as u64), Duration::from_micros(margin as u64))
         };
         let overslept = nap(nap_for);
