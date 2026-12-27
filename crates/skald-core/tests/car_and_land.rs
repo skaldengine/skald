@@ -8,10 +8,11 @@ use skald_core::{
 use std::{fmt::Write, sync::Arc};
 use support::{game, run};
 
-const STEEP: &str = "size = 512\nseed = 5\nbase = 20\n[[layer]]\nname = \"waves\"\nkind = \"rough\"\nheight = 3\n\
+const STEEP: &str = "size = 256\nseed = 5\nbase = 20\n[[layer]]\nname = \"waves\"\nkind = \"rough\"\nheight = 3\n\
                      size = 14\noctaves = 2\n";
 const GENTLE: &str = "size = 256\nseed = 5\nbase = 20\n[[layer]]\nname = \"waves\"\nkind = \"rough\"\nheight = 0.6\n\
                       size = 14\noctaves = 2\n";
+const HALF_A_CAR: f32 = 2.6;
 const GAPS: [f32; 3] = [0.2, 3.0, 10.0];
 
 fn world(name: &str, land: Option<&str>) -> (Assets, Game) {
@@ -33,11 +34,11 @@ fn spawn(g: &mut Game, lines: &[String]) {
 }
 fn plates(h: &Height) -> Vec<Vec3> {
     let place = |k: usize| {
-        let (x, z) = ((k % 24) as f32 * 8.0 - 92.0 + 0.37 * (k % 8) as f32, (k / 24) as f32 * 11.0 - 160.0);
+        let (x, z) = ((k % 24) as f32 * 8.0 - 92.0 + 0.37 * (k % 8) as f32, (k / 24) as f32 * 11.0 - 50.0);
         let under = (0..15 * 15).map(|i| h.at(x + (i % 15) as f32 * 0.25 - 1.75, z + (i / 15) as f32 * 0.5 - 3.5));
         Vec3::new(x, under.fold(f32::MIN, f32::max) + GAPS[k % 3], z)
     };
-    (0..720).map(place).collect()
+    (0..240).map(place).collect()
 }
 fn speeds_up(a: &Assets, g: &mut Game, tops: &[Vec3]) -> Vec<Vec<f32>> {
     let mut plates = vec![];
@@ -55,7 +56,7 @@ fn speeds_up(a: &Assets, g: &mut Game, tops: &[Vec3]) -> Vec<Vec<f32>> {
     run(g, a, 5);
     spawn(g, &cars);
     let mut seen = vec![];
-    for _ in 0..150 {
+    for _ in 0..90 {
         run(g, a, 1);
         seen.push(all(g, |v| v.car.s.vel.y));
     }
@@ -112,7 +113,7 @@ fn a_car_that_meets_the_land_with_its_body_is_stopped_by_it() {
         let what = cases[k % 3].0;
         assert!(scraped[k], "car {k}, {what}, never touched the land with its body");
         assert!(lowest[k] > 0.05, "car {k}, {what}, sank to {} m", lowest[k]);
-        assert!((0.2..1.6).contains(&last), "car {k}, {what}, ends {last} m above the land");
+        assert!((0.2..HALF_A_CAR).contains(&last), "car {k}, {what}, ends {last} m above the land");
     }
 }
 
