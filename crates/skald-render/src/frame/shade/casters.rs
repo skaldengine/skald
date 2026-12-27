@@ -42,9 +42,14 @@ pub fn casters(s: &Stage, all: &[Option<Cascade>], lamps: &LampShadows) -> Vec<C
     gather(most, GRAIN, |r, out| out.extend(r.filter_map(|k| caster(s, all, lamps, k))))
 }
 
+pub fn casts(i: &Instance, flags: u32) -> bool {
+    let posed = i.skinned.is_none() || flags & I_UNSEEN == 0;
+    i.rt && i.dissolve < 0.5 && flags & I_CLEAR == 0 && posed
+}
+
 fn caster(s: &Stage, all: &[Option<Cascade>], lamps: &LampShadows, k: usize) -> Option<Caster> {
     let (i, row) = (&s.things[k], &s.table[k]);
-    if !i.rt || i.dissolve >= 0.5 || row.flags & (I_CLEAR | I_UNSEEN) != 0 {
+    if !casts(i, row.flags) {
         return None;
     }
     let m = &s.meshes[i.mesh as usize];
