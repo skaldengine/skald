@@ -139,12 +139,13 @@ impl World {
     pub fn on_track(&self, along: f32, across: f32) -> Option<(Vec3, Quat, f32)> {
         let r = self.garage.as_ref()?.road()?;
         let s = r.wrap(along + r.start);
-        let (mut p, q) = r.pose(s, across);
+        let ((mut p, q), half) = (r.pose(s, across), r.at(s).half);
         if r.desc.on_land() {
             let g = self.phys.footing(self.height.as_deref(), 0).top(p.x, p.z, p.y + 0.1, 1.0);
-            p.y = if g.entity == 0 && g.y < p.y - 1.0 { p.y } else { g.y };
+            let bridge = across.abs() <= half && g.entity == 0 && g.y < p.y - 1.0;
+            p.y = if bridge { p.y } else { g.y };
         }
-        Some((p, q, r.at(s).half))
+        Some((p, q, half))
     }
     pub fn car_of(&self, id: u32) -> Option<u32> {
         let g = self.garage.as_ref()?;
