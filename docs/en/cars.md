@@ -157,7 +157,7 @@ From here: other tyres, wings or a gearbox are a line each in `cars/mine.toml`, 
 
 Everything is optional. What is missing comes from `preset`, and without one from the hatchback. `skald car list` shows all cars, `skald car test <name>` drives one over a test field and prints its [numbers](#measuring-a-car).
 
-A car that stands in a scene is loaded with it. One that only a script creates has to be listed under [`preload`](scene-format.md#gametoml).
+A car that stands in a scene is loaded with it. One that only a script creates has to be listed under [`preload`](scene-format.md#gametoml). If the player chooses it, name it with the [change of scene](scripting.md#models-for-one-visit) instead, then only the cars of this race are loaded.
 
 The origin of a car is on the ground, in the middle between the axles. Forward is −z.
 

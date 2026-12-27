@@ -30,6 +30,7 @@ use skald_core::files::Workspace;
 use skald_edit::Project;
 use skald_render::MaterialDesc;
 use std::{
+    collections::BTreeSet,
     path::{Path, PathBuf},
     sync::mpsc::Receiver,
     time::{Duration, Instant},
@@ -56,6 +57,8 @@ pub struct Dev {
     requests: Receiver<Request>,
     open: server::Open,
     held: Vec<Request>,
+    owed: BTreeSet<String>,
+    behind: bool,
     game: String,
     project: Option<Project>,
 }
@@ -94,6 +97,8 @@ impl Dev {
             requests,
             open,
             held: vec![],
+            owed: BTreeSet::new(),
+            behind: false,
             game: game.into(),
             project: None,
         })

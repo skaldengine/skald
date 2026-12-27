@@ -56,10 +56,8 @@ pub(in crate::script) fn track(lua: &Lua) -> R<Option<Table>> {
 }
 pub(in crate::script) fn track_at(lua: &Lua, along: f32, across: f32) -> R<(Option<V3>, Option<f32>, Option<f32>)> {
     with(lua, |w| {
-        let Some(r) = w.garage.as_ref().and_then(|g| g.road()) else { return (None, None, None) };
-        let s = r.wrap(along + r.start);
-        let (p, q) = r.pose(s, across);
-        (Some(V3(p)), Some(q.to_euler(EulerRot::YXZ).0.to_degrees()), Some(r.at(s).half))
+        let Some((p, q, half)) = w.on_track(along, across) else { return (None, None, None) };
+        (Some(V3(p)), Some(q.to_euler(EulerRot::YXZ).0.to_degrees()), Some(half))
     })
 }
 pub(in crate::script) fn describe(kind: &str, t: &Table, by: u32) -> R<()> {

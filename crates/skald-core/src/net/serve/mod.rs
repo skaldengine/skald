@@ -125,9 +125,9 @@ impl Serve {
 }
 impl Net {
     fn begin(&mut self, k: usize) {
-        let scene = self.scene.clone();
+        let (scene, preload) = (self.scene.clone(), self.brings.clone());
         let Some(s) = self.role.serve() else { return };
-        let b = Letter::Begin { session: s.session, epoch: s.epoch, scene };
+        let b = Letter::Begin { session: s.session, epoch: s.epoch, scene, preload };
         let b = b.write(&self.rules);
         s.write(k, &b);
     }

@@ -69,7 +69,10 @@ impl Drop for Busy<'_> {
 
 impl Assets {
     pub fn scene(&self, name: &str) -> Result<SceneDesc> {
-        let mut s = SceneDesc::load(self, name)?;
+        self.scene_with(name, &[])
+    }
+    pub fn scene_with(&self, name: &str, more: &[String]) -> Result<SceneDesc> {
+        let mut s = SceneDesc::load_with(self, name, more)?;
         if let Some(n) = s.land.clone() {
             let at = || format!("scenes/{name}.toml, land");
             ensure!(s.height.is_none(), "{}: a scene has either land or height, not both", at());

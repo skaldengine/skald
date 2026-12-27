@@ -105,7 +105,7 @@ mind = { is = "guard", team = "ruin", route = [[-2, 0, 15], [3, 0, 16]], set = {
 ] } }
 "#;
 
-fn without_a_card(p: &Project) -> Editor {
+pub fn without_a_card(p: &Project) -> Editor {
     let log = p.0.parent().unwrap().join("dev.txt");
     let to = File::create(&log).unwrap();
     let mut c = p.command(env!("CARGO_BIN_EXE_skald"));

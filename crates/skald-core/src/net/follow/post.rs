@@ -1,6 +1,6 @@
 use super::{
     super::{Deed, Net, Player, letters::Letter, stage::led},
-    Follow,
+    Call, Follow,
 };
 use skald_net::{
     conn::TALK,
@@ -25,14 +25,14 @@ impl Net {
         let now = self.now;
         let Some(f) = self.role.follow() else { return };
         match l {
-            Letter::Begin { session, epoch, scene } => {
+            Letter::Begin { session, epoch, scene, preload } => {
                 if f.here == Some((session, epoch)) {
                     f.kinds.clear();
                     f.again(now);
                     f.next = None;
                     self.tell_ready();
-                } else if plain(&scene) {
-                    f.next = Some((session, epoch, scene));
+                } else if plain(&scene) && preload.iter().all(|n| plain(n)) {
+                    f.next = Some(Call { session, epoch, scene, preload });
                 }
             }
             Letter::Roster(all) => {

@@ -1,4 +1,8 @@
-use super::{Dev, cook::Cooked, files::Kind};
+use super::{
+    Dev,
+    cook::Cooked,
+    files::{Art, Kind},
+};
 use crate::{session::Session, tools::types::renew};
 use anyhow::Result;
 use skald_core::script::gather;
@@ -27,9 +31,16 @@ impl Dev {
             self.install_art(s, cooked, &mut o);
         }
         o.world |= kinds.contains(&Kind::Anims) && s.error.is_some();
+        if kinds.contains(&Kind::Materials) {
+            o.world |= self.behind;
+            for n in std::mem::take(&mut self.owed) {
+                self.kitchen.start(Art::Model(n), s.e.a.cook.clone());
+            }
+        }
         if o.world {
             s.e.a.shelf.refresh();
             let r = self.world(s);
+            self.behind = r.is_err();
             if r.is_ok() {
                 s.error = None;
             }
@@ -77,7 +88,7 @@ impl Dev {
     fn install_art(&mut self, s: &mut Session, cooked: Vec<Cooked>, o: &mut Outcome) {
         let mut skinned = false;
         let road = s.e.game.world.borrow().scene.road.clone();
-        for c in cooked {
+        for c in self.dressed(s, cooked, o) {
             match c {
                 Cooked::Set(n, Ok(_)) if s.e.r.res.partial && !s.e.r.res.sets.contains_key(&n) => {}
                 Cooked::Model(n, Ok(m)) if s.e.r.res.partial && !s.e.r.res.mesh_ids.contains_key(&n) => {
@@ -110,6 +121,17 @@ impl Dev {
             s.e.r.res.drop_skinned();
         }
         o.check(s.e.r.res.commit());
+    }
+    fn dressed(&mut self, s: &Session, mut cooked: Vec<Cooked>, o: &mut Outcome) -> Vec<Cooked> {
+        let names = s.e.r.res.names();
+        cooked.retain(|c| {
+            let Cooked::Model(n, Ok(m)) = c else { return true };
+            let Some(why) = names.lacks(n, &m.info.materials) else { return true };
+            o.errors.push(why);
+            self.owed.insert(n.clone());
+            false
+        });
+        cooked
     }
     fn materials(&mut self, s: &mut Session) -> Result<()> {
         let m = s.e.a.materials()?;

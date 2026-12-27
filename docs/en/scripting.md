@@ -209,7 +209,7 @@ Files from anywhere on the computer come in with [`skald import`](importing.md),
 | `world:all(what)` | List of entities with this tag or this model. Without argument: all of them |
 | `world:copies(model, pos, radius)` | How many scattered copies of a model there are, optionally only around a place. Counts `[[scatter]]` without `collide`, whose copies are not entities |
 | `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). With `prefab = "camp"` it places a [prefab](scene-format.md#prefab-a-group-of-things-as-one) and returns an entity that carries everything fixed in it: move or remove it, and the rest follows. Characters and loose bodies are free. Ropes, joints, vehicles, volumes and cloths come along: what is tied to the world in the file of the prefab is tied to that entity. `[[decal]]` only shows where a scene places the prefab. Its keys are `prefab`, `name`, `pos`, `rot`, `scale` and `ground`. |
-| `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
+| `world:ground(x, z, y)` | Height of the terrain or of the race track on it, whichever is higher: what a ray straight down finds if nothing else stands there. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
 | `world:spline(name)`, `world:ground_kind(x, z)`, `world:region(pos)`, `world:plants(pos, radius)`, `world:cut_plant(id)` | Roads, ground and plants of a [landscape](land.md#in-scripts) |
 | `world:dig(pos, radius, depth, options)`, `world:dug(pos)` | [Dig](land.md#digging) into the ground of a landscape or pile it up |
 | `world:water(x, z, y)` | `{ y, depth, flow, normal, name }`: water level, depth in metres, current as a vector, direction of the surface and name of the water. With `y` the water that counts at that height, if several lie above each other. nil where there is no water |
@@ -219,14 +219,14 @@ Files from anywhere on the computer come in with [`skald import`](importing.md),
 | `world:rays(from, dirs, max, options)` | Many rays in one call, computed on several cores: feelers of a swarm, a radar, cover behind a hundred points. `from` is one point or as many as there are directions. With `points = true` the list holds points instead of directions, and each ray ends at its point. `radius` makes them spheres. The other options are those of `world:ray`. Returns columns: `dist[i]` (`max` if nothing was hit), `pos[i]`, `normal[i]` (zero if nothing was hit), `entity[i]` (only where there is one), and `free`, the number of rays that hit nothing. |
 | `world:ray(from, dir, max, options)` | First hit as `{ pos, normal, dist, entity, plant, building }` or nil. `entity` is nil for terrain. `plant` is the id of a tree or rock of a [landscape](land.md#biomes), `building` that of a house of the [simulation](simulation.md). Characters are not hit. `options` is a table: `ignore = e` lets the ray through a thing, for example the one it starts in, `soil = false` leaves out the terrain, `loose = false` what lies around loose, `fixed = false` what stands fast, and `limbs = true` counts ragdolls and debris. |
 | `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
-| `world:prepare(scene)` | Build a scene in the background and fetch its models and textures |
+| `world:prepare(scene, options)` | Build a scene in the background and fetch its models and textures. `options` knows [`preload`](#models-for-one-visit) |
 | `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |
 | `world.restored` | True if the scene comes out of a [save](saving.md) or a world that stays, and not from its file |
 | `world.show_physics` | Draws [colliders, joints and cloth](physics.md#in-scripts) over the picture. Read and write, false |
 | `world:near(pos, far, what)` | List of the entities within `far` metres, nearest first. `what` is a tag, a model or a name. Without it: everything that can move |
 | `world:track_wet()`, `world:rate_car(name, changes)` | How wet the [line and the rest of the road](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md#weather-in-a-race) are, two numbers; [how fast a car is](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md#how-fast-is-a-car) |
 | `world:track()` | The [race track](racing.md) of the scene or nil: `{ name, title, length, goal, closed, sectors, slots, corners }`. `goal` is the distance from start to finish, on a stage it is shorter than the road |
-| `world:track_at(s, across)` | A place on it, `s` metres from the start and `across` metres from the middle (right is positive): `pos, yaw, half`, where `half` is half the width of the road there |
+| `world:track_at(s, across)` | A place on it, `s` metres from the start and `across` metres from the middle (right is positive): `pos, yaw, half`, where `pos` lies on the road and `half` is half the width of the road there |
 | `world:traffic()` | The [traffic](traffic.md#in-scripts) of the scene or nil: its cars, junctions and lights, and the way from one place to another |
 | `world:zone(name)` | Is this [zone](scene-format.md#zone-parts-of-a-large-world) complete? |
 | `world:shoot{ from, dir, range, … }` | Everything a shot hits, one after the other, characters too: [`world:shoot`](weapons.md#worldshoot). It hurts nobody |
@@ -272,7 +272,26 @@ A model that no scene mentions has to be listed under `preload` in `game.toml` b
 
 `world:load("cave")` is a cut: the new scene begins from its file, only `store` and the music come along. The music plays on until the new scene chooses another. Loops of the old scene and its script fade out, unless the new one names them within a second. Call `world:prepare("cave")` some seconds earlier and there is no waiting.
 
-With a second argument the change is seamless. The player walks from one scene into the next and sees nothing of it:
+#### Models for one visit
+
+What a player chooses is not known when the scene file is written: six cars out of twenty-five, the armour somebody wears. Name it with the change of scene:
+
+```lua
+local cars = { "coupe", "van", "racer" }
+world:prepare("ring", { preload = cars })  -- optional, some seconds earlier
+world:load("ring", { preload = cars })
+```
+
+- The names are those of [`preload`](scene-format.md#gametoml) in a scene file: models, characters, cars, prefabs, materials and `"weapons/*"`. A car brings everything along that its file names, wheels, calipers and loose parts too.
+- They come on top of what the scene names itself, stay as long as the scene and go with it. This saves graphics memory only with [`load = "scene"`](scene-format.md#gametoml), because otherwise everything stays loaded.
+- A plain `world:load("ring")` takes what `world:prepare` was told. If the two lists differ, the scene is built again with the list of `world:load`.
+- A name that does not exist is an error that says so.
+- A [saved game](saving.md), `skald restart` and the other players in a [network game](networking.md) get the same list.
+- `skald build` packs every model and character that a script names in quotes, and all files in `cars/`, as soon as one script contains `preload =`. A name put together from pieces has to stand in quotes somewhere.
+
+#### Without a cut
+
+With `shift` in the second argument the change is seamless. The player walks from one scene into the next and sees nothing of it:
 
 ```lua
 -- in the gorge, when the player enters the tunnel
@@ -346,7 +365,7 @@ Read only:
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
 | `e:ignite(pos)`, `e:extinguish()` | Set it on [fire](materials.md#fire), at this place or at its foot, and put it out. `ignite` returns whether it burns now |
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. A boat only loses its deck and goes on floating. |
-| `e:paint{ material = "other", … }` | Exchange materials of this one entity, `e:paint{}` gives the old ones back |
+| `e:paint{ material = "other", … }` | Exchange materials of this one entity. Every call replaces the whole list, so put all exchanges into one call; `e:paint{}` gives the old ones back. A material the model does not have is an error that names those it has. The wheels of a car are entities of their own, `spawn` with `paint` reaches them too |
 | `e:shade{ melt = 0.5 }`, `world:shade("ice", { melt = 0.5 })` | Values for a [shader of the game](shaders.md#from-a-script), for this thing or for a material everywhere. An empty table gives those of `materials.toml` back, without one it only returns what is set |
 | `world:compute("ripples", { hit = v3(0, 0, 1) })` | Values for a [`[[compute]]`](shaders.md#memory) of the scene. An empty table gives those of the scene back |
 | `world:cell("ripples", x, y)` | The four numbers in a [cell](shaders.md#reading-cells-from-a-script) of a `[[compute]]`, as they were a few frames ago. `nil` until the graphics card has answered |

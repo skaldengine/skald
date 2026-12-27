@@ -9,32 +9,15 @@ use super::{
     search::noted,
     traverse,
 };
-use crate::{
-    FLAT,
-    assets::Height,
-    world::{Goto, Seam, World},
-};
+use crate::{FLAT, assets::Height, world::World};
 use glam::Vec3;
 use mlua::{AnyUserData, BorrowedStr, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
-use serde::Deserialize;
 
 pub(super) fn register(lua: &Lua) -> R<()> {
     Moody::keep(lua)?;
     lua.globals().set("world", WorldU)
 }
 pub(super) struct WorldU;
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct LoadOpts {
-    shift: Vec3,
-    #[serde(default)]
-    carry: Vec<String>,
-    #[serde(default = "nothing")]
-    data: serde_json::Value,
-}
-fn nothing() -> serde_json::Value {
-    serde_json::json!({})
-}
 impl UserData for WorldU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("env", |lua, _| Moody::get(lua, |m| &m.env));
@@ -89,17 +72,7 @@ impl UserData for WorldU {
             let v = lua.from_value(v)?;
             attempt(lua, |w| w.pin_env(&path, v).map_err(err))
         });
-        m.add_method("prepare", |lua, _, s: String| with(lua, |w| w.prepare = Some(s)));
-        m.add_method("load", |lua, _, (scene, o): (String, Option<Table>)| {
-            let seam = o.map(|t| lua.from_value::<LoadOpts>(Value::Table(t))).transpose()?;
-            if let Some(o) = &seam
-                && [o.shift.x, o.shift.z].iter().any(|a| (a * 4.0).fract() != 0.0)
-            {
-                return bad("world:load: shift must be a multiple of 0.25 m in x and z");
-            }
-            let seam = seam.map(|o| Seam { shift: o.shift, carry: o.carry, data: o.data });
-            with(lua, |w| w.goto = Some(Goto { scene, seam, store: None }))
-        });
+        super::change::methods(m);
         m.add_method("zone", |lua, _, n: String| {
             let z = with(lua, |w| w.zones.iter().find(|z| z.desc.scene == n).map(|z| z.is_here()))?;
             z.map_or_else(|| bad(format!("world:zone: this scene has no zone '{n}'")), Ok)

@@ -6,6 +6,7 @@ mod boot;
 mod bot;
 mod camera;
 mod car;
+mod change;
 mod character;
 mod chart;
 mod checks;
