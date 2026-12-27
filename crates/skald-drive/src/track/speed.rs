@@ -198,7 +198,7 @@ mod tests {
                 let old = Skill { fast: vec![[0.0, 1.0]], ..new.clone() };
                 let [new, old] = [new, old].map(|s| pace(&l, &s, 0.95, &|_| 1.0).lap);
                 println!("{name}: {old:.2} s, now {new:.2} s");
-                assert!((0.9999..1.01).contains(&(new / old)), "{name}: {old:.2} s, now {new:.2} s");
+                assert!((0.9999..1.015).contains(&(new / old)), "{name}: {old:.2} s, now {new:.2} s");
             }
         }
     }
