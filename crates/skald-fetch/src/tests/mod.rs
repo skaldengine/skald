@@ -38,11 +38,15 @@ impl Place {
         fs::create_dir_all(&dir).unwrap();
         Self(dir)
     }
-    pub fn files(&self) -> Vec<(String, Vec<u8>)> {
+    pub fn names(&self) -> Vec<String> {
         let mut all = vec![];
         gather(&self.0, &self.0, &mut all);
         all.sort();
         all
+    }
+    pub fn files(&self) -> Vec<(String, Vec<u8>)> {
+        let data = |name: &String| fs::read(self.0.join(name)).unwrap();
+        self.names().into_iter().map(|name| (name.clone(), data(&name))).collect()
     }
 }
 
@@ -52,14 +56,13 @@ impl Drop for Place {
     }
 }
 
-fn gather(root: &Path, dir: &Path, all: &mut Vec<(String, Vec<u8>)>) {
+fn gather(root: &Path, dir: &Path, all: &mut Vec<String>) {
     for entry in fs::read_dir(dir).unwrap().flatten() {
         let path = entry.path();
         if entry.file_type().unwrap().is_dir() {
             gather(root, &path, all);
         } else {
-            let name = path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/");
-            all.push((name, fs::read(&path).unwrap()));
+            all.push(path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/"));
         }
     }
 }
@@ -119,7 +122,7 @@ impl Bench {
         names.filter(|n| !n.starts_with('.')).collect()
     }
     pub fn leftovers(&self) -> Vec<String> {
-        let names = self.place.files().into_iter().map(|f| f.0);
+        let names = self.place.names().into_iter();
         names.filter(|n| n.starts_with("store/.work/") && !n.ends_with(".lock")).collect()
     }
 }

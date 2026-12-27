@@ -97,6 +97,17 @@ impl Texts {
         let (now, told) = Default::default();
         Ok(Self { dir, source, languages, base, brought, packs, now, told })
     }
+    pub fn apart(&self) -> Self {
+        Self {
+            dir: self.dir.clone(),
+            source: self.source.clone(),
+            languages: self.languages.clone(),
+            base: self.base.clone(),
+            brought: self.brought.clone(),
+            packs: self.packs.clone(),
+            ..Self::default()
+        }
+    }
     pub fn file(&self, lang: &str) -> PathBuf {
         self.dir.join(format!("{lang}.toml"))
     }
