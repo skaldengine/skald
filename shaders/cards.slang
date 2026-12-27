@@ -5,6 +5,7 @@
 #include "mask.slang"
 #include "rays.slang"
 #include "sky.slang"
+#include "view.slang"
 
 struct Card {
     float3 pos;
@@ -151,6 +152,7 @@ struct Solid {
     float4 color: SV_Target0;
     float4 mask: SV_Target1;
     float4 motion: SV_Target2;
+    float drift: SV_Target3;
 };
 [shader("fragment")]
 Solid fs(V v) {
@@ -165,6 +167,7 @@ Solid fs(V v) {
     o.color = float4(a.rgb, 1);
     o.mask = float4((c.flags & C_STILL) != 0 ? 0 : .35, 0, 0, 0);
     o.motion = float4((q.xy / q.w - (ndc - f->jitter * 2 * f->res_inv)) * .5, 0, 0);
+    o.drift = drift_of(f, v.was - v.p);
     return o;
 }
 [shader("fragment")]

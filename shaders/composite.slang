@@ -10,6 +10,7 @@
 #include "lamp_seen.slang"
 #include "fog_beyond.slang"
 #include "mask.slang"
+#include "mirrored.slang"
 #include "sky.slang"
 #include "view.slang"
 #ifdef OWN_LIGHT
@@ -21,6 +22,27 @@ float3 backdrop(Frame* f, float3 d) {
     return sky_in_view(f, d);
 }
 
+bool drawn_on(Frame* f, Pixel s, int2 px) {
+    float bright = max(s.albedo.r, max(s.albedo.g, s.albedo.b));
+    for (int y = -2; y <= 2; y++)
+        for (int x = -2; x <= 2; x++) {
+            if (x * x + y * y > 5 || (x == 0 && y == 0)) continue;
+            int2 q = clamp(px + int2(x, y), int2(0), int2(f->res) - 1);
+            float3 a = T2[pc.albedo].Load(int3(q, 0)).rgb, by = abs(a - s.albedo);
+            if (max(by.r, max(by.g, by.b)) > .01 + .25 * max(bright, max(a.r, max(a.g, a.b)))) return true;
+            if (dot(oct_dec(T2[pc.normal].Load(int3(q, 0)).xy * 2 - 1), s.n) < .9) return true;
+        }
+    return false;
+}
+float mirror_share(Frame* f, Pixel s, int2 px, float z, float3 c) {
+    if (is_kind(s.special, K_FUR)) return 0;
+    float3 f0 = is_kind(s.special, K_PAINT) ? float3(.04) : lerp(float3(.04), s.albedo, s.metal);
+    float part = lum(s.spec * env_brdf(f0, s.rough, max(dot(s.n, s.v), .02))) / max(lum(c), 1e-5);
+    float3 n = oct_dec(T2[pc.normal].Load(int3(px, 0)).zw * 2 - 1);
+    if (part < .05 || !unbroken(pc.normal, pc.depth, px, int2(f->res) - 1, n, z)) return 0;
+    if (drawn_on(f, s, px)) return 0;
+    return smoothstep(.05, .35, part);
+}
 void moved(Frame* f, int2 px, float2 uv, float3 old) {
     float4 q = mul(f->vp_prev, float4(old, 1));
     if (q.w > 0) RW[pc.motion][px] = float4((q.xy / q.w - (uv * 2 - 1 - f->jitter * 2 * f->res_inv)) * .5, 0, 0);
@@ -35,7 +57,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
     float z = T2[pc.depth].Load(int3(px, 0)).x;
     float3 d = ray_dir(f, uv);
     float3 c;
-    float t;
+    float t, fleeting = 0;
     if (z <= 0) {
         c = backdrop(f, d);
         t = 1e4;
@@ -43,6 +65,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
         float3 p = world_of(f, uv, z);
         t = length(p - f->cam);
         Pixel s = pixel_at(px, p, d);
+        float frames = frames_mirrored(f, p, uv, rw_load(pc.motion, id.xy).xy, s.rough);
         float3 e = T2[pc.emissive].Load(int3(px, 0)).rgb;
         if (is_kind(s.special, K_FUR))
             c = fur(f, s, normalize(e * 2 - 1));
@@ -55,6 +78,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
                         ? flesh(f, s, oct_dec(T2[pc.normal].Load(int3(px, 0)).zw * 2 - 1), px)
                         : surface(f, s))
                 + e;
+        if (frames < LONG) fleeting = hurry(frames, mirror_share(f, s, px, z, c));
 #ifdef OWN_LIGHT
         c = own_lit(f, s, e, c, px, t);
 #endif
@@ -80,7 +104,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
     float2 j = blue2(f, id.xy, 6);
     float3 plain = c;
     for (uint k = 0; k < f->fires_n; k++) fire(f, k, f->cam, d, t, j.x, c);
-    RW[pc.out_mask][px] = float4(min(changed(plain, c), .35), 0, 0, 0);
+    RW[pc.out_mask][px] = float4(min(changed(plain, c), .35), fleeting, 0, 0);
     float4 fg = T3[pc.fog].SampleLevel(
         S_LINEAR, float3(uv + (j - .5) / float2(pc.fog_size.xy) * .8, z_slice(vz) - .5 / pc.fog_size.z), 0);
     float fade = z > 0 && f->fog_fade > 0 ? smoothstep(.15, 1, t / f->fog_fade) : 0;

@@ -62,6 +62,8 @@ struct Set {
     react_out: u32,
     glow_out: u32,
     glow_old: u32,
+    drift: u32,
+    pad: u32,
     tiles: u64,
     grid: u64,
 }
@@ -235,6 +237,8 @@ impl Glass {
             react_out: t.mask.rw[0],
             glow_out: im.glow[cur].rw[0],
             glow_old: im.glow[old].tex,
+            drift: t.rays.as_ref().map_or(0, |r| r.drift.tex),
+            pad: 0,
             tiles: im.tiles.addr,
             grid: self.grid,
         }

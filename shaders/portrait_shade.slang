@@ -70,9 +70,7 @@ GOut portrait_shade(Scene f, InstanceView i, PortraitView p, uint pic, uint2 px,
     o.albedo = float4(al, saturate(w.s.ao));
     o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(w.geo) * .5 + .5);
     o.material = float4(clamp(w.s.rough, .035, 1), 0, saturate(w.sss), w.special * .25);
-    float2 ndc = v.pixel * f.res_inv * 2 - 1;
-    float4 q = mul(f.vp_prev, float4(v.world + v.shift, 1));
-    o.motion = (q.xy / q.w - (ndc - f.jitter * 2 * f.res_inv)) * .5;
+    o.motion = motion_of(f, v);
     o.emissive = 0;
     return o;
 }

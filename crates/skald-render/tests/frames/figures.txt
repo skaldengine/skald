@@ -125,6 +125,7 @@ frame 3
   r8g8b8a8_unorm 432x244 #1: read -> written
   r16g16_sfloat 432x244 #1: read -> written
   b10g11r11_ufloat_pack32 432x244 #1: read -> written
+  r16_sfloat 432x244 #1: read -> written
   run 54x31x1 geometry.slang:resolve
   run 54x31x1 geometry.slang:resolve_rich
 [hair]
@@ -149,6 +150,7 @@ frame 3
   r8g8b8a8_unorm 432x244 #1: written -> written
   r16g16_sfloat 432x244 #1: written -> written
   b10g11r11_ufloat_pack32 432x244 #1: written -> written
+  r16_sfloat 432x244 #1: written -> written
   run 54x31x1 hair_resolve.slang:hair_resolve
   r16g16b16a16_sfloat 1024x1024 #1: read -> drawn
   draw into r16g16b16a16_sfloat 1024x1024 #1 cleared
@@ -159,6 +161,7 @@ frame 3
   r16g16b16a16_unorm 432x244 #1: written -> read
   r8g8b8a8_unorm 432x244 #1: written -> read
   r16g16_sfloat 432x244 #1: written -> read
+  r16_sfloat 432x244 #1: written -> read
   b10g11r11_ufloat_pack32 432x244 #1: written -> read
   r16g16b16a16_sfloat 432x244 #1: empty -> written
   r16g16b16a16_sfloat 432x244 #2: empty -> written

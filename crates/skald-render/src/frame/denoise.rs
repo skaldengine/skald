@@ -71,6 +71,7 @@ fn numbers(
             out[2].rw[0],
             len_out.rw[0],
             step,
+            g.drift.tex,
         ],
     )
 }

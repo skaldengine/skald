@@ -64,8 +64,7 @@ pub struct HairPush {
     pub material: u32,
     pub sun_map: u32,
     pub sun_light: u32,
-    pub dst: [u32; 5],
-    pub pad: u32,
+    pub dst: [u32; 6],
 }
 impl HairPush {
     pub fn new(x: &Ctx, g: &RayImages, all: u64, ids: u32, sun_map: u32) -> Self {
@@ -85,7 +84,6 @@ impl HairPush {
             sun_map,
             sun_light: g.work[1][2].rw[0],
             dst: g.surface(&t.motion, x.cur).map(|i| i.rw[0]),
-            pad: 0,
         }
     }
 }

@@ -5,16 +5,15 @@
 struct Push {
     Frame* f;
     uint color, depth, motion, hist, out_, mask, old_depth, old_lock, lock;
-    uint fresh;
+    uint fresh, drift;
 };
 [[vk::push_constant]] Push pc;
 
-bool uncovered(Frame* f, float2 uv, float2 pu, float z) {
+bool uncovered(Frame* f, float2 uv, float2 pu, float z, float drift) {
     float4 was = T2[pc.old_depth].GatherRed(S_POINT, pu);
     float far = min(min(was.x, was.y), min(was.z, was.w));
     float3 p = z > 0 ? world_of(f, uv + f->jitter * f->res_inv, z) : f->cam + ray_dir(f, uv) * 1e5;
-    float w = mul(f->vp_prev, float4(p, 1)).w;
-    return far > 0 && f->near / far < w * .96 - .08;
+    return far > 0 && f->near / far < was_deep(f, p, drift) * .96 - .08;
 }
 bool ridge(float n[9]) {
     float c = n[4], lo = 1, hi = 0;
@@ -109,7 +108,7 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
         RW[pc.out_][id.xy] = float4(r, n);
         return;
     }
-    if (ok && pc.fresh == 0) ok = !uncovered(f, uv, pu, bz);
+    if (ok && pc.fresh == 0) ok = !uncovered(f, uv, pu, bz, T2[pc.drift].Load(int3(bp, 0)).x);
     float4 h = ok ? max(bicubic(T2[pc.hist], pu, f->out_res), 0) : 0;
     float2 lock = ok ? T2[pc.old_lock].SampleLevel(S_LINEAR, pu, 0).xy : 0;
     float3 hc = ycc(tm(h.rgb));
@@ -121,7 +120,8 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
         lock.y = lock.x > 0 ? lerp(lock.y, m1.x, .2) : m1.x;
         lock.x = min(lock.x + .5, 1);
     }
-    float hold = saturate(lock.x * 2 - 1) * saturate(1 - spd / 20);
+    float quick = saturate(mask.y * 4 - 3) * saturate(1 - mask.x * 2);
+    float hold = saturate(lock.x * 2 - 1) * saturate(1 - spd / 20) * (1 - quick);
     float g = lerp(1.5, 1.0, saturate(max(spd / 12, mask.x * 2)));
     float3 a = max(m1 - sd * g, lo), b = min(m1 + sd * g, hi);
     float3 cen = (a + b) * .5, ext = (b - a) * .5 + 1e-4;
@@ -129,6 +129,7 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
     float mx = max(abs(v.x / ext.x), max(abs(v.y / ext.y), abs(v.z / ext.z)));
     if (mx > 1) hc = lerp(cen + v / mx, hc, hold);
     float n = min(h.a, lerp(lerp(24, 10, saturate(spd / 30)), 5, saturate(max(mask.x, mask.y) * 1.5)));
+    n = lerp(n, min(n, .3), quick);
     float al = ok ? saturate(best / (n * .55 + best)) : 1;
     al = max(al, mx > 1 ? .07 * best * (1 - hold) : 0);
     al = max(al, mask.x * .5);

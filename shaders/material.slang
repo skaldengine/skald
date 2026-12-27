@@ -166,9 +166,7 @@ GOut shade(VOut v) {
     o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(w.geo) * .5 + .5);
     o.material = float4(clamp(w.s.rough, .035, 1), saturate(w.s.metal), saturate(w.sss),
         w.sparkle > 0 ? .5 + .5 * saturate(w.sparkle) : w.special * .25);
-    float2 ndc = v.pixel * f.res_inv * 2 - 1;
-    float4 pc0 = mul(f.vp_prev, float4(v.world + v.shift, 1));
-    o.motion = (pc0.xy / pc0.w - (ndc - f.jitter * 2 * f.res_inv)) * .5;
+    o.motion = motion_of(f, v);
     o.emissive = float4(fur ? normalize(way) * .5 + .5 : w.emissive, 0);
     return o;
 }

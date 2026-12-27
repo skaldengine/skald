@@ -79,4 +79,5 @@ void hair_resolve(uint3 id: SV_DispatchThreadID) {
     RW[pc.dst[2]][id.xy] = float4(rough, 0, .5, K_FUR);
     RW[pc.dst[3]][id.xy] = float4(move, 0, 0);
     RW[pc.dst[4]][id.xy] = float4(dir * .5 + .5, 0);
+    RW[pc.dst[5]][id.xy] = drift_of(f, back);
 }

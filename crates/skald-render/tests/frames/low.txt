@@ -121,6 +121,7 @@ wait for buffers
   r8g8b8a8_unorm 320x180 #1: read -> written
   r16g16_sfloat 320x180 #1: read -> written
   b10g11r11_ufloat_pack32 320x180 #1: read -> written
+  r16_sfloat 320x180 #1: read -> written
   run 40x23x1 geometry.slang:resolve
 == first queue
 [light (rt)]
@@ -128,6 +129,7 @@ wait for buffers
   r16g16b16a16_unorm 320x180 #1: written -> read
   r8g8b8a8_unorm 320x180 #1: written -> read
   r16g16_sfloat 320x180 #1: written -> read
+  r16_sfloat 320x180 #1: written -> read
   b10g11r11_ufloat_pack32 320x180 #1: written -> read
   r16g16b16a16_sfloat 320x180 #1: empty -> written
   r16g16b16a16_sfloat 320x180 #2: empty -> written

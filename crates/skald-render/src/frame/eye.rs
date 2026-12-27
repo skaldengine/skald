@@ -39,12 +39,15 @@ impl Last {
 
 impl Eye {
     pub fn new(c: &Camera, t: &Targets, lod: f32, n: u64, steps: u32) -> Self {
-        let (rw, rh) = (t.res[0] as f32, t.res[1] as f32);
-        let phases = ((t.out[0] as f32 / rw).powi(2) * 8.0).ceil() as u32;
+        Self::sized(c, [t.res, t.out], lod, n, steps)
+    }
+    fn sized(c: &Camera, [res, out]: [[u32; 2]; 2], lod: f32, n: u64, steps: u32) -> Self {
+        let (rw, rh) = (res[0] as f32, res[1] as f32);
+        let phases = ((out[0] as f32 / rw).powi(2) * 8.0).ceil() as u32;
         let ji = (n as u32 % phases.max(steps)) + 1;
         let jitter = Vec2::new(halton(ji, 2) - 0.5, halton(ji, 3) - 0.5);
         let view = c.view();
-        let aspect = t.out[0] as f32 / t.out[1] as f32;
+        let aspect = out[0] as f32 / out[1] as f32;
         let mut proj = Mat4::perspective_infinite_reverse_rh(c.fov.to_radians(), aspect, NEAR);
         proj.y_axis.y *= -1.0;
         let vp_clean = proj * view;
@@ -60,7 +63,7 @@ impl Eye {
         ];
         let half = (c.fov.to_radians() * 0.5).tan();
         let lod = lod.max(0.1);
-        let lod_px = (rh * t.out[1] as f32).sqrt() / (2.0 * half) / lod;
+        let lod_px = (rh * out[1] as f32).sqrt() / (2.0 * half) / lod;
         let focal = rh / (2.0 * half);
         Self { pos: c.pos, view, vp, vp_clean, jitter, frustum, lod_px, lod, res: Vec2::new(rw, rh), focal }
     }
@@ -94,4 +97,75 @@ fn halton(mut i: u32, b: u32) -> f32 {
         i /= b;
     }
     r
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bytemuck::Zeroable;
+
+    const FRAME: f32 = 1.0 / 60.0;
+    const REAR: (Vec3, Vec3) = (Vec3::new(0.3, 0.6, 2.0), Vec3::Z);
+
+    struct Seen {
+        f: FrameGpu,
+        eye: Vec3,
+    }
+    impl Seen {
+        fn new(way: Vec3) -> Self {
+            let (pos, target) = (Vec3::new(0.0, 1.6, 6.0), Vec3::new(0.0, 0.7, 0.0));
+            let eye = |by: Vec3, n| {
+                let c = Camera { pos: pos + by, target: target + by, ..Camera::default() };
+                Eye::sized(&c, [[1280, 720], [1920, 1080]], 1.0, n, 8)
+            };
+            let (old, now) = (eye(-way, 0), eye(Vec3::ZERO, 1));
+            let last = Last { vp: old.vp_clean, inv: old.vp.inverse(), cam: old.pos, time: 0.0 };
+            let mut f = FrameGpu::zeroed();
+            now.fill(&mut f, &last);
+            Self { f, eye: pos }
+        }
+        fn before(&self) -> Mat4 {
+            Mat4::from_cols_array(&self.f.vp_prev)
+        }
+        fn drift(&self, shift: Vec3) -> f32 {
+            (self.before() * shift.extend(0.0)).w
+        }
+        fn off(&self, (p, n): (Vec3, Vec3), shift: Vec3, drift: f32) -> f32 {
+            let was = self.before() * (p + shift).extend(1.0);
+            let uv = was.truncate().truncate() / was.w;
+            let back = |w: f32| {
+                let q = Mat4::from_cols_array(&self.f.inv_vp_prev) * uv.extend(NEAR / w).extend(1.0);
+                q.truncate() / q.w
+            };
+            let deep = (self.before() * p.extend(1.0)).w + drift;
+            n.dot(back(was.w) - back(deep)).abs()
+        }
+        fn allowed(&self, p: Vec3) -> f32 {
+            p.distance(self.eye) * 0.012 + 0.006
+        }
+    }
+
+    #[test]
+    fn a_body_that_drives_along_with_the_camera_is_found_where_it_was() {
+        for way in [Vec3::NEG_Z * 40.0, Vec3::new(9.0, 0.5, -30.0), Vec3::Z * 25.0].map(|v| v * FRAME) {
+            let s = Seen::new(way);
+            let drift = s.drift(-way);
+            assert!(s.off(REAR, -way, drift) < 1e-3, "{way}: {}", s.off(REAR, -way, drift));
+            assert!(s.off(REAR, -way, 0.0) > s.allowed(REAR.0) * 3.0, "{way} proves nothing");
+        }
+    }
+    #[test]
+    fn a_body_with_a_speed_of_its_own_is_found_too() {
+        let s = Seen::new(Vec3::NEG_Z * 40.0 * FRAME);
+        for shift in [Vec3::Z * 28.0, Vec3::new(4.0, 0.0, 33.0), Vec3::NEG_Z * 30.0].map(|v| v * FRAME) {
+            let off = s.off(REAR, shift, s.drift(shift));
+            assert!(off < 1e-3, "{shift}: {off}");
+        }
+    }
+    #[test]
+    fn what_stands_still_has_no_drift() {
+        let s = Seen::new(Vec3::NEG_Z * 40.0 * FRAME);
+        assert_eq!(s.drift(Vec3::ZERO), 0.0);
+        assert!(s.off(REAR, Vec3::ZERO, 0.0) < 1e-3);
+    }
 }

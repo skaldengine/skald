@@ -130,6 +130,7 @@ copy 720 bytes
   r8g8b8a8_unorm 432x244 #1: empty -> written
   r16g16_sfloat 432x244 #1: empty -> written
   b10g11r11_ufloat_pack32 432x244 #1: empty -> written
+  r16_sfloat 432x244 #1: empty -> written
   run 54x31x1 geometry.slang:resolve
 r16g16b16a16_sfloat 160x90x72 #1: empty -> copied to
 clear r16g16b16a16_sfloat 160x90x72 #1
@@ -138,6 +139,7 @@ clear r16g16b16a16_sfloat 160x90x72 #1
   r16g16b16a16_unorm 432x244 #1: written -> read
   r8g8b8a8_unorm 432x244 #1: written -> read
   r16g16_sfloat 432x244 #1: written -> read
+  r16_sfloat 432x244 #1: written -> read
   b10g11r11_ufloat_pack32 432x244 #1: written -> read
   d32_sfloat 432x244 #2: empty -> read
   r16g16b16a16_unorm 432x244 #2: empty -> read
@@ -411,12 +413,14 @@ frame 3
   r8g8b8a8_unorm 432x244 #1: read -> written
   r16g16_sfloat 432x244 #1: read -> written
   b10g11r11_ufloat_pack32 432x244 #1: read -> written
+  r16_sfloat 432x244 #1: read -> written
   run 54x31x1 geometry.slang:resolve
 [light (rt)]
   r8g8b8a8_srgb 432x244 #1: written -> read
   r16g16b16a16_unorm 432x244 #2: written -> read
   r8g8b8a8_unorm 432x244 #1: written -> read
   r16g16_sfloat 432x244 #1: written -> read
+  r16_sfloat 432x244 #1: written -> read
   b10g11r11_ufloat_pack32 432x244 #1: written -> read
   r16g16b16a16_sfloat 432x244 #2: empty -> written
   r16g16b16a16_sfloat 432x244 #3: empty -> written

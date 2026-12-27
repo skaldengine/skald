@@ -44,7 +44,7 @@ impl World {
     fn eye2(&self) -> Option<(Vec2, f32)> {
         self.flat.as_ref().map(|p| (p.eye.at, p.eye.zoom))
     }
-    pub fn glide(&mut self, from: &Moment, k: f32, last: Option<&Shown>) -> Shown {
+    pub fn glide(&mut self, from: &Moment, k: f32, last: Option<&Shown>, dt: f32) -> Shown {
         let (truth, home, middle) = (self.poses(), self.cam, self.eye2());
         let mut seen = Vec::with_capacity(truth.len());
         for now in &truth {
@@ -69,6 +69,7 @@ impl World {
             e.prev = was.unwrap_or(xform);
             seen.push((now.id, (e.pos, e.rot, e.scale), xform));
         }
+        self.calm_wheels(dt);
         if !self.cut {
             let (a, b) = (&from.cam, &mut self.cam);
             (b.pos, b.target) = (a.pos.lerp(b.pos, k), a.target.lerp(b.target, k));

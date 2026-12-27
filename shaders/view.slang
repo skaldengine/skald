@@ -5,9 +5,10 @@ float3 world_of(Scene f, float2 uv, float z) {
     float4 p = mul(f.inv_vp, float4(uv * 2 - 1, max(z, 1e-7), 1));
     return p.xyz / p.w;
 }
-float3 was_at(Scene f, float3 p, float2 pu) {
-    float w = max(mul(f.vp_prev, float4(p, 1)).w, f.near);
-    float4 o = mul(f.inv_vp_prev, float4(pu * 2 - 1, f.near / w, 1));
+float drift_of(Scene f, float3 shift) { return mul(f.vp_prev, float4(shift, 0)).w; }
+float was_deep(Scene f, float3 p, float drift) { return max(mul(f.vp_prev, float4(p, 1)).w + drift, f.near); }
+float3 was_at(Scene f, float3 p, float2 pu, float drift) {
+    float4 o = mul(f.inv_vp_prev, float4(pu * 2 - 1, f.near / was_deep(f, p, drift), 1));
     return o.xyz / o.w;
 }
 float3 ray_dir(Scene f, float2 uv) {

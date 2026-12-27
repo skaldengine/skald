@@ -8,6 +8,7 @@ pub struct RayImages {
     pub normal: [Image; 2],
     pub material: Image,
     pub emissive: Image,
+    pub drift: Image,
     pub noisy: [Image; 3],
     pub work: [[Image; 3]; 2],
     pub hist: [[Image; 3]; 2],
@@ -44,6 +45,7 @@ impl RayImages {
             normal: [normal()?, normal()?],
             material: sto("material", bytes)?,
             emissive: sto("emissive", vk::Format::B10G11R11_UFLOAT_PACK32)?,
+            drift: g.image(&ImageDesc::d2("drift", vk::Format::R16_SFLOAT, w, h).color().storage())?,
             noisy: exact(noisy),
             work: [exact(first), trio("work b")?],
             hist: [trio("hist a")?, trio("hist b")?],
@@ -63,12 +65,12 @@ impl RayImages {
             sun,
         }
     }
-    pub fn surface<'a>(&'a self, motion: &'a Image, cur: usize) -> [&'a Image; 5] {
-        [&self.albedo, &self.normal[cur], &self.material, motion, &self.emissive]
+    pub fn surface<'a>(&'a self, motion: &'a Image, cur: usize) -> [&'a Image; 6] {
+        [&self.albedo, &self.normal[cur], &self.material, motion, &self.emissive, &self.drift]
     }
     pub fn free(self, g: &Gpu) {
         self.pool.into_iter().for_each(|b| g.destroy_buffer(b));
-        let mut all = vec![self.albedo, self.material, self.emissive];
+        let mut all = vec![self.albedo, self.material, self.emissive, self.drift];
         all.extend(self.normal);
         all.extend(self.noisy);
         all.extend(self.work.into_iter().flatten());

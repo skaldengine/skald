@@ -5,7 +5,7 @@ use super::{
     pipes::{F16, MASK, solid, veil},
 };
 use crate::CardGpu;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Attach, Cmd, Image, ImageDesc, Pipe, Pipelines, vk};
 
@@ -38,7 +38,12 @@ impl Cards {
         let file = "cards.slang";
         let entries = vec![("vs", S::VERTEX), ("fs", S::FRAGMENT)];
         Self {
-            solid: pl.add(solid("cards", file, entries, vec![F16, MASK, vk::Format::R16G16_SFLOAT])),
+            solid: pl.add(solid(
+                "cards",
+                file,
+                entries,
+                vec![F16, MASK, vk::Format::R16G16_SFLOAT, vk::Format::R16_SFLOAT],
+            )),
             add: pl.add(veil("bright cards", file, ["vs", "add_fs"])),
             keep: pl.compute("bare.slang", "bare"),
             art: Gallery::default(),
@@ -82,12 +87,13 @@ impl Cards {
             let p = Push { f: x.f, c: cmd.data(&list), depth: depth.tex, fog: fog.sum().tex };
             let keep = |img| Attach { img, clear: None };
             let hdr = &t.hdr[x.cur];
+            let drift = &t.rays.as_ref().context("sprites in a 3D scene need the images for rays")?.drift;
             cmd.sampled(&[fog.sum()]);
-            cmd.render(&[hdr, &t.mask, &t.motion].map(keep), Some(keep(depth)), |c| {
+            cmd.render(&[hdr, &t.mask, &t.motion, drift].map(keep), Some(keep(depth)), |c| {
                 c.bind(x.pl.get(self.solid), &p);
                 c.draw(w.solid * 6, 1);
             });
-            cmd.sampled(&[depth]);
+            cmd.sampled(&[depth, drift]);
             let more = list.len() as u32 - w.solid;
             if more > 0 {
                 let from = p.c + w.solid as u64 * size_of::<CardGpu>() as u64;
