@@ -127,6 +127,38 @@ pub struct FlatView {
     pub look: FlatLook,
 }
 
+impl FlatView {
+    pub fn empty(out: [u32; 2]) -> Self {
+        Self {
+            art: vec![],
+            sprites: vec![],
+            runs: vec![],
+            owner: vec![],
+            effects: vec![],
+            values: vec![],
+            pools: vec![],
+            airs: vec![],
+            sparks: SparkView::default(),
+            layers: vec![LayerGpu { tint: [1.0; 4], haze: 0.0, blur: 0.0, ground: 1.0, ripple: 0.0 }],
+            glims: vec![],
+            walls: vec![],
+            solid: vec![],
+            fit: Fit::new(false, 10.0, 16.0, 1.0, 1.0, out),
+            at: [0.0; 2],
+            rest: [0.0; 2],
+            back: [[0.0; 3]; 4],
+            ambient: [1.0; 3],
+            haze: [0.0; 3],
+            air: 0.0,
+            lit: false,
+            light_steps: 0,
+            soak: 0.0,
+            bounce: 0.0,
+            look: FlatLook { exposure: 1.0, contrast: 1.0, saturation: 1.0, ..Zeroable::zeroed() },
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Fit {
     pub pixel: bool,

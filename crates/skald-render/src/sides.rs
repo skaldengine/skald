@@ -226,10 +226,10 @@ impl Renderer {
         let l = self.passes.0.as_ref().map(|p| &p.lamps.now);
         l.map_or([0; 2], |l| [l.count, l.shown])
     }
-    pub fn snap(&mut self) {
+    pub fn snap(&mut self, flat: bool) {
         match &mut self.flat {
-            Some(f) if self.t.is_none() => f.snap.ask(),
-            _ => self.passes.snap.ask(),
+            Some(f) if flat => f.snap.ask(),
+            _ => self.passes.0.iter_mut().for_each(|p| p.snap.ask()),
         }
     }
     pub fn snapped(&mut self) -> Option<Vec<u8>> {

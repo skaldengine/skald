@@ -1,10 +1,9 @@
 use super::{burning::effects, stage::Stage, state::state};
 use crate::{
-    AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirGpu, AirView, Art, Decal, FOREVER, Fit, FlatLook, FlatView, I_TERRAIN, Lamp,
-    LayerGpu, Levels, MistGpu, Quality, RibbonVert, SparkView, Stamp, Tread, UiItem, View, WaterDesc, WaterSet,
+    AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirGpu, AirView, Art, Decal, FOREVER, FlatView, I_TERRAIN, Lamp, Levels, MistGpu,
+    Quality, RibbonVert, Stamp, Tread, UiItem, View, WaterDesc, WaterSet,
 };
 use anyhow::{Context, Result};
-use bytemuck::Zeroable;
 use glam::{Mat4, Vec3};
 use skald_gpu::{Extra, Menus};
 use std::sync::Arc;
@@ -80,34 +79,8 @@ pub(super) fn ribbon(pos: [f32; 3]) -> RibbonVert {
     RibbonVert { pos, kind: 0.0, color: [1.0; 4], uv: [0.5; 2], seed: 0.0, own: 0 }
 }
 pub(super) fn flat(out: [u32; 2]) -> FlatView {
-    let layer = LayerGpu { tint: [1.0; 4], haze: 0.0, blur: 0.0, ground: 1.0, ripple: 0.0 };
-    FlatView {
-        art: vec![],
-        sprites: vec![],
-        runs: vec![],
-        owner: vec![],
-        effects: vec![],
-        values: vec![],
-        pools: vec![],
-        airs: vec![],
-        sparks: SparkView::default(),
-        layers: vec![layer],
-        glims: vec![],
-        walls: vec![],
-        solid: vec![],
-        fit: Fit::new(false, 10.0, 16.0, 1.0, 1.0, out),
-        at: [0.0; 2],
-        rest: [0.0; 2],
-        back: [[0.1; 3]; 4],
-        ambient: [1.0; 3],
-        haze: [0.0; 3],
-        air: 0.0,
-        lit: true,
-        light_steps: 4,
-        soak: 0.5,
-        bounce: 0.5,
-        look: FlatLook { exposure: 1.0, contrast: 1.0, saturation: 1.0, ..Zeroable::zeroed() },
-    }
+    let light = FlatView { lit: true, light_steps: 4, soak: 0.5, bounce: 0.5, ..FlatView::empty(out) };
+    FlatView { back: [[0.1; 3]; 4], ..light }
 }
 
 #[test]

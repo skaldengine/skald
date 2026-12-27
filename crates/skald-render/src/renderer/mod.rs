@@ -116,7 +116,7 @@ impl Renderer {
     }
 
     pub fn upscaler(&self) -> Method {
-        self.passes.upscale.last
+        if self.is_3d() { self.passes.upscale.last } else { Method::default() }
     }
     pub fn render(&mut self, v: &View, out: [u32; 2], swap: Option<&Swapchain>) -> Result<bool> {
         self.render_with(v, out, swap, None)
