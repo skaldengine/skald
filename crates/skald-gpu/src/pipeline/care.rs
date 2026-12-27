@@ -31,6 +31,9 @@ fn who(gpu: &Gpu) -> String {
     format!("Skald {}, {}, {}", env!("CARGO_PKG_VERSION"), gpu.limits.name, gpu.limits.driver)
 }
 
+pub fn is_making() -> bool {
+    crate::LOAD.is_busy() || OPEN.try_lock().is_none_or(|all| !all.is_empty())
+}
 pub fn remember_death() {
     for (file, who, _) in OPEN.try_lock().iter().flat_map(|all| all.iter()).filter(|o| o.2 == current().id()) {
         file.parent().map(fs::create_dir_all);

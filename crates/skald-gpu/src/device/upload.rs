@@ -1,4 +1,4 @@
-use super::{Buffer, Gpu, Image, Use, gpu_location_transit};
+use super::{Buffer, Gpu, Image, Use, gpu_location_transit, immediate_pool};
 use crate::cmd::transition;
 use anyhow::Result;
 use ash::vk;
@@ -57,11 +57,15 @@ impl Gpu {
 
     pub fn immediate(&self, f: impl FnOnce(&ash::Device, vk::CommandBuffer)) -> Result<()> {
         let begin = std::time::Instant::now();
-        let pool = self.imm_pool.lock();
+        let held = self.imm_pool.try_lock();
+        let pool = match &held {
+            Some(p) => **p,
+            None => immediate_pool(&self.dev, self.family)?,
+        };
         unsafe {
             let d = &self.dev;
             let c = d.allocate_command_buffers(
-                &vk::CommandBufferAllocateInfo::default().command_pool(*pool).command_buffer_count(1),
+                &vk::CommandBufferAllocateInfo::default().command_pool(pool).command_buffer_count(1),
             )?[0];
             d.begin_command_buffer(
                 c,
@@ -85,7 +89,10 @@ impl Gpu {
             }
             self.told(d.wait_for_fences(&[fence], true, u64::MAX))?;
             d.destroy_fence(fence, None);
-            d.free_command_buffers(*pool, &[c]);
+            d.free_command_buffers(pool, &[c]);
+            if held.is_none() {
+                d.destroy_command_pool(pool, None);
+            }
         }
         crate::mark("waiting for one-time commands", "upload outside of the loader", begin, 0);
         Ok(())

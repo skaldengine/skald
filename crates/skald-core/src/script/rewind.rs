@@ -78,6 +78,9 @@ impl Game {
         g.world.borrow_mut().cut = true;
         Ok(g)
     }
+    pub fn rest(&self) {
+        self.net.iter().for_each(|n| n.borrow_mut().rest());
+    }
     pub fn is_online(&self) -> bool {
         self.net.as_ref().is_some_and(|n| n.borrow().is_busy())
     }

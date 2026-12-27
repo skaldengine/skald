@@ -126,12 +126,13 @@ impl Engine {
     }
     pub(super) fn wait(&mut self, limit: Duration) -> Result<()> {
         let Some(begin) = self.waiting else { return Ok(()) };
+        let there = self.receive_side(if limit == Duration::MAX { limit } else { Duration::ZERO })?;
         let done = {
             let w = self.game.world.borrow();
             let g = Gaze::new(&w.cam, self.size[1], self.r.quality.textures).all(&w);
             self.stock.fill(&mut self.r, &w, &g, limit)?
         };
-        if !done {
+        if !done || !there {
             return Ok(());
         }
         self.waiting = None;

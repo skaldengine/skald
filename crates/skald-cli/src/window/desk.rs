@@ -95,6 +95,7 @@ impl App {
     pub(super) fn least(&self) -> f32 {
         match &self.state {
             Some(State::Loading(l)) => (1.0 / 30.0f32).max(l.wait * 8.0),
+            Some(State::Running(_)) if self.page.is_some() => 1.0 / 30.0,
             Some(State::Running(s)) if self.o.bench.is_none() => {
                 let get = |k: &str| s.e.a.desk.settings.get(k).num();
                 let limit = get("display.fps_limit");

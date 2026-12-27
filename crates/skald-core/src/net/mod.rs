@@ -16,6 +16,7 @@ mod party;
 mod past;
 mod players;
 mod port;
+mod rest;
 mod roll;
 mod room;
 mod rules;

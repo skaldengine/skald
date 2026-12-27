@@ -1,3 +1,4 @@
+mod beside;
 mod programs;
 mod quality;
 
@@ -41,9 +42,10 @@ impl Place {
         self.begun(scene, None)
     }
     fn begun(&self, scene: Option<&str>, opened: Option<Assets>) -> Engine {
-        let root = self.root();
-        let gpu = skald_render::paper(false).unwrap();
-        let ahead = Ahead::new(&root, "t", scene, opened).unwrap();
+        self.with(Ahead::new(&self.root(), "t", scene, opened).unwrap())
+    }
+    fn with(&self, ahead: Ahead) -> Engine {
+        let (root, gpu) = (self.root(), skald_render::paper(false).unwrap());
         let l = Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX).unwrap();
         Engine::new(gpu, l, SIZE, Default::default()).unwrap()
     }

@@ -32,22 +32,36 @@ pub(crate) fn expected(name: &str, bytes: Option<u64>) -> f32 {
 
 pub(super) struct Shaders {
     begin: Option<Instant>,
-    hands: usize,
+    pub hands: usize,
     open: Vec<f32>,
     now: Vec<(f32, Instant)>,
     done: [f32; 2],
+    found: f32,
     sure: bool,
     pub first: bool,
 }
 impl Shaders {
     pub const fn new() -> Self {
-        Self { begin: None, hands: 1, open: vec![], now: vec![], done: [0.0; 2], sure: false, first: false }
+        Self { begin: None, hands: 1, open: vec![], now: vec![], done: [0.0; 2], found: 0.0, sure: false, first: false }
     }
     pub fn of(open: Vec<f32>, hands: usize, sure: bool, t: Instant) -> Self {
         Self { begin: Some(t), hands: hands.max(1), open, sure, ..Self::new() }
     }
-    pub fn start(&mut self, e: f32, t: Instant) {
+    pub fn has_begun(&self) -> bool {
+        self.begin.is_some()
+    }
+    pub fn is_busy(&self) -> bool {
+        !self.open.is_empty() || !self.now.is_empty()
+    }
+    fn take(&mut self, e: f32) {
         self.open.iter().position(|o| *o == e).map(|i| self.open.swap_remove(i));
+    }
+    pub fn found(&mut self, e: f32) {
+        self.take(e);
+        self.found += e;
+    }
+    pub fn start(&mut self, e: f32, t: Instant) {
+        self.take(e);
         self.now.push((e, t));
     }
     pub fn end(&mut self, e: f32, begun: Instant, t: Instant) {
@@ -73,7 +87,7 @@ impl Shaders {
     }
     pub fn share(&self, t: Instant) -> f32 {
         let Some(begin) = self.begin else { return 0.0 };
-        if self.open.is_empty() && self.now.is_empty() {
+        if !self.is_busy() {
             return 1.0;
         }
         if self.first {
@@ -82,8 +96,9 @@ impl Shaders {
         }
         let part = |(e, begun): &(f32, Instant)| ((t - *begun).as_secs_f32() / self.pace()).min(e * 0.95);
         let running = self.now.iter().map(|n| n.0).sum::<f32>();
-        let all = self.done[0] + running + self.open.iter().sum::<f32>();
-        (self.done[0] + self.now.iter().map(part).sum::<f32>()) / all.max(1e-3)
+        let done = self.found + self.done[0];
+        let all = done + running + self.open.iter().sum::<f32>();
+        (done + self.now.iter().map(part).sum::<f32>()) / all.max(1e-3)
     }
 }
 

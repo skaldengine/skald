@@ -68,6 +68,7 @@ pub struct Follow {
     pub pair: Option<Pair>,
     pub peers: Vec<Peer>,
     pub succeeds: bool,
+    pub missed: bool,
 }
 impl Follow {
     pub fn new(door: Door, line: Box<dyn Line>, net: &super::rules::Rules) -> Self {
@@ -101,6 +102,7 @@ impl Follow {
             pair: None,
             peers: vec![],
             succeeds: false,
+            missed: false,
         }
     }
     fn seated(&mut self, seat: usize, again: bool) {
@@ -154,6 +156,11 @@ impl Net {
     }
     pub(super) fn hear_host(&mut self) {
         let now = self.now;
+        let Some(f) = self.role.follow() else { return };
+        if std::mem::take(&mut f.missed) {
+            f.again(now);
+            self.tell_ready();
+        }
         let Some(f) = self.role.follow() else { return };
         f.door.pump(&mut *f.line, now);
         for n in std::mem::take(&mut f.door.news) {

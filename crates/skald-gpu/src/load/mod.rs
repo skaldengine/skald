@@ -47,9 +47,21 @@ impl Load {
     }
     pub(crate) fn begin_shaders(&self, all: Vec<f32>, hands: usize, sure: bool, first: bool) {
         let mut s = self.shaders.lock();
+        if all.is_empty() && s.has_begun() {
+            return;
+        }
         let first = first || s.first;
         *s = Shaders::of(all, hands, sure, Instant::now());
         s.first = first;
+    }
+    pub fn expect_shaders(&self) {
+        self.begin_shaders(vec![1.0], 1, false, false);
+    }
+    pub(crate) fn found(&self, expected: f32) {
+        self.shaders.lock().found(expected);
+    }
+    pub(crate) fn hands(&self, hands: usize) {
+        self.shaders.lock().hands = hands.max(1);
     }
     pub(crate) fn shader<T>(&self, expected: f32, f: impl FnOnce() -> T) -> T {
         let begin = Instant::now();
@@ -60,6 +72,9 @@ impl Load {
     }
     pub fn left(&self) -> Option<f32> {
         self.shaders.lock().left(Instant::now())
+    }
+    pub(crate) fn is_busy(&self) -> bool {
+        self.shaders.lock().is_busy()
     }
     pub fn first(&self) -> bool {
         self.shaders.lock().first
@@ -93,7 +108,16 @@ fn shaders_count_beside_everything_else() {
     l.begin(4, 1);
     assert!(l.first() && (l.get().1 - 0.15).abs() < 1e-3);
     l.begin_shaders(vec![], 1, true, false);
+    assert_eq!(l.get().0, 1, "nothing new to do does not end what is under way");
+    l.shader(10.0, || ());
     assert_eq!(l.get(), (4, 1.0));
+    l.begin(0, 1);
+    l.begin_shaders(vec![], 1, true, false);
+    l.begin(4, 1);
+    assert_eq!(l.get(), (4, 1.0));
+    l.begin_shaders(vec![3.0, 1.0], 1, true, false);
+    l.found(3.0);
+    assert!((l.get().1 - 0.925).abs() < 1e-3 && l.left().is_none(), "what the driver knew says nothing about time");
     l.begin(0, 1);
     assert!(!l.first());
 }

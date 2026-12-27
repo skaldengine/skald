@@ -3,37 +3,38 @@ mod asks;
 mod build;
 mod care;
 mod cold;
+mod crew;
 mod desc;
+mod fork;
 mod make;
 mod needs;
 pub(crate) mod order;
 mod own;
 mod pushed;
 mod rays;
+mod refresh;
 mod shader;
 mod stand_in;
 #[cfg(test)]
 mod tests;
 
-pub use care::remember_death;
+pub use care::{is_making, remember_death};
+pub use crew::Crew;
 pub use desc::{Blend, Kind, PipeDesc};
+pub use make::keep_pipelines;
 pub use own::{OWN, Own};
 pub(crate) use pushed::{MOST, Nothing};
 pub use rays::Rays;
 
-use crate::{Gpu, load::expected};
-use anyhow::{Result, anyhow};
+use crate::Gpu;
+use anyhow::Result;
 use ash::vk;
 use aside::Aside;
-use build::Built;
 use make::{Cache, Maker};
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
     path::PathBuf,
-    sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
-    },
+    sync::Arc,
     time::Instant,
 };
 
@@ -61,6 +62,7 @@ pub struct Pipelines {
     aside: Aside,
     rays: HashMap<usize, Rays>,
     late: BTreeSet<&'static str>,
+    crew: Arc<Crew>,
 }
 
 impl Drop for Pipelines {
@@ -74,7 +76,7 @@ impl Pipelines {
     pub fn new(gpu: &Arc<Gpu>, paths: ShaderPaths) -> Result<Self> {
         let mut p = Self::none(gpu, paths);
         p.make.careful = care::needed(gpu, &p.make.paths.driver);
-        p.make.cache = Cache::read(gpu, &p.make.paths, p.make.careful)?.into();
+        p.make.cache = Cache::read(gpu, &p.make.paths, p.make.careful)?;
         Ok(p)
     }
     pub fn none(gpu: &Arc<Gpu>, paths: ShaderPaths) -> Self {
@@ -86,6 +88,7 @@ impl Pipelines {
             aside: Aside::default(),
             rays: HashMap::new(),
             late: BTreeSet::new(),
+            crew: Default::default(),
         }
     }
     pub fn add(&mut self, d: PipeDesc) -> Pipe {
@@ -164,74 +167,5 @@ impl Pipelines {
     }
     pub fn rays(&self, p: Pipe) -> Option<&Rays> {
         self.rays.get(&p.0)
-    }
-
-    pub fn refresh(&mut self) -> Result<Vec<&'static str>> {
-        let begin = Instant::now();
-        let mut hashes: HashMap<String, u64> = HashMap::new();
-        let mut todo: Vec<(usize, u64)> = vec![];
-        for (i, d) in self.descs.iter().enumerate() {
-            if self.asleep.contains(&i) || self.make.paths.gone(d.file) {
-                continue;
-            }
-            let all = self.make.print(d, &mut hashes)?;
-            if self.raw[i].0 != all {
-                todo.push((i, all));
-            }
-        }
-        let (make, descs) = (&self.make, &self.descs);
-        let sizes: Vec<_> = todo.iter().map(|t| make.paths.weight(&descs[t.0], &hashes)).collect();
-        let sure = sizes.iter().all(Option::is_some);
-        let one = |((i, h), size): ((usize, u64), Option<u64>)| (i, h, expected(descs[i].name, size));
-        let mut todo: Vec<_> = todo.into_iter().zip(sizes).map(one).collect();
-        todo.sort_by(|a, b| b.2.total_cmp(&a.2));
-        let hands = if make.careful { 1 } else { rayon::current_num_threads().min(todo.len().max(1)) };
-        let first = !todo.is_empty() && make.cache.is_new();
-        crate::LOAD.begin_shaders(todo.iter().map(|t| t.2).collect(), hands, sure, first);
-        let one = |&(i, h, e): &(usize, u64, f32)| (i, h, crate::LOAD.shader(e, || make.build(&descs[i], &hashes)));
-        let own = rayon::ThreadPoolBuilder::new().num_threads(hands);
-        let next = AtomicUsize::new(0);
-        let hand = |_: rayon::BroadcastContext| {
-            let mine = std::iter::from_fn(|| todo.get(next.fetch_add(1, Ordering::Relaxed)));
-            mine.map(one).collect::<Vec<_>>()
-        };
-        let mut done = own.build()?.broadcast(hand).into_iter().flatten().collect::<Vec<_>>();
-        done.sort_by_key(|d| d.0);
-        let mut errs = BTreeSet::new();
-        let mut names = vec![];
-        for (i, h, r) in done {
-            match r {
-                Ok(built) => {
-                    self.put(i, h, built);
-                    names.push(self.descs[i].name);
-                }
-                Err(e) => {
-                    errs.insert(format!("{e:#}"));
-                }
-            }
-        }
-        if !names.is_empty() {
-            crate::mark("building pipelines", names.join(", "), begin, 0);
-            self.make.cache.keep(&self.make.paths);
-        }
-        if errs.is_empty() { Ok(names) } else { Err(anyhow!(errs.into_iter().collect::<Vec<_>>().join("\n"))) }
-    }
-    fn put(&mut self, i: usize, print: u64, built: Built) {
-        let p = match built {
-            Built::Plain(p) => p,
-            Built::Skipped => vk::Pipeline::null(),
-            Built::Rays(r) => {
-                let raw = r.raw;
-                if let Some(old) = self.rays.insert(i, r) {
-                    self.make.gpu.destroy_buffer(old.table);
-                }
-                raw
-            }
-        };
-        let old = std::mem::replace(&mut self.raw[i], (print, p)).1;
-        if old != vk::Pipeline::null() {
-            self.make.gpu.destroy_pipeline(old);
-        }
-        self.make.gpu.name_pipe(p, self.descs[i].name);
     }
 }

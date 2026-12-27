@@ -44,6 +44,7 @@ impl Engine {
     }
     pub fn draw_with(&mut self, swap: Option<&Swapchain>, eye: &Eye, top: Option<&mut dyn Overlay>) -> Result<bool> {
         self.collect()?;
+        self.receive_side(Duration::ZERO)?;
         let old = self.stale();
         if let Some(begin) = self.waiting {
             return Ok(self.draw_waiting(begin, swap, top)? || old);

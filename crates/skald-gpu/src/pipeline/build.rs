@@ -1,7 +1,7 @@
 use super::{Blend, Kind, PipeDesc, Rays, care::Making, cold, make::Maker, pushed::places, stand_in};
 use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
-use std::{collections::HashMap, time::Instant};
+use std::{collections::HashMap, sync::atomic::Ordering::Relaxed, time::Instant};
 
 type Raw = Result<Vec<vk::Pipeline>, (Vec<vk::Pipeline>, vk::Result)>;
 
@@ -13,8 +13,40 @@ pub(super) enum Built {
 
 const LARGE: usize = 64 << 10;
 
+#[derive(Clone, Copy)]
+pub(super) struct How {
+    pub cache: vk::PipelineCache,
+    pub known: bool,
+}
+
 impl Maker {
+    pub(super) fn find(&self, d: &PipeDesc, hash: &HashMap<String, u64>) -> Result<Built> {
+        let known = if self.cache.is_new() { None } else { self.known(d, hash)? };
+        known.map_or_else(|| self.build(d, hash), Ok)
+    }
+    pub(super) fn known(&self, d: &PipeDesc, hash: &HashMap<String, u64>) -> Result<Option<Built>> {
+        let _busy = self.cache.busy.read();
+        let known = self.gpu.limits.asks;
+        let r = self.make(d, hash, How { cache: self.cache.raw, known })?;
+        self.cache.answers.fetch_or(known && r.is_some(), Relaxed);
+        Ok(r)
+    }
     pub(super) fn build(&self, d: &PipeDesc, hash: &HashMap<String, u64>) -> Result<Built> {
+        let nothing = || format!("{} [{}]: the graphics driver made nothing", d.file, d.name);
+        if !self.cache.answers.load(Relaxed) {
+            let _busy = self.cache.busy.read();
+            return self.make(d, hash, How { cache: self.cache.raw, known: false })?.with_context(nothing);
+        }
+        let dev = &self.gpu.dev;
+        let cache = unsafe { dev.create_pipeline_cache(&Default::default(), None)? };
+        let r = self.make(d, hash, How { cache, known: false });
+        if r.is_ok() {
+            self.cache.take_in(cache);
+        }
+        unsafe { dev.destroy_pipeline_cache(cache, None) };
+        r?.with_context(nothing)
+    }
+    fn make(&self, d: &PipeDesc, hash: &HashMap<String, u64>, how: How) -> Result<Option<Built>> {
         unsafe {
             let dev = &self.gpu.dev;
             let code = |e: &str, s| {
@@ -29,7 +61,7 @@ impl Maker {
                 for (e, s) in &d.entries {
                     code(e, *s)?;
                 }
-                return Ok(Built::Skipped);
+                return Ok(Some(Built::Skipped));
             }
             for (e, s) in &d.entries {
                 let mut code = code(e, *s)?;
@@ -44,7 +76,6 @@ impl Maker {
             }
             log::debug!("building {} [{}]", d.file, d.name);
             let _slow = Slow(d, Instant::now());
-            let _busy = self.cache.busy.read();
             let _making = Making::new(&self.gpu, &self.paths.driver);
             let narrow = self.gpu.limits.eight && long > LARGE;
             let mut eight = vk::PipelineShaderStageRequiredSubgroupSizeCreateInfo::default().required_subgroup_size(8);
@@ -58,16 +89,16 @@ impl Maker {
                 .collect();
             let r = match &d.kind {
                 Kind::Rays { depth } => {
-                    let r = self.link_rays(&stages, *depth);
+                    let r = self.link_rays(&stages, *depth, how);
                     mods.into_iter().for_each(|m| dev.destroy_shader_module(m, None));
-                    let r = r.with_context(|| format!("{} [{}]", d.file, d.name))?;
+                    let Some(r) = r.with_context(|| format!("{} [{}]", d.file, d.name))? else { return Ok(None) };
                     self.gpu.know_places(r.raw, addresses);
-                    return Ok(Built::Rays(r));
+                    return Ok(Some(Built::Rays(r)));
                 }
                 Kind::Compute => dev.create_compute_pipelines(
-                    self.cache.raw,
+                    how.cache,
                     &[vk::ComputePipelineCreateInfo::default()
-                        .flags(self.flags())
+                        .flags(self.flags(how))
                         .stage(if narrow { stages[0].push_next(&mut eight) } else { stages[0] })
                         .layout(self.gpu.layout)],
                     None,
@@ -80,13 +111,16 @@ impl Maker {
                     let mut ri = vk::PipelineRenderingCreateInfo::default()
                         .color_attachment_formats(colors)
                         .depth_attachment_format(depth.unwrap_or(vk::Format::UNDEFINED));
-                    self.graphics(&stages, &vec![mix(*blend); colors.len()], &ds, *cull, &mut ri)
+                    self.graphics(&stages, &vec![mix(*blend); colors.len()], &ds, *cull, &mut ri, how)
                 }
             };
             for m in mods {
                 dev.destroy_shader_module(m, None);
             }
-            let made = r.map_err(|(_, e)| anyhow!("{} [{}]: Pipeline {e:?}", d.file, d.name))?[0];
+            let made = match r {
+                Err((_, vk::Result::PIPELINE_COMPILE_REQUIRED)) if how.known => return Ok(None),
+                r => r.map_err(|(_, e)| anyhow!("{} [{}]: Pipeline {e:?}", d.file, d.name))?[0],
+            };
             ensure!(
                 made != vk::Pipeline::null(),
                 "{} [{}]: the graphics driver says it is done, but it made nothing. Update the driver of the card.",
@@ -94,12 +128,14 @@ impl Maker {
                 d.name
             );
             self.gpu.know_places(made, addresses);
-            Ok(Built::Plain(made))
+            Ok(Some(Built::Plain(made)))
         }
     }
 
-    fn flags(&self) -> vk::PipelineCreateFlags {
-        if self.careful { vk::PipelineCreateFlags::DISABLE_OPTIMIZATION } else { Default::default() }
+    pub(super) fn flags(&self, how: How) -> vk::PipelineCreateFlags {
+        use vk::PipelineCreateFlags as F;
+        let quick = if self.careful { F::DISABLE_OPTIMIZATION } else { F::empty() };
+        quick | if how.known { F::FAIL_ON_PIPELINE_COMPILE_REQUIRED } else { F::empty() }
     }
     unsafe fn graphics(
         &self,
@@ -108,6 +144,7 @@ impl Maker {
         ds: &vk::PipelineDepthStencilStateCreateInfo,
         cull: vk::CullModeFlags,
         ri: &mut vk::PipelineRenderingCreateInfo,
+        how: How,
     ) -> Raw {
         let vi = vk::PipelineVertexInputStateCreateInfo::default();
         let ia = vk::PipelineInputAssemblyStateCreateInfo::default().topology(vk::PrimitiveTopology::TRIANGLE_LIST);
@@ -121,7 +158,7 @@ impl Maker {
         let dy = vk::PipelineDynamicStateCreateInfo::default()
             .dynamic_states(&[vk::DynamicState::VIEWPORT, vk::DynamicState::SCISSOR]);
         let ci = vk::GraphicsPipelineCreateInfo::default()
-            .flags(self.flags())
+            .flags(self.flags(how))
             .stages(stages)
             .vertex_input_state(&vi)
             .input_assembly_state(&ia)
@@ -133,7 +170,7 @@ impl Maker {
             .dynamic_state(&dy)
             .layout(self.gpu.layout)
             .push_next(ri);
-        unsafe { self.gpu.dev.create_graphics_pipelines(self.cache.raw, &[ci], None) }
+        unsafe { self.gpu.dev.create_graphics_pipelines(how.cache, &[ci], None) }
     }
 }
 

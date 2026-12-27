@@ -30,6 +30,7 @@ pub struct Renderer {
     pub upscaling: Upscaling,
     pub(crate) hdr: Option<HdrSpace>,
     pub(crate) passes: Solid,
+    pub(crate) workshop: Option<crate::workshop::Workshop>,
     pub(crate) effects: Option<Effects>,
     pub(crate) flat: Option<Box<Flat>>,
     pub(crate) t: Option<Targets>,
@@ -71,6 +72,7 @@ impl Renderer {
         let pipelines = Pipelines::new(gpu, shaders.clone())?;
         let r = Self {
             passes: Solid::default(),
+            workshop: None,
             effects: None,
             flat: None,
             res: Resources::new(gpu)?,
@@ -253,6 +255,7 @@ pub fn show(cmd: &Cmd, picture: &Image, window: &Image) {
 }
 impl Drop for Renderer {
     fn drop(&mut self) {
+        self.leave();
         self.res.stream.finish();
     }
 }

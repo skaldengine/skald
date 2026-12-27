@@ -1,4 +1,4 @@
-use super::make::Maker;
+use super::{build::How, make::Maker};
 use crate::{Buffer, Gpu};
 use anyhow::{Context, Result, anyhow};
 use ash::vk;
@@ -33,22 +33,29 @@ fn groups(stages: &[vk::PipelineShaderStageCreateInfo]) -> Vec<vk::RayTracingSha
 }
 
 impl Maker {
-    pub(super) fn link_rays(&self, stages: &[vk::PipelineShaderStageCreateInfo], depth: u32) -> Result<Rays> {
+    pub(super) fn link_rays(
+        &self,
+        stages: &[vk::PipelineShaderStageCreateInfo],
+        depth: u32,
+        how: How,
+    ) -> Result<Option<Rays>> {
         let rt = self.gpu.rays.as_ref().context("this graphics card has no ray tracing pipelines")?;
         let groups = groups(stages);
         let ci = vk::RayTracingPipelineCreateInfoKHR::default()
+            .flags(self.flags(how))
             .stages(stages)
             .groups(&groups)
             .max_pipeline_ray_recursion_depth(depth)
             .layout(self.gpu.layout);
-        let raw = unsafe {
-            rt.create_ray_tracing_pipelines(vk::DeferredOperationKHR::null(), self.cache.raw, &[ci], None)
-                .map_err(|(_, e)| anyhow!("Pipeline {e:?}"))?[0]
+        let made = unsafe { rt.create_ray_tracing_pipelines(vk::DeferredOperationKHR::null(), how.cache, &[ci], None) };
+        let raw = match made {
+            Err((_, vk::Result::PIPELINE_COMPILE_REQUIRED)) if how.known => return Ok(None),
+            r => r.map_err(|(_, e)| anyhow!("Pipeline {e:?}"))?[0],
         };
         let count = |s: vk::ShaderStageFlags| stages.iter().filter(|x| x.stage == s).count();
         let miss = count(vk::ShaderStageFlags::MISS_KHR);
         let (table, parts) = self.gpu.table(raw, groups.len(), miss)?;
-        Ok(Rays { raw, table, parts })
+        Ok(Some(Rays { raw, table, parts }))
     }
 }
 
