@@ -6,7 +6,7 @@ use skald_render::I_UNSEEN;
 use std::{collections::HashMap, sync::Arc};
 use support::{game, run};
 
-const MODELS: [&str; 9] = ["shell", "tyre", "saddle", "rim", "panes", "lamp", "nose", "flag", "tassel"];
+const MODELS: [&str; 10] = ["shell", "tyre", "saddle", "rim", "driver", "panes", "lamp", "nose", "flag", "tassel"];
 const CAR: &str = r#"
 preset = "gt"
 model = "shell"
@@ -17,6 +17,7 @@ caliper = "saddle"
 wheel = "tyre"
 [cabin]
 wheel = "rim"
+driver = "driver"
 glass = "panes"
 [lamps]
 brake = "lamp"
@@ -48,7 +49,7 @@ fn gone(g: &Game, view: usize) -> Vec<&'static str> {
     w.look_through(view);
     let all = w.view(&mesh, &Default::default()).instances;
     w.look_through(view);
-    assert_eq!(all.len(), 24, "everything stays in the list, for shadows and reflections");
+    assert_eq!(all.len(), 26, "everything stays in the list, for shadows and reflections");
     let mut gone: Vec<_> = all.iter().filter(|i| i.flags & I_UNSEEN != 0).map(|i| MODELS[i.mesh as usize]).collect();
     gone.sort_unstable();
     gone
@@ -60,11 +61,28 @@ fn a_hidden_car_takes_everything_that_belongs_to_it_out_of_one_picture() {
     assert!(gone(&g, 0).is_empty());
     g.eval("cam:split(2) cam:view(1):hide(a)").unwrap();
     run(&mut g, &a, 1);
-    let whole =
-        ["flag", "lamp", "nose", "panes", "rim", "saddle", "saddle", "shell", "tassel", "tyre", "tyre", "tyre", "tyre"];
+    let whole = [
+        "driver", "flag", "lamp", "nose", "panes", "rim", "saddle", "saddle", "shell", "tassel", "tyre", "tyre",
+        "tyre", "tyre",
+    ];
     assert_eq!(gone(&g, 0), whole);
     assert!(gone(&g, 1).is_empty(), "the second player still sees the car");
     g.eval("cam:view(1):hide(a, false) cam:view(2):hide(flag)").unwrap();
     assert!(gone(&g, 0).is_empty());
     assert_eq!(gone(&g, 1), ["flag", "tassel"]);
+}
+#[test]
+fn from_the_seat_only_driver_and_windows_are_missing() {
+    let (a, mut g) = stage("hidden_seat");
+    g.eval("cam:split(2) a.car:sit(1, true)").unwrap();
+    run(&mut g, &a, 2);
+    assert_eq!(gone(&g, 0), ["driver", "panes"]);
+    assert!(gone(&g, 1).is_empty());
+}
+#[test]
+fn the_body_of_a_car_can_go_alone() {
+    let (a, mut g) = stage("hidden_body");
+    g.eval("a.unseen = true").unwrap();
+    run(&mut g, &a, 1);
+    assert_eq!(gone(&g, 0), ["shell"]);
 }
