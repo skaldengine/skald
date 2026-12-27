@@ -8,7 +8,7 @@ struct Push {
     uint hist_diff, hist_spec, hist_sun;
     uint hist_len;
     uint out_diff, out_spec, out_sun, out_len;
-    uint step;
+    uint step, drift;
 };
 [[vk::push_constant]] Push pc;
 

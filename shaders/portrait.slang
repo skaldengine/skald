@@ -53,6 +53,7 @@ void resolve_portrait(uint3 id: SV_DispatchThreadID) {
     RW[pc.dst[0]][id.xy] = float4(al, o.albedo.a);
     RW[pc.dst[1]][id.xy] = o.normal;
     RW[pc.dst[2]][id.xy] = o.material;
-    RW[pc.dst[3]][id.xy] = float4(o.motion, 0, 0);
+    RW[pc.dst[3]][id.xy] = float4(o.motion.xy, 0, 0);
     RW[pc.dst[4]][id.xy] = 0;
+    RW[pc.dst[5]][id.xy] = o.motion.z;
 }

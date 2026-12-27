@@ -11,6 +11,7 @@ These pairs compute the same thing twice. Change both or neither.
 | `fields/far.rs` | `TALL` in `fields.slang` | Plants thin out at a different distance than they are drawn |
 | `frame/figures/need.rs` | `geometry.slang` | A figure is drawn with corners that were not deformed |
 | `frame/levels.rs` | `levels.slang` | The change of a level leaves holes |
+| test in `frame/eye.rs` | `drift_of`, `was_deep`, `was_at` in `view.slang` | The test proves nothing about the picture |
 | `frame/trial.rs` | `T_…` in `common.slang` | `skald calm --without` switches off something else |
 | `res/stack.rs` | `material_stack.slang` | Layers of a material read the wrong row |
 | `view/air.rs` | `air_types.slang` | Vectors are aligned to 16 bytes there: one field too many silently moves everything behind it |
@@ -46,6 +47,7 @@ These pairs compute the same thing twice. Change both or neither.
 - **The thread group of the filter stays below 4 KB** (seven words per point), so that the card runs many at once. `denoise_atrous.slang`
 - **Whether a neighbour lies in the same light is decided by the short mean, not by the single ray.** Many dark points would reject the few bright ones, and a room with a small window would become too dark. `denoise_atrous.slang`
 - **Light sinks as fast as it rises only when the mean of the last frames is compared.** One frame without a ray through the window does not mean that the light is gone. `denoise_temporal.slang`
+- **Where a point was needs its depth of then, not only its place in the picture.** Denoiser, memory of the lamps and upscaler compare the depth of the last frame to notice what has just come into view. They used to expect the depth of a point that stands still. A car at 40 m/s with the camera behind it was 0.67 m off per frame, where the denoiser allows about 6 cm: it lost its history in every frame, smooth paint showed one raw ray per pixel and the edges were stairs. So the step of the materials writes `drift`, how much the depth of then differs from that of a point at rest, 0 for all that stands still. It is an image of its own because glass, water and smoke write over the motion, while the depth stays that of the surface behind them. Without rays it is the third number of the motion. `sun_sure` leaves it out on purpose: a moving thing drives through shadows, so it asks with a ray every time. `view.slang`, `material_pixel.slang`
 - **A NaN starts the exposure anew**, or it stays forever. `expose_meter.slang`
 - **What is smaller than a pixel gets paler, not smaller.** This holds for particles, hair, sparks, lines and noise, everything else flickers. `own_specks_step.slang`, `hair_draw.slang`, `flat_air.slang`, `noise.slang`
 - **The soft edge of letters, lines and boxes is as wide as a pixel, never as `fwidth` of the distance.** Two neighbours on both sides of a thin stroke are equally far from its middle, so their difference is 0, and a stroke thinner than a pixel vanishes. Whether it happens depends on the row in which the text stands. `radius` of a letter says how much its field rises per unit. Letters are not moved onto whole pixels, moving text would jerk. `ui_shapes.slang`

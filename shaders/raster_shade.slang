@@ -33,9 +33,9 @@ void shade_rich_marked(uint3 id: SV_DispatchThreadID) {
 void behind_all(Scene f, uint2 px) {
     float2 uv = (float2(px) + .5) * f.res_inv;
     float3 d = ray_dir(f, uv);
-    if (put_lamp(f, px, d, 1e5)) return;
+    if (put_lamp(f, px, d, 1e5, 0)) return;
     float3 c = through_air(f, uv, backdrop(f, d), d, f.fog_far, true);
-    put(px, c, motion_of(f, uv, mul(f.vp_prev, float4(d, 0))), float4(0));
+    put(px, c, float3(motion_of(f, uv, mul(f.vp_prev, float4(d, 0))), 0), float4(0));
 }
 
 bool is_rich(Scene f, InstanceView i, uint2 seen) {

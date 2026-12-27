@@ -56,6 +56,7 @@ void pixel(uint3 id) {
         float2 mv = h.w > 1e-6 ? h.xy / h.w * .5 + .5 - (uv - pc.f->jitter * pc.f->res_inv) : 0;
         RW[pc.dst[3]][id.xy] = float4(mv, 0, 0);
         RW[pc.dst[4]][id.xy] = 0;
+        RW[pc.dst[5]][id.xy] = 0;
         return;
     }
     Frame* f = pc.f;
@@ -120,6 +121,7 @@ void pixel(uint3 id) {
     RW[pc.dst[0]][id.xy] = float4(al, o.albedo.a);
     RW[pc.dst[1]][id.xy] = o.normal;
     RW[pc.dst[2]][id.xy] = o.material;
-    RW[pc.dst[3]][id.xy] = float4(o.motion, 0, 0);
+    RW[pc.dst[3]][id.xy] = float4(o.motion.xy, 0, 0);
     RW[pc.dst[4]][id.xy] = o.emissive;
+    RW[pc.dst[5]][id.xy] = o.motion.z;
 }

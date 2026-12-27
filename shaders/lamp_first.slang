@@ -9,7 +9,7 @@ struct Push {
     Reservoir* now;
     uint2* visible;
     uint depth, normal, material, albedo, motion, vis, prev_depth, prev_normal;
-    uint plain;
+    uint plain, drift;
 };
 [[vk::push_constant]] Push pc;
 
@@ -24,8 +24,9 @@ Reservoir before(Frame* f, int2 px, LampSurf s, float3 ng, inout uint seed) {
     if (z <= 0) return r;
     float4 w = mul(f->inv_vp_prev, float4((float2(o) + .5) * f->res_inv * 2 - 1, z, 1));
     float3 n = oct_dec(T2[pc.prev_normal].Load(int3(o, 0)).zw * 2 - 1);
+    float3 was = was_at(f, s.p, pu, T2[pc.drift].Load(int3(px, 0)).x);
     float most = length(s.p - f->cam) * .012 + length(mv * f->res) * .004 + .01;
-    if (abs(dot(ng, w.xyz / w.w - was_at(f, s.p, pu))) > most || dot(n, ng) < .6) return r;
+    if (abs(dot(ng, w.xyz / w.w - was)) > most || dot(n, ng) < .6) return r;
     return pc.old[o.y * uint(f->res.x) + o.x];
 }
 

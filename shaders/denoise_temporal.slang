@@ -133,7 +133,7 @@ void temporal(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint3 at: S
     float mv = length(way * f->res), dist = length(p - f->cam);
     Past o = {};
     if (f->reset == 0) {
-        Plane e = plane_of(f->inv_vp_prev, ng, was_at(f, p, pu));
+        Plane e = plane_of(f->inv_vp_prev, ng, was_at(f, p, pu, tx(pc.drift).Load(int3(px, 0)).x));
         o = past_at(f, pu * f->res - .5, e, ng, dist * .012 + mv * .004 + .006);
     }
     float n = 0;

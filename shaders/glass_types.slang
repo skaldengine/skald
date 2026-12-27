@@ -21,6 +21,7 @@ struct Set {
     uint tint_out, tint_old, motion, sun;
     uint react_out;
     uint glow_out, glow_old;
+    uint drift, pad;
     Tiles* tiles;
     uint* grid;
 };

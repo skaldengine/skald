@@ -25,14 +25,14 @@ PASS(Push);
 float3 color_at(int2 q) { return COLOR.Load(int3(q, 0)).rgb; }
 float depth_at(int2 q) { return DEPTH.Load(int3(q, 0)); }
 float old_depth_at(int2 q) { return OLD_DEPTH.Load(int3(q, 0)); }
-float2 motion_at(int2 q) { return MOTION.Load(int3(q, 0)).xy; }
+float3 motion_at(int2 q) { return MOTION.Load(int3(q, 0)).xyz; }
 float4 old_at(float2 uv, float2 size) { return bicubic(OLD, uv, size); }
 void make(uint2 px, float4 c) { MADE.Store(px, c); }
 #else
 float3 color_at(int2 q) { return T2[pc.color].Load(int3(q, 0)).rgb; }
 float depth_at(int2 q) { return T2[pc.depth].Load(int3(q, 0)).x; }
 float old_depth_at(int2 q) { return T2[pc.old_depth].Load(int3(q, 0)).x; }
-float2 motion_at(int2 q) { return T2[pc.motion].Load(int3(q, 0)).xy; }
+float3 motion_at(int2 q) { return T2[pc.motion].Load(int3(q, 0)).xyz; }
 float4 old_at(float2 uv, float2 size) { return bicubic(T2[pc.old], uv, size); }
 void make(uint2 px, float4 c) { RW[pc.made][px] = c; }
 #endif
@@ -92,13 +92,12 @@ Around around(Scene f, float2 sp, int2 first, int size) {
     o.sharp = ws > .05 ? clamp(sum / ws, o.lo, o.hi) : o.mean;
     return o;
 }
-bool uncovered(Scene f, float2 uv, float2 pu, float z) {
+bool uncovered(Scene f, float2 uv, float2 pu, float z, float drift) {
     int2 a = int2(floor(pu * f.res - .5)), end = int2(f.res) - 1;
     float far = 1;
     for (int i = 0; i < 4; i++) far = min(far, old_depth_at(clamp(a + int2(i & 1, i >> 1), int2(0), end)));
     float3 p = z > 0 ? world_of(f, uv + f.jitter * f.res_inv, z) : f.cam + ray_dir(f, uv) * 1e5;
-    float w = mul(f.vp_prev, float4(p, 1)).w;
-    return far > 0 && f.near / far < w * .96 - .08;
+    return far > 0 && f.near / far < was_deep(f, p, drift) * .96 - .08;
 }
 
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -113,9 +112,10 @@ void smooth_plain(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint in
     if (any(float2(id.xy) >= f.out_res)) return;
     float2 uv = (float2(id.xy) + .5) / f.out_res;
     Around s = around(f, uv * f.res, first, size);
-    float2 pu = uv + motion_at(s.front);
+    float3 way = motion_at(s.front);
+    float2 pu = uv + way.xy;
     bool ok = (pc.fresh & NO_PICTURE) == 0 && all(pu > 0) && all(pu < 1);
-    if (ok && (pc.fresh & NO_DEPTH) == 0) ok = !uncovered(f, uv, pu, s.z);
+    if (ok && (pc.fresh & NO_DEPTH) == 0) ok = !uncovered(f, uv, pu, s.z, way.z);
     if (!ok) {
         make(id.xy, float4(max(itm(rgb(lerp(s.sharp, s.mean, saturate(1.2 - s.best)))), float3(0)), s.best));
         return;
