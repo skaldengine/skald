@@ -97,7 +97,7 @@ impl Renderer {
             let p = solid(&self.gpu, pl)?;
             self.effects = Some(effects(&self.gpu, pl)?);
             pl.soon(p.rare(side.rare).chain(p.light(&side.quality, side.rare.decals || side.rare.clear)));
-            if let Some(r) = p.rays.as_ref().filter(|_| skald_files::finished()) {
+            if let Some(r) = p.rays.as_ref().filter(|_| side.both || skald_files::finished()) {
                 pl.soon(r.geometry.sleepers(side.land, side.rare));
             }
             self.set_3d(p);

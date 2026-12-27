@@ -1,7 +1,7 @@
 mod quality;
 
-use super::super::{Ahead, Engine, Eye, idle};
-use skald_core::files::Workspace;
+use super::super::{Ahead, Engine, Eye, ahead::wanted, idle};
+use skald_core::{assets::Assets, files::Workspace};
 use std::{
     path::{Path, PathBuf},
     time::{Duration, Instant},
@@ -33,10 +33,16 @@ impl Place {
         }
         Self(dir)
     }
+    fn root(&self) -> Workspace {
+        Workspace::shared(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."), &self.0)
+    }
     fn engine(&self, scene: Option<&str>) -> Engine {
-        let root = Workspace::shared(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."), &self.0);
+        self.begun(scene, None)
+    }
+    fn begun(&self, scene: Option<&str>, opened: Option<Assets>) -> Engine {
+        let root = self.root();
         let gpu = skald_render::paper(false).unwrap();
-        let ahead = Ahead::new(&root, "t", scene, None).unwrap();
+        let ahead = Ahead::new(&root, "t", scene, opened).unwrap();
         let l = Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX).unwrap();
         Engine::new(gpu, l, SIZE, Default::default()).unwrap()
     }
@@ -112,6 +118,31 @@ fn a_window_reaches_a_landscape_whether_it_is_seen_or_not() {
     assert!(!hidden.r.is_3d(), "nothing was drawn yet");
     frame(&mut hidden);
     assert!(hidden.r.is_3d());
+}
+#[test]
+fn a_window_prepares_every_scene_in_3d_behind_the_page_before_a_flat_menu() {
+    let p = Place::new("page");
+    let materials = "[pane]\na = { set = \"\" }\nglass = {}\n";
+    std::fs::write(p.0.join("games/t/materials.toml"), materials).unwrap();
+    let a = Assets::open(&p.root(), "t").unwrap();
+    let of = |scene, page| {
+        let s = wanted(&a, scene, page).unwrap();
+        [s.flat, s.both, s.land, s.rare.clear]
+    };
+    assert_eq!(of("menu", true), [true; 4]);
+    assert_eq!(of("menu", false), [true, false, false, false], "a picture or a film only takes what it needs");
+    assert_eq!(of("room", true), [false, false, false, true], "a start in 3D takes no longer than before");
+
+    let p = Place::new("behind");
+    let mut e = p.begun(None, Some(Assets::open(&p.root(), "t").unwrap()));
+    assert!(e.r.is_3d() && e.game.world.borrow().is_flat());
+    frame(&mut e);
+    for f in ["scenes/ring.toml", "scenes/room.toml", "scripts/ring.luau", "scripts/room.luau"] {
+        std::fs::remove_file(p.0.join("games/t").join(f)).unwrap();
+    }
+    let mut e = p.begun(None, Some(Assets::open(&p.root(), "t").unwrap()));
+    frame(&mut e);
+    assert!(!e.r.is_3d(), "a game that only has 2D");
 }
 #[test]
 fn a_window_that_only_shows_2d_never_starts_the_3d_side() {

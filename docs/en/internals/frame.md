@@ -73,6 +73,8 @@ The renderer starts only the side that the first scene needs, a finished game bo
 - **What a question about 3D can answer without the 3D side, it answers without it.** `grass_near` asks the card, `upscaler` names the usual one.
 - **The upscalers are known only once the 3D side is there**, so the chosen size of the picture is applied again after a flat start. `engine/side.rs`
 - **The picture for a saved game is asked from the side that draws next**, not from the one that drew last. `Renderer::snap`
+- **A window that begins in 2D prepares 3D too**, if the game has scenes in 3D: `ahead::wanted` answers as in a finished game. Otherwise the first change into 3D compiled everything in the main thread, more than 5 minutes behind a black picture on a new computer. Films, pictures and headless runs do not, they often never leave 2D. `engine/ahead.rs`
+- **The quality is measured in 3D only, and never on the picture that waits for a scene.** A flat menu took 0.2 ms and chose `ultra` for a race. Until then a guess counts that is not written down: `Saved.guess`. By itself the engine stops at `high`, because an almost empty first scene, such as a car in a menu, is as misleading as a flat one, and nothing tells it from a strong card. `session/detect.rs`
 
 ## Two views of one world
 
