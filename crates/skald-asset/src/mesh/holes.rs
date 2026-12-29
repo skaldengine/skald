@@ -1,8 +1,10 @@
 use super::{hierarchy::Surface, parts::pieces};
 use glam::Vec3;
+use rayon::prelude::*;
 
 const SIDE: f32 = 96.0;
 const LEAST: u32 = 4;
+const AROUND: u8 = 3;
 const NONE: u32 = u32::MAX;
 
 #[derive(Clone, Copy)]
@@ -62,29 +64,48 @@ fn view(idx: &[u32], spot: impl Fn(u32) -> Vec3, piece: impl Fn(u32) -> u32, [w,
 }
 
 fn torn(from: &[Dot], to: &[Dot], [w, h]: [usize; 2], deep: f32) -> u32 {
-    let gone = squares(from, w, |k| from[k].near - to[k].near > deep);
-    if gone.iter().all(|n| *n < LEAST) {
+    let gone: Vec<bool> = from.iter().zip(to).map(|(a, b)| a.piece != NONE && a.near - b.near > deep).collect();
+    if !gone.contains(&true) {
         return 0;
     }
-    let all = squares(from, w, |_| true);
-    let mut best = 0;
-    for (k, n) in gone.into_iter().enumerate().filter(|(_, n)| *n >= LEAST) {
-        let (wide, x, y) = ((n + 2).max((n * 3).div_ceil(2)), k % w, k / w);
-        let more = (wide - n) as usize;
-        let around = |q: usize| all[q] >= wide && from[q].piece == from[k].piece;
-        if n > best && (y..h.min(y + more + 1)).any(|y| (x..w.min(x + more + 1)).any(|x| around(y * w + x))) {
-            best = n;
+    let mut sides = vec![0u8; from.len()];
+    let mut walk = |line: &mut dyn Iterator<Item = usize>| {
+        let mut last = NONE;
+        for k in line {
+            if !gone[k] {
+                last = from[k].piece;
+            } else if last == from[k].piece {
+                sides[k] += 1;
+            }
         }
+    };
+    for y in 0..h {
+        walk(&mut (y * w..(y + 1) * w));
+        walk(&mut (y * w..(y + 1) * w).rev());
     }
-    best
-}
-
-fn squares(of: &[Dot], w: usize, here: impl Fn(usize) -> bool) -> Vec<u32> {
-    let mut size = vec![0u32; of.len()];
-    for k in (0..of.len()).filter(|k| of[*k].piece != NONE && here(*k)) {
-        let same = |q: usize| of[q].piece == of[k].piece;
-        let inside = k >= w && k % w > 0 && same(k - 1) && same(k - w) && same(k - w - 1);
+    for x in 0..w {
+        walk(&mut (0..h).map(|y| y * w + x));
+        walk(&mut (0..h).rev().map(|y| y * w + x));
+    }
+    let mut size = vec![0u32; from.len()];
+    for k in (0..from.len()).filter(|k| sides[*k] >= AROUND) {
+        let inside = k >= w && k % w > 0;
         size[k] = 1 + if inside { size[k - 1].min(size[k - w]).min(size[k - w - 1]) } else { 0 };
     }
-    size
+    size.into_iter().max().filter(|n| *n >= LEAST).unwrap_or(0)
+}
+
+pub(super) fn open_edges(idx: &[u32], pos_id: &[u32]) -> Vec<bool> {
+    let mut edges: Vec<[u32; 2]> = idx
+        .chunks_exact(3)
+        .flat_map(|t| [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]])
+        .map(|e| e.map(|i| pos_id[i as usize]))
+        .map(|[a, b]| [a.min(b), a.max(b)])
+        .collect();
+    edges.par_sort_unstable();
+    let mut open = vec![false; pos_id.len()];
+    for same in edges.chunk_by(|a, b| a == b).filter(|same| same.len() == 1) {
+        same[0].iter().for_each(|p| open[*p as usize] = true);
+    }
+    open
 }

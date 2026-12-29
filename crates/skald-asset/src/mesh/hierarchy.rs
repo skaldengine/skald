@@ -19,7 +19,7 @@ pub(super) struct Surface<'a> {
     pub weight: &'a [f32],
     pub pos_id: &'a [u32],
     pub fixed: &'a [bool],
-    pub whole: bool,
+    pub open: &'a [bool],
 }
 
 #[derive(Clone)]
@@ -178,6 +178,7 @@ fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure:
     let c = group.iter().map(|n| mid(n)).sum::<Vec3>() / group.len() as f32;
     let radius = group.iter().map(|n| c.distance(mid(n)) + n.sphere[3]).fold(0.0, f32::max);
     let base = SimplifyOptions::Sparse | SimplifyOptions::ErrorAbsolute;
+    let open = !figure && merged.iter().any(|i| s.open.get(s.pos_id[*i as usize] as usize) == Some(&true));
     let (prune, rough) = (base | SimplifyOptions::Prune, SimplifyOptions::Permissive);
     let less = |how: SimplifyOptions| -> Option<Fewer> {
         let mut err = 0.0;
@@ -199,7 +200,7 @@ fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure:
         if how.contains(rough) {
             err = err.max(group[0].sphere[3] * 0.012);
         }
-        let hole = if s.whole && !figure { hole(merged, &idx, s, err * 2.0) } else { 0.0 };
+        let hole = if open { hole(merged, &idx, s, err * 2.0) } else { 0.0 };
         let seen = (hole * SEEN).min(radius * 0.5);
         Some(Fewer { idx, err: err.max(seen), torn: seen > err })
     };

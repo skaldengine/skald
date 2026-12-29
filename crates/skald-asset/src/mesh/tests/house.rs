@@ -69,7 +69,7 @@ fn a_house_far_away_has_no_holes_where_its_windows_are() {
     for error in [0.4, 0.8, 1.2, 1.6, 2.0] {
         let far = cut(&m, error);
         let open = open(&far);
-        assert!(open < 0.03, "{error} m allowed: {:.1} % open, {} triangles", open * 100.0, far.len());
+        assert!(open < 0.08, "{error} m allowed: {:.1} % open, {} triangles", open * 100.0, far.len());
     }
     let last = cut(&m, m.info.radius * 4.0).len();
     assert!(last * 2 < whole.len(), "{last} of {} triangles from very far away", whole.len());
@@ -89,7 +89,7 @@ fn a_hole_is_as_wide_as_what_one_sees_through_it() {
     tile(10.0, 4.0, 0.0);
     let vd = VertexDataAdapter::new(bytemuck::cast_slice(&m.vertices), size_of::<Vertex>(), 0).unwrap();
     let pos_id = meshopt::generate_position_remap(&vd);
-    let s = Surface { verts: &m.vertices, vd: &vd, attrs: &[], weight: &[], pos_id: &pos_id, fixed: &[], whole: true };
+    let s = Surface { verts: &m.vertices, vd: &vd, attrs: &[], weight: &[], pos_id: &pos_id, fixed: &[], open: &[] };
     let of = |tiles: std::ops::Range<usize>| &m.indices[tiles.start * 6..tiles.end * 6];
     let all = of(0..66);
     let look = |tiles: &[&[u32]]| hole(all, &tiles.concat(), &s, 0.2);

@@ -2,6 +2,7 @@ use super::{
     MESH_VERSION, Mesh, MeshInfo, RawMesh, Vertex,
     foliage::{Sort, foliage},
     hierarchy::{Surface, hierarchy},
+    holes::open_edges,
     parts::{part_size, tufts},
     ray::add_ray_meshes,
     shrink::{prune, sort_by_need},
@@ -106,6 +107,7 @@ impl RawMesh {
         let fixed = self.material_borders(&pos_id);
         let mut loose = vec![];
         let leafy = self.materials.iter().any(|m| cut.contains(m)) && out.skin.is_empty();
+        let open = if leafy || !out.skin.is_empty() { vec![] } else { open_edges(&self.indices, &pos_id) };
         for m in 0..self.materials.len() as u32 {
             let idx = self.of_material(m);
             if idx.is_empty() {
@@ -126,7 +128,7 @@ impl RawMesh {
                 weight: &weight,
                 pos_id: &pos_id,
                 fixed: &fixed,
-                whole: !leafy,
+                open: &open,
             };
             hierarchy(&idx, m, &surface, !leafy, out);
             if leafy {

@@ -2,6 +2,7 @@ use super::*;
 use glam::Vec3;
 use std::collections::HashMap;
 
+mod closed;
 mod house;
 mod strands;
 mod thick;
