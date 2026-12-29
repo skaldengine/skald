@@ -132,7 +132,7 @@ fn bridges(way: &Way, wet: impl Fn(Vec2) -> bool + Sync) -> Vec<[f32; 2]> {
         [at, at + side, at - side].into_iter().any(&wet)
     };
     let count = (way.length() / 1.0) as usize;
-    let all: Vec<bool> = (0..=count).into_par_iter().with_min_len(FEW).map(is_wet).collect();
+    let all: Vec<bool> = (0..count + 1).into_par_iter().with_min_len(FEW).map(is_wet).collect();
     let mut out: Vec<[f32; 2]> = vec![];
     for s in all.iter().enumerate().filter(|w| *w.1).map(|w| w.0 as f32) {
         match out.last_mut() {
