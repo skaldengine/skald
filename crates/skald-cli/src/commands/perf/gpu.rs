@@ -16,7 +16,7 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
     let passes: Vec<Value> = t.iter().map(|x| json!([x.0, r2(x.1)])).collect();
     let (used, vram) = s.e.gpu.memory();
     let g = s.e.r.res.streaming();
-    let [on, visible] = s.e.r.lamp_counts();
+    let [on, near, visible] = s.e.r.lamp_counts();
     let mut j = json!({
         "gpu_ms": r2(sum), "budget_ms": r2(s.budget()), "fps_possible": (1000.0 / sum.max(0.1)).round(),
         "passes": passes, "render": s.e.r.render_size(), "output": s.e.size, "scale": s.e.r.quality.scale,
@@ -27,7 +27,7 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
             "fading": s.e.r.stats.leaving,
             "tree_pictures": s.e.r.stats.cards,
         },
-        "lights": { "on": on, "visible": visible },
+        "lights": { "on": on, "near": near, "visible": visible },
         "warnings": warnings(s, sum),
     });
     let own = own_steps(s, &t);

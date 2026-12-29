@@ -40,7 +40,7 @@ void lamps_near(uint3 id: SV_DispatchThreadID) {
     float size = 1 / lv.w;
     float3 mid = lv.xyz + (float3(cell % GRID, cell / GRID % GRID, cell / (GRID * GRID)) + .5) * size;
     bool all = pc.level == GRID_LEVELS - 1;
-    uint from = 0, count = lamps(f).slots, n = 0, low = 0;
+    uint from = lamps(f).near[cell * 2], count = lamps(f).near[cell * 2 + 1], n = 0, low = 0;
     if (!all) {
         float4 up = lamps(f).level[pc.level + 1];
         uint3 i = uint3(clamp(floor((mid - up.xyz) * up.w), 0, float(GRID - 1)));
@@ -50,7 +50,7 @@ void lamps_near(uint3 id: SV_DispatchThreadID) {
     }
     for (uint k = 0; k < count; k++) {
         Entry e;
-        e.light = all ? k : lamp_at(from + k);
+        e.light = all ? lamps(f).near[from + k] : lamp_at(from + k);
         e.weight = 1;
         float w = reach(lamp(f, e.light), mid, size);
         if (w <= 0) continue;
