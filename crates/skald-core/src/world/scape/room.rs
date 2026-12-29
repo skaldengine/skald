@@ -45,7 +45,8 @@ impl Scape {
 impl World {
     fn house(&self, e: &Entity, known: &BTreeMap<u32, House>) -> Option<House> {
         let fixed = e.visible && e.char.is_none() && e.held.is_none() && !self.is_carried(e.id);
-        let stands = |mass: f32, on: bool| mass <= 0.0 && (on || self.wrecks.list.contains_key(&e.id));
+        let stands =
+            |mass: f32, on: bool| mass <= 0.0 && (on || self.wrecks.list.get(&e.id).is_some_and(|w| w.is_there()));
         let firm = e.body.as_ref().is_some_and(|b| stands(b.mass, b.on));
         if !fixed || !firm || e.tags.iter().any(|t| t == "land") {
             return None;
@@ -84,9 +85,13 @@ impl World {
     }
     pub(super) fn tend_room(&mut self) {
         let new = std::mem::take(&mut self.phys.stood);
+        let faded: Vec<u32> = self.wrecks.list.iter().filter(|w| !w.1.is_there()).map(|w| *w.0).collect();
         let Some(r) = self.room() else { return };
         r.stirred.values_mut().for_each(|n| *n += 1);
         r.stirred.extend(new.into_iter().filter(|id| !is_plant(*id)).map(|id| (id, 0)));
+        for id in faded.into_iter().filter(|id| r.houses.contains_key(id)) {
+            r.stirred.entry(id).or_insert(0);
+        }
         let calm: Vec<u32> = r.stirred.iter().filter(|s| *s.1 >= REST).map(|s| *s.0).collect();
         if calm.is_empty() {
             return;

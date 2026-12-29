@@ -506,7 +506,7 @@ A wood looks like one when its edge is soft: give it a second row with the same 
 
 Plants make room for everything of a scene or zone that does not move, has a `collider`, stands on the ground and is at least 1.4 m wide, long and high. No crown reaches into the box around its model. You do not have to do anything for it, and many houses cost next to nothing.
 
-- When such a thing is moved, removed or put there while the game runs, the plants follow a third of a second after it has come to rest. Where a house has broken, they come back when its remains are removed.
+- When such a thing is moved, removed or put there while the game runs, the plants follow a third of a second after it has come to rest. Where a house has broken, they come back when its rubble has gone.
 - Something longer than 80 m clears the ground below its `collider`, not the whole box, because a race track or a wall of that size often stands around a wood. Where there are 12 m of air or more below it, as under a high bridge, plants stay, and nothing below the ground clears anything.
 - Things longer than 500 m clear nothing.
 - Grass does not make room.

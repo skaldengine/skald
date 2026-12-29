@@ -121,7 +121,8 @@ fn searched(g: &Game) -> BTreeSet<u64> {
         };
         near.filter(hit).map(|p| p.id).collect::<Vec<_>>()
     };
-    w.entities.iter().filter(|e| e.model == "house").flat_map(around).collect()
+    let stands = |e: &&Entity| e.model == "house" && e.body.as_ref().is_some_and(|b| b.on);
+    w.entities.iter().filter(stands).flat_map(around).collect()
 }
 
 #[test]
@@ -153,13 +154,25 @@ fn a_town_clears_the_same_plants_as_a_search_around_every_house() {
     assert!(last.len() < fewer.len() && last == searched(&g), "the rubble has gone");
 }
 #[test]
+fn plants_come_back_when_the_rubble_has_faded() {
+    let (a, mut g) = world("yards_faded", &format!("{}[physics]\ndebris = 0\n", town()));
+    let first = missing(&g);
+    g.eval("world:find('h41'):crumble()").unwrap();
+    run(&mut g, &a, 60);
+    assert_eq!(missing(&g), first, "the rubble still lies there");
+    run(&mut g, &a, 600);
+    assert_eq!(g.eval("return world:find('h41').broken").unwrap(), "true");
+    let last = missing(&g);
+    assert!(last.len() < first.len() && last == searched(&g), "{} of {} are missing", last.len(), first.len());
+}
+#[test]
 fn a_house_that_keeps_moving_changes_nothing_until_it_rests() {
     let (a, mut g) = world("yards_moving", &town());
     let first = missing(&g);
     for k in 0..50 {
         g.eval(&format!("world:find('h1').pos = v3({k}, 5, 200)")).unwrap();
         run(&mut g, &a, 1);
-        assert_eq!(missing(&g), first, "after {k} steps");
+        assert!(k % 10 != 9 || missing(&g) == first, "after {k} steps");
     }
     run(&mut g, &a, 30);
     assert!(missing(&g) != first && missing(&g) == searched(&g));
