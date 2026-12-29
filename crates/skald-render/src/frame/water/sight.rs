@@ -86,7 +86,7 @@ impl Sight {
         let shown = move |p: &Part| p.is_in(planes) && self.reaches(p, eye);
         let groups = self.groups.iter().enumerate().filter(move |g| shown(g.1));
         groups
-            .flat_map(|(g, _)| g * GROUP..((g + 1) * GROUP).min(self.parts.len()))
+            .flat_map(move |(g, _)| g * GROUP..((g + 1) * GROUP).min(self.parts.len()))
             .filter(move |k| shown(&self.parts[*k]))
     }
     pub fn seen(&self, eye: Vec3, planes: &[[f32; 4]]) -> bool {

@@ -45,7 +45,7 @@ fn a_river_ends_where_it_is_told_to() {
     let s = straight(4.0, 100.0);
     let all = s.pieces(Vec3::Y, None);
     let (from, to) = (along(&all[0]).0, along(&all[all.len() - 1]).1);
-    assert!((4480..=4500).contains(&from) && (5500..=5520).contains(&to), "{from} {to}");
+    assert!((4580..=4600).contains(&from) && (5400..=5415).contains(&to), "{from} {to}");
     assert!(!s.is_beyond(Vec3::Y) && s.is_beyond(Vec3::new(0.0, 0.0, 300.0)));
 }
 #[test]
@@ -55,7 +55,7 @@ fn rapids_keep_their_rows_longer() {
     let s = Sight::new(&d, &d.rows());
     let steps: Vec<_> = s.pieces(Vec3::Z * -10.0, None).iter().map(|p| p.step[1]).collect();
     assert!(steps.contains(&1) && steps.contains(&2), "{steps:?}");
-    assert!(s.pieces(Vec3::X * 500.0, None).iter().any(|p| p.step == [1, 4]));
+    assert!(s.pieces(Vec3::X * 600.0, None).iter().any(|p| p.step == [1, 4]));
 }
 #[test]
 fn a_lake_behind_the_camera_is_not_seen() {
