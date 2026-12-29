@@ -435,7 +435,7 @@ With `above = true` the `y` of a row counts from the ground at that place instea
 
 Caves that touch are one space: where two cross or one ends in the other, no wall is left between them, for the picture and for whoever walks there. So a tunnel, its side passages and a ramp can be volumes of their own, each with its own `radius`, `ground`, `rough` and `cell`. A coarse cave gets the finer `cell` only near the fine one it touches. For that its cells are the finest `cell` of all caves that hang together, times 1, 2, 4 and so on, so 2.5 beside 1 becomes 2. Where the floors lie at different heights there is a step.
 
-At the mouth of a cave the ground from outside reaches some metres inside and gets thinner, and daylight fades with the distance to the opening. The ground in front is moist, so plants with `moist` find it. For scree and ferns use `near = { cave = 6 }`, and `inside = true` for what also lies on the floor of the cave:
+At the mouth of a cave the ground from outside reaches some metres inside and gets thinner, and daylight fades with the distance to the opening. The ground around it is moist up to 9 m from the opening, on a wall also measured upwards, so plants with `moist` find it. For scree and ferns use `near = { cave = 6 }`, and `inside = true` for what also lies on the floor of the cave:
 
 ```toml
 [[plant]]

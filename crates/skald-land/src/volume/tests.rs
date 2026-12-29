@@ -1,5 +1,5 @@
 use super::*;
-use crate::{LandDesc, Sources, noise::smooth};
+use crate::{LandDesc, Sources, mask::Setting, noise::smooth};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 fn land(volume: &str) -> Land {
@@ -84,6 +84,23 @@ fn things_in_two_caves_lie_on_the_lower_floor() {
     let floor = |x: f32, z: f32| l.den(Vec2::new(x, z)).unwrap();
     assert!((floor(20.0, 0.0) + 20.4).abs() < 0.15, "{}", floor(20.0, 0.0));
     assert!((floor(0.0, 0.0) + 22.4).abs() < 0.15, "{}", floor(0.0, 0.0));
+}
+#[test]
+fn a_wall_is_moist_beside_the_mouth_and_not_high_above_it() {
+    let wall =
+        "size = 256\ngrid = 2\nbase = 20\n[[layer]]\nkind = \"plateau\"\nat = [0, 0]\nradius = 100\nheight = 60\n";
+    let t = format!("{wall}soft = 8\n{}", cave(0.5, "-120 22.4 0 4\n0 22.4 0 4"));
+    let d = LandDesc::parse(&[("a".into(), t)]).unwrap();
+    let l = Land::new(d, &Sources { read: &|_| anyhow::bail!("none"), keep: None }).unwrap();
+    let set = Setting { maps: None, ..l.setting() };
+    let at = |x: f32| {
+        let p = Vec2::new(x, 0.0);
+        let h = l.height(p, 0.5, Use::Walk);
+        (h, l.volumes[0].away(p), set.facts_on(p, h, Vec2::ZERO).moist)
+    };
+    let (foot, high) = (at(-109.5), at(-103.5));
+    assert!(foot.0 < 21.0 && foot.1 < 4.0 && foot.2 > 0.7, "in front of the mouth: {foot:?}");
+    assert!(high.0 > 40.0 && high.1 < 4.0 && high.2 == 0.4, "high above the mouth: {high:?}");
 }
 #[test]
 fn a_long_cave_is_open_where_a_steep_slope_begins() {

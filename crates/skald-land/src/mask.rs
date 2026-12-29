@@ -10,7 +10,7 @@ use crate::{
     volume::Volume,
 };
 use anyhow::Result;
-use glam::Vec2;
+use glam::{Vec2, Vec3Swizzles};
 use near::Rule;
 use std::sync::OnceLock;
 
@@ -85,7 +85,7 @@ impl Setting<'_> {
             }
         }
         for v in self.volumes.iter().filter(|v| v.hollow()) {
-            f.moist = f.moist.max(0.8 * (1.0 - smooth(1.5, DAMP, v.away(p))));
+            f.moist = f.moist.max(0.8 * (1.0 - smooth(1.5, DAMP, v.beside(p.extend(height).xzy()))));
         }
         f
     }

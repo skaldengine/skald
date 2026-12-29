@@ -94,6 +94,10 @@ impl Volume {
     pub fn away(&self, p: Vec2) -> f32 {
         if self.hollow() { self.mouth.away(p) } else { f32::MAX }
     }
+    pub(crate) fn beside(&self, p: Vec3) -> f32 {
+        let far = self.away(p.xz());
+        if far < 1e5 { far.max(self.tube(p)) } else { far }
+    }
     pub fn floor(&self, p: Vec2) -> Option<f32> {
         if !self.hollow() || p.cmplt(self.lo.xz()).any() || p.cmpgt(self.hi.xz()).any() {
             return None;
