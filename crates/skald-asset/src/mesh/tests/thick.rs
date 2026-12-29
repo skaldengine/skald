@@ -72,20 +72,47 @@ fn grass() -> (RawMesh, Vec<Blade>) {
 }
 
 fn both(raw: &RawMesh) -> [Mesh; 2] {
+    [false, true].map(|thick| levels(raw, thick, true))
+}
+
+fn levels(raw: &RawMesh, thick: bool, whole: bool) -> Mesh {
     let vd = VertexDataAdapter::new(bytemuck::cast_slice(&raw.vertices), size_of::<Vertex>(), 0).unwrap();
     let pos_id = meshopt::generate_position_remap(&vd);
     let (fixed, attrs, weight) = (raw.material_borders(&pos_id), raw.attributes(), raw.weights());
-    let s = Surface { verts: &raw.vertices, vd: &vd, attrs: &attrs, weight: &weight, pos_id: &pos_id, fixed: &fixed };
-    [false, true].map(|thick| {
-        let mut out = Mesh { vertices: raw.vertices.clone(), ..Default::default() };
-        hierarchy(&raw.indices, 0, &s, thick, &mut out);
-        out
-    })
+    let s = Surface {
+        verts: &raw.vertices,
+        vd: &vd,
+        attrs: &attrs,
+        weight: &weight,
+        pos_id: &pos_id,
+        fixed: &fixed,
+        whole,
+    };
+    let mut out = Mesh { vertices: raw.vertices.clone(), ..Default::default() };
+    hierarchy(&raw.indices, 0, &s, thick, &mut out);
+    out
+}
+
+fn sums(m: &Mesh) -> Vec<(u32, f32, f32)> {
+    m.clusters.iter().map(|c| (c.counts, c.lod_error, c.parent_error)).collect()
 }
 
 fn same_levels([plain, thick]: &[Mesh; 2]) {
-    let of = |m: &Mesh| -> Vec<_> { m.clusters.iter().map(|c| (c.counts, c.lod_error, c.parent_error)).collect() };
-    assert!(of(plain) == of(thick), "keeping things thick must not change triangles or errors");
+    assert!(sums(plain) == sums(thick), "keeping things thick must not change triangles or errors");
+}
+
+#[test]
+fn grass_a_lawn_and_a_rail_have_no_holes() {
+    let (grass, mut lawn) = (grass().0, grass().0);
+    for v in &mut lawn.vertices {
+        let b = v.uv[0] as u32;
+        v.pos[0] += (b * 7 % 20) as f32 * 0.018 - (b / 5 % 8) as f32 * 0.4;
+        v.pos[2] += (b * 3 % 10) as f32 * 0.018 - (b / 40) as f32 * 0.4;
+    }
+    for (name, m) in [("grass", grass), ("lawn", lawn), ("rail", rail())] {
+        let [before, now] = [false, true].map(|whole| sums(&levels(&m, true, whole)));
+        assert!(before == now, "{name}: counting holes changes triangles or errors of something thin");
+    }
 }
 
 fn area(t: &[[Vec3; 3]]) -> f32 {

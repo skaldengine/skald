@@ -119,8 +119,15 @@ impl RawMesh {
             let thin = if leafy { (size * 0.1 / 0.35).clamp(0.06, 1.0) } else { 1.0 };
             let weight: Vec<f32> = weight.iter().enumerate().map(|(k, w)| if k < 5 { w * thin } else { *w }).collect();
             let first = out.clusters.len();
-            let surface =
-                Surface { verts: &self.vertices, vd: &vd, attrs, weight: &weight, pos_id: &pos_id, fixed: &fixed };
+            let surface = Surface {
+                verts: &self.vertices,
+                vd: &vd,
+                attrs,
+                weight: &weight,
+                pos_id: &pos_id,
+                fixed: &fixed,
+                whole: !leafy,
+            };
             hierarchy(&idx, m, &surface, !leafy, out);
             if leafy {
                 let less = if size < 1.5 { 0.2 } else { 0.5 };

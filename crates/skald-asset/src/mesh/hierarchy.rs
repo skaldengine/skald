@@ -6,13 +6,6 @@ use rayon::prelude::*;
 const FEW: usize = 10;
 const SEEN: f32 = 3.0;
 
-#[derive(Clone, Copy, PartialEq)]
-enum Kind {
-    Figure,
-    Solid,
-    Leaves,
-}
-
 struct Fewer {
     idx: Vec<u32>,
     err: f32,
@@ -26,6 +19,7 @@ pub(super) struct Surface<'a> {
     pub weight: &'a [f32],
     pub pos_id: &'a [u32],
     pub fixed: &'a [bool],
+    pub whole: bool,
 }
 
 #[derive(Clone)]
@@ -57,11 +51,6 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, thick: bool, out: &m
     let mut now: Vec<u32> = (0..s.verts.len() as u32).collect();
     let mut level = emit(split(idx, s.vd), None, mat, (s.vd, &now[..]), out);
     let figure = !out.skin.is_empty();
-    let kind = match (figure, thick) {
-        (true, _) => Kind::Figure,
-        (_, true) => Kind::Solid,
-        _ => Kind::Leaves,
-    };
     let fill = Fill::new(idx, s, thick && !figure && out.morph_of.is_empty());
     let more = |l: &[Node]| l.len() > 1 || !figure && l.iter().any(|n| n.idx.len() > FEW * 3);
     while more(&level) {
@@ -72,7 +61,7 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, thick: bool, out: &m
             .par_iter()
             .map(|g| {
                 let from: Vec<u32> = g.iter().flat_map(|m| level[*m].idx.iter().copied()).collect();
-                let mut c = coarser(&g.iter().map(|m| &level[*m]).collect::<Vec<_>>(), &from, &locks, s, kind)?;
+                let mut c = coarser(&g.iter().map(|m| &level[*m]).collect::<Vec<_>>(), &from, &locks, s, figure)?;
                 let to: Vec<u32> = c.parts.iter().flat_map(Meshlet::idx).collect();
                 c.moved = fill.group(&from, &to, &all, c.err);
                 Some(c)
@@ -184,7 +173,10 @@ fn borders(level: &[Node], groups: &[Vec<usize>], s: &Surface) -> Vec<bool> {
     s.pos_id.iter().map(|p| lock[*p as usize]).collect()
 }
 
-fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, kind: Kind) -> Option<Coarse> {
+fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure: bool) -> Option<Coarse> {
+    let mid = |n: &Node| Vec3::new(n.sphere[0], n.sphere[1], n.sphere[2]);
+    let c = group.iter().map(|n| mid(n)).sum::<Vec3>() / group.len() as f32;
+    let radius = group.iter().map(|n| c.distance(mid(n)) + n.sphere[3]).fold(0.0, f32::max);
     let base = SimplifyOptions::Sparse | SimplifyOptions::ErrorAbsolute;
     let (prune, rough) = (base | SimplifyOptions::Prune, SimplifyOptions::Permissive);
     let less = |how: SimplifyOptions| -> Option<Fewer> {
@@ -207,25 +199,22 @@ fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, kind: K
         if how.contains(rough) {
             err = err.max(group[0].sphere[3] * 0.012);
         }
-        let hole = if kind == Kind::Solid { hole(merged, &idx, s.verts, err * 2.0) * SEEN } else { 0.0 };
-        Some(Fewer { idx, err: err.max(hole), torn: hole > err })
+        let hole = if s.whole && !figure { hole(merged, &idx, s, err * 2.0) } else { 0.0 };
+        let seen = (hole * SEEN).min(radius * 0.5);
+        Some(Fewer { idx, err: err.max(seen), torn: seen > err })
     };
-    let figure = kind == Kind::Figure;
     let mut best = less(if figure { base } else { prune });
-    if kind == Kind::Solid && best.as_ref().is_none_or(|b| b.torn) {
-        let least = best.as_ref().map_or(f32::MAX, |b| b.err);
-        best = less(base | rough).filter(|o| o.err < least).or(best);
-    }
     if best.is_none() && !figure {
         best = less(prune | rough);
     }
-    let Fewer { idx: r, mut err, .. } = best?;
+    let mut best = best?;
+    if best.torn {
+        best = less(base | rough).filter(|o| o.err < best.err).unwrap_or(best);
+    }
+    let Fewer { idx: r, mut err, .. } = best;
     if figure {
         err = err.max(missing(merged, &r, s.verts, s.pos_id));
     }
-    let mid = |n: &Node| Vec3::new(n.sphere[0], n.sphere[1], n.sphere[2]);
-    let c = group.iter().map(|n| mid(n)).sum::<Vec3>() / group.len() as f32;
-    let radius = group.iter().map(|n| c.distance(mid(n)) + n.sphere[3]).fold(0.0, f32::max);
     let err = group.iter().map(|n| n.err).fold(err, f32::max) * 1.0001 + 1e-7;
     Some(Coarse { parts: split(&r, s.vd), sphere: [c.x, c.y, c.z, radius], err, moved: vec![] })
 }

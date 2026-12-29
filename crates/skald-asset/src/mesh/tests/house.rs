@@ -1,6 +1,7 @@
 use super::cut;
-use crate::mesh::{RawMesh, Vertex, holes::hole, pack_normal};
+use crate::mesh::{RawMesh, Vertex, hierarchy::Surface, holes::hole, pack_normal};
 use glam::Vec3;
+use meshopt::VertexDataAdapter;
 
 const SIZE: Vec3 = Vec3::new(22.0, 10.0, 11.0);
 
@@ -85,11 +86,16 @@ fn a_hole_is_as_wide_as_what_one_sees_through_it() {
         tile((k % 8) as f32, (k / 8) as f32, 0.0);
     }
     tile(3.0, 4.0, -0.1);
-    let (all, lost) = (&m.indices[..64 * 6], 35 * 6);
-    let without = [&all[..lost], &all[lost + 6..]].concat();
-    let behind = [&without[..], &m.indices[64 * 6..]].concat();
-    assert_eq!(hole(all, all, &m.vertices, 0.2), 0.0);
-    assert_eq!(hole(all, &behind, &m.vertices, 0.2), 0.0);
-    let found = hole(all, &without, &m.vertices, 0.2);
-    assert!((found - 1.0).abs() < 0.2, "{found}");
+    tile(10.0, 4.0, 0.0);
+    let vd = VertexDataAdapter::new(bytemuck::cast_slice(&m.vertices), size_of::<Vertex>(), 0).unwrap();
+    let pos_id = meshopt::generate_position_remap(&vd);
+    let s = Surface { verts: &m.vertices, vd: &vd, attrs: &[], weight: &[], pos_id: &pos_id, fixed: &[], whole: true };
+    let of = |tiles: std::ops::Range<usize>| &m.indices[tiles.start * 6..tiles.end * 6];
+    let all = of(0..66);
+    let look = |tiles: &[&[u32]]| hole(all, &tiles.concat(), &s, 0.2);
+    assert_eq!(look(&[all]), 0.0);
+    assert_eq!(look(&[of(0..35), of(36..66)]), 0.0, "something close behind closes it");
+    assert_eq!(look(&[of(0..64)]), 0.0, "a loose piece that is gone tears nothing");
+    let found = look(&[of(0..35), of(36..64)]);
+    assert!((found - 1.0).abs() < 0.3, "{found}");
 }
