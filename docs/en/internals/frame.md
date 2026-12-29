@@ -114,6 +114,8 @@ The renderer starts only the side that the first scene needs, a finished game bo
 - **Smoke that flows has a fixed amount of time per frame** and takes a step only when that suffices. Single pictures always compute all steps, so that they look the same every time. `frame/flow/budget.rs`
 - **The grid of a fire grows but does not shrink**, there is still smoke in it. The farthest source leaves when it no longer fits: two torches that move apart would stretch it without end. `crates/skald-core/src/fx/flow.rs`
 - **The sheltering map of rain uses the wind without gusts.** Otherwise it would have to be measured all the time. `crates/skald-core/src/weather/wind.rs`
+- **A river is one entry for each 20 cm of its length, and the vertex shader makes the 61 points across from it.** The points used to lie in memory, 2.9 KB for each row: 200 km of river would have needed 2.9 GB. `WRow::vert` in `water/course.rs` and `vert_of` in `water_surface.slang` are the same formula, change both.
+- **A river leaves out rows with distance, but hardly ever points across.** Two stretches with different steps along the river share a whole row and fit without a gap. With different steps across they would only fit where the row is straight, which waves prevent. So the step across changes at 400 m, where `displace` has faded to nothing. `frame/water/sight.rs`
 
 ## Motion blur
 

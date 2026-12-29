@@ -420,7 +420,7 @@ A finished game builds every pipeline that one of its scenes needs before the fi
 
 `skald perf` lists under `land` how many tiles of a [landscape](land.md) are drawn, how many are being computed, and how many plants stand around the camera. A scene without a `land` pays for none of it.
 
-- The first start computes the whole landscape once and keeps it in `cache/cooked`. Later starts read it. Roads, grounds, plants, regions and every layer after the last river or erosion can be changed without computing it again.
+- The first start computes the whole landscape once and keeps it in `cache/cooked`. Later starts read it. Roads, grounds, plants, regions and every layer after the last river or erosion can be changed without computing it again. If the same game goes on running, a changed road computes itself and the roads that touch it, all others stay as they are.
 - `grid` decides how long that takes, `cell` how many tiles there are close to the camera.
 - Plants cost by `far` and `per_m2`: twice as far is four times as many. Small things need no more than 60 to 100 m.
 - Plants lie on the graphics card, and it picks those that are visible, so the processor only hears of pieces that come and go. Up to 20,000 pieces of grass and 30,000 other plants stand around the camera (14,000 with `graphics.plants` at 0), and the nearest 14,000 throw shadows; with more, all of them end a little closer, and that limit moves slowly so that nothing jumps. Groups of 64 that lie beyond it cost one test. In a split screen every picture has its own, a little fewer each. Tiles that two cameras need exist only once.
