@@ -17,7 +17,7 @@ fn cooked() -> PathBuf {
     place("land_states").join("cache/cooked")
 }
 fn lists() -> usize {
-    let all = std::fs::read_dir(cooked()).unwrap().flatten();
+    let all = std::fs::read_dir(cooked().join("land_states")).unwrap().flatten();
     all.filter(|f| f.path().extension().is_some_and(|x| x == "parts")).count()
 }
 fn is_whole(c: &Country) -> bool {
@@ -49,12 +49,12 @@ fn a_second_program_keeps_its_pieces_while_the_first_changes_the_land() {
         last = lane(&b, z);
     }
     let gone = || second.iter().any(|p| !cooked().join(format!("{}.skm", p.model)).is_file());
-    soon("the second state goes", || lists() == 4 && gone());
+    soon("the second state goes", || lists() == 3 && gone());
     assert!(is_whole(&first) && is_whole(&last));
 
     drop((a, first));
     last = lane(&b, -20);
-    soon("the first state goes, too", || lists() == 3);
+    soon("the first state goes, too", || lists() == 2);
     assert!(is_whole(&last));
     let again = lane(&b, -30);
     assert!(is_whole(&again));

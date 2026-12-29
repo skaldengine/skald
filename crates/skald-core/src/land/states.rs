@@ -9,15 +9,21 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-const LAST: usize = 3;
+const LAST: usize = 2;
 const AGE: Duration = Duration::from_secs(2 * 24 * 3600);
 const PORTION: usize = 1000;
 const LIST: &str = ".parts";
+const LISTS: &str = "land_states";
 
 pub struct Used {
     _list: File,
 }
 
+#[derive(Default)]
+struct Lists {
+    stay: Vec<PathBuf>,
+    dead: Vec<PathBuf>,
+}
 #[derive(Clone)]
 pub(super) struct States {
     dir: PathBuf,
@@ -50,8 +56,8 @@ impl States {
         Some(Self { dir: own.parent()?.into(), first, longer }).filter(|_| !files::finished())
     }
     fn gate(&self) -> std::io::Result<File> {
-        fs::create_dir_all(&self.dir)?;
-        open(&self.dir.join(format!("{}.gate", self.first)))
+        fs::create_dir_all(self.dir.join(LISTS))?;
+        open(&self.dir.join(LISTS).join(format!("{}.gate", self.first)))
     }
     pub fn enter(&self) -> Option<File> {
         self.gate().and_then(|f| f.lock_shared().map(|_| f)).ok()
@@ -62,7 +68,7 @@ impl States {
         let all = names.join("\n");
         let mut h = DefaultHasher::new();
         all.hash(&mut h);
-        let f = open(&self.dir.join(format!("{}.{:016x}{LIST}", self.first, h.finish()))).ok()?;
+        let f = open(&self.dir.join(LISTS).join(format!("{}.{:016x}{LIST}", self.first, h.finish()))).ok()?;
         f.lock_shared().ok()?;
         if text(&f).ok()? != all {
             f.unlock().ok()?;
@@ -82,25 +88,31 @@ impl States {
         name.strip_prefix(&self.first).is_some_and(|r| r.starts_with('_'))
             && !self.longer.iter().any(|l| name.starts_with(l))
     }
-    fn lists(&self) -> Vec<(PathBuf, bool)> {
-        let all = files::list(&self.dir).into_iter();
-        let one = |p: PathBuf| {
-            let n = p.file_name()?.to_str()?;
-            let own = n.strip_prefix(&self.first).and_then(|r| r.strip_prefix('.')).is_some_and(is_list);
-            (own || n.ends_with(LIST)).then_some((p, own))
-        };
-        all.filter_map(one).collect()
+    fn lists(&self) -> Option<Lists> {
+        let mut l = Lists::default();
+        let mut own = vec![];
+        for f in fs::read_dir(self.dir.join(LISTS)).ok()? {
+            let p = f.ok()?.path();
+            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+            if name.strip_prefix(&self.first).and_then(|r| r.strip_prefix('.')).is_some_and(is_list) {
+                own.push((fs::metadata(&p).and_then(|m| m.modified()).ok()?, p));
+            } else if name.ends_with(LIST) {
+                l.stay.push(p);
+            }
+        }
+        own.sort_by(|a, b| b.cmp(a));
+        for (n, (_, p)) in own.into_iter().enumerate() {
+            let dead = n >= LAST && open(&p).is_ok_and(|f| f.try_lock().is_ok());
+            if dead { l.dead.push(p) } else { l.stay.push(p) }
+        }
+        l.stay.sort();
+        Some(l)
     }
     fn old(&self) -> Option<Vec<PathBuf>> {
         let gate = self.gate().ok()?;
         gate.lock().ok()?;
-        let (mut own, other): (Vec<_>, Vec<_>) = self.lists().into_iter().partition(|l| l.1);
-        let time = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok();
-        own.sort_by_key(|l| std::cmp::Reverse(time(&l.0)));
-        let gone = |p: &Path| open(p).is_ok_and(|f| f.try_lock().is_ok());
-        let dead: Vec<PathBuf> = own.iter().skip(LAST).filter(|l| gone(&l.0)).map(|l| l.0.clone()).collect();
-        let stay: Vec<PathBuf> = own.into_iter().chain(other).map(|l| l.0).filter(|p| !dead.contains(p)).collect();
-        let (stay, dead_names) = (names(&stay)?, names(&dead)?);
+        let l = self.lists()?;
+        let (stay, dead) = (names(&l.stay)?, names(&l.dead)?);
         let mut pieces = vec![];
         for f in fs::read_dir(&self.dir).ok()?.flatten() {
             let p = f.path();
@@ -109,34 +121,44 @@ impl States {
                 continue;
             }
             let age = || f.metadata().ok()?.modified().ok()?.elapsed().ok();
-            if dead_names.contains(name) || self.mine(name) && age().is_some_and(|a| a > AGE) {
+            if dead.contains(name) || self.mine(name) && age().is_some_and(|a| a > AGE) {
                 pieces.push(p);
             }
         }
-        dead.iter().for_each(|p| drop(fs::remove_file(p)));
         Some(pieces)
     }
-    pub fn tidy(&self) -> usize {
-        let Some(old) = self.old() else { return 0 };
-        let (mut seen, mut used, mut n) = (vec![], HashSet::new(), 0);
+    fn remove(&self, old: &[PathBuf]) -> Option<usize> {
+        let (mut seen, mut used, mut n, mut left) = (None, HashSet::new(), 0, 0);
         for some in old.chunks(PORTION) {
-            let Ok(gate) = self.gate() else { return n };
-            if gate.lock().is_err() {
-                return n;
+            let gate = self.gate().ok()?;
+            gate.lock().ok()?;
+            let now = self.lists()?.stay;
+            if seen.as_ref() != Some(&now) {
+                used = names(&now)?;
+                seen = Some(now);
             }
-            let now: Vec<PathBuf> = self.lists().into_iter().map(|l| l.0).collect();
-            if now != seen {
-                let Some(all) = names(&now) else { return n };
-                (seen, used) = (now, all);
+            for p in some.iter().filter(|p| !p.file_stem().and_then(|s| s.to_str()).is_some_and(|s| used.contains(s))) {
+                match fs::remove_file(p) {
+                    Ok(()) => n += 1,
+                    Err(_) => left += usize::from(p.exists()),
+                }
             }
-            let free = |p: &&PathBuf| !p.file_stem().and_then(|s| s.to_str()).is_some_and(|s| used.contains(s));
-            n += some.iter().filter(free).filter(|p| fs::remove_file(p).is_ok()).count();
         }
-        n
+        Some(n).filter(|_| left == 0)
+    }
+    pub fn tidy(&self) -> Option<usize> {
+        let before = self.lists()?.dead;
+        let n = self.remove(&self.old()?)?;
+        let gate = self.gate().ok()?;
+        gate.lock().ok()?;
+        for p in self.lists()?.dead.iter().filter(|p| before.contains(p)) {
+            fs::remove_file(p).ok()?;
+        }
+        Some(n)
     }
     pub fn tidy_aside(self) {
         let work = move || {
-            let n = self.tidy();
+            let n = self.tidy().unwrap_or_default();
             if n > 0 {
                 log::info!("{}: {n} files of older states removed from {}", self.first, self.dir.display());
             }
@@ -187,27 +209,39 @@ mod tests {
     fn older_states_go_and_what_somebody_uses_stays() {
         let s = states("older", "a");
         let used = make(&s, &["first", "both"]);
-        drop(make(&s, &["second", "both"]));
-        for n in ["third", "fourth", "fifth"] {
+        for n in ["second", "third", "fourth"] {
             drop(make(&s, &[n, "both"]));
         }
-        assert_eq!(s.tidy(), 1);
+        assert_eq!(s.tidy(), Some(1));
         assert!(there(&s, "land_a_first.skm") && !there(&s, "land_a_second.skm"));
-        assert!(["third", "fourth", "fifth", "both"].iter().all(|n| there(&s, &format!("land_a_{n}.skm"))));
+        assert!(["third", "fourth", "both"].iter().all(|n| there(&s, &format!("land_a_{n}.skm"))));
         drop(used);
-        assert_eq!(s.tidy(), 1);
+        assert_eq!(s.tidy(), Some(1));
         assert!(!there(&s, "land_a_first.skm") && there(&s, "land_a_both.skm"));
-        assert_eq!((s.lists().len(), s.tidy()), (LAST, 0));
+        assert_eq!((s.lists().unwrap().stay.len(), s.tidy()), (LAST, Some(0)));
         fs::remove_dir_all(&s.dir).unwrap();
     }
     #[test]
     fn who_goes_back_to_a_state_finds_it() {
         let s = states("back", "a");
-        for n in ["one", "two", "one", "two", "three", "one", "four"] {
+        for n in ["one", "two", "one", "two", "one", "three"] {
             drop(make(&s, &[n]));
             s.tidy();
         }
         assert!(!there(&s, "land_a_two.skm") && there(&s, "land_a_one.skm") && there(&s, "land_a_three.skm"));
+        fs::remove_dir_all(&s.dir).unwrap();
+    }
+    #[test]
+    fn the_next_program_goes_on_where_one_ended_while_removing() {
+        let s = states("ended", "a");
+        for n in ["one", "two", "three"] {
+            drop(make(&s, &[&format!("{n}_a"), &format!("{n}_b")]));
+        }
+        let old = s.old().unwrap();
+        assert_eq!((old.len(), s.remove(&old[..1])), (2, Some(1)));
+        assert_eq!(s.lists().unwrap().dead.len(), 1);
+        assert_eq!(s.tidy(), Some(1));
+        assert!(old.iter().all(|p| !p.exists()) && s.lists().unwrap().dead.is_empty());
         fs::remove_dir_all(&s.dir).unwrap();
     }
     #[test]
@@ -226,7 +260,7 @@ mod tests {
         age(&s, "land_a_road.skm", 3);
         age(&s, "land_a_x.nav", 3);
         s.longer = vec!["land_a_c_".into()];
-        assert_eq!(s.tidy(), 2);
+        assert_eq!(s.tidy(), Some(2));
         assert!(!there(&s, "land_a_left.skm") && !there(&s, "land_a_left.key"));
         for f in ["a_road.skm", "a_new.skm", "a_c_road.skm", "a_b_road.skm", "a_x.nav"] {
             assert!(there(&s, &format!("land_{f}")), "{f}");
@@ -237,7 +271,7 @@ mod tests {
     #[test]
     fn nothing_goes_while_somebody_writes() {
         let s = states("writes", "a");
-        for n in ["one", "two", "three", "four"] {
+        for n in ["one", "two", "three"] {
             drop(make(&s, &[n]));
         }
         let gate = s.enter().unwrap();
@@ -248,7 +282,7 @@ mod tests {
         std::thread::sleep(Duration::from_millis(200));
         assert!(!waits.is_finished() && there(&s, "land_a_one.skm"));
         drop(gate);
-        assert_eq!(waits.join().unwrap(), 1);
+        assert_eq!(waits.join().unwrap(), Some(1));
         assert!(!there(&s, "land_a_one.skm"));
         fs::remove_dir_all(&s.dir).unwrap();
     }
