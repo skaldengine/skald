@@ -1,6 +1,6 @@
-version = "0.3.0"
-what = "release 0.3.0"
-old = '(?<![\d.])0\.2\.2\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
+version = "0.3.1"
+what = "release 0.3.1"
+old = '(?<![\d.])0\.(?:2\.2|3\.0)\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
 
 [words]
 SIZE = ""
@@ -24,3 +24,51 @@ has = "Skald 0.2.2 and older cannot join"
 [[stays]]
 file = "CONTRIBUTING.md"
 has = "What only the nightly build has is called so"
+
+[[stays]]
+file = "AGENTS.md"
+has = "A game from before 0.3.0"
+
+[[stays]]
+file = "docs/en/animation.md"
+has = "from before 0.3.0"
+
+[[stays]]
+file = "docs/en/changed-names.md"
+has = "0.3.0"
+
+[[stays]]
+file = "docs/en/cli.md"
+has = "names that changed in 0.3.0"
+
+[[stays]]
+file = "docs/en/editor.md"
+has = "0.3.0"
+
+[[stays]]
+file = "docs/en/graphics-cards.md"
+has = "Skald 0.3.0 (2504a2f26)"
+
+[[stays]]
+file = "docs/en/internals/host.md"
+has = "below 0.3.0"
+
+[[stays]]
+file = "docs/en/internals/host.md"
+has = "from before 0.3.0"
+
+[[stays]]
+file = "docs/en/packages.md"
+has = "before 0.3.0"
+
+[[stays]]
+file = "docs/en/testing.md"
+has = "from before 0.3.0"
+
+[[stays]]
+file = "docs/en/upgrade-to-0-3.md"
+has = "before Skald 0.3.0"
+
+[[stays]]
+file = "CONTRIBUTING.md"
+has = "`-f new=v0.3.0` takes another release"

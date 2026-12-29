@@ -27,7 +27,7 @@ skald play
 `skald upgrade` does this:
 
 - It gives everything that had a German name [its English one](changed-names.md), for example `ease = "weich"` becomes `ease = "smooth"`.
-- It writes `engine = "0.3.0"` into `game.toml`, a nightly writes `"nightly"`.
+- It writes `engine = "0.3.1"` into `game.toml`, a nightly writes `"nightly"`.
 
 With `--packages` it also adds what the engine no longer brings itself: `platformer` for 2D platform games, `cars` and `racing` for everything that drives, `effects` for some of the ready-made effects. They are loaded once from the internet and belong to the game from then on. Without `--packages` the command only names them, and asks if you run it in a terminal.
 
@@ -63,7 +63,7 @@ Two things look or sound different without a name being wrong, so no list tells 
 
 Then play the game once from beginning to end.
 
-Over a network everybody needs the same Skald: a player with 0.2 cannot join a game of 0.3. If your game is published, build and publish it again for everybody.
+Over a network everybody needs the same Skald: a player with 0.2 cannot join a game of 0.3. The last number counts too: everybody needs exactly the same version. If your game is published, build and publish it again for everybody.
 
 ## Saved games
 
