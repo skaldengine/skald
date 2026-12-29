@@ -1,12 +1,13 @@
 use super::model::Part;
 use crate::{assets::Cooker, files};
+use skald_work::{SystemTime, alone, aside};
 use std::{
     collections::HashSet,
     fs::{self, File},
     hash::{DefaultHasher, Hash, Hasher},
     io::{Read, Seek, Write},
     path::{Path, PathBuf},
-    time::{Duration, SystemTime},
+    time::{Duration, UNIX_EPOCH},
 };
 
 const LAST: usize = 2;
@@ -81,7 +82,8 @@ impl States {
             f.unlock().ok()?;
             f.lock_shared().ok()?;
         }
-        f.set_modified(SystemTime::now()).ok()?;
+        let now = SystemTime::now().duration_since(skald_work::UNIX_EPOCH).ok()?;
+        f.set_modified(UNIX_EPOCH + now).ok()?;
         Some(Used { _list: f })
     }
     fn mine(&self, name: &str) -> bool {
@@ -157,15 +159,15 @@ impl States {
         Some(n)
     }
     pub fn tidy_aside(self) {
-        let work = move || {
+        if alone() {
+            return;
+        }
+        aside("tidy land", move || {
             let n = self.tidy().unwrap_or_default();
             if n > 0 {
                 log::info!("{}: {n} files of older states removed from {}", self.first, self.dir.display());
             }
-        };
-        if let Err(e) = std::thread::Builder::new().name("tidy land".into()).spawn(work) {
-            log::warn!("Older states of a landscape stay in the cache, no thread could be started: {e}");
-        }
+        });
     }
 }
 fn names(lists: &[PathBuf]) -> Option<HashSet<String>> {
