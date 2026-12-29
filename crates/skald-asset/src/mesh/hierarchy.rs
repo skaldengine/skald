@@ -200,7 +200,7 @@ fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure:
         if how.contains(rough) {
             err = err.max(group[0].sphere[3] * 0.012);
         }
-        let hole = if open { hole(merged, &idx, s, err * 2.0) } else { 0.0 };
+        let hole = if open { hole(merged, &idx, s, locks, err * 2.0) } else { 0.0 };
         let seen = (hole * SEEN).min(radius * 0.5);
         Some(Fewer { idx, err: err.max(seen), torn: seen > err })
     };

@@ -1,6 +1,7 @@
 use super::{hierarchy::Surface, parts::pieces};
 use glam::Vec3;
 use rayon::prelude::*;
+use std::collections::HashSet;
 
 const SIDE: f32 = 96.0;
 const LEAST: u32 = 4;
@@ -13,7 +14,7 @@ struct Dot {
     piece: u32,
 }
 
-pub(super) fn hole(from: &[u32], to: &[u32], s: &Surface, deep: f32) -> f32 {
+pub(super) fn hole(from: &[u32], to: &[u32], s: &Surface, locks: &[bool], deep: f32) -> f32 {
     let at = |i: u32| Vec3::from(s.verts[i as usize].pos);
     let (lo, hi) = from.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), i| (l.min(at(*i)), h.max(at(*i))));
     let dot = (hi - lo).max_element() / SIDE;
@@ -21,6 +22,10 @@ pub(super) fn hole(from: &[u32], to: &[u32], s: &Surface, deep: f32) -> f32 {
         return 0.0;
     }
     let piece = pieces(from, s.pos_id);
+    let of = |i: &u32| piece[&s.pos_id[*i as usize]];
+    let left: HashSet<u32> = to.iter().map(of).collect();
+    let goes_on: HashSet<u32> = from.iter().filter(|i| locks[**i as usize]).map(of).collect();
+    let cut_out = |p: u32| goes_on.contains(&p) && !left.contains(&p);
     let widest = |k: usize| {
         let (axis, side) = (k % 3, if k < 3 { 1.0 } else { -1.0 });
         let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
@@ -30,9 +35,9 @@ pub(super) fn hole(from: &[u32], to: &[u32], s: &Surface, deep: f32) -> f32 {
                 let p = (at(i) - lo) / dot;
                 Vec3::new(p[u], p[v], p[axis] * side)
             };
-            view(idx, spot, |i| piece[&s.pos_id[i as usize]], size)
+            view(idx, spot, |i| of(&i), size)
         };
-        torn(&look(from), &look(to), size, deep / dot)
+        torn(&look(from), &look(to), size, deep / dot, cut_out)
     };
     (0..6).map(widest).max().unwrap_or(0) as f32 * dot
 }
@@ -63,7 +68,7 @@ fn view(idx: &[u32], spot: impl Fn(u32) -> Vec3, piece: impl Fn(u32) -> u32, [w,
     out
 }
 
-fn torn(from: &[Dot], to: &[Dot], [w, h]: [usize; 2], deep: f32) -> u32 {
+fn torn(from: &[Dot], to: &[Dot], [w, h]: [usize; 2], deep: f32, cut_out: impl Fn(u32) -> bool) -> u32 {
     let gone: Vec<bool> = from.iter().zip(to).map(|(a, b)| a.piece != NONE && a.near - b.near > deep).collect();
     if !gone.contains(&true) {
         return 0;
@@ -88,7 +93,8 @@ fn torn(from: &[Dot], to: &[Dot], [w, h]: [usize; 2], deep: f32) -> u32 {
         walk(&mut (0..h).rev().map(|y| y * w + x));
     }
     let mut size = vec![0u32; from.len()];
-    for k in (0..from.len()).filter(|k| sides[*k] >= AROUND) {
+    let counts = |k: &usize| sides[*k] >= AROUND || gone[*k] && cut_out(from[*k].piece);
+    for k in (0..from.len()).filter(counts) {
         let inside = k >= w && k % w > 0;
         size[k] = 1 + if inside { size[k - 1].min(size[k - w]).min(size[k - w - 1]) } else { 0 };
     }

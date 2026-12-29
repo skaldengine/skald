@@ -69,7 +69,7 @@ fn a_house_far_away_has_no_holes_where_its_windows_are() {
     for error in [0.4, 0.8, 1.2, 1.6, 2.0] {
         let far = cut(&m, error);
         let open = open(&far);
-        assert!(open < 0.08, "{error} m allowed: {:.1} % open, {} triangles", open * 100.0, far.len());
+        assert!(open < 0.02, "{error} m allowed: {:.1} % open, {} triangles", open * 100.0, far.len());
     }
     let last = cut(&m, m.info.radius * 4.0).len();
     assert!(last * 2 < whole.len(), "{last} of {} triangles from very far away", whole.len());
@@ -92,10 +92,14 @@ fn a_hole_is_as_wide_as_what_one_sees_through_it() {
     let s = Surface { verts: &m.vertices, vd: &vd, attrs: &[], weight: &[], pos_id: &pos_id, fixed: &[], open: &[] };
     let of = |tiles: std::ops::Range<usize>| &m.indices[tiles.start * 6..tiles.end * 6];
     let all = of(0..66);
-    let look = |tiles: &[&[u32]]| hole(all, &tiles.concat(), &s, 0.2);
-    assert_eq!(look(&[all]), 0.0);
-    assert_eq!(look(&[of(0..35), of(36..66)]), 0.0, "something close behind closes it");
-    assert_eq!(look(&[of(0..64)]), 0.0, "a loose piece that is gone tears nothing");
-    let found = look(&[of(0..35), of(36..64)]);
+    let mut locks = vec![false; m.vertices.len()];
+    let look = |tiles: &[&[u32]], locks: &[bool]| hole(all, &tiles.concat(), &s, locks, 0.2);
+    assert_eq!(look(&[all], &locks), 0.0);
+    assert_eq!(look(&[of(0..35), of(36..66)], &locks), 0.0, "something close behind closes it");
+    assert_eq!(look(&[of(0..64)], &locks), 0.0, "a loose piece that is gone tears nothing");
+    let found = look(&[of(0..35), of(36..64)], &locks);
     assert!((found - 1.0).abs() < 0.3, "{found}");
+    locks[m.vertices.len() - 1] = true;
+    let found = look(&[of(0..65)], &locks);
+    assert!((found - 1.0).abs() < 0.3, "a pane whose wall lies in the next group is no loose piece: {found}");
 }
