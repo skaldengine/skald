@@ -1,5 +1,5 @@
 use super::{Volume, mouth::OUTER, soft_min};
-use glam::{Vec2, Vec3, Vec3Swizzles};
+use glam::{Vec2, Vec3};
 
 const CLOSE: f32 = 0.5;
 

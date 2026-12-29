@@ -55,7 +55,7 @@ impl Cooker {
             key += &format!("-{}-grow", cut.join(","));
         }
         if cut.is_empty() && !figure {
-            key += "-fill-closed";
+            key += "-fill-joined";
         }
         if figure {
             key += "-strands-close";

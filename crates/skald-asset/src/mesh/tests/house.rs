@@ -76,6 +76,18 @@ fn a_house_far_away_has_no_holes_where_its_windows_are() {
 }
 
 #[test]
+fn corners_that_differ_by_a_rounding_error_are_one() {
+    let wide = 22.0f32 / 9.0;
+    let (one, two) = (5.0 * wide + wide, 6.0 * wide);
+    assert!(one != two, "the walls of the house meet with a rounding error");
+    let mut m = RawMesh::default();
+    m.vertices.extend([one, two, two + 1e-3, -22.0].map(|x| Vertex { pos: [x, 3.0, 5.5], ..Default::default() }));
+    m.join_corners();
+    let x: Vec<f32> = m.vertices.iter().map(|v| v.pos[0]).collect();
+    assert_eq!(x, [one, one, two + 1e-3, -22.0]);
+}
+
+#[test]
 fn a_hole_is_as_wide_as_what_one_sees_through_it() {
     let mut m = RawMesh::default();
     let mut tile = |x: f32, y: f32, z: f32| {

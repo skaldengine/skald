@@ -37,6 +37,9 @@ impl Bounds {
 
 impl RawMesh {
     pub fn cook(mut self, cut: &[String], fur: &[String]) -> Result<Mesh> {
+        if self.skin.is_empty() && self.morphs.targets.is_empty() && !self.materials.iter().any(|m| cut.contains(m)) {
+            self.join_corners();
+        }
         self.clean();
         if self.indices.is_empty() {
             bail!("the mesh contains no triangles");
