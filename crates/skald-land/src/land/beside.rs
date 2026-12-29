@@ -21,6 +21,8 @@ impl Land {
         let wide = |l: &Line| l.desc.shoulder().max(0.0) + l.desc.clear.max(0.0);
         self.verge = self.lines.iter().map(wide).fold(0.0, f32::max);
         let lines = &self.lines;
+        let rests = lines[..self.roads].iter().enumerate().filter(|l| l.1.desc.rests());
+        self.rests = Spread::of(rests.map(|(i, l)| (i, &l.way, l.widest * 0.5)));
         let one = |reach: &f32| {
             (*reach, Spread::of(lines.iter().enumerate().map(|(i, l)| (i, &l.way, l.widest * 0.5 + reach))))
         };

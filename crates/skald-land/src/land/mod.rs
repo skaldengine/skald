@@ -70,6 +70,7 @@ pub struct Land {
     kept: Vec<String>,
     roads: usize,
     laid: Spread,
+    rests: Spread,
     streams: Spread,
     near: Vec<(f32, Spread)>,
     verge: f32,

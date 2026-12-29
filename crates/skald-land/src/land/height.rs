@@ -78,7 +78,15 @@ impl Land {
                 sink = sink.max(b.sink);
             }
         }
-        if to == Use::Draw { h - sink } else { h }
+        if to == Use::Draw { h - sink.max(self.dent(p, least)) } else { h }
+    }
+    fn dent(&self, p: Vec2, least: f32) -> f32 {
+        let near = self.rests.at(p).iter().map(|i| &self.lines[*i as usize]);
+        near.filter(|l| least <= l.widest + l.desc.blend).map(|l| l.dent(p, least)).fold(0.0, f32::max)
+    }
+    pub(crate) fn on_ground(&self, l: &Line, p: Vec2) -> f32 {
+        let under = self.laid.at(p).iter().map(|i| self.lines[*i as usize].under(p)).fold(0.0, f32::max);
+        self.height(p, self.desc.cell, Use::Walk) + l.desc.lift - under
     }
     pub(crate) fn held(&self, l: &Line, p: Vec2) -> Hold {
         let (mut all, mut sum) = (Hold::default(), 0.0);

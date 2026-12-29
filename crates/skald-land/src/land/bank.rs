@@ -53,6 +53,10 @@ impl Line {
         };
         BELOW * smooth(0.0, 0.3, self.way.at(n.s).width * 0.5 - n.away)
     }
+    pub(super) fn dent(&self, p: Vec2, least: f32) -> f32 {
+        let Some(n) = self.way.within(p, self.widest * 0.5) else { return 0.0 };
+        dug(least, self.way.at(n.s).width * 0.5, n.away)
+    }
     fn grounded(&self, s: f32) -> f32 {
         self.bridges.iter().map(|b| smooth(0.0, 2.5, (b[0] - s).max(s - b[1]))).product()
     }
@@ -72,12 +76,14 @@ impl Line {
         let y = y - (n.away - half).min(d.shoulder()).max(0.0) * 0.04;
         let over = (n.away - half - d.shoulder()).max(0.0);
         let k = d.shape().min(1.0) * self.grounded(n.s);
-        let deep = if d.surface.is_empty() { 0.0 } else { (0.07 + least * 0.1).min(1.5) };
         Bed {
             y: h + (slope(h, y, over, d.blend) - h) * k,
-            sink: deep * (1.0 - smooth(half - 0.35, half - 0.05, n.away)) * k,
+            sink: if d.surface.is_empty() { 0.0 } else { dug(least, half, n.away) * k },
         }
     }
+}
+fn dug(least: f32, half: f32, away: f32) -> f32 {
+    (0.07 + least * 0.1).min(1.5) * (1.0 - smooth(half - 0.35, half - 0.05, away))
 }
 fn slope(h: f32, y: f32, over: f32, blend: f32) -> f32 {
     let blend = blend.max(0.05);

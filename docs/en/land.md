@@ -280,7 +280,7 @@ side = 4.2                     # to the right of the middle, negative = left
 | `crown` | 2 % for roads | The middle is higher than the edges |
 | `lift` | 0 | Height above the ground, for walls and cables |
 | `paint` | `""` | Name of a `[[ground]]` on the shoulders, or all of it if there is no `surface` |
-| `surface` | `""` | Material of a strip that lies on the ground. `u` runs across from 0 to 1, `v` along in metres divided by `tile`. |
+| `surface` | `""` | Material of a strip that lies on the ground. Where the line does not shape the ground (`shape = 0` and no `grade`, as with `line`), it follows it from edge to edge, unless a row gives `y` or `bank`. `u` runs across from 0 to 1, `v` along in metres divided by `tile`. |
 | `tile` | 6 | Length of one repetition of the surface |
 | `kerb` | – | Kerbs in tight bends, see below |
 | `bridge` | like `surface` | Material of its bridges. Wherever a road or path crosses a river or a lake it gets one by itself. |

@@ -92,6 +92,7 @@ impl Land {
             kept: Some(&found.file).filter(|f| !f.is_empty()).cloned().into_iter().collect(),
             roads,
             laid: Spread::default(),
+            rests: Spread::default(),
             streams,
             near: vec![],
             verge: 0.0,

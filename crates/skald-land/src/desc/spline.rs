@@ -216,6 +216,12 @@ impl SplineDesc {
             |g| g.max(0.0) / 100.0,
         )
     }
+    pub fn rests(&self) -> bool {
+        let free = |k: &Knot| k.y.is_none() && k.bank.is_none();
+        let follows = self.kind != SplineKind::Cable && self.shape() <= 0.0 && self.grade().is_infinite();
+        let level = self.camber <= 0.0 && self.knots().is_ok_and(|k| k.iter().all(free));
+        !self.surface.is_empty() && follows && level
+    }
     pub fn crown(&self) -> f32 {
         self.crown.unwrap_or(if self.kind == SplineKind::Road { 2.0 } else { 0.0 }) / 100.0
     }
