@@ -1,9 +1,23 @@
-use super::{Cluster, MAX_T, MAX_V, Mesh, Vertex, fill::Fill, parts::missing};
+use super::{Cluster, MAX_T, MAX_V, Mesh, Vertex, fill::Fill, holes::hole, parts::missing};
 use glam::Vec3;
 use meshopt::{SimplifyOptions, VertexDataAdapter};
 use rayon::prelude::*;
 
 const FEW: usize = 10;
+const SEEN: f32 = 3.0;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Figure,
+    Solid,
+    Leaves,
+}
+
+struct Fewer {
+    idx: Vec<u32>,
+    err: f32,
+    torn: bool,
+}
 
 pub(super) struct Surface<'a> {
     pub verts: &'a [Vertex],
@@ -43,6 +57,11 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, thick: bool, out: &m
     let mut now: Vec<u32> = (0..s.verts.len() as u32).collect();
     let mut level = emit(split(idx, s.vd), None, mat, (s.vd, &now[..]), out);
     let figure = !out.skin.is_empty();
+    let kind = match (figure, thick) {
+        (true, _) => Kind::Figure,
+        (_, true) => Kind::Solid,
+        _ => Kind::Leaves,
+    };
     let fill = Fill::new(idx, s, thick && !figure && out.morph_of.is_empty());
     let more = |l: &[Node]| l.len() > 1 || !figure && l.iter().any(|n| n.idx.len() > FEW * 3);
     while more(&level) {
@@ -53,7 +72,7 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, thick: bool, out: &m
             .par_iter()
             .map(|g| {
                 let from: Vec<u32> = g.iter().flat_map(|m| level[*m].idx.iter().copied()).collect();
-                let mut c = coarser(&g.iter().map(|m| &level[*m]).collect::<Vec<_>>(), &from, &locks, s, figure)?;
+                let mut c = coarser(&g.iter().map(|m| &level[*m]).collect::<Vec<_>>(), &from, &locks, s, kind)?;
                 let to: Vec<u32> = c.parts.iter().flat_map(Meshlet::idx).collect();
                 c.moved = fill.group(&from, &to, &all, c.err);
                 Some(c)
@@ -165,11 +184,12 @@ fn borders(level: &[Node], groups: &[Vec<usize>], s: &Surface) -> Vec<bool> {
     s.pos_id.iter().map(|p| lock[*p as usize]).collect()
 }
 
-fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure: bool) -> Option<Coarse> {
-    let mut err = 0.0;
+fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, kind: Kind) -> Option<Coarse> {
     let base = SimplifyOptions::Sparse | SimplifyOptions::ErrorAbsolute;
-    let mut less = |how| {
-        meshopt::simplify_with_attributes_and_locks(
+    let (prune, rough) = (base | SimplifyOptions::Prune, SimplifyOptions::Permissive);
+    let less = |how: SimplifyOptions| -> Option<Fewer> {
+        let mut err = 0.0;
+        let idx = meshopt::simplify_with_attributes_and_locks(
             merged,
             s.vd,
             s.attrs,
@@ -180,17 +200,26 @@ fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure:
             f32::MAX,
             how,
             Some(&mut err),
-        )
+        );
+        if idx.is_empty() || idx.len() as f32 > merged.len() as f32 * 0.85 {
+            return None;
+        }
+        if how.contains(rough) {
+            err = err.max(group[0].sphere[3] * 0.012);
+        }
+        let hole = if kind == Kind::Solid { hole(merged, &idx, s.verts, err * 2.0) * SEEN } else { 0.0 };
+        Some(Fewer { idx, err: err.max(hole), torn: hole > err })
     };
-    let enough = |r: &[u32]| !r.is_empty() && r.len() as f32 <= merged.len() as f32 * 0.85;
-    let mut r = less(if figure { base } else { base | SimplifyOptions::Prune });
-    if !enough(&r) && !figure {
-        r = less(base | SimplifyOptions::Prune | SimplifyOptions::Permissive);
-        err = err.max(group[0].sphere[3] * 0.012);
+    let figure = kind == Kind::Figure;
+    let mut best = less(if figure { base } else { prune });
+    if kind == Kind::Solid && best.as_ref().is_none_or(|b| b.torn) {
+        let least = best.as_ref().map_or(f32::MAX, |b| b.err);
+        best = less(base | rough).filter(|o| o.err < least).or(best);
     }
-    if !enough(&r) {
-        return None;
+    if best.is_none() && !figure {
+        best = less(prune | rough);
     }
+    let Fewer { idx: r, mut err, .. } = best?;
     if figure {
         err = err.max(missing(merged, &r, s.verts, s.pos_id));
     }

@@ -14,6 +14,7 @@ The simplifier is good at closed surfaces and bad at everything else. Each of th
 | The normal weighs little for plants, but only for plants | Twigs keep too much. Icicles on a roof vanish on the street in front of it | `mesh/cook.rs` |
 | Thin parts move outward until surface or volume are the same again | A round rod becomes a flat band inside of itself | `mesh/fill.rs` |
 | Lost area of small loose parts counts as error | Scales, feathers and rings leave holes, and the simplifier reports hardly any error | `mesh/parts.rs` |
+| A hole in a solid mesh counts as an error of three times its width. Each group is looked at from six sides before and after | A house whose wall pieces meet without common corners loses whole windows: from 400 m on dark ragged triangles stand on its facades, which look like shadows of a low sun. The simplifier reports an error of one window, and quality `high` allows two pixels of that | `mesh/holes.rs`, `mesh/hierarchy.rs` |
 | Hull and error only grow towards coarser levels | The cut is ambiguous, clusters overlap | `mesh/hierarchy.rs` |
 | Hair keeps the direction of its width | Coarse hair stands on edge and the animal looks bald from afar | `mesh/foliage/blade.rs` |
 | Fur and skin have separate budgets in ray meshes | Ten thousands of hairs take all triangles, nose and collar throw false shadows | `mesh/ray.rs` |
