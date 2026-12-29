@@ -47,6 +47,9 @@ impl Mouth {
         let row = |b: usize| v(0, b) + (v(1, b) - v(0, b)) * t.x;
         row(0) + (row(1) - row(0)) * t.y
     }
+    pub fn step(&self) -> f32 {
+        self.step
+    }
     pub fn around(&self) -> impl Iterator<Item = Vec2> + '_ {
         let near = self.away.iter().enumerate().filter(|a| *a.1 < OUTER + self.step);
         near.map(|(k, _)| self.lo + Vec2::new((k % self.n[0]) as f32, (k / self.n[0]) as f32) * self.step)

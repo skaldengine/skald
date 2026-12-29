@@ -9,7 +9,7 @@ use crate::{
     desc::{LandDesc, LayerDesc},
     image::Heights,
     line::Line,
-    volume::Volume,
+    volume::{Volume, gather},
     way::{Meet, Way},
 };
 use anyhow::{Context, Result};
@@ -96,6 +96,7 @@ impl Land {
             let one = Volume::new(v, land.desc.seed.wrapping_add(900 + i as u32), |p| land.height(p, 0.5, Use::Walk))?;
             land.volumes.push(one);
         }
+        gather(&mut land.volumes);
         Ok(land)
     }
     fn lay_lines(&mut self, from: &Sources) -> Result<()> {
