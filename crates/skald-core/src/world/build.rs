@@ -86,7 +86,7 @@ impl World {
         if FLAT {
             return;
         }
-        self.make_room(true);
+        self.make_room();
         rest().await;
         self.tend_trunks(true);
         rest().await;

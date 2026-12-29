@@ -111,7 +111,7 @@ impl World {
         }
         self.tend_faces(now);
         if moved {
-            self.make_room(now);
+            self.make_room();
         }
         let (more, first) = self.tend_scape();
         self.tend_water(wet || more, now || first)?;

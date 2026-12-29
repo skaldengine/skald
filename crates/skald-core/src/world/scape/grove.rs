@@ -5,6 +5,7 @@ use crate::{
     world::World,
 };
 use glam::{Vec2, Vec3Swizzles};
+use skald_land::Yards;
 use skald_render::Plan;
 use std::{
     collections::{HashMap, HashSet},
@@ -17,6 +18,7 @@ const REACH: f32 = 4.0;
 pub(crate) struct Grove {
     pub country: Arc<Country>,
     gone: Arc<HashSet<u64>>,
+    yards: Arc<Yards>,
     plan: Option<Plan>,
     molds: Arc<HashMap<String, Faces>>,
 }
@@ -27,13 +29,16 @@ impl Grove {
         Some(Self {
             country: s.country.clone(),
             gone: s.gone.clone(),
+            yards: s.yards().clone(),
             plan: Self::town(w),
             molds: Arc::new(firm.collect()),
         })
     }
     pub fn now(&self, w: &World) -> Self {
-        let gone = w.scape.as_ref().map_or(self.gone.clone(), |s| s.gone.clone());
-        Self { gone, plan: Self::town(w), ..self.clone() }
+        let s = w.scape.as_ref();
+        let gone = s.map_or(&self.gone, |s| &s.gone).clone();
+        let yards = s.map_or(&self.yards, |s| s.yards()).clone();
+        Self { gone, yards, plan: Self::town(w), ..self.clone() }
     }
     fn town(w: &World) -> Option<Plan> {
         w.sim.as_ref().and_then(|l| l.plan()).cloned()
@@ -44,6 +49,9 @@ impl Grove {
         let mut out = vec![];
         for p in c.flora.some(&c.land, lo - REACH, hi + REACH, &hard, &self.gone) {
             let k = &c.flora.kinds[p.kind as usize].desc;
+            if !self.yards.free(p.pos.xz(), c.flora.crown(&p)) {
+                continue;
+            }
             if self.plan.as_ref().is_some_and(|t| !t.free(p.pos.xz(), k.berth())) {
                 continue;
             }
