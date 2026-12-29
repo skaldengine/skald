@@ -69,6 +69,19 @@ impl Span {
     }
 }
 
+#[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Beyond {
+    #[default]
+    Hold,
+    Mirror,
+}
+impl Beyond {
+    pub fn holds(&self) -> bool {
+        *self == Self::Hold
+    }
+}
+
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct LayerDesc {
@@ -104,6 +117,8 @@ pub struct LayerDesc {
     #[serde(default)]
     pub file: String,
     pub span: Option<f32>,
+    #[serde(default, skip_serializing_if = "Beyond::holds")]
+    pub beyond: Beyond,
     pub amount: Option<f32>,
     pub rock: Option<f32>,
     pub fine: Option<f32>,
@@ -165,6 +180,7 @@ impl LayerDesc {
             step: None,
             file: String::new(),
             span: None,
+            beyond: Beyond::Hold,
             amount: None,
             rock: None,
             fine: None,

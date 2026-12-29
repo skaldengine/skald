@@ -8,7 +8,7 @@ mod spline;
 
 pub use biome::{BiomeDesc, GrassDesc, PlantDesc};
 pub use ground::{BiomeUse, GroundDesc, MOST_GROUNDS, RegionDesc, VolumeDesc, VolumeKind};
-pub use layer::{Blend, LayerDesc, LayerKind, Span, Stroke, StrokeMode};
+pub use layer::{Beyond, Blend, LayerDesc, LayerKind, Span, Stroke, StrokeMode};
 pub use place::Where;
 pub use spline::{AlongDesc, KerbDesc, Knot, SplineDesc, SplineKind};
 
