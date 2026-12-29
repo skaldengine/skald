@@ -11,9 +11,10 @@ struct Push {
 
 Entry source(Lamps* g, bool all, uint at, uint k) {
     Entry e;
-    e.light = k;
+    e.light = 0;
     e.weight = 1;
-    if (!all) e = g->entries[at + k];
+    if (all) e.light = g->near[at + k];
+    else e = g->entries[at + k];
     return e;
 }
 
@@ -49,7 +50,7 @@ void lamp_grid(uint3 id: SV_DispatchThreadID) {
     float size = 1 / lv.w;
     float3 mid = lv.xyz + (float3(cell % GRID, cell / GRID % GRID, cell / (GRID * GRID)) + .5) * size;
     bool all = pc.level == GRID_LEVELS - 1;
-    Cell up = { 0, g->slots };
+    Cell up = { g->near[cell * 2], g->near[cell * 2 + 1] };
     if (!all) cell_in(g, mid, pc.level + 1, up);
     float sum = 0;
     uint n = 0;

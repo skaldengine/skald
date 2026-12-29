@@ -2,7 +2,7 @@ use super::{Contact, Moved, Moving, Phys, cart::Cart, flesh::Flesh, heap::Heap, 
 use crate::apace::{CROWD, Later, both};
 use glam::Vec3;
 use rapier3d::prelude::*;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 #[derive(Clone)]
 pub struct Kept {
@@ -27,6 +27,7 @@ pub struct Kept {
     heaps: BTreeMap<(u32, u32), Heap>,
     flesh: BTreeMap<u32, Flesh>,
     shaken: Vec<(Vec3, Vec3)>,
+    stood: BTreeSet<u32>,
     stirred: Option<Vec<Moving>>,
     heard: Vec<Contact>,
     moved: Vec<Moved>,
@@ -122,6 +123,7 @@ impl Phys {
             heaps: self.heaps.clone(),
             flesh: self.flesh.clone(),
             shaken: self.shaken.clone(),
+            stood: self.stood.clone(),
             stirred: self.stirred.clone(),
             heard: self.heard.clone(),
             moved: self.moved.clone(),
@@ -149,6 +151,7 @@ impl Phys {
         (self.flesh, self.heard) = (k.flesh, k.heard);
         (self.moved, self.rolled, self.span) = (k.moved, k.rolled, k.span);
         (self.rules.gravity, self.shaken, self.stirred) = (k.gravity, k.shaken, k.stirred);
+        self.stood = k.stood;
         self.dozing.clear();
         let pool = w.thread_pool();
         w.physics_pipeline = PhysicsPipeline::new();

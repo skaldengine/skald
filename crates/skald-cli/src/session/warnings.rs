@@ -19,9 +19,12 @@ pub fn warnings(s: &Session, gpu: f32) -> Vec<String> {
     if gpu > b {
         w.push(format!("The GPU needs {gpu:.1} ms, the target is {b:.1} ms. 'skald perf' shows which pass costs most"));
     }
-    let n = s.e.game.world.borrow().entities.iter().filter(|e| !e.model.is_empty() && e.visible).count();
-    if n > MAX_INST as usize {
-        w.push(format!("The scene has {n} visible entities, only the nearest {MAX_INST} are drawn. Lower 'count' in [[scatter]] or remove its 'collide'"));
+    let n = s.e.aside.left_out;
+    if n > 0 {
+        w.push(format!(
+            "{n} things are missing in the picture: at most {MAX_INST} fit at once, and the farthest are left out. Give \
+             small things a 'far', lower 'count' in [[scatter]] or remove its 'collide'"
+        ));
     }
     if s.e.r.stats.load > 1.0 {
         w.push("Too much geometry is visible at once, some of it is missing in the picture. Set 'far' in [[scatter]] or look at fewer things".into());

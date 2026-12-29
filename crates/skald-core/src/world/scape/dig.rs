@@ -99,7 +99,7 @@ impl World {
         let c = &s.country;
         let tree = |k: &Kind| k.desc.hard() && !k.desc.mesh;
         let mut all = c.flora.some(&c.land, lo, hi, &tree, &s.gone);
-        all.retain(|p| !stands(dug, &c.flora.kinds[p.kind as usize], p));
+        all.retain(|p| s.has_room(p) && !stands(dug, &c.flora.kinds[p.kind as usize], p));
         all.sort_by(|a, b| a.pos.xz().distance(at).total_cmp(&b.pos.xz().distance(at)).then(a.id.cmp(&b.id)));
         for p in all.into_iter().take(FALLING) {
             let way = (p.pos.xz() - at).normalize_or(Vec2::X);

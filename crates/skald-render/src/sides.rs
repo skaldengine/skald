@@ -229,9 +229,9 @@ impl Renderer {
             None => self.flat.as_ref().map_or([0; 2], |f| f.size()),
         }
     }
-    pub fn lamp_counts(&self) -> [u32; 2] {
+    pub fn lamp_counts(&self) -> [u32; 3] {
         let l = self.passes.0.as_ref().map(|p| &p.lamps.now);
-        l.map_or([0; 2], |l| [l.count, l.shown])
+        l.map_or([0; 3], |l| [l.on, l.count, l.shown])
     }
     pub fn snap(&mut self, flat: bool) {
         match &mut self.flat {

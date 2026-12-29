@@ -39,6 +39,7 @@ pub struct LampsGpu {
     pub first: u32,
     pub pad: u32,
     pub balls: u64,
+    pub near: u64,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug)]
@@ -160,6 +161,6 @@ mod tests {
     }
     #[test]
     fn layout_matches_the_shader() {
-        assert_eq!([size_of::<LightGpu>(), size_of::<LampsGpu>(), size_of::<PatchGpu>()], [112, 120, 20]);
+        assert_eq!([size_of::<LightGpu>(), size_of::<LampsGpu>(), size_of::<PatchGpu>()], [112, 128, 20]);
     }
 }

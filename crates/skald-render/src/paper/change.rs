@@ -38,7 +38,7 @@ fn a_renderer_in_2d_answers_questions_about_3d() -> Result<()> {
     s.frames(2)?;
     s.r.average();
     s.r.snap(false);
-    let near = [s.r.upscaler().id() == "skald", s.r.grass_near() == 0.0, s.r.lamp_counts() == [0; 2]];
+    let near = [s.r.upscaler().id() == "skald", s.r.grass_near() == 0.0, s.r.lamp_counts() == [0; 3]];
     assert_eq!((near, s.r.is_3d()), ([true; 3], false));
     s.view().flat = None;
     s.frames(2)?;

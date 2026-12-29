@@ -61,7 +61,10 @@ impl Assets {
     pub fn soil_of(&self, name: &str, scene: &SceneDesc) -> Result<Option<Arc<Height>>> {
         Ok(match (scene.height.as_deref(), &scene.land) {
             _ if scene.is_flat() => None,
-            (_, Some(n)) => Some(Arc::new(Height::of_land(self.land(n)?))),
+            (_, Some(n)) => Some(Arc::new(Height::of_land(match &scene.under.0 {
+                Some(land) => land.clone(),
+                None => self.land(n)?,
+            }))),
             (Some(""), _) => None,
             (Some(n), _) => Some(self.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
             _ => self.height.clone(),

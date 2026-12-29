@@ -51,6 +51,11 @@ impl Sower {
         let low = f.grasses.iter().flat_map(|g| g.desc.models.iter().map(move |m| grass(&g.desc, m)));
         low.chain(f.kinds.iter().flat_map(|k| k.desc.models.iter().map(move |m| plant(&k.desc, m)))).collect()
     }
+    pub fn owners(&self) -> Vec<Option<usize>> {
+        let grass = self.flora.grasses.iter().flat_map(|g| g.desc.models.iter().map(|_| None));
+        let plants = self.flora.kinds.iter().enumerate();
+        grass.chain(plants.flat_map(|(k, kind)| kind.desc.models.iter().map(move |_| Some(k)))).collect()
+    }
     pub fn sow(&self, k: Key) -> Sown {
         let (lo, edge) = (k.lo(), RINGS[k.ring as usize].0);
         let (land, flora) = (&*self.land, &*self.flora);

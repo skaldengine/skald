@@ -8,6 +8,7 @@ use crate::{
 use glam::Vec2;
 
 const PATH: f32 = 0.6;
+const STEPS: f32 = 127.5;
 
 impl PlantDesc {
     fn middling(&self) -> f32 {
@@ -56,7 +57,12 @@ impl Kind {
 }
 impl Flora {
     pub fn crown(&self, p: &Plant) -> f32 {
-        self.kinds[p.kind as usize].crown * p.scale * p.girth
+        self.reach(p.kind as usize, p.scale, p.girth)
+    }
+    pub fn reach(&self, k: usize, scale: f32, girth: f32) -> f32 {
+        let k = &self.kinds[k];
+        let same = k.desc.girth == [1.0; 2] && k.desc.spread == 0.0;
+        k.crown * scale * if same { 1.0 } else { (girth * STEPS).round().min(255.0) / STEPS }
     }
     pub fn widest(&self, k: usize) -> f32 {
         let (k, d) = (&self.kinds[k], &self.kinds[k].desc);
