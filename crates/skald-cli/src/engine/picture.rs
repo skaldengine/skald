@@ -61,6 +61,9 @@ impl Engine {
     ) -> Result<bool> {
         self.ready_side()?;
         let (main, single) = (beside.is_none(), eye.free() || beside.is_some());
+        if main {
+            self.eye = *eye;
+        }
         let other = self.second.follows.take().filter(|_| main);
         self.r.set_follows(other.is_some());
         let q = &self.r.quality;
@@ -94,8 +97,10 @@ impl Engine {
             part!("view");
             self.slots.update(&w, &mut self.r)?;
             land::follow(&mut self.land, &self.gpu, &mut self.r, &w, self.gentle)?;
-            w.view(&self.r.res.mesh_ids, &self.slots.map)
+            drop(w);
+            self.sees(eye)
         };
+        let w = self.game.world.borrow();
         if self.rests {
             rest(&mut v);
         }
@@ -105,7 +110,6 @@ impl Engine {
             (v.cam.see_through, v.cam.see_plants) = (0.0, 0.0);
             v.fade = 1.0;
             v.cam.roll = 0.0;
-            v.instances.retain(|i| i.flags & I_HELD == 0);
             v.instances.iter_mut().for_each(|i| i.flags &= !I_UNSEEN);
             w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0], 0);
         }
@@ -163,6 +167,18 @@ impl Engine {
         {
             saves.set_picture(&slot, skald_render::SNAP, px);
         }
+    }
+    pub fn sees(&self, eye: &Eye) -> View {
+        let mut w = self.game.world.borrow_mut();
+        let (mesh, slots) = (&self.r.res.mesh_ids, &self.slots.map);
+        if !eye.free() {
+            return w.view(mesh, slots);
+        }
+        let mut cam = w.cam;
+        eye.turn(&mut cam);
+        let mut v = w.view_from(&cam, mesh, slots);
+        v.instances.retain(|i| i.flags & I_HELD == 0);
+        v
     }
     fn other_views(&self, first: &View) -> Vec<View> {
         let mut w = self.game.world.borrow_mut();

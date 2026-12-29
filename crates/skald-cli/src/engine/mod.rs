@@ -81,6 +81,7 @@ pub struct Engine {
     pub rests: bool,
     snapping: Option<(String, Arc<Saves>)>,
     pub flat: aside::Shown,
+    pub eye: Eye,
     pub second: beside::Second,
     land: Option<land::Ground>,
     #[cfg(feature = "dev")]
@@ -132,6 +133,7 @@ impl Engine {
             rests: false,
             snapping: None,
             flat: None,
+            eye: Eye::default(),
             second: Default::default(),
             land: None,
             #[cfg(feature = "dev")]

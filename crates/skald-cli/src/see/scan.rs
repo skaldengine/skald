@@ -10,7 +10,6 @@ use crate::{
 };
 use anyhow::Result;
 use glam::Vec3;
-use skald_core::world::World;
 use skald_render::Seen;
 use std::collections::BTreeMap;
 
@@ -156,6 +155,5 @@ pub fn bare<T>(e: &mut Engine, f: impl FnOnce(&mut Engine) -> T) -> T {
     out
 }
 pub fn drawn(e: &Engine) -> Vec<u32> {
-    let w: std::cell::Ref<World> = e.game.world.borrow();
-    w.view(&e.r.res.mesh_ids, &e.slots.map).instances.iter().map(|i| i.id).collect()
+    e.sees(&e.eye).instances.iter().map(|i| i.id).collect()
 }
