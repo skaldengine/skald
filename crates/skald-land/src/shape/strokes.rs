@@ -41,7 +41,8 @@ impl Strokes {
             h = match self.mode {
                 StrokeMode::Raise => h + s.amount * k,
                 StrokeMode::Flatten => h + (s.level.unwrap_or(h) - h) * (s.amount * k * 1.6).clamp(0.0, 1.0),
-                _ => h + (calm() - h) * (s.amount * k).clamp(0.0, 1.0),
+                StrokeMode::Smooth => h + (calm() - h) * (s.amount * k).clamp(0.0, 1.0),
+                StrokeMode::Paint | StrokeMode::Plants => h,
             };
         }
         h

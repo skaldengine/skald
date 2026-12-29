@@ -220,3 +220,29 @@ fn roads_that_cross_or_end_at_another_meet_at_its_height() {
         assert!((at(k + 1) - at(k)).abs() < 0.06, "a step on the first road {k} half metres from the crossing");
     }
 }
+#[test]
+fn paint_and_plants_leave_the_height_alone() {
+    let hills = "size = 512\nseed = 3\nbase = 40\n[[layer]]\nkind = \"hills\"\nheight = 60\nsize = 90\n";
+    let ground = "[[ground]]\nname = \"grass\"\nmaterial = {}\n[[ground]]\nname = \"mud\"\nmaterial = {}\n";
+    let image = "[[layer]]\nkind = \"image\"\nfile = \"a.r16\"\nblend = \"set\"\nheight = [100, 180]\n";
+    let rows = "rows = \"20 10 30 1\\n400 0 60 1\"\n";
+    let slump = "[[layer]]\nkind = \"slump\"\n";
+    let read = |_: &str| anyhow::Ok([9000u16, 30000, 50000, 65535].into_iter().flat_map(u16::to_le_bytes).collect());
+    let land = |text: String| {
+        let d = LandDesc::parse(&[("a.toml".into(), text)]).unwrap();
+        Land::new(d, &Sources { read: &read, keep: None }).unwrap()
+    };
+    for first in ["", slump] {
+        let plain = land(format!("{hills}{first}{image}{ground}"));
+        for mode in ["mode = \"paint\"\nground = \"mud\"\n", "mode = \"plants\"\n"] {
+            let done = land(format!("{hills}{first}{image}[[layer]]\nkind = \"strokes\"\n{mode}{rows}{ground}"));
+            for p in [[20.0, 10.0], [28.0, 4.0], [400.0, 0.0], [380.0, 20.0]].map(Vec2::from) {
+                let (a, b) = (plain.height(p, 0.25, Use::Walk), done.height(p, 0.25, Use::Walk));
+                assert!(a > 90.0 && a == b, "{mode} at {p}: {b} instead of {a}");
+            }
+            if mode.contains("mud") {
+                assert_eq!(done.kind_at(Vec2::new(20.0, 10.0)), "mud");
+            }
+        }
+    }
+}

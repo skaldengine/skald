@@ -221,7 +221,7 @@ rows = """
 """
 ```
 
-This is what the brush of the editor writes, and it can be written by hand. `raise` adds metres (negative digs), `flatten` pulls to the height in the fifth column, `smooth` takes away bumps. `mode = "paint"` with `ground = "mud"` puts a ground there, `mode = "plants"` with an `amount` from 0 to 2 multiplies what grows there, `kinds = ["fir"]` only that. Grass is not a plant: paint another ground where it should end. A dab is strongest in its middle and fades to nothing at its `radius`. Without a fourth column `amount` is 1.
+This is what the brush of the editor writes, and it can be written by hand. `raise` adds metres (negative digs), `flatten` pulls to the height in the fifth column, `smooth` takes away bumps. `mode = "paint"` with `ground = "mud"` puts a ground there, `mode = "plants"` with an `amount` from 0 to 2 multiplies what grows there, `kinds = ["fir"]` only that. These two never change the height. Grass is not a plant: paint another ground where it should end. A dab is strongest in its middle and fades to nothing at its `radius`. Without a fourth column `amount` is 1.
 
 ### Real heights
 

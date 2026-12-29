@@ -81,6 +81,9 @@ impl Form {
         !matches!(&self.kind, Kind::Strokes(s) if !s.shapes())
     }
     pub fn apply(&self, p: Vec2, h: f32, least: f32, s: &Setting) -> f32 {
+        if !self.shapes() {
+            return h;
+        }
         let k = if self.mask.everywhere() {
             1.0
         } else {
