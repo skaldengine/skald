@@ -57,16 +57,21 @@ fn main() -> anyhow::Result<()> {
             look(&timed("computed", || from_file(a))?);
             continue;
         };
+        let (roads, alone) = roads.split_once(':').map_or((roads, false), |r| (r.0, r.1 == "alone"));
         let first = text(size.parse()?, roads.parse()?, 700.0);
+        let first = if alone { first.replace("away = { road = 14 }", "away = { river = 14 }") } else { first };
         println!("{size} m, {roads} splines");
         let shelf = Shelf::default();
-        timed("first time", || make(&first, Some(&shelf), None));
-        let old = timed("every other start", || make(&first, Some(&shelf), None));
+        let old = timed("first time", || make(&first, Some(&shelf), None));
+        let stored = timed("every other start", || make(&first, Some(&shelf), None));
         println!("  {:.0} km", old.lines.iter().map(|l| l.way.length()).sum::<f32>() / 1e3);
         look(&old);
+        println!("  the stored land is the fresh one: {}", lines(&stored) == lines(&old));
         let next = moved(&first, "way5");
         let new = timed("after a change of one road", || make(&next, Some(&shelf), Some(&old)));
-        println!("  = lines {:016x}", sum(&lines(&new)));
+        let fresh = make(&next, None, None);
+        println!("  the changed land is the fresh one: {}", lines(&new) == lines(&fresh));
+        println!("  = lines {:016x}", sum(&lines(&fresh)));
     }
     Ok(())
 }
