@@ -73,9 +73,11 @@ impl Editor {
         }
         let mut w = live.game.world.borrow_mut();
         if w.scene_name != self.docs.scene {
+            s.under.0 = None;
             self.sync.text = Some(Box::new(s));
             return Ok(true);
         }
+        s.under.0 = None;
         w.lift(&mut s);
         let before = self.sync.text.take().unwrap_or_else(|| Box::new(w.scene.clone()));
         let mut bad = vec![];

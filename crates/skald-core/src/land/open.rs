@@ -76,7 +76,9 @@ impl Assets {
         if let Some(n) = s.land.clone() {
             let at = || format!("scenes/{name}.toml, land");
             ensure!(s.height.is_none(), "{}: a scene has either land or height, not both", at());
-            self.land(&n).and_then(|c| c.furnish(self, &mut s)).with_context(at)?;
+            let land = self.land(&n).with_context(at)?;
+            land.furnish(self, &mut s).with_context(at)?;
+            s.under.0 = Some(land);
         }
         Ok(s)
     }

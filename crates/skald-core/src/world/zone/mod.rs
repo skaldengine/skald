@@ -173,6 +173,7 @@ impl World {
                 if z.in_world() { &mut here } else { &mut coming }.add(n);
             }
         }
+        here.models.extend(self.scape.iter().flat_map(|s| &s.country.parts).map(|p| p.model.clone()));
         (here, coming)
     }
     pub fn zone_key(&self) -> u64 {

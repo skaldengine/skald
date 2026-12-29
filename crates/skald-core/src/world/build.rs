@@ -114,11 +114,12 @@ impl World {
     pub(crate) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
         through(Self::lay_out(a, name, scene, seed)).map(|w| *w)
     }
-    pub(super) async fn lay_out(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Box<Self>> {
+    pub(super) async fn lay_out(a: &Assets, name: &str, mut scene: SceneDesc, seed: u64) -> Result<Box<Self>> {
         ensure!(!FLAT || scene.is_flat(), "scenes/{name}.toml has no [canvas], and this program plays 2D scenes only");
         let flat = scene.flat.as_ref().map(|f| Box::new(Plane::new(a, f)));
         rest().await;
         let height = a.soil_of(name, &scene)?;
+        scene.under.0 = None;
         rest().await;
         let book = Arc::new(Book::load(a)?);
         rest().await;
