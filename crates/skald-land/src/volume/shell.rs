@@ -1,7 +1,7 @@
 use super::{
     RIM, Shell, Volume,
     bricks::{Bricks, SIDE, Space},
-    mouth::{INNER, OUTER},
+    mouth::{INNER, OUTER, STEP},
     nets,
     room::Room,
 };
@@ -127,7 +127,7 @@ impl Land {
                 let reach = Vec3::new(reach, reach * d.tall.max(1.0), reach);
                 space.want(l, p - reach, p + reach);
             }
-            let side = cell + v.mouth.step();
+            let side = cell + STEP;
             let around: Vec<Vec2> = v.mouth.around().collect();
             let boxes: Vec<(Vec3, Vec3)> = around
                 .into_par_iter()

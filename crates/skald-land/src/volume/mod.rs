@@ -45,7 +45,7 @@ impl Volume {
         }
         let mut v = Self { desc: d.clone(), points, lo, hi, seed, mouth: Mouth::default(), with: vec![] };
         if v.hollow() {
-            v.mouth = Mouth::new(lo.xz(), hi.xz(), |p| v.opens(p.extend(ground(p)).xzy()));
+            v.mouth = Mouth::new(&v, |p| v.over(p) && v.opens(p.extend(ground(p)).xzy()));
             for p in v.mouth.around() {
                 let p = p.extend(ground(p)).xzy();
                 (v.lo, v.hi) = (v.lo.min(p - 1.0), v.hi.max(p + 1.0));

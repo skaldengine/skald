@@ -1,5 +1,7 @@
 use super::*;
-use crate::{LandDesc, Sources};
+use crate::{LandDesc, Sources, noise::smooth};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+
 fn land(volume: &str) -> Land {
     let t = format!(
         "size = 256\ngrid = 2\nbase = 20\n[[layer]]\nkind = \"peak\"\nat = [0, 0]\nradius = 90\nheight = 40\n{volume}"
@@ -82,4 +84,30 @@ fn things_in_two_caves_lie_on_the_lower_floor() {
     let floor = |x: f32, z: f32| l.den(Vec2::new(x, z)).unwrap();
     assert!((floor(20.0, 0.0) + 20.4).abs() < 0.15, "{}", floor(20.0, 0.0));
     assert!((floor(0.0, 0.0) + 22.4).abs() < 0.15, "{}", floor(0.0, 0.0));
+}
+#[test]
+fn a_long_cave_is_open_where_a_steep_slope_begins() {
+    let asked = AtomicUsize::new(0);
+    let slope = |p: Vec2| 20.0 + 40.0 * smooth(0.0, 8.0, 900.0 - p.length());
+    for rows in ["-1000 40 0 4\n1000 40 0 4", "-720 40 -720 4\n0 40 0 4\n720 40 720 4"] {
+        asked.store(0, Relaxed);
+        let ground = |p: Vec2| {
+            asked.fetch_add(1, Relaxed);
+            slope(p)
+        };
+        let d = LandDesc::parse(&[("a".into(), format!("size = 2560\n{}", cave(1.0, rows)))]).unwrap();
+        let v = Volume::new(&d.volume[0], 1, ground).unwrap();
+        let end = Vec2::new(v.points[0][0], v.points[0][2]).normalize();
+        for way in [end, -end] {
+            let spots = (0..120 * 90).map(|k| (890.0 + (k % 120) as f32 * 0.1, (k / 120) as f32 * 0.1 - 4.5));
+            let open = spots.map(|(far, side)| way * far + way.perp() * side);
+            let open: Vec<Vec2> = open.filter(|p| v.opens(p.extend(slope(*p)).xzy())).collect();
+            assert!(open.len() > 200, "{}", open.len());
+            let most = open.iter().map(|p| v.away(*p)).fold(0.0, f32::max);
+            assert!(most < 1.3, "{rows}: ground stays in the way {most} m from the opening that is known");
+        }
+        assert!(v.away(Vec2::ZERO) > 1e6, "far inside no opening is near");
+        let asked = asked.load(Relaxed);
+        assert!(asked < 600_000, "{rows}: {asked} heights for one cave are too many");
+    }
 }
