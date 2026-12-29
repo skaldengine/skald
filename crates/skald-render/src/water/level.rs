@@ -1,4 +1,8 @@
-use super::{WaterDesc, course::Run};
+use super::{
+    WaterDesc,
+    course::Run,
+    far::{FALLS, Far, RIM},
+};
 use glam::{Vec2, Vec3};
 
 #[derive(Default, Debug)]
@@ -8,7 +12,8 @@ pub struct WaterSet {
     pub corner: Vec2,
     pub step: f32,
     pub map: Vec<Vec3>,
-    pub who: Vec<u8>,
+    who: Vec<u16>,
+    far: Far,
 }
 pub const DRY: f32 = -1e4;
 const N: usize = 1024;
@@ -22,8 +27,13 @@ impl WaterSet {
             return Self::default();
         }
         let size = ((hi - lo).max_element() + 12.0).min(1200.0);
+        let corner = (lo + hi) * 0.5 - size * 0.5;
+        let mut far = Far::default();
+        for (k, (w, r)) in list.iter().zip(&runs).enumerate() {
+            far.add(k, r, w.flow, (corner, corner + size));
+        }
         let mut map = Map {
-            corner: (lo + hi) * 0.5 - size * 0.5,
+            corner,
             step: size / N as f32,
             level: vec![Vec3::new(0.0, DRY, 0.0); N * N],
             near: vec![f32::MAX; N * N],
@@ -31,32 +41,33 @@ impl WaterSet {
             now: 0,
         };
         for (k, (w, r)) in list.iter().zip(&runs).enumerate() {
-            map.now = k.min(255) as u8;
+            map.now = k.min(u16::MAX as usize) as u16;
             if r.is_empty() {
                 map.lake(w);
             }
-            for q in r.iter().filter(|q| q.steep < 0.6) {
+            for q in r.iter().filter(|q| q.steep < FALLS) {
                 map.stretch(q, w.flow);
             }
         }
-        Self { list, n: N, corner: map.corner, step: map.step, map: map.level, who: map.who }
+        Self { list, n: N, corner: map.corner, step: map.step, map: map.level, who: map.who, far }
     }
     pub fn at(&self, x: f32, z: f32) -> Option<Vec3> {
-        self.cell(Vec2::new(x, z)).map(|k| self.map[k])
+        self.find(Vec2::new(x, z)).map(|f| f.1)
     }
     pub fn river(&self, p: Vec2) -> Option<(usize, Vec3)> {
-        let k = self.cell(p)?;
-        let who = self.who[k] as usize;
-        (!self.list[who].path.is_empty()).then(|| (who, self.map[k]))
+        self.find(p).filter(|f| !self.list[f.0].path.is_empty())
     }
     pub fn who_at(&self, p: Vec3) -> usize {
-        self.cell(Vec2::new(p.x, p.z)).map_or(0, |k| self.who[k] as usize)
+        self.find(Vec2::new(p.x, p.z)).map_or(0, |f| f.0)
     }
     pub fn spans(&self, p: Vec2) -> bool {
         self.index(p).is_some()
     }
-    fn cell(&self, p: Vec2) -> Option<usize> {
-        self.index(p).filter(|k| self.map[*k].y > DRY)
+    fn find(&self, p: Vec2) -> Option<(usize, Vec3)> {
+        match self.index(p) {
+            Some(k) => (self.map[k].y > DRY).then(|| (self.who[k] as usize, self.map[k])),
+            None => self.far.at(p),
+        }
     }
     fn index(&self, p: Vec2) -> Option<usize> {
         if self.map.is_empty() {
@@ -100,8 +111,8 @@ struct Map {
     step: f32,
     level: Vec<Vec3>,
     near: Vec<f32>,
-    who: Vec<u8>,
-    now: u8,
+    who: Vec<u16>,
+    now: u16,
 }
 impl Map {
     fn lake(&mut self, w: &WaterDesc) {
@@ -116,9 +127,9 @@ impl Map {
     }
     fn stretch(&mut self, q: &Run, flow: f32) {
         let c = Vec2::new(q.p.x, q.p.z);
-        self.put(c, Vec2::splat(q.w * 0.5 + 3.0), |p| {
+        self.put(c, Vec2::splat(q.w * 0.5 + RIM), |p| {
             let d = p.distance(c);
-            (d < q.w * 0.5 + 3.0).then_some((d, Vec3::new(q.dir.x * flow, q.p.y, q.dir.y * flow)))
+            (d < q.w * 0.5 + RIM).then_some((d, Vec3::new(q.dir.x * flow, q.p.y, q.dir.y * flow)))
         });
     }
     fn put(&mut self, c: Vec2, half: Vec2, f: impl Fn(Vec2) -> Option<(f32, Vec3)>) {
