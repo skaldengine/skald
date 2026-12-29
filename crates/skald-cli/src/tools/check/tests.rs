@@ -193,3 +193,32 @@ fn markers_of_the_game_itself_are_known() {
     let gone = hears("gone");
     assert!(gone.starts_with("Hint: scripts/start.luau:2 waits for the marker 'gone'"), "{gone}");
 }
+#[test]
+fn a_cave_without_rock_is_a_mistake() {
+    let place = Place::new("den");
+    fs::create_dir_all(place.0.join("games/plain/lands")).unwrap();
+    let cave = "size = 64\nbase = 2\n[[volume]]\nkind = \"cave\"\nname = \"den\"\nrows = \"0 0 0 4\"\n";
+    let says = "lands/hill.toml: [[volume]] 'den' is made of the material 'rock', which is missing in materials.toml";
+    let told = |land: &str, materials: &str| {
+        place.put("games/plain/lands/hill.toml", land);
+        place.put("games/plain/materials.toml", materials);
+        let all = place.mistakes("plain");
+        assert!(!all.contains("unknown field"), "{all}");
+        all.lines().filter(|l| l.starts_with(says)).count()
+    };
+    assert_eq!(told(cave, ""), 1);
+    assert_eq!(told(cave, "[rock]\n"), 0);
+    let stone = "[[ground]]\nname = \"stone\"\nsides = true\nmaterial = { set = \"stone\" }\n";
+    assert_eq!(told(&format!("{cave}{stone}"), ""), 0);
+    assert_eq!(told(&cave.replace("kind", "off = true\nkind"), ""), 0);
+}
+#[test]
+fn a_material_that_the_card_would_refuse_is_a_mistake() {
+    let place = Place::new("special");
+    place.put("games/plain/materials.toml", "[lamp]\nspecial = \"glass\"\n");
+    let says = place.mistakes("plain");
+    assert_eq!(says.matches("Material 'lamp': unknown special 'glass'. Allowed: terrain, runes").count(), 1, "{says}");
+    place.put("games/plain/materials.toml", "[lamp]\nspecial = \"gem\"\n");
+    let says = place.mistakes("plain");
+    assert!(!says.contains("special"), "{says}");
+}

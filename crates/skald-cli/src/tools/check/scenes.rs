@@ -14,6 +14,7 @@ pub fn models(a: &mut Assets, all: bool, err: &mut Errors) -> bool {
             (vec![], false)
         }
     };
+    err.extend(mats.iter().filter_map(|(n, d)| skald_render::fits(n, d).err()).map(|e| format!("{e:#}")));
     if all && !mats.is_empty() {
         let miss = a.all_models().and_then(|m| a.lacks(&m)).unwrap_or_default();
         if !miss.is_empty() {
