@@ -2,10 +2,12 @@ mod furnish;
 mod keep;
 mod model;
 mod open;
+mod states;
 mod waters;
 
 pub use model::Part;
 pub use open::Lands;
+pub use states::Used;
 pub use waters::{REACH, Waters};
 
 use glam::{Vec2, Vec3, Vec3Swizzles};
@@ -23,6 +25,7 @@ pub struct Country {
     pub parts: Vec<Part>,
     pub shells: Arc<Vec<Shell>>,
     pub waters: Waters,
+    used: Option<Arc<Used>>,
     near: Carpet,
     wide: Carpet,
     hollow: bool,
@@ -54,6 +57,7 @@ impl Country {
     fn new(name: &str, land: Land, flora: Flora, parts: Vec<Part>, shells: Vec<Shell>, waters: Waters) -> Self {
         Self {
             waters,
+            used: None,
             name: name.into(),
             near: Carpet::new(land.desc.cell),
             wide: Carpet::new(land.desc.cell.max(WIDE)),

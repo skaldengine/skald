@@ -1,4 +1,7 @@
-use super::material;
+use super::{
+    material,
+    states::{States, Used},
+};
 use crate::{assets::Cooker, files};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
@@ -9,10 +12,8 @@ use skald_land::{
     sheet::{PLAIN, Point},
 };
 use std::{
-    collections::HashSet,
     fs,
     hash::{DefaultHasher, Hash, Hasher},
-    time::Duration,
 };
 
 #[derive(Clone, Debug)]
@@ -22,7 +23,6 @@ pub struct Part {
     pub solid: bool,
     pub hidden: bool,
 }
-const AGE: Duration = Duration::from_secs(2 * 24 * 3600);
 
 struct Body<'a> {
     part: Part,
@@ -31,7 +31,13 @@ struct Body<'a> {
     material: String,
 }
 
-pub(super) fn write(c: &Cooker, name: &str, lands: &[String], land: &Land, shells: &[Shell]) -> Result<Vec<Part>> {
+pub(super) fn write(
+    c: &Cooker,
+    name: &str,
+    lands: &[String],
+    land: &Land,
+    shells: &[Shell],
+) -> Result<(Vec<Part>, Option<Used>)> {
     let sheets = land.sheets();
     let g = &land.desc.ground;
     let rock = g.iter().find(|g| g.sides).or(g.first()).map_or("rock".into(), |g| material(name, &g.name));
@@ -54,19 +60,19 @@ pub(super) fn write(c: &Cooker, name: &str, lands: &[String], land: &Land, shell
         });
     }
     let packed = packed(c, name);
-    let made: Vec<Result<bool>> = all.par_iter_mut().map(|b| b.save(c, name, &packed)).collect();
-    let mut fresh = false;
-    for m in made {
-        fresh |= m?;
-    }
+    let states = States::new(c, name, lands);
+    let gate = states.as_ref().and_then(States::enter);
+    all.par_iter_mut().try_for_each(|b| b.save(c, name, &packed))?;
     let parts: Vec<Part> = all.into_iter().map(|b| b.part).collect();
-    if fresh {
-        tidy(c, name, lands, &parts);
+    let used = states.as_ref().filter(|_| gate.is_some()).and_then(|s| s.keep(&parts));
+    drop(gate);
+    if let Some(s) = states.filter(|_| used.is_some()) {
+        s.tidy_aside();
     }
-    Ok(parts)
+    Ok((parts, used))
 }
 impl Body<'_> {
-    fn save(&mut self, c: &Cooker, land: &str, packed: &[String]) -> Result<bool> {
+    fn save(&mut self, c: &Cooker, land: &str, packed: &[String]) -> Result<()> {
         let mut h = DefaultHasher::new();
         (MESH_VERSION, &self.material, self.tris).hash(&mut h);
         for p in &self.points {
@@ -79,11 +85,11 @@ impl Body<'_> {
         let first = format!("land_{land}_{}_", self.part.model);
         self.part.model = format!("{first}{:08x}", h.finish() as u32);
         if c.has_mesh(&self.part.model) {
-            return Ok(false);
+            return Ok(());
         }
         if let Some(m) = packed.iter().find(|m| m.strip_prefix(&first).is_some_and(|r| r.len() == 8)) {
             self.part.model = m.clone();
-            return Ok(false);
+            return Ok(());
         }
         let model = &self.part.model;
         ensure!(
@@ -111,7 +117,7 @@ impl Body<'_> {
         let part = out.with_extension(format!("part{}", std::process::id()));
         m.save(&part)?;
         fs::rename(&part, &out)?;
-        Ok(true)
+        Ok(())
     }
 }
 fn packed(c: &Cooker, land: &str) -> Vec<String> {
@@ -120,21 +126,4 @@ fn packed(c: &Cooker, land: &str) -> Vec<String> {
     let all = files::list(dir).into_iter().filter(|p| p.extension().is_some_and(|x| x == "skm"));
     let names = all.filter_map(|p| Some(p.file_stem()?.to_str()?.to_string()));
     names.filter(|n| n.starts_with(&format!("land_{land}_"))).collect()
-}
-fn tidy(c: &Cooker, land: &str, lands: &[String], now: &[Part]) {
-    let dir = c.mesh_files(&format!("land_{land}")).1;
-    let Some(dir) = dir.parent().and_then(|d| fs::read_dir(d).ok()) else { return };
-    let used: HashSet<&str> = now.iter().map(|p| p.model.as_str()).collect();
-    let first = format!("land_{land}_");
-    let longer: Vec<String> = lands.iter().map(|l| format!("land_{l}_")).filter(|l| l.len() > first.len()).collect();
-    let mine = |stem: &str| stem.starts_with(&first) && !longer.iter().any(|l| stem.starts_with(l));
-    for f in dir.flatten() {
-        let p = f.path();
-        let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
-        let old = || f.metadata().ok()?.modified().ok()?.elapsed().ok();
-        let is = p.extension().is_some_and(|x| x == "skm") && mine(stem) && !used.contains(stem);
-        if is && old().is_some_and(|a| a > AGE) {
-            let _ = fs::remove_file(&p);
-        }
-    }
 }

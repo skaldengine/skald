@@ -1,4 +1,4 @@
-use super::{Country, Waters, keep::Shelf, material, model};
+use super::{Country, Used, Waters, keep::Shelf, material, model};
 use crate::{assets::Assets, files, scene::SceneDesc};
 use anyhow::{Context, Result, ensure};
 use skald_land::{
@@ -30,6 +30,7 @@ struct Kept {
 pub struct Table {
     done: HashMap<String, Kept>,
     busy: HashSet<u64>,
+    used: HashMap<String, Arc<Used>>,
     turn: u64,
 }
 impl Table {
@@ -44,6 +45,9 @@ impl Table {
     }
     fn keep(&mut self, name: &str, key: u64, land: Arc<Country>) -> Vec<Kept> {
         self.turn += 1;
+        if let Some(u) = &land.used {
+            self.used.insert(name.into(), u.clone());
+        }
         let old = self.done.insert(name.into(), Kept { key, last: self.turn, land });
         let idle = self.done.iter().filter(|(_, k)| Arc::strong_count(&k.land) == 1);
         let idle = idle.map(|(n, k)| (k.last, k.land.land.bytes(), n.clone())).collect();
@@ -157,10 +161,11 @@ impl Assets {
         let flora = Flora::new(&land, |b| self.text(&format!("biomes/{b}.toml")))?;
         land.plant(&flora);
         let shells: Vec<Shell> = land.volumes.iter().map(|v| land.shell(v)).collect();
-        let parts = model::write(&self.cook, name, &all, &land, &shells)?;
+        let (parts, used) = model::write(&self.cook, name, &all, &land, &shells)?;
         log::info!("Land {name}: {} m, {} models, {:.2} s", land.desc.size, parts.len(), t.elapsed().as_secs_f32());
         let waters = Waters::new(&land)?;
-        Ok(Country::new(name, land, flora, parts, shells, waters))
+        let used = used.map(Arc::new);
+        Ok(Country { used, ..Country::new(name, land, flora, parts, shells, waters) })
     }
     pub(crate) fn land_materials(&self) -> Result<Vec<(String, MaterialDesc)>> {
         let mut out = vec![];
