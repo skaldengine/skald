@@ -138,6 +138,7 @@ impl LandStream {
         for (k, v) in views.iter_mut().enumerate() {
             let sight = &mut self.sights[k];
             sight.ages.turn();
+            let mut ground = vec![];
             for p in &sight.draw {
                 let Some(t) = self.have.get_mut(&p.key) else { continue };
                 t.seen = self.n;
@@ -146,9 +147,10 @@ impl LandStream {
                 let mut i = Instance::new(t.mesh, Mat4::from_translation(Vec3::new(lo.x, 0.0, lo.y)));
                 i.flags = I_TERRAIN | I_LAND;
                 i.tint = [p.morph[0], p.morph[1], young, 0.0];
-                v.instances.push(i);
+                ground.push(i);
             }
-            self.rocks.show(v.cam.pos, &mut v.instances);
+            self.rocks.show(v.cam.pos, &mut ground);
+            v.lay(ground);
             v.growth = self.plants.as_ref().map(|p| p.show(k, s, v));
             v.land = Some(self.look.clone());
         }

@@ -4,7 +4,7 @@ use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
 use skald_files as files;
 use skald_land::Dug;
-use std::{any::Any, path::Path, sync::Arc};
+use std::{any::Any, fmt, path::Path, sync::Arc};
 
 const VOID: f32 = 1e5;
 
@@ -15,6 +15,14 @@ pub trait Soil: Any + Send + Sync {
     fn gap(&self, p: Vec3) -> bool;
     fn open(&self, p: Vec2) -> bool;
     fn size(&self) -> (f32, usize);
+}
+#[derive(Clone, Default)]
+pub struct Under(pub Option<Arc<dyn Soil>>);
+
+impl fmt::Debug for Under {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("Under")
+    }
 }
 #[derive(Clone, Default)]
 pub struct Height {

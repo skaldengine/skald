@@ -1,5 +1,6 @@
 mod dig;
 mod fall;
+mod foot;
 mod grove;
 pub mod region;
 mod room;
@@ -17,7 +18,7 @@ use crate::{
 };
 use glam::{Vec2, Vec3Swizzles};
 use region::Place;
-use room::{House, Lot};
+use room::Room;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, HashSet},
@@ -32,10 +33,8 @@ pub struct Scape {
     pub(super) scene: SceneDesc,
     centers: Vec<Vec2>,
     pub felled: Arc<HashSet<u64>>,
-    built: Arc<HashSet<u64>>,
     torn: Arc<HashSet<u64>>,
-    lots: Vec<Lot>,
-    wait: Vec<House>,
+    room: Room,
     pub gone: Arc<HashSet<u64>>,
     trunks: BTreeMap<(i32, i32), Cell>,
     fallen: Vec<(u32, f32)>,
@@ -62,10 +61,8 @@ impl Scape {
             scene: SceneDesc::default(),
             centers: vec![],
             felled: Arc::default(),
-            built: Arc::default(),
             torn: Arc::default(),
-            lots: vec![],
-            wait: vec![],
+            room: Room::default(),
             gone: Arc::default(),
             trunks: BTreeMap::new(),
             fallen: vec![],
@@ -104,8 +101,8 @@ impl World {
     }
     pub fn cut_plant(&mut self, id: u64) -> bool {
         if self.others.follows() {
-            let s = self.scape.as_ref().filter(|s| !s.gone.contains(&id));
-            return s.is_some_and(|s| s.country.flora.plant(&s.country.land, id).is_some());
+            let s = self.scape.as_ref();
+            return s.is_some_and(|s| s.country.flora.plant(&s.country.land, id).is_some_and(|p| s.grows(&p)));
         }
         let cut = self.fell(id);
         if cut {
@@ -116,9 +113,7 @@ impl World {
     }
     pub(crate) fn fell(&mut self, id: u64) -> bool {
         let Some(s) = &mut self.scape else { return false };
-        let Some(p) = s.country.flora.plant(&s.country.land, id).filter(|_| !s.gone.contains(&id)) else {
-            return false;
-        };
+        let Some(p) = s.country.flora.plant(&s.country.land, id).filter(|p| s.grows(p)) else { return false };
         Arc::make_mut(&mut s.felled).insert(id);
         s.count_gone();
         let trunk = s.trunks.values_mut().find_map(|c| c.take(id));

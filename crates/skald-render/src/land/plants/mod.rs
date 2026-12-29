@@ -3,6 +3,7 @@ mod dug;
 mod edge;
 mod sow;
 mod way;
+mod yards;
 
 use super::crew::Crew;
 use crate::{
@@ -13,7 +14,7 @@ use crate::{
 use anyhow::Result;
 use cell::Cell;
 use glam::{Vec2, Vec3, Vec3Swizzles};
-use skald_land::{Dug, Flora, Land};
+use skald_land::{Dug, Flora, Land, Yards};
 use skald_work::gather;
 use sow::{Sower, Sown};
 use std::{
@@ -56,6 +57,7 @@ pub struct Shown<'a> {
     pub share: f32,
     pub near: f32,
     pub cut: &'a Arc<HashSet<u64>>,
+    pub yards: &'a Arc<Yards>,
 }
 pub struct Plants {
     land: Arc<Land>,
@@ -71,6 +73,9 @@ pub struct Plants {
     share: f32,
     cut: Arc<HashSet<u64>>,
     gaps: HashMap<Key, Vec<Vec3>>,
+    yards: Arc<Yards>,
+    owners: Vec<Option<usize>>,
+    widest: f32,
     plan: Option<Plan>,
     dug: Option<Arc<Dug>>,
     want: Vec<Key>,
@@ -98,6 +103,8 @@ impl Plants {
         }
         let sower = Sower::new(land.clone(), flora.clone());
         let sorts = Arc::new(sower.sorts());
+        let owners = sower.owners();
+        let widest = (0..flora.kinds.len()).map(|k| flora.widest(k)).fold(0.0, f32::max) * 1.01;
         let n = std::thread::available_parallelism().map_or(4, |n| n.get());
         let crew = Crew::new("plants", (n / 4).clamp(2, 4), move |k| sower.sow(k))?;
         Ok(Some(Self {
@@ -114,6 +121,9 @@ impl Plants {
             share: 1.0,
             cut: Arc::default(),
             gaps: HashMap::new(),
+            yards: Arc::default(),
+            owners,
+            widest,
             plan: None,
             dug: None,
             want: vec![],
@@ -178,7 +188,7 @@ impl Plants {
         let cell = Cell::new(k, &v, &self.sorts, self.n);
         let mut soil = self.soil.lock().unwrap();
         soil.put(k.number(), v.seeds, v.rt, late);
-        if self.plan.is_some() || self.dug.is_some() || self.gaps.contains_key(&k) {
+        if self.plan.is_some() || self.dug.is_some() || self.is_built(k) || self.gaps.contains_key(&k) {
             self.weed(&mut soil, k);
         }
         self.have.insert(k, cell);
@@ -225,6 +235,9 @@ impl Plants {
         self.give_way(plan);
         if !Arc::ptr_eq(s.cut, &self.cut) {
             self.fell(s.cut);
+        }
+        if !Arc::ptr_eq(s.yards, &self.yards) {
+            self.make_room(s.yards);
         }
         if turn || self.limit.len() != eyes.len() || (self.amount - s.amount).abs() > 0.001 {
             (self.amount, self.share) = (s.amount, s.share);

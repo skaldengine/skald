@@ -1,4 +1,10 @@
-use super::{Lamp, LampsGpu, LightGpu, MAX_LAMPS, MAX_SHOWN, Shape, glow::Piece, gpu::PatchGpu, slots::Slots};
+use super::{
+    Lamp, LampsGpu, LightGpu, MAX_LAMPS, MAX_SHOWN, Shape,
+    bins::{bins, reaches},
+    glow::Piece,
+    gpu::PatchGpu,
+    slots::Slots,
+};
 use crate::res::Resources;
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -27,6 +33,7 @@ pub(crate) struct Placed {
     pub lights: u64,
     pub lamps: u64,
     pub count: u32,
+    pub on: u32,
     pub shown: u32,
 }
 #[repr(C)]
@@ -56,8 +63,19 @@ impl Store {
         self.old.iter_mut().for_each(|l| l.pos = (Vec3::from(l.pos) + by).into());
     }
     pub fn place(&mut self, cmd: &Cmd, lamps: &[Lamp], res: &Resources, pics: &Pictures, cam: Vec3, n: u64) {
+        skald_work::part!("lamps");
+        let level = SIZES.map(|s| {
+            let c = ((cam / s).floor() - 8.0) * s;
+            [c.x, c.y, c.z, 1.0 / s]
+        });
         let far = |l: &Lamp| l.pos.distance(cam) - l.range;
-        let mut order: Vec<&Lamp> = lamps.iter().filter(|l| l.color.max_element() > 0.0).collect();
+        let lit = lamps.iter().filter(|l| l.color.max_element() > 0.0);
+        let matters = |(k, l): &(usize, &Lamp)| {
+            let wide = l.size[0].hypot(l.size[1]);
+            *k == 0 || l.visible || l.shape == Shape::Mesh || reaches(l.pos, l.range + wide, level[3])
+        };
+        let on = lit.clone().count() as u32;
+        let mut order: Vec<&Lamp> = lit.enumerate().filter(matters).map(|l| l.1).collect();
         if order.len() > MAX_LAMPS {
             order.sort_by(|a, b| far(a).total_cmp(&far(b)));
             order.truncate(MAX_LAMPS);
@@ -87,10 +105,6 @@ impl Store {
         let mut balls: Vec<[f32; 4]> = seen.iter().map(|s| table[*s as usize].ball()).collect();
         seen.push(0);
         balls.push([0.0; 4]);
-        let level = SIZES.map(|s| {
-            let c = ((cam / s).floor() - 8.0) * s;
-            [c.x, c.y, c.z, 1.0 / s]
-        });
         let same = |(a, b): (&LightGpu, &LightGpu)| a.reaches_like(b);
         self.moved |= level != self.levels || table.len() != self.old.len() || !table.iter().zip(&self.old).all(same);
         self.levels = level;
@@ -106,8 +120,9 @@ impl Store {
             first: first.unwrap_or(0),
             pad: 0,
             balls: cmd.data(&balls),
+            near: cmd.data(&bins(&table, level[3])),
         };
-        self.now = Placed { lights: cmd.data(&table), lamps: cmd.data(&[head]), count, shown: shown_n };
+        self.now = Placed { lights: cmd.data(&table), lamps: cmd.data(&[head]), count, on, shown: shown_n };
         self.old = table;
     }
 
@@ -117,16 +132,18 @@ impl Store {
     pub fn moved(&mut self) -> bool {
         self.now.count > 0 && std::mem::take(&mut self.moved)
     }
-    pub fn record(&self, cmd: &Cmd, pl: &Pipelines, n: u64) {
+    pub fn record(&self, cmd: &mut Cmd, pl: &Pipelines, n: u64) {
         if self.now.count == 0 {
             return;
         }
-        cmd.barrier();
-        for level in (0..4).rev() {
-            let p = Push { lamps: self.now.lamps, lights: self.now.lights, level, number: n as u32 };
-            cmd.dispatch(pl.get(self.pipe), &p, [CELLS as u32 / 64, 1, 1]);
+        cmd.scope("lamp_grid", |cmd| {
             cmd.barrier();
-        }
+            for level in (0..4).rev() {
+                let p = Push { lamps: self.now.lamps, lights: self.now.lights, level, number: n as u32 };
+                cmd.dispatch(pl.get(self.pipe), &p, [CELLS as u32 / 64, 1, 1]);
+                cmd.barrier();
+            }
+        });
     }
 }
 

@@ -58,4 +58,5 @@ struct Lamps {
     uint first;
     uint pad;
     Ref<float4> balls;
+    Ref<uint> near;
 };

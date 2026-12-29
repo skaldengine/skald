@@ -95,6 +95,7 @@ impl World {
     pub(in crate::world) fn clear_wreck(&mut self, id: u32) {
         self.wrecks.dents.remove(&id);
         if let Some(w) = self.wrecks.list.remove(&id) {
+            self.phys.stood.insert(id);
             w.clumps.iter().filter(|l| !l.dead).for_each(|l| self.phys.drop_clump(l.body));
         }
     }

@@ -9,7 +9,11 @@ use std::sync::Arc;
 impl World {
     pub(super) fn follow_land(&mut self, a: &Assets, f: &mut Follow) -> Result<()> {
         let old = self.height.as_ref().and_then(|h| h.soil::<Country>());
-        let new = self.scene.land.as_ref().map(|n| a.land(n)).transpose()?;
+        let new = match (self.scene.under.0.take(), &self.scene.land) {
+            (Some(land), _) => Height::of_land(land).soil::<Country>(),
+            (None, Some(n)) => Some(a.land(n)?),
+            (None, None) => None,
+        };
         let same = match (&old, &new) {
             (Some(a), Some(b)) => Arc::ptr_eq(a, b),
             (a, b) => a.is_none() && b.is_none(),

@@ -1,4 +1,4 @@
-use super::{Scape, region::Place};
+use super::{Scape, region::Place, room::Room};
 use crate::{
     scene::ColliderDesc,
     tally,
@@ -45,6 +45,7 @@ pub struct Rooted {
     trunks: BTreeMap<(i32, i32), Cell>,
     felled: Arc<HashSet<u64>>,
     torn: Arc<HashSet<u64>>,
+    room: Room,
     fallen: Vec<(u32, f32)>,
     next: u32,
     tick: u32,
@@ -58,6 +59,7 @@ impl Scape {
             trunks: self.trunks.clone(),
             felled: self.felled.clone(),
             torn: self.torn.clone(),
+            room: self.room.clone(),
             fallen: self.fallen.clone(),
             next: self.next,
             tick: self.tick,
@@ -69,6 +71,7 @@ impl Scape {
     pub fn go_back(&mut self, k: &Rooted) {
         let k = k.clone();
         (self.trunks, self.felled, self.torn, self.fallen) = (k.trunks, k.felled, k.torn, k.fallen);
+        self.room = k.room;
         (self.next, self.tick, self.ask_all) = (k.next, k.tick, k.ask_all);
         (self.places, self.region_tick) = (k.places, k.region_tick);
         self.count_gone();
@@ -88,7 +91,7 @@ fn cells(p: Vec2) -> impl Iterator<Item = (i32, i32)> {
 impl World {
     pub(crate) fn tend_trunks(&mut self, all: bool) {
         self.tend_fallen();
-        self.tend_room(all);
+        self.tend_room();
         let Some(mut s) = self.scape.take() else { return };
         if s.country.flora.kinds.iter().any(|k| k.desc.hard()) {
             self.trunks(&mut s, all);
@@ -102,8 +105,8 @@ impl World {
         for (lo, hi) in areas {
             let (a, b) = ((*lo / EDGE).floor().as_ivec2(), (*hi / EDGE).floor().as_ivec2());
             s.ask_all = true;
-            let near: Vec<_> =
-                s.trunks.keys().copied().filter(|c| c.0 >= a.x && c.0 <= b.x && c.1 >= a.y && c.1 <= b.y).collect();
+            let near = s.trunks.range((a.x, a.y)..=(b.x, b.y)).map(|c| *c.0);
+            let near: Vec<_> = near.filter(|c| c.1 >= a.y && c.1 <= b.y).collect();
             for t in near.iter().filter_map(|c| s.trunks.remove(c)).flat_map(|c| c.list) {
                 self.phys.remove(t.1);
             }
@@ -158,7 +161,7 @@ impl World {
         let mut cell = Cell { list: vec![], seen: s.tick };
         for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, &gone) {
             let k = &country.flora.kinds[p.kind as usize].desc;
-            if !self.may_grow(p.pos.xz(), k.berth()) {
+            if !s.has_room(&p) || !self.may_grow(p.pos.xz(), k.berth()) {
                 continue;
             }
             let model = &k.models[p.model as usize];

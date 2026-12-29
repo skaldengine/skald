@@ -29,7 +29,9 @@ impl Plants {
         soil.weed(k.number(), |s| {
             let reach = self.sorts[s.kind as usize].reach;
             let free = || self.plan.as_ref().is_none_or(|t| t.free(Vec2::new(s.pos[0], s.pos[2]), reach));
-            gaps.iter().all(|g| g.distance_squared(s.pos.into()) > 1e-3) && free() && (k.ring > 0 || self.whole(s.pos))
+            gaps.iter().all(|g| g.distance_squared(s.pos.into()) > 1e-3)
+                && free()
+                && if k.ring > 0 { self.has_room(s) } else { self.whole(s.pos) }
         });
     }
 }

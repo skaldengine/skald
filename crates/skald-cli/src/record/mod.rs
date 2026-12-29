@@ -61,7 +61,7 @@ impl Recorder {
             self.memory = memory(e);
         }
         self.looks = self.looks.wrapping_add(1);
-        let (c, [_, lamps]) = (e.r.stats, e.r.lamp_counts());
+        let (c, [.., lamps]) = (e.r.stats, e.r.lamp_counts());
         if let Some(f) = self.tape.back(0) {
             let things = f.drawn.things;
             f.drawn = Drawn { things, copies: c.copies, clusters: c.clusters, triangles: c.tris, lamps };

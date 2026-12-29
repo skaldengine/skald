@@ -22,7 +22,7 @@ impl World {
         self.guide_lines(&mut ribbons);
         let (env, air) = self.air();
         let snowfall = env.snowfall;
-        let instances = {
+        let (instances, left_out) = {
             part!("things");
             self.instances(mesh, slot)
         };
@@ -51,6 +51,7 @@ impl World {
                 self.fx.view(&Scenery { cams: &cams, share: 1.0 - self.desk.fewer[1], wind: self.wind(), row: &row })
             },
             instances,
+            left_out,
             volumes: self.fx.volumes(cam.pos, &|p| self.wind_at(p)),
             ribbons,
             bands,
