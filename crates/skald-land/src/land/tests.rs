@@ -115,7 +115,7 @@ fn a_stored_land_is_the_same() {
     assert_eq!(a.field, b.field);
     for k in 0..60 {
         let p = Vec2::new(k as f32 * 19.0 - 600.0, k as f32 * 7.0 - 200.0);
-        assert!((a.height(p, 0.25, Use::Walk) - b.height(p, 0.25, Use::Walk)).abs() < 0.02, "{p}");
+        assert_eq!(a.height(p, 0.25, Use::Walk), b.height(p, 0.25, Use::Walk), "{p}");
     }
     let other = make(&VALLEY.replace("height = 260", "height = 261"), Some(&s));
     assert_ne!(other.hash, a.hash);
@@ -150,7 +150,7 @@ to = [230, -180]
     for k in 0..40 {
         let p = Vec2::from_angle(k as f32 * 0.157) * 900.0;
         let (y, again) = (a.height(p, 0.5, Use::Walk), b.height(p, 0.5, Use::Walk));
-        assert!((y - again).abs() < 0.02, "{p}: {y} {again}");
+        assert_eq!(y, again, "{p}");
     }
 }
 #[test]

@@ -36,7 +36,7 @@ pub(super) fn scout(d: &LandDesc, from: &Sources) -> Result<Found> {
     {
         return Ok(Found { file, roads });
     }
-    let mut first = Land::build(land.clone(), from, Found::default())?;
+    let mut first = Land::build(land.clone(), from, Found::default(), None)?;
     let runs: Runs = land
         .spline
         .iter()

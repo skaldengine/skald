@@ -1,9 +1,12 @@
+mod again;
 mod bank;
+mod beside;
 mod beyond;
 mod cache;
 mod carpet;
 mod grid;
 mod height;
+mod lay;
 mod make;
 mod maps;
 mod paint;
@@ -24,6 +27,7 @@ use crate::{
     line::Line,
     mask::{Facts, Known, Maps, Mask, Setting},
     shape::{Form, Lake},
+    spread::Spread,
     volume::Volume,
 };
 use anyhow::Result;
@@ -64,6 +68,14 @@ pub struct Land {
     regions: Vec<Mask>,
     pub volumes: Vec<Volume>,
     kept: Vec<String>,
+    roads: usize,
+    laid: Spread,
+    streams: Spread,
+    near: Vec<(f32, Spread)>,
+    verge: f32,
+    print: u64,
+    prints: Vec<u64>,
+    pub again: usize,
     runs: BTreeMap<String, trail::Runs>,
     ahead: String,
     pub notes: Vec<String>,
@@ -111,7 +123,7 @@ impl Land {
     }
     pub fn water(&self, p: Vec2) -> Option<f32> {
         let mut top = self.lake_at(p).map(|l| l.level);
-        for l in self.lines.iter().filter(|l| l.river.is_some()) {
+        for l in self.streams.at(p).iter().map(|i| &self.lines[*i as usize]) {
             if let Some(n) = l.way.within(p, l.widest * 0.5) {
                 let s = l.way.at(n.s);
                 if n.away <= s.width * 0.5 {

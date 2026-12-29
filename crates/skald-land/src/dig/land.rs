@@ -51,7 +51,7 @@ impl Land {
     }
     fn room(&self, p: Vec2) -> [f32; 2] {
         let (mut low, mut share) = (MOST, 1.0f32);
-        for l in self.lines.iter().filter(|l| l.river.is_none()) {
+        for l in self.beside(p, self.verge() + 2.0).filter(|l| l.river.is_none()) {
             let half = l.widest * 0.5 + l.desc.shoulder();
             if let Some(n) = l.way.within(p, half + 2.0) {
                 let half = l.way.at(n.s).width * 0.5 + l.desc.shoulder();

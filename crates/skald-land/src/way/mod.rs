@@ -62,6 +62,13 @@ impl Way {
     pub fn widest(&self) -> f32 {
         self.blocks.iter().map(|b| b.width).fold(0.0, f32::max)
     }
+    pub(crate) fn circles(&self) -> impl Iterator<Item = (Vec2, f32)> + '_ {
+        self.blocks.iter().map(|b| (b.mid, b.r))
+    }
+    pub(crate) fn bounds(&self) -> (Vec2, Vec2) {
+        let grow = |(lo, hi): (Vec2, Vec2), (mid, r): (Vec2, f32)| (lo.min(mid - r), hi.max(mid + r));
+        self.circles().fold((Vec2::MAX, Vec2::MIN), grow)
+    }
     pub fn step(&self) -> f32 {
         self.step
     }

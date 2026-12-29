@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use glam::Vec2;
 use twox_hash::XxHash3_64;
 
-const VERSION: u32 = 7;
+const VERSION: u32 = 8;
 
 pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources, ahead: &str) -> Result<u64> {
     let mut layer = d.layer[..early].to_vec();
@@ -117,8 +117,7 @@ pub(super) fn save(to: &dyn Keep, hash: u64, w: &Whole) {
         let r = l.river.unwrap_or(River { depth: 1.0, valley: 0.0, layer: 0 });
         o.floats(&[r.depth, r.valley]);
         o.num(r.layer);
-        let run: Vec<f32> = l.way.points().flat_map(|s| [s.pos.x, s.pos.y, s.pos.z, s.width]).collect();
-        o.floats(&run);
+        o.floats(&l.way.numbers());
     }
     o.floats(&w.levels);
     o.num(w.notes.len());
@@ -163,8 +162,7 @@ pub(super) fn load(from: &dyn Keep, hash: u64) -> Option<Whole> {
         let name = i.text()?;
         let [depth, valley] = i.floats()?[..].try_into().ok()?;
         let layer = i.num()?;
-        let run: Vec<[f32; 4]> = i.floats()?.as_chunks().0.to_vec();
-        rivers.push(Line::river(&name, Way::from_line(&run), River { depth, valley, layer }));
+        rivers.push(Line::river(&name, Way::from_numbers(&i.floats()?)?, River { depth, valley, layer }));
     }
     let levels = i.floats()?;
     let notes = (0..i.num()?).map(|_| i.text()).collect::<Option<Vec<_>>>()?;

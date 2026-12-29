@@ -41,7 +41,7 @@ fn line(d: &LayerDesc) -> Result<Way> {
     let k = |p: &[f32; 2]| format!("{} {}\n", p[0], p[1]);
     let s = SplineDesc { name: d.name.clone(), rows: d.line()?.iter().map(k).collect(), ..Default::default() };
     debug_assert!(s.knots().is_ok_and(|k: Vec<Knot>| k.len() > 1));
-    Way::new(&s, |_, _| 0.0)
+    Way::flat(&s, &s.knots()?)
 }
 
 impl Form {
