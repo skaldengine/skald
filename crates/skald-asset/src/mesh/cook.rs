@@ -52,7 +52,8 @@ impl RawMesh {
         let strands: Vec<u32> = loose.iter().map(|l| l.1).collect();
         out.cut = self.materials.iter().map(|m| cut.contains(m)).collect();
         out.airy = (0..self.materials.len() as u32).map(|m| hair.contains(&m)).collect();
-        out.leafy = !loose.is_empty() || out.cut.contains(&true);
+        let leaf = |m: &&u32| strands.contains(m) || out.cut[**m as usize];
+        out.leafy = self.tri_material.iter().filter(leaf).count() * 3 > self.tri_material.len();
         for (parts, m) in loose {
             let cards = cut.contains(&self.materials[m as usize]);
             out.info.cards |= cards;

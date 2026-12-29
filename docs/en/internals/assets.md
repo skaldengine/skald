@@ -17,6 +17,7 @@ The simplifier is good at closed surfaces and bad at everything else. Each of th
 | Hull and error only grow towards coarser levels | The cut is ambiguous, clusters overlap | `mesh/hierarchy.rs` |
 | Hair keeps the direction of its width | Coarse hair stands on edge and the animal looks bald from afar | `mesh/foliage/blade.rs` |
 | Fur and skin have separate budgets in ray meshes | Ten thousands of hairs take all triangles, nose and collar throw false shadows | `mesh/ray.rs` |
+| Only a mesh whose triangles are leaves for more than a third gets the small budget of a plant for its rays | A house with more than 200 loose window panes counts as a tree, and its shadows come from the coarsest level at any distance | `mesh/cook.rs`, `mesh/rays/` |
 | Cut-out textures keep their share of opaque points on every level | Trees get bald with distance | `texture/set.rs` |
 
 `mesh/fill.rs` always computes from the original corners, never from the previous level, so nothing can grow from level to level. Three limits hold: no place gets thicker than 1.5 times, no part leaves the sphere around its original, nothing leaves the box of the mesh.

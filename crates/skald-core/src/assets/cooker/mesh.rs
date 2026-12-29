@@ -71,12 +71,16 @@ impl Cooker {
         if let Some(f) = &track {
             key += &self.track_key(f);
         }
-        if self.fresh(&out, &key) {
-            return Model::open(&out);
+        let kept = || -> Result<Option<Model>> {
+            let m = if self.fresh(&out, &key) { Some(Model::open(&out)?) } else { None };
+            Ok(m.filter(|m| m.info.rt_error <= m.info.radius * 2.0))
+        };
+        if let Some(m) = kept()? {
+            return Ok(m);
         }
         let _alone = Alone::with(&out);
-        if self.fresh(&out, &key) {
-            return Model::open(&out);
+        if let Some(m) = kept()? {
+            return Ok(m);
         }
         std::fs::create_dir_all(out.parent().unwrap())?;
         let need = std::fs::metadata(&raw).map_or(0, |d| d.len() * 8);
