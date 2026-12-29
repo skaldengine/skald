@@ -39,6 +39,9 @@ impl Table {
         k.last = self.turn;
         Some(k.land.clone())
     }
+    fn last(&self, name: &str) -> Option<Arc<Country>> {
+        self.done.get(name).map(|k| k.land.clone())
+    }
     fn keep(&mut self, name: &str, key: u64, land: Arc<Country>) -> Vec<Kept> {
         self.turn += 1;
         let old = self.done.insert(name.into(), Kept { key, last: self.turn, land });
@@ -113,7 +116,8 @@ impl Assets {
                 t = self.lands.1.wait(t).unwrap_or_else(PoisonError::into_inner);
             }
         };
-        let c = Arc::new(self.make_land(name, d).with_context(|| format!("lands/{name}.toml"))?);
+        let old = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner).last(name);
+        let c = Arc::new(self.make_land(name, d, old.as_deref()).with_context(|| format!("lands/{name}.toml"))?);
         let mut t = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner);
         let gone = t.keep(name, key, c.clone());
         drop(t);
@@ -143,13 +147,13 @@ impl Assets {
         }
         h.finish()
     }
-    fn make_land(&self, name: &str, d: LandDesc) -> Result<Country> {
+    fn make_land(&self, name: &str, d: LandDesc, old: Option<&Country>) -> Result<Country> {
         let t = Instant::now();
         let dir = self.game.join("lands");
         let read = |f: &str| files::within(&dir, f).and_then(files::read).with_context(|| format!("lands/{f}"));
         let all = self.list("lands", "toml");
         let shelf = Shelf::new(&self.cook, all.len());
-        let mut land = Land::new(d, &Sources { read: &read, keep: Some(&shelf) })?;
+        let mut land = Land::after(d, &Sources { read: &read, keep: Some(&shelf) }, old.map(|c| &*c.land))?;
         let flora = Flora::new(&land, |b| self.text(&format!("biomes/{b}.toml")))?;
         land.plant(&flora);
         let shells: Vec<Shell> = land.shells();

@@ -1,7 +1,8 @@
 use super::{Known, Setting};
-use crate::noise::smooth;
+use crate::{noise::smooth, spread::Spread};
 use anyhow::{Result, bail};
 use glam::Vec2;
+use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Part {
@@ -12,7 +13,8 @@ enum Part {
 }
 #[derive(Clone, Debug)]
 pub(super) struct Rule {
-    lines: Vec<usize>,
+    lines: Vec<u32>,
+    spread: Option<Arc<Spread>>,
     part: Part,
     lakes: bool,
     sea: bool,
@@ -22,12 +24,14 @@ pub(super) struct Rule {
     pub away: bool,
 }
 const FRAY: f32 = 0.55;
+const FEW: usize = 4;
 
 impl Rule {
     pub fn new(name: &str, far: f32, away: bool, k: &Known) -> Result<Self> {
-        let of = |kind: &str| (0..k.lines.len()).filter(|i| k.lines[*i].is(kind)).collect::<Vec<_>>();
+        let of = |kind: &str| (0..k.lines.len() as u32).filter(|i| k.lines[*i as usize].is(kind)).collect::<Vec<_>>();
         let mut r = Self {
             lines: of(name),
+            spread: None,
             part: Part::All,
             lakes: false,
             sea: false,
@@ -37,6 +41,7 @@ impl Rule {
             away,
         };
         if !r.lines.is_empty() {
+            r.sort(k);
             return Ok(r);
         }
         match name {
@@ -71,14 +76,26 @@ impl Rule {
                 }
             }
         }
+        r.sort(k);
         Ok(r)
     }
-    pub fn close(&self, p: Vec2, height: f32, s: &Setting, fray: &mut dyn FnMut() -> f32) -> f32 {
+    fn sort(&mut self, k: &Known) {
+        if self.lines.len() > FEW {
+            let one = |i: &u32| (*i as usize, &k.lines[*i as usize]);
+            let last = self.edges().3;
+            let all = self.lines.iter().map(one).map(|(i, l)| (i, &l.way, l.widest * 0.5 + last));
+            self.spread = Some(Arc::new(Spread::of(all)));
+        }
+    }
+    fn edges(&self) -> (f32, f32, f32, f32) {
         let (a, b) = (self.far * 0.75, self.far * 1.25 + 0.01);
-        let (first, last) = (a - self.far * FRAY, b + self.far * FRAY);
+        (a, b, a - self.far * FRAY, b + self.far * FRAY)
+    }
+    pub fn close(&self, p: Vec2, height: f32, s: &Setting, fray: &mut dyn FnMut() -> f32) -> f32 {
+        let (a, b, first, last) = self.edges();
         let (mut d, mut k) = (last, 1.0);
-        for i in &self.lines {
-            let l = &s.lines[*i];
+        for i in self.spread.as_ref().map_or(&self.lines[..], |all| all.at(p)) {
+            let l = &s.lines[*i as usize];
             let Some(n) = l.way.within(p, d + l.widest * 0.5) else { continue };
             let half = l.way.at(n.s).width * 0.5;
             let own = (n.away - half).max(0.0);

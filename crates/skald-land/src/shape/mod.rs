@@ -8,7 +8,7 @@ mod steps;
 mod streams;
 mod strokes;
 
-pub(crate) use bed::carve;
+pub(crate) use bed::{around, carve, reach};
 pub(crate) use drops::Drops;
 pub(crate) use form::{Form, Ground};
 pub use lake::Lake;

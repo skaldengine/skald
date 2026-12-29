@@ -177,6 +177,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("water", "values", "Water", Values),
     ("water", "top", "Water", Step(0.01, " m")),
     ("water", "bottom", "Water", Step(0.01, " m")),
+    ("water", "far", "Water", Log(0.0, 20000.0, " m")),
     ("water", "volume", "Water", Range(0.0, 50.0, " m³/s")),
     ("water", "fill", "Water", Points(&["x", "y", "z"])),
     ("water", "springs", "Water", Rare),

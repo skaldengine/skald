@@ -74,6 +74,6 @@ Spot spot_at(Frame* f, int2 px, float2 uv, float3 d, float z) {
     s.bed_z = T2[pc.s->depth].Load(int3(px, 0)).x;
     s.bed = s.bed_z > 0 ? world_of(f, uv, s.bed_z) : s.p + d * 60;
     s.thick = max(s.p.y - s.bed.y, 0) * (1 - s.steep) + length(s.bed - s.p) * s.steep;
-    if (pc.s->moves != 0 && pc.w[uint(s.id + .5) - 1].verts == nullptr) alive(s, nn.z, fl.xy);
+    if (pc.s->moves != 0 && pc.w[uint(s.id + .5) - 1].line == nullptr) alive(s, nn.z, fl.xy);
     return s;
 }

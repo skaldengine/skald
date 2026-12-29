@@ -4,6 +4,18 @@ use glam::{Vec2, Vec3, Vec4};
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug)]
+pub struct WRow {
+    pub pos: [f32; 3],
+    pub width: f32,
+    pub dir: [f32; 2],
+    pub steep: f32,
+    pub along: f32,
+    pub drop: f32,
+    pub turb: f32,
+    pub speed: f32,
+    pub pad: f32,
+}
+#[derive(Clone, Copy, Debug)]
 pub struct WVert {
     pub pos: [f32; 3],
     pub steep: f32,
@@ -37,6 +49,32 @@ pub(super) struct Run {
     speed: f32,
 }
 pub const COLS: usize = 61;
+
+impl WRow {
+    fn of(r: &Run) -> Self {
+        let (pos, dir, turb) = (r.p.into(), r.dir.into(), if r.drop > 0.0 { 0.0 } else { r.turb });
+        Self { pos, width: r.w, dir, steep: r.steep, along: r.along, drop: r.drop, turb, speed: r.speed, pad: 0.0 }
+    }
+    pub fn vert(&self, c: usize) -> WVert {
+        let (p, w, dir) = (self.pos, self.width, Vec2::from(self.dir));
+        let e = c as f32 / (COLS - 1) as f32 * 2.0 - 1.0;
+        let hull = (self.drop / 2.5).min(1.0) * self.steep;
+        let wide = e * (1.0 + hull * 0.4);
+        let side = Vec2::new(-dir.y, dir.x) * wide * w * 0.5;
+        let out = dir * (self.steep * (1.0 - e * e) * 0.3 + hull * 0.5);
+        let mid = if self.drop > 0.0 { 1.0 } else { 1.0 - e.abs().powi(3) };
+        WVert {
+            pos: [p[0] + side.x + out.x, p[1], p[2] + side.y + out.y],
+            steep: self.steep,
+            flow: (dir * self.speed * mid).into(),
+            uv: [wide * w * 0.5, self.along],
+            edge: wide,
+            drop: self.drop,
+            turb: self.turb,
+            half: w * 0.5,
+        }
+    }
+}
 
 impl WaterDesc {
     pub(super) fn run(&self) -> Vec<Run> {
@@ -78,30 +116,8 @@ impl WaterDesc {
         out.extend(run.last().map(|r| r.along));
         out
     }
-    pub fn band(&self) -> Vec<WVert> {
-        self.run()
-            .iter()
-            .flat_map(|r| {
-                (0..COLS).map(move |c| {
-                    let e = c as f32 / (COLS - 1) as f32 * 2.0 - 1.0;
-                    let hull = (r.drop / 2.5).min(1.0) * r.steep;
-                    let wide = e * (1.0 + hull * 0.4);
-                    let side = Vec2::new(-r.dir.y, r.dir.x) * wide * r.w * 0.5;
-                    let out = r.dir * (r.steep * (1.0 - e * e) * 0.3 + hull * 0.5);
-                    let mid = if r.drop > 0.0 { 1.0 } else { 1.0 - e.abs().powi(3) };
-                    WVert {
-                        pos: [r.p.x + side.x + out.x, r.p.y, r.p.z + side.y + out.y],
-                        steep: r.steep,
-                        flow: (r.dir * r.speed * mid).into(),
-                        uv: [wide * r.w * 0.5, r.along],
-                        edge: wide,
-                        drop: r.drop,
-                        turb: if r.drop > 0.0 { 0.0 } else { r.turb },
-                        half: r.w * 0.5,
-                    }
-                })
-            })
-            .collect()
+    pub fn rows(&self) -> Vec<WRow> {
+        self.run().iter().map(WRow::of).collect()
     }
     pub fn falls(&self) -> Vec<Fall> {
         let run = self.run();

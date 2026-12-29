@@ -12,7 +12,7 @@ const VERSION: u32 = 2;
 pub(super) type Runs = Vec<Vec<Vec2>>;
 
 impl Land {
-    pub(super) fn trail(&mut self, d: &SplineDesc, from: &Sources) -> Result<Vec<Knot>> {
+    pub(super) fn trail(&mut self, line: usize, d: &SplineDesc, from: &Sources) -> Result<Vec<Knot>> {
         let knots = d.knots()?;
         if !d.find {
             return Ok(knots);
@@ -23,7 +23,7 @@ impl Land {
         let name = self.trail_file(d, from)?;
         let old = from.keep.and_then(|k| k.get(&name)).and_then(|b| cache::points(&b));
         let runs = old.filter(|r| r.len() == legs(d, &knots)).unwrap_or_else(|| {
-            let runs = self.walk(d, &knots);
+            let runs = self.walk(line, d, &knots);
             if let Some(k) = from.keep {
                 k.put(&name, &cache::pack_points(&runs));
             }
@@ -34,9 +34,9 @@ impl Land {
         self.runs.insert(d.name.clone(), runs);
         Ok(all)
     }
-    fn walk(&self, d: &SplineDesc, knots: &[Knot]) -> Runs {
-        let height = |p: Vec2, least: f32| self.height(p, least, Use::Walk);
-        let wet = |p: Vec2| self.water(p).is_some_and(|w| self.height(p, 0.5, Use::Walk) < w + 0.1);
+    fn walk(&self, line: usize, d: &SplineDesc, knots: &[Knot]) -> Runs {
+        let height = |p: Vec2, least: f32| self.height_below(line, p, least, Use::Walk);
+        let wet = |p: Vec2| self.water(p).is_some_and(|w| height(p, 0.5) < w + 0.1);
         let grade = if d.grade().is_finite() { d.grade() } else { 0.3 };
         let half = self.desc.size * 0.5;
         let s = Seek { height: &height, wet: &wet, half, grade, width: d.width() };

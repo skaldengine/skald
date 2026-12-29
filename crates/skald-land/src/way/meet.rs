@@ -1,10 +1,11 @@
-use super::{Spot, Way};
+use super::{Spot, Way, find::PACK};
 use glam::{Vec2, Vec3Swizzles};
 
 const STEEPER: f32 = 0.03;
 const LEAST: f32 = 20.0;
 const APART: f32 = 12.0;
 const LEAN: f32 = 30.0;
+const NEAR: f32 = 0.1;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Meet {
@@ -28,8 +29,14 @@ impl Way {
     pub(crate) fn meets(&self, other: &Self) -> Vec<Meet> {
         let last = self.points.len() - 1;
         let (mut out, mut was): (Vec<Meet>, Option<f32>) = (vec![], None);
+        let reach = other.widest() * 0.5 + self.step;
+        let close: Vec<bool> = self.blocks.iter().map(|b| other.comes_near(b.mid, b.r + reach + NEAR)).collect();
         for (i, p) in self.points.iter().enumerate() {
-            let near = other.within(p.pos.xz(), other.widest() * 0.5 + self.step);
+            if !close[(i / PACK).min(close.len() - 1)] {
+                was = None;
+                continue;
+            }
+            let near = other.within(p.pos.xz(), reach);
             if let Some(n) = near {
                 let (s, there) = (i as f32 * self.step, other.at(n.s));
                 let ends = !self.closed && (i == 0 || i == last) && n.away <= there.width * 0.5;

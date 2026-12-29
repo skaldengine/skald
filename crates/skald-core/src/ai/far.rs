@@ -31,7 +31,7 @@ impl Scout<'_> {
             let n = l.way.within(p, l.widest * 0.5 + 0.5)?;
             l.bridges.iter().any(|b| (b[0]..=b[1]).contains(&n.s)).then(|| l.way.at(n.s).pos.y)
         };
-        let deck = self.land.lines.iter().filter(|l| !l.bridges.is_empty()).find_map(deck);
+        let deck = self.land.beside(p, 0.5).filter(|l| !l.bridges.is_empty()).find_map(deck);
         deck.map_or((level, level - soil), |y| (y, 0.0))
     }
     fn look(&self, a: Vec3, b: Vec3) -> Stretch {

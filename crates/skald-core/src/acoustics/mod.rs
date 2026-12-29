@@ -147,7 +147,7 @@ impl World {
         let all = &self.book.surfaces;
         let own = self.scape.as_ref().and_then(|s| {
             let (land, p) = (&s.country.land, p.xz());
-            for l in land.lines.iter().rev().filter(|l| !l.desc.surface.is_empty()) {
+            for l in land.beside(p, 0.0).rev().filter(|l| !l.desc.surface.is_empty()) {
                 if l.way.within(p, l.widest * 0.5).is_some_and(|n| n.away <= l.way.at(n.s).width * 0.5) {
                     return all.find([&l.desc.surface[..]]);
                 }

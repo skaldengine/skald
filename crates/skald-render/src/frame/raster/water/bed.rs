@@ -103,21 +103,24 @@ fn on_a_lake(lakes: &[WaterDesc], p: Vec3) -> f32 {
     lakes.iter().filter(|l| l.path.is_empty()).map(one).fold(0.0, f32::max)
 }
 pub fn banks_of(d: &WaterDesc, all_water: &[WaterDesc]) -> Vec<Bank> {
-    let all = d.band();
-    let rows = all.len() / COLS;
-    let at = |r: usize, c: usize| Vec3::from(all[r * COLS + c].pos);
+    let all = d.rows();
+    let rows = all.len();
+    let at = |r: usize, c: usize| Vec3::from(all[r].vert(c).pos);
+    let ends = [0, rows.saturating_sub(1)];
+    let ends: Vec<Vec3> = ends.into_iter().filter(|r| *r < rows).map(|r| at(r, COLS / 2)).collect();
     let one = |r: usize, c: usize| {
-        let v = &all[r * COLS + c];
+        let v = all[r].vert(c);
         let across = at(r, (c + 1).min(COLS - 1)) - at(r, c.saturating_sub(1));
         let along = at((r + 1).min(rows - 1), c) - at(r.saturating_sub(1), c);
         let n = across.cross(along).normalize_or(Vec3::Y);
         let normal = if n.y < 0.0 { -n } else { n };
         let half = v.half.max(0.1);
         let side = half * (1.0 - (c as f32 / (COLS - 1) as f32 * 2.0 - 1.0).abs());
-        let [a, z] = [0, rows - 1].map(|e| at(r, COLS / 2).distance(at(e, COLS / 2)));
+        let middle = at(r, COLS / 2);
+        let end = ends.iter().fold(f32::MAX, |m, e| m.min(middle.distance(*e)));
         let lake = on_a_lake(all_water, v.pos.into());
         let open = lake.max(soft(v.drop));
-        let rim = soft(side / SOFT.min(half)).min(1.0 - lake * (1.0 - soft(a.min(z) / (2.0 * SOFT))));
+        let rim = soft(side / SOFT.min(half)).min(1.0 - lake * (1.0 - soft(end / (2.0 * SOFT))));
         let rim = 1.0 - open * (1.0 - rim);
         let (normal, pad) = (normal.into(), [0.0; 3]);
         Bank { pos: v.pos, steep: v.steep, flow: v.flow, uv: v.uv, normal, turb: v.turb, rim, pad }

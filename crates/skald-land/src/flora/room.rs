@@ -72,7 +72,7 @@ impl Flora {
         let kind = &self.kinds[k];
         let scale = if kind.desc.mesh { scale * kind.desc.broadest() } else { scale };
         let (trunk, crown) = (kind.desc.collide * scale, kind.crown * scale);
-        for l in land.lines.iter().filter(|l| !l.bare()) {
+        for l in land.beside(p, crown.max(land.verge() + trunk)).filter(|l| !l.bare()) {
             let own = l.desc.clear + trunk;
             let gap = match l.kind {
                 SplineKind::River => trunk,

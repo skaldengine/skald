@@ -11,8 +11,11 @@ const RETURN: f32 = 900.0;
 
 impl Land {
     pub fn height(&self, p: Vec2, least: f32, to: Use) -> f32 {
+        self.height_below(usize::MAX, p, least, to)
+    }
+    pub(super) fn height_below(&self, line: usize, p: Vec2, least: f32, to: Use) -> f32 {
         let h = self.soil(p, least);
-        self.lay(p, h, least, to)
+        self.lay(line, p, h, least, to)
     }
     pub(super) fn soil(&self, p: Vec2, least: f32) -> f32 {
         let mut h = self.rough(p, least);
@@ -28,13 +31,15 @@ impl Land {
         }
         self.beds(p, h, false)
     }
-    fn beds(&self, p: Vec2, mut h: f32, valley: bool) -> f32 {
-        for l in self.lines.iter().rev() {
-            if let Some(r) = &l.river {
-                h = carve(p, h, l, r, valley, self.shore.as_ref().map_or(f32::MAX, |s| s.linear(p)));
-            }
+    fn beds(&self, p: Vec2, h: f32, valley: bool) -> f32 {
+        let bed = |h: f32, l: &Line| match &l.river {
+            Some(r) => carve(p, h, l, r, valley, self.shore.as_ref().map_or(f32::MAX, |s| s.linear(p))),
+            None => h,
+        };
+        if valley {
+            return self.lines[self.roads..].iter().rev().fold(h, bed);
         }
-        h
+        self.streams.at(p).iter().rev().fold(h, |h, i| bed(h, &self.lines[*i as usize]))
     }
     fn rough(&self, p: Vec2, least: f32) -> f32 {
         if self.field.covers(p) {
@@ -58,9 +63,10 @@ impl Land {
         };
         self.beds(p, h, true)
     }
-    fn lay(&self, p: Vec2, mut h: f32, least: f32, to: Use) -> f32 {
+    fn lay(&self, below: usize, p: Vec2, mut h: f32, least: f32, to: Use) -> f32 {
         let mut sink = 0.0f32;
-        for l in self.lines.iter().filter(|l| l.river.is_none() && l.desc.shape() > 0.0) {
+        let laid = self.laid.at(p).iter().map(|i| *i as usize).take_while(|i| *i < below);
+        for l in laid.map(|i| &self.lines[i]) {
             if least <= l.widest + l.desc.blend {
                 let mut on = 0.0;
                 let b = l.shape(p, h, least, || {
@@ -72,7 +78,15 @@ impl Land {
                 sink = sink.max(b.sink);
             }
         }
-        if to == Use::Draw { h - sink } else { h }
+        if to == Use::Draw { h - sink.max(self.dent(p, least)) } else { h }
+    }
+    fn dent(&self, p: Vec2, least: f32) -> f32 {
+        let near = self.rests.at(p).iter().map(|i| &self.lines[*i as usize]);
+        near.filter(|l| least <= l.widest + l.desc.blend).map(|l| l.dent(p, least)).fold(0.0, f32::max)
+    }
+    pub(crate) fn on_ground(&self, l: &Line, p: Vec2) -> f32 {
+        let under = self.laid.at(p).iter().map(|i| self.lines[*i as usize].under(p)).fold(0.0, f32::max);
+        self.height(p, self.desc.cell, Use::Walk) + l.desc.lift - under
     }
     pub(crate) fn held(&self, l: &Line, p: Vec2) -> Hold {
         let (mut all, mut sum) = (Hold::default(), 0.0);

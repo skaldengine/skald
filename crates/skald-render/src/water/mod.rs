@@ -1,4 +1,5 @@
 mod course;
+mod far;
 mod level;
 mod live;
 mod sea;
@@ -7,7 +8,7 @@ mod sim;
 mod spectrum;
 mod swell;
 
-pub use course::{COLS, Fall};
+pub use course::{COLS, Fall, WRow};
 pub use level::{DRY, WaterSet};
 pub use live::{Cell, Cells, Hull, Live, Tide};
 pub use sea::{Bin, SEA_EDGE, SEA_SIZE, Sea, SeaDesc, SeaKept, SeaView, Shelf, Trail, ground as sea_ground};
@@ -44,6 +45,7 @@ pub struct WaterDesc {
     pub fill: Vec<Vec3>,
     pub top: Option<f32>,
     pub bottom: Option<f32>,
+    pub far: f32,
     #[serde(skip)]
     pub shore: Option<Arc<Shore>>,
     #[serde(skip)]
@@ -74,6 +76,7 @@ impl Default for WaterDesc {
             fill: vec![],
             top: None,
             bottom: None,
+            far: 0.0,
             shore: None,
             begin: 0.0,
             land: false,
@@ -84,7 +87,7 @@ impl Default for WaterDesc {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug)]
 pub struct WaterGpu {
-    pub verts: u64,
+    pub line: u64,
     pub cols: u32,
     pub rows: u32,
     pub pos: [f32; 3],
@@ -102,13 +105,13 @@ pub struct WaterGpu {
 pub const GRID: u32 = 200;
 
 impl WaterDesc {
-    pub fn gpu(&self, verts: u64, count: usize) -> WaterGpu {
+    pub fn gpu(&self, line: u64, rows: usize) -> WaterGpu {
         let k = 1.6 / self.clear.max(0.05);
-        let river = verts != 0;
+        let river = line != 0;
         WaterGpu {
-            verts,
+            line,
             cols: if river { COLS as u32 } else { GRID },
-            rows: if river { (count / COLS) as u32 } else { GRID },
+            rows: if river { rows as u32 } else { GRID },
             pos: self.pos.into(),
             waves: self.waves,
             size: self.size,
@@ -134,9 +137,10 @@ mod tests {
             flow: 2.0,
             ..Default::default()
         };
-        let b = w.band();
-        assert_eq!(b.len() % COLS, 0);
-        assert!(b.iter().any(|v| v.steep > 0.9) && b.windows(COLS + 1).all(|v| v[COLS].pos[1] <= v[0].pos[1] + 1e-4));
+        let b = w.rows();
+        assert!(b.iter().any(|v| v.steep > 0.9) && b.windows(2).all(|v| v[1].pos[1] <= v[0].pos[1] + 1e-4));
+        let middle = |r: &WRow| (r.vert(0).pos[0] + r.vert(COLS - 1).pos[0]) * 0.5;
+        assert!(b.iter().all(|r| middle(r).abs() < 1e-4 && r.vert(COLS - 1).edge == -r.vert(0).edge));
         let s =
             WaterSet::new(&[w, WaterDesc { pos: Vec3::new(30.0, 2.0, 0.0), size: [10.0, 10.0], ..Default::default() }]);
         assert!((s.at(0.0, -15.0).unwrap().y - 8.0).abs() < 0.05);

@@ -34,9 +34,16 @@ impl Seat {
         self.bank() + self.over.min(flat) * 0.025 + t * (0.55 + 0.35 * self.outer) + t * t * 0.006
     }
 }
+pub(crate) fn reach(l: &Line, r: &River, valley: bool) -> f32 {
+    l.widest * 0.5 + if valley { r.valley * 1.6 + 170.0 } else { 6.0 }
+}
+pub(crate) fn around(l: &Line, r: &River, valley: bool) -> (Vec2, Vec2) {
+    let ((lo, hi), far) = (l.way.bounds(), reach(l, r, valley) + 1.0);
+    (lo - far, hi + far)
+}
 pub(crate) fn carve(p: Vec2, h: f32, l: &Line, r: &River, valley: bool, shore: f32) -> f32 {
     let flat = if valley { r.valley } else { 0.0 };
-    let Some(n) = l.way.within(p, l.widest * 0.5 + if valley { flat * 1.6 + 170.0 } else { 6.0 }) else { return h };
+    let Some(n) = l.way.within(p, reach(l, r, valley)) else { return h };
     let s = Seat::new(l, n);
     if s.over <= 0.0 {
         let t = n.away / s.half.max(0.1);

@@ -1,6 +1,6 @@
 use super::{
     super::{
-        Ctx,
+        Ctx, WATER_UNSEEN,
         fog::Fog,
         glass::Glass,
         pipes::{F16, solid},
@@ -53,12 +53,17 @@ impl Surface {
             &[wf, wn, wu].map(|img| Attach { img, clear: zero }),
             Some(Attach { img: wd, clear: zero }),
             |cmd| {
-                for (k, n) in lake.counts.iter().enumerate() {
-                    if moving.is_some() && self.sea(cmd, x, lake, k, &base) {
+                for (k, s) in lake.sight.iter().enumerate() {
+                    if s.is_beyond(x.eye.pos) || moving.is_some() && self.sea(cmd, x, lake, k, &base) {
                         continue;
                     }
-                    cmd.bind(x.pl.get(self.draw), &WaterPush { id: k as u32, ..base });
-                    cmd.draw(*n, 1);
+                    let cut = x.saves(WATER_UNSEEN) && (moving.is_none() || s.is_river());
+                    for p in s.pieces(x.eye.pos, cut.then_some(&x.eye.frustum[..])) {
+                        let [across, along] = p.squares;
+                        let (count, src, dst, dir) = (across, p.first, p.step[1], p.step[0]);
+                        cmd.bind(x.pl.get(self.draw), &WaterPush { id: k as u32, count, src, dst, dir, ..base });
+                        cmd.draw(across * along * 6, 1);
+                    }
                 }
             },
         );

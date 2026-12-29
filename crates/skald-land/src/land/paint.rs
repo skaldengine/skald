@@ -23,7 +23,7 @@ impl Land {
         for (k, m) in self.grounds.iter().enumerate().skip(1).filter(|g| !g.1.everywhere()) {
             over(k, m.broken(p, f, &s, least).clamp(0.0, 1.0));
         }
-        for l in &self.lines {
+        for l in self.beside(p, self.verge + 1.0 + least) {
             let Ok(Some(k)) = self.desc.ground_or_none(&l.desc.paint) else { continue };
             let half = l.widest * 0.5 + l.desc.shoulder();
             if let Some(n) = l.way.within(p, half + 1.0 + least) {
@@ -59,7 +59,7 @@ impl Land {
         (0..self.desc.ground.len()).max_by(|a, b| w[*a].total_cmp(&w[*b]))
     }
     pub fn kind_at(&self, p: Vec2) -> &str {
-        for l in self.lines.iter().rev().filter(|l| !l.desc.surface.is_empty()) {
+        for l in self.beside(p, 0.0).rev().filter(|l| !l.desc.surface.is_empty()) {
             if let Some(n) = l.way.within(p, l.widest * 0.5)
                 && n.away <= l.way.at(n.s).width * 0.5
             {

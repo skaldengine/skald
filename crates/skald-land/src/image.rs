@@ -1,4 +1,7 @@
-use crate::{desc::LayerDesc, field::Field};
+use crate::{
+    desc::{Beyond, LayerDesc},
+    field::Field,
+};
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec2;
 
@@ -8,10 +11,13 @@ pub struct Heights {
     at: Vec2,
     low: f32,
     times: f32,
+    mirror: Option<Vec2>,
 }
 impl Heights {
     pub fn at(&self, p: Vec2) -> f32 {
-        self.low + self.f.cubic(p - self.at) * self.times
+        let p = p - self.at;
+        let p = self.mirror.map_or(p, |half| folded(p, half));
+        self.low + self.f.cubic(p) * self.times
     }
     pub fn new(d: &LayerDesc, land: f32, bytes: &[u8]) -> Result<Self> {
         let ext = d.file.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
@@ -19,8 +25,21 @@ impl Heights {
         let span = d.span.or(raw.span).unwrap_or(land);
         let [low, high] = d.height.map_or(if raw.metres { [0.0, 1.0] } else { [0.0, 100.0] }, |h| h.both());
         let f = Field { n: raw.n, lo: -span * 0.5, step: span / (raw.n - 1) as f32, v: raw.v };
-        Ok(Self { f, at: d.at.unwrap_or_default().into(), low, times: high - low })
+        let mirror = (d.beyond == Beyond::Mirror).then(|| Vec2::splat(span * 0.5));
+        let f = if mirror.is_some() { framed(&f) } else { f };
+        Ok(Self { f, at: d.at.unwrap_or_default().into(), low, times: high - low, mirror })
     }
+}
+fn folded(p: Vec2, half: Vec2) -> Vec2 {
+    let u = (p + half).rem_euclid(half * 4.0);
+    half - (u - half * 2.0).abs()
+}
+fn framed(f: &Field) -> Field {
+    let last = f.n as isize - 1;
+    let at = |k: usize| last - (last - (k as isize - 1).abs()).abs();
+    let n = f.n + 2;
+    let v = (0..n * n).map(|k| f.at(at(k % n), at(k / n))).collect();
+    Field { n, lo: f.lo - f.step, step: f.step, v }
 }
 struct Raw {
     n: usize,
@@ -101,6 +120,30 @@ fn asc(t: &str) -> Result<Raw> {
 mod tests {
     use super::*;
     use crate::desc::LayerKind;
+    #[test]
+    fn beyond_its_edge_an_image_is_held_or_mirrored() {
+        let mut d = LayerDesc::new(LayerKind::Image);
+        (d.file, d.height, d.at) = ("a.r32".into(), Some(crate::desc::Span::Two([0.0, 1.0])), Some([100.0, -40.0]));
+        let high = |k: usize| ((k * k * 7 + k * 3) % 11) as f32;
+        let b: Vec<u8> = (0..81).flat_map(|k| high(k).to_le_bytes()).collect();
+        let held = Heights::new(&d, 80.0, &b).unwrap();
+        d.beyond = Beyond::Mirror;
+        let turned = Heights::new(&d, 80.0, &b).unwrap();
+        let p = |x: f32, z: f32| Vec2::new(x + 100.0, z - 40.0);
+        assert_eq!(held.at(p(47.0, 13.0)), held.at(p(300.0, 13.0)));
+        for k in 0..60 {
+            let (x, z) = (k as f32 * 0.65, k as f32 * 1.3 - 39.0);
+            let inside = turned.at(p(x, z));
+            for q in [p(80.0 - x, z), p(x - 160.0, z), p(x + 160.0, z), p(80.0 - x, z - 320.0)] {
+                assert!((turned.at(q) - inside).abs() < 2e-2, "{x} {z}");
+            }
+            if x < 29.0 && z.abs() < 29.0 {
+                assert!((held.at(p(x, z)) - inside).abs() < 1e-4, "{x} {z}");
+            }
+        }
+        let step = |x: f32| (turned.at(p(x + 0.01, 5.0)) - turned.at(p(x, 5.0))).abs();
+        assert!(step(40.0) < 1e-2 && step(39.99) < 1e-2, "{} {}", step(40.0), step(39.99));
+    }
     #[test]
     fn grids_carry_their_scale() {
         let mut d = LayerDesc::new(LayerKind::Image);

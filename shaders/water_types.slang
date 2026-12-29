@@ -2,6 +2,17 @@
 #include "common.slang"
 #include "water_live.slang"
 
+struct WRow {
+    float3 pos;
+    float width;
+    float2 dir;
+    float steep;
+    float along;
+    float drop;
+    float turb;
+    float speed;
+    float pad;
+};
 struct WVert {
     float3 pos;
     float steep;
@@ -13,7 +24,7 @@ struct WVert {
     float half;
 };
 struct Water {
-    WVert* verts;
+    WRow* line;
     uint cols, rows;
     float3 pos;
     float waves;
