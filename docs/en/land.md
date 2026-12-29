@@ -82,7 +82,7 @@ Then change it. Keep `skald dev --scene valley` open, every saved file is visibl
    """
    ```
 4. What grows is in `biomes/forest.toml` and `biomes/meadow.toml`, see [Biomes](#biomes).
-5. Things you put into the scene stand on the ground with `ground = true`. `skald land flat 20 20` names places where a house fits. Plants make room for everything large that has a `collider`.
+5. Things you put into the scene stand on the ground with `ground = true`. `skald land flat 20 20` names places where a house fits. Plants make room for [everything large that has a `collider`](#plants-and-houses).
 6. `start = "valley"` in `game.toml` lets the game begin here.
 
 The words it knows: mountains, hills, plain, peak, plateau, valley, canyon, cliff, terraces, island, sea, lake, river, road, path, village, forest, meadow, swamp, snow, desert, cave and rocks, with `large` or `small`, a direction (`in the north`, `from the east`, `to the southwest`) or another thing (`on the plateau`, `into the lake`). For what it does not understand it says so.
@@ -491,7 +491,7 @@ far = 70
 | `inside` | false | Also lies on the floor of caves |
 | `sink`, `align`, `tilt` | 0, 0.2, 4 | As in [`[[scatter]]`](scene-format.md#scatter-many-copies) |
 | `collide` | 0 | Radius of its trunk at scale 1 |
-| `crown` | from `spacing` and `collide` | Radius of its crown at scale 1. Crowns do not reach into roads, and only a little into paths, fences and walls. Nothing grows through a house or another large thing of the scene or of a zone that has a `collider` |
+| `crown` | from `spacing` and `collide` | Radius of its crown at scale 1. Crowns do not reach into roads, and only a little into paths, fences and walls. Nothing grows through [a house or another large thing](#plants-and-houses) of the scene or of a zone that has a `collider` |
 | `mesh` | false | Collides with its triangles, for rocks |
 | `wind`, `rt` | true | |
 | `far` | 200 | Not drawn beyond |
@@ -503,6 +503,16 @@ far = 70
 | `spread` | 0.2 | Trees (`far` from 600) grow wider by this part where they stand free or at the edge of a wood |
 
 A wood looks like one when its edge is soft: give it a second row with the same models, `scale = [0.3, 1.5]`, `young = 0.6`, `clump = 1`, `far = 450` and `where = { cover = [0.1, 0.55] }`, which puts young trees where the wood begins. Kinds with `far` from 1000 thin out over the last 60 % of their range, and the trees that are left get a little wider. From 700 m on, crowns are also painted on the ground in the mean colour of the trees, so that a wood stays closed when its trees thin out.
+
+### Plants and houses
+
+Plants make room for everything of a scene or zone that does not move, has a `collider`, stands on the ground and is at least 1.4 m wide, long and high. No crown reaches into the box around its model. You do not have to do anything for it, and many houses cost next to nothing.
+
+- When such a thing is moved, removed or put there while the game runs, the plants follow a third of a second after it has come to rest. Where a house has broken, they come back when its rubble has gone.
+- Something longer than 80 m clears the ground below its `collider`, not the whole box, because a race track or a wall of that size often stands around a wood. Where there are 12 m of air or more below it, as under a high bridge, plants stay, and nothing below the ground clears anything.
+- Things longer than 500 m clear nothing.
+- Grass does not make room.
+- A thing with `tags = ["land"]` counts as part of the landscape, and plants stay where they are.
 
 | Key of `[[grass]]` | Default | Meaning |
 |---|---|---|

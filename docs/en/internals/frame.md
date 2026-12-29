@@ -35,6 +35,11 @@ These pairs compute the same thing twice. Change both or neither.
 
 **Models of the material `block` are drawn eight times as exactly as others** (`tune` in `skald-core/src/world/instances.rs`). *Low* allows an error of 5 pixels. A sphere of one metre at eight metres is about 65 pixels wide, and with twelve corners it is only 1.1 pixels off: allowed, but everybody sees it on a plain grey body. The forms have at most 2304 triangles, so there is nothing to save.
 
+## Many lamps
+
+- **The coarsest level of the lamp grid once compared every lamp with each of its 4,096 cells, on the card and in every frame.** 9,210 lamps on a map of 18 x 14 km were nearly 38 million comparisons, several times over in cells that are full. `lamps/bins.rs` now sorts the lamps into the cells of 128 m on the processor. The lists hold the slots in ascending order, so the card adds up and draws lots exactly as before.
+- Lamps that reach no cell never get to the card. The first burning lamp of a scene stays all the same, because sparkling snow turns towards it.
+
 ## Rays
 
 - **The ray mesh of terrain is lowered by its largest error**, distant mountains too. It never sticks out of the drawn surface and throws no false shadows into hollows. `frame/rays/parts.rs`

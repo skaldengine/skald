@@ -116,6 +116,9 @@ fn stuff_name(k: Stuff) -> &'static str {
 }
 
 impl Wreck {
+    pub(in crate::world) fn is_there(&self) -> bool {
+        self.clumps.iter().any(|l| !l.dead)
+    }
     pub fn standing(&self) -> f32 {
         let n = self.chips.iter().filter(|c| self.lump(c).is_some_and(|l| l.fixed)).count();
         n as f32 / self.chips.len().max(1) as f32

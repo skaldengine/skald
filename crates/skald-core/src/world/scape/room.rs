@@ -1,124 +1,128 @@
-use super::Scape;
-use crate::{land::Country, world::World};
+use super::{Scape, foot::footprint, trunks::is_plant};
+use crate::world::{Entity, World};
 use glam::{Vec2, Vec3, Vec3Swizzles};
-use skald_land::flora::Kind;
-use skald_work::gather;
-use std::{collections::HashSet, sync::Arc};
+use skald_land::{Plant, Yard, Yards};
+use std::{
+    collections::{BTreeMap, HashSet},
+    sync::Arc,
+};
 
 const LEAST: f32 = 0.7;
-const MOST: f32 = 40.0;
-const PORTION: usize = 2;
+const LARGE: f32 = 40.0;
+const MOST: f32 = 250.0;
+const REST: u32 = 20;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct House {
-    mid: Vec2,
-    right: Vec2,
-    half: Vec2,
+#[derive(Clone, PartialEq)]
+pub(super) struct House {
+    key: [u32; 8],
+    yards: Vec<Yard>,
 }
-pub(super) struct Lot {
-    house: House,
-    plants: Vec<u64>,
-    lo: Vec2,
-    hi: Vec2,
+#[derive(Clone, Default)]
+pub(super) struct Room {
+    houses: Arc<BTreeMap<u32, House>>,
+    stirred: BTreeMap<u32, u32>,
+    pub yards: Arc<Yards>,
 }
-impl House {
-    fn key(&self) -> [u32; 6] {
-        let (m, r, h) = (self.mid, self.right, self.half);
-        [m.x, m.y, r.x, r.y, h.x, h.y].map(f32::to_bits)
-    }
-    fn away(&self, p: Vec2) -> f32 {
-        let d = p - self.mid;
-        let own = Vec2::new(d.dot(self.right), d.dot(self.right.perp()));
-        (own.abs() - self.half).max(Vec2::ZERO).length()
-    }
-    fn reach(&self) -> Vec2 {
-        self.right.abs() * self.half.x + self.right.perp().abs() * self.half.y
-    }
-}
+
 impl Scape {
     pub(super) fn count_gone(&mut self) {
-        self.gone = if self.built.is_empty() && self.torn.is_empty() {
+        self.gone = if self.torn.is_empty() {
             self.felled.clone()
         } else {
-            Arc::new([&self.felled, &self.built, &self.torn].into_iter().flat_map(|s| s.iter()).copied().collect())
+            Arc::new(self.felled.union(&self.torn).copied().collect::<HashSet<_>>())
         };
+    }
+    pub fn yards(&self) -> &Arc<Yards> {
+        &self.room.yards
+    }
+    pub fn has_room(&self, p: &Plant) -> bool {
+        self.yards().free(p.pos.xz(), self.country.flora.crown(p))
+    }
+    pub fn grows(&self, p: &Plant) -> bool {
+        !self.gone.contains(&p.id) && self.has_room(p)
     }
 }
 impl World {
-    fn houses(&self) -> Vec<House> {
-        let one = |e: &crate::world::Entity| {
-            let fixed = e.visible && e.char.is_none() && e.held.is_none() && !self.is_carried(e.id);
-            let firm = e.body.as_ref().is_some_and(|b| b.on && b.mass <= 0.0);
-            if !fixed || !firm || e.tags.iter().any(|t| t == "land") {
-                return None;
-            }
-            let m = self.models.get(&e.model).filter(|m| !m.ground)?;
-            let half = (m.max - m.min) * 0.5 * e.scale.abs();
-            let mid = e.pos + e.rot * ((m.max + m.min) * 0.5 * e.scale);
-            if half.x.min(half.y).min(half.z) < LEAST || half.x.max(half.z) > MOST {
-                return None;
-            }
-            let y = self.ground(mid.x, mid.z);
-            let stands = mid.y - half.y < y + 1.5 && mid.y + half.y > y + 0.5;
-            let right = (e.rot * Vec3::X).xz().normalize_or(Vec2::X);
-            stands.then_some(House { mid: mid.xz(), right, half: half.xz() })
-        };
-        self.entities.iter().filter_map(one).collect()
+    fn house(&self, e: &Entity, known: &BTreeMap<u32, House>) -> Option<House> {
+        let fixed = e.visible && e.char.is_none() && e.held.is_none() && !self.is_carried(e.id);
+        let stands =
+            |mass: f32, on: bool| mass <= 0.0 && (on || self.wrecks.list.get(&e.id).is_some_and(|w| w.is_there()));
+        let firm = e.body.as_ref().is_some_and(|b| stands(b.mass, b.on));
+        if !fixed || !firm || e.tags.iter().any(|t| t == "land") {
+            return None;
+        }
+        let m = self.models.get(&e.model).filter(|m| !m.ground)?;
+        let half = (m.max - m.min) * 0.5 * e.scale.abs();
+        let mid = e.pos + e.rot * ((m.max + m.min) * 0.5 * e.scale);
+        if half.min_element() < LEAST || half.x.max(half.z) > MOST {
+            return None;
+        }
+        let right = (e.rot * Vec3::X).xz().normalize_or(Vec2::X);
+        let key = [mid.x, mid.y, mid.z, half.x, half.y, half.z, right.x, right.y].map(f32::to_bits);
+        let old = known.get(&e.id).filter(|h| h.key == key).cloned();
+        Some(old.unwrap_or_else(|| House { key, yards: self.yards_of(e.id, mid, half, right) }))
     }
-    pub(crate) fn make_room(&mut self, now: bool) {
-        if self.scape.as_ref().is_none_or(|s| s.country.flora.kinds.is_empty()) {
+    fn yards_of(&self, id: u32, mid: Vec3, half: Vec3, right: Vec2) -> Vec<Yard> {
+        if half.x.max(half.z) > LARGE {
+            let Some(rock) = self.phys.rock(id) else { return vec![] };
+            let mut tris = vec![];
+            rock.tris(rock.low, rock.high, &mut tris);
+            return footprint(&tris, |p| self.ground(p.x, p.y));
+        }
+        let y = self.ground(mid.x, mid.z);
+        let stands = mid.y - half.y < y + 1.5 && mid.y + half.y > y + 0.5;
+        stands.then_some(Yard { mid: mid.xz(), right, half: half.xz() }).into_iter().collect()
+    }
+    fn room(&mut self) -> Option<&mut Room> {
+        self.scape.as_mut().filter(|s| !s.country.flora.kinds.is_empty()).map(|s| &mut s.room)
+    }
+    pub(crate) fn make_room(&mut self) {
+        self.phys.stood.clear();
+        let Some(r) = self.room() else { return };
+        let known = r.houses.clone();
+        let all = self.entities.iter().filter_map(|e| Some((e.id, self.house(e, &known)?))).collect();
+        self.settle_room(&known, all);
+    }
+    pub(super) fn tend_room(&mut self) {
+        let new = std::mem::take(&mut self.phys.stood);
+        let faded: Vec<u32> = self.wrecks.list.iter().filter(|w| !w.1.is_there()).map(|w| *w.0).collect();
+        let Some(r) = self.room() else { return };
+        r.stirred.values_mut().for_each(|n| *n += 1);
+        r.stirred.extend(new.into_iter().filter(|id| !is_plant(*id)).map(|id| (id, 0)));
+        for id in faded.into_iter().filter(|id| r.houses.contains_key(id)) {
+            r.stirred.entry(id).or_insert(0);
+        }
+        let calm: Vec<u32> = r.stirred.iter().filter(|s| *s.1 >= REST).map(|s| *s.0).collect();
+        if calm.is_empty() {
             return;
         }
-        let houses = self.houses();
-        let Some(s) = &mut self.scape else { return };
-        let there: HashSet<_> = houses.iter().map(House::key).collect();
-        let (stay, left): (Vec<Lot>, Vec<Lot>) =
-            std::mem::take(&mut s.lots).into_iter().partition(|l| there.contains(&l.house.key()));
-        let old: HashSet<_> = stay.iter().map(|l| l.house.key()).collect();
-        s.lots = stay;
-        s.wait = houses.into_iter().filter(|h| !old.contains(&h.key())).collect();
-        self.move_lots(areas(&left));
-        self.tend_room(now);
+        calm.iter().for_each(|id| drop(r.stirred.remove(id)));
+        let known = r.houses.clone();
+        let now = |id: u32| self.get(id).and_then(|e| self.house(e, &known));
+        let new: Vec<_> =
+            calm.into_iter().map(|id| (id, now(id))).filter(|(id, h)| known.get(id) != h.as_ref()).collect();
+        if new.is_empty() {
+            return;
+        }
+        let mut all = (*known).clone();
+        for (id, h) in new {
+            match h {
+                Some(h) => all.insert(id, h),
+                None => all.remove(&id),
+            };
+        }
+        self.settle_room(&known, all);
     }
-    pub(super) fn tend_room(&mut self, all: bool) {
-        let Some(s) = self.scape.as_mut().filter(|s| !s.wait.is_empty()) else { return };
-        let rest = if all { 0 } else { s.wait.len().saturating_sub(PORTION) };
-        let next = s.wait.split_off(rest);
-        let new = lots(&s.country, &next);
-        let areas = areas(&new);
-        s.lots.extend(new);
-        self.move_lots(areas);
-    }
-    fn move_lots(&mut self, areas: Vec<(Vec2, Vec2)>) {
-        let Some(s) = self.scape.as_mut().filter(|_| !areas.is_empty()) else { return };
-        s.built = Arc::new(s.lots.iter().flat_map(|l| &l.plants).copied().collect());
-        s.count_gone();
+    fn settle_room(&mut self, known: &BTreeMap<u32, House>, all: BTreeMap<u32, House>) {
+        let Some(s) = self.scape.as_mut().filter(|_| all != *known) else { return };
+        let yards = Arc::new(Yards::new(all.values().flat_map(|h| &h.yards).copied().collect()));
+        let flora = &s.country.flora;
+        let hard = (0..flora.kinds.len()).filter(|k| flora.kinds[*k].desc.hard());
+        let reach = hard.map(|k| flora.widest(k)).fold(0.0, f32::max);
+        let areas: Vec<_> = yards.changes(&s.room.yards).iter().map(|a| (a.0 - reach, a.1 + reach)).collect();
+        (s.room.yards, s.room.houses) = (yards, Arc::new(all));
         self.clear_trunks(&areas, true);
     }
-}
-fn areas(all: &[Lot]) -> Vec<(Vec2, Vec2)> {
-    all.iter().filter(|l| !l.plants.is_empty()).map(|l| (l.lo, l.hi)).collect()
-}
-fn lots(c: &Country, all: &[House]) -> Vec<Lot> {
-    let n = c.flora.kinds.len();
-    let found: Vec<(usize, u64, Vec2)> = gather(all.len() * n, 1, |part, out| {
-        for q in part {
-            let (h, k) = (&all[q / n], q % n);
-            let own = |o: &Kind| std::ptr::eq(o, &c.flora.kinds[k]);
-            let r = h.reach() + c.flora.widest(k);
-            let near = c.flora.some(&c.land, h.mid - r, h.mid + r, &own, &HashSet::new());
-            let hit = near.iter().filter(|p| h.away(p.pos.xz()) < c.flora.crown(p));
-            out.extend(hit.map(|p| (q / n, p.id, p.pos.xz())));
-        }
-    });
-    let empty = |h: &House| Lot { house: *h, plants: vec![], lo: Vec2::MAX, hi: Vec2::MIN };
-    let mut out: Vec<Lot> = all.iter().map(empty).collect();
-    for (i, id, p) in found {
-        let l = &mut out[i];
-        l.plants.push(id);
-        (l.lo, l.hi) = (l.lo.min(p), l.hi.max(p));
-    }
-    out
 }
 
 #[cfg(test)]
@@ -129,6 +133,7 @@ mod tests {
         scene::{ColliderDesc, EntityDesc, SceneDesc},
     };
     use skald_asset::MeshInfo;
+    use std::collections::BTreeSet;
 
     #[test]
     fn a_house_in_a_folder_makes_room_and_one_on_a_cart_does_not() {
@@ -158,20 +163,14 @@ mod tests {
         let folder = w.add("", "");
         let mut missing = |up: Option<u32>| {
             w.hang_in_place(house, up).unwrap();
-            w.make_room(true);
-            w.scape.as_ref().unwrap().built.clone()
+            w.make_room();
+            let s = w.scape.as_ref().unwrap();
+            let all = s.country.flora.plants(&s.country.land, Vec2::splat(-32.0), Vec2::splat(32.0), 0.0, &s.gone);
+            all.iter().filter(|p| !s.grows(p)).map(|p| p.id).collect::<BTreeSet<u64>>()
         };
         let (top, inside, carried) = (missing(None), missing(Some(folder)), missing(Some(cart)));
         assert!(top.len() > 3, "{} plants make room", top.len());
         assert!(inside == top && carried.is_empty(), "{} and {} plants make room", inside.len(), carried.len());
         std::fs::remove_dir_all(dir).ok();
-    }
-    #[test]
-    fn a_house_knows_its_walls() {
-        let h = House { mid: Vec2::new(10.0, 0.0), right: Vec2::Y, half: Vec2::new(5.0, 2.0) };
-        assert_eq!(h.away(Vec2::new(11.0, 4.0)), 0.0);
-        assert!((h.away(Vec2::new(10.0, 8.0)) - 3.0).abs() < 1e-5 && (h.away(Vec2::new(14.0, 0.0)) - 2.0).abs() < 1e-5);
-        assert_eq!(h.reach(), Vec2::new(2.0, 5.0));
-        assert_ne!(h.key(), House { mid: Vec2::new(10.0, 0.5), ..h }.key());
     }
 }

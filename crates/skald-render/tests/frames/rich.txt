@@ -60,17 +60,18 @@ frame 4
   r8g8b8a8_unorm 512x512 #3: read -> written
   r8g8b8a8_unorm 512x512 #4: read -> written
   run 64x64x1 contact_trace.slang:contact_trace
-wait for buffers
-r32g32_sfloat 512x512 #2: written -> read
-r8g8b8a8_unorm 512x512 #3: written -> read
-r8g8b8a8_unorm 512x512 #4: written -> read
-run 64x1x1 lamp_grid.slang:lamp_grid
-wait for buffers
-run 64x1x1 lamp_grid.slang:lamp_grid
-wait for buffers
-run 64x1x1 lamp_grid.slang:lamp_grid
-wait for buffers
-run 64x1x1 lamp_grid.slang:lamp_grid
+[lamp_grid]
+  wait for buffers
+  r32g32_sfloat 512x512 #2: written -> read
+  r8g8b8a8_unorm 512x512 #3: written -> read
+  r8g8b8a8_unorm 512x512 #4: written -> read
+  run 64x1x1 lamp_grid.slang:lamp_grid
+  wait for buffers
+  run 64x1x1 lamp_grid.slang:lamp_grid
+  wait for buffers
+  run 64x1x1 lamp_grid.slang:lamp_grid
+  wait for buffers
+  run 64x1x1 lamp_grid.slang:lamp_grid
 [select]
   wait for buffers
   run 1x1x1 geometry.slang:reset

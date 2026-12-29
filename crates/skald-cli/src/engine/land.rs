@@ -91,12 +91,13 @@ impl Ground {
             self.stream.calm(gentle);
         }
         self.fresh = false;
-        let none = Arc::default();
+        let (none, empty) = Default::default();
         let shown = LandShown {
             amount: r.quality.plants,
             share: r.plants_left(),
             near: r.grass_near(),
             cut: w.scape.as_ref().map_or(&none, |s| &s.gone),
+            yards: w.scape.as_ref().map_or(&empty, |s| s.yards()),
         };
         self.stream.frame(&mut r.res, views, &shown)?;
         views.iter_mut().for_each(|v| v.trail_heal += self.country.heal(v.cam.target, w.dug().map(|d| &**d)));

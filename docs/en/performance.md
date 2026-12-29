@@ -72,7 +72,7 @@ skald perf --at gate --memory
   "triangles": 1803454,
   "vram_mb": [5677, 7007],
   "geometry": { "pages": [2210, 3584, 8192], "missing": 0, "coarser": 1.0, "ray_parts": 412, "ray_mb": 310, "lists_full": 0.21, "fading": 940, "tree_pictures": 5200 },
-  "lights": { "on": 28, "visible": 3 },
+  "lights": { "on": 28, "near": 12, "visible": 3 },
   "warnings": []
 }
 ```
@@ -90,6 +90,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `materials` | Evaluating materials, once per pixel | Depends mostly on resolution | Fewer layers per material. A second version of the pass without [decals](materials.md) and [contact with the ground](materials.md#contact-with-the-ground) runs while a scene has neither, about 1.2 ms cheaper at 1080p on an Arc A750 |
 | `recheck` | Second visibility pass | Fast camera, many things becoming visible | |
 | `lamps` | Choosing a lamp for every pixel | Many lamps that reach the same place | Smaller `range` |
+| `lamp_grid` | Finding out which lamps reach which place, with ray tracing | Hundreds of lamps with a long `range` around the camera. Lamps further away than 1 km cost next to nothing | Smaller `range` |
 | `light cache`, `light field` | Remembered indirect light | Nearly constant | `quality.cache` to compare |
 | `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]`. [`rt_detail`](scene-format.md#entity-a-thing) of 0.05 to 0.1 on trees |
 | `denoise` | Denoising | Depends only on resolution | `quality.scale` to compare |

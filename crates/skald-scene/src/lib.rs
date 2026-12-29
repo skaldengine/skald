@@ -46,7 +46,7 @@ pub use effect::{EffectAt, EffectRef};
 pub use entity::{ColliderDesc, EntityDesc, MUD, Scale, quat_deg};
 pub use flat::FlatDesc;
 pub use hang::Hang;
-pub use height::{Height, Soil};
+pub use height::{Height, Soil, Under};
 pub use indoor::IndoorDesc;
 pub use key_light::{KeyLight, KeyLightDesc};
 pub use lamp::{Kind, LightDesc, Unit, bits, channels};
@@ -108,6 +108,7 @@ pub struct SceneDesc {
     pub script: Option<String>,
     pub height: Option<String>,
     pub land: Option<String>,
+    pub under: Under,
     pub grown: Vec<String>,
     pub firm: Vec<String>,
     pub preload: Vec<String>,

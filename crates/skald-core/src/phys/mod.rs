@@ -82,7 +82,7 @@ use anyhow::Result;
 use glam::{Quat, Vec3};
 use layer::{DECK, FIXED};
 use rapier3d::prelude::*;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
 pub const NOBODY: u32 = 0xA000_0000;
 pub fn is_thing(body: u32) -> bool {
@@ -129,6 +129,7 @@ pub struct Phys {
     stirred: Option<Vec<Moving>>,
     pub touched: Vec<(Vec3, Vec3)>,
     pub(crate) shaken: Vec<(Vec3, Vec3)>,
+    pub(crate) stood: BTreeSet<u32>,
     hulls: BTreeMap<u32, hull::Hull>,
     adrift: BTreeMap<(u32, u32), hull::Hull>,
     ruins: BTreeMap<u32, RigidBodyHandle>,
@@ -169,6 +170,7 @@ impl Default for Phys {
             stirred: None,
             touched: vec![],
             shaken: vec![],
+            stood: Default::default(),
             hulls: Default::default(),
             adrift: Default::default(),
             ruins: Default::default(),
@@ -229,6 +231,7 @@ impl Phys {
             && !self.is_deck(id)
         {
             let b = c.compute_aabb();
+            self.stood.insert(id);
             self.mark(id, g(b.mins), g(b.maxs));
         }
     }
