@@ -29,7 +29,8 @@ fn look(l: &Land) {
     );
     for level in [0, 5] {
         let at = |k: usize| l.lines[k * 7 % l.lines.len()].way.at(40.0).pos;
-        let keys = (0..20).map(|k| Key::at(Vec2::new(at(k).x, at(k).z), level, l.desc.cell));
+        let keys = (0..if l.lines.is_empty() { 0 } else { 20 })
+            .map(|k| Key::at(Vec2::new(at(k).x, at(k).z), level, l.desc.cell));
         timed(&format!("20 tiles of level {level}"), || keys.for_each(|k| drop(black_box(l.tile(k, false)))));
     }
     let spots =

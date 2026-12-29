@@ -21,7 +21,7 @@ fn after_a_change_it_is_the_land_from_scratch() {
     let old = make(&first, None, None);
     same(&old, &make(&first, None, Some(&old)), "nothing changed");
     let gone = first.replacen("name = \"way7\"\n", "name = \"way7\"\noff = true\n", 1);
-    let wide = first.replacen("name = \"way14\"\n", "name = \"way14\"\nblend = 40\n", 1);
+    let wide = first.replacen("name = \"way17\"\n", "name = \"way17\"\nblend = 40\n", 1);
     let soil = first.replacen("away = { road = 14 }", "away = { road = 20 }", 1);
     let hills = first.replacen("height = 120", "height = 110", 1);
     let all = [("moved", moved(&first, "way2")), ("last", moved(&first, "way59")), ("off", gone), ("wide", wide)];
