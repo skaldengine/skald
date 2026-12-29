@@ -100,6 +100,6 @@ impl Renderer {
         if self.passes.is_there() { self.passes.shadow_loads() } else { vec![] }
     }
 }
-fn things(v: &View) -> &[Instance] {
+pub(crate) fn things(v: &View) -> &[Instance] {
     &v.instances[..v.instances.len().min(MAX_INST as usize)]
 }

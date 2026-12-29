@@ -2,6 +2,7 @@ mod air;
 mod camera;
 mod cards;
 mod contact;
+mod crowded;
 mod curve;
 mod decal;
 mod develop;
@@ -23,6 +24,7 @@ pub use air::*;
 pub use camera::Camera;
 pub use cards::*;
 pub use contact::{ContactDesc, ContactGpu};
+pub use crowded::nearest;
 pub use curve::{CURVE, curve};
 pub use decal::{Decal, FOREVER, MAX_DECALS, MAX_ON_THING, Wipe};
 pub use develop::{Glare, Grade, Lens, Meter, Probe, Regions, Tone};
@@ -57,6 +59,7 @@ pub struct View {
     pub time: f32,
     pub dt: f32,
     pub instances: Vec<Instance>,
+    pub left_out: u32,
     pub fields: Vec<Arc<Field>>,
     pub shades: Arc<BTreeMap<String, crate::Shade>>,
     pub waters: Arc<BTreeMap<String, crate::Shade>>,

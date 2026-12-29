@@ -2,7 +2,7 @@ use super::{Entity, World, lens::Gaze};
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
 use skald_asset::MeshInfo;
-use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, KEYED, MAX_INST};
+use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, KEYED, MAX_INST, nearest};
 use skald_work::{each_with, gather, part};
 use std::collections::HashMap;
 
@@ -18,7 +18,7 @@ struct Shown<'a> {
 }
 
 impl World {
-    pub(super) fn instances(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> Vec<Instance> {
+    pub(super) fn instances(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> (Vec<Instance>, u32) {
         let all: &[Entity] = &self.entities;
         let shown = gather(all.len(), CHUNK, |r, out| self.shown(&all[r], mesh, slot, out));
         let split = |s: &Shown| self.wrecks.of(s.e).is_some() || self.wrecks.cracked(s.e).is_some();
@@ -44,8 +44,10 @@ impl World {
             l.instances(self, mesh, &mut out);
         }
         out.extend(self.fx.pieces.show(mesh));
-        self.nearest(&mut out);
-        out
+        let had = out.len();
+        nearest(&mut out, self.cam.pos, MAX_INST as usize);
+        let left_out = (had - out.len()) as u32;
+        (out, left_out)
     }
     fn shown<'a>(
         &'a self,
@@ -112,18 +114,6 @@ impl World {
         let keep = 1.0 - less * ((d - 7.0) / 12.0).clamp(0.0, 1.0);
         let luck = (e.id.wrapping_mul(0x9E37_79B1) >> 16) as f32 / 65536.0;
         (((keep - luck) * 9.0).clamp(0.0, 1.0), 1.0 - less * 0.45)
-    }
-    fn nearest(&self, all: &mut Vec<Instance>) {
-        let most = MAX_INST as usize;
-        if all.len() <= most {
-            return;
-        }
-        let far = |i: &Instance| {
-            if i.flags & I_TERRAIN != 0 { 0.0 } else { i.xform.w_axis.truncate().distance_squared(self.cam.pos) }
-        };
-        let mut d: Vec<f32> = all.iter().map(far).collect();
-        let limit = *d.select_nth_unstable_by(most, f32::total_cmp).1;
-        all.retain(|i| far(i) < limit);
     }
     pub(crate) fn hidden(&self, e: &Entity) -> bool {
         !e.is_drawn()
