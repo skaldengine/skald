@@ -96,7 +96,7 @@ view/flat.rs SpriteGpu flat_types.slang Sprite
 view/flat.rs GlimGpu flat_types.slang Glim
 view/flat_spark.rs SparkBurst flat_spark.slang Burst
 view/plan.rs PlanLine plan_types.slang PlanLine
-water/course.rs WVert water_types.slang WVert
+water/course.rs WRow water_types.slang WRow
 water/live.rs Hull water_live.slang Hull
 water/sea/wind.rs Bin water_ocean.slang OceanBin
 water/mod.rs WaterGpu water_types.slang Water

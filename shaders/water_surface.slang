@@ -24,14 +24,32 @@ float3 displace(Frame* f, float3 p, float amount) {
     }
     return o * smoothstep(400, 60, d);
 }
+WVert vert_of(Water* w, uint row, uint col) {
+    WRow r = w->line[row];
+    float e = float(col) / (w->cols - 1) * 2 - 1;
+    float hull = min(r.drop / 2.5, 1) * r.steep;
+    float wide = e * (1 + hull * .4);
+    float2 side = float2(-r.dir.y, r.dir.x) * wide * r.width * .5;
+    float2 away = r.dir * (r.steep * (1 - e * e) * .3 + hull * .5);
+    WVert v;
+    v.pos = r.pos + float3(side.x + away.x, 0, side.y + away.y);
+    v.steep = r.steep;
+    v.flow = r.dir * r.speed * (r.drop > 0 ? 1 : 1 - abs(e * e * e));
+    v.uv = float2(wide * r.width * .5, r.along);
+    v.edge = wide;
+    v.drop = r.drop;
+    v.turb = r.turb;
+    v.half = r.width * .5;
+    return v;
+}
 [shader("vertex")]
 WOut water_vs(uint vi: SV_VertexID) {
     Frame* f = pc.f;
     Water* w = pc.w + pc.id;
     uint q = vi / 6;
-    uint2 c = uint2(q % (w->cols - 1), q / (w->cols - 1)) + Q[vi % 6];
+    uint2 c = uint2(q % pc.count, q / pc.count) + Q[vi % 6];
     WOut o;
-    if (w->verts == nullptr) {
+    if (w->line == nullptr) {
         float2 u = float2(c) / float2(w->cols - 1, w->rows - 1) * 2 - 1;
         float2 mid = clamp(floor(f->cam.xz - w->pos.xz), -w->size * .5, w->size * .5);
         float2 r = u * (.12 + .88 * u * u) * max(w->size.x, w->size.y);
@@ -42,15 +60,16 @@ WOut water_vs(uint vi: SV_VertexID) {
         o.half = 1;
         o.n = float3(0, 1, 0);
     } else {
-        WVert v = w->verts[c.y * w->cols + c.x];
+        c = uint2(c.x * pc.dir, min(pc.src + c.y * pc.dst, w->rows - 1));
+        WVert v = vert_of(w, c.y, c.x);
         o.world = v.pos;
         o.flow = float4(v.flow, v.steep, v.edge);
         o.uv = float4(v.uv, v.drop, v.turb);
         o.half = v.half;
-        WVert a = w->verts[max(c.y, 1u) * w->cols - w->cols + c.x];
-        WVert b = w->verts[min(c.y + 1, w->rows - 1) * w->cols + c.x];
-        WVert l = w->verts[c.y * w->cols + max(c.x, 1u) - 1];
-        WVert r = w->verts[c.y * w->cols + min(c.x + 1, w->cols - 1)];
+        WVert a = vert_of(w, max(c.y, 1u) - 1, c.x);
+        WVert b = vert_of(w, min(c.y + 1, w->rows - 1), c.x);
+        WVert l = vert_of(w, c.y, max(c.x, 1u) - 1);
+        WVert r = vert_of(w, c.y, min(c.x + 1, w->cols - 1));
         o.n = normalize(cross(r.pos - l.pos, b.pos - a.pos));
         if (o.n.y < 0) o.n = -o.n;
     }

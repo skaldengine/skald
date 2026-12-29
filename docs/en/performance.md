@@ -128,7 +128,7 @@ The renderer leaves out work where nobody should notice it. `cinematic` quality 
 | `fog_rest` | Every second cell of the fog sends no rays for a frame where its past is good | Slightly more noise in the fog, and it follows changing light a little later |
 | `cloud_near` | No look for clouds in front of ground that is nearer than any cloud can be | Nothing |
 | `composite_lamps` | A look checks the ball around a glowing lamp before its exact shape | Nothing |
-| `water_unseen` | No waves and no water surface while no water lies in the view. Water that [rises and runs](scene-format.md#water-that-rises-and-runs) is always drawn | Nothing |
+| `water_unseen` | No waves and no water surface while no water lies in the view, and only those stretches of a river that do. Water that [rises and runs](scene-format.md#water-that-rises-and-runs) is always drawn | Nothing |
 
 `savings` switches these off one at a time and measures again. `groups` shows the time of the passes a group of names belongs to: `ms` with all shortcuts, `ms_again` the same measured once more at the end, `ms_without_all` without any. `savings` has one row for each: `ms` is the time of those passes without this one shortcut, `saves_ms` how much longer that takes, `saves_frame_ms` the same for the whole frame. What is smaller than the difference between `ms` and `ms_again` is chance. If `saves_ms` is negative on your card, the shortcut costs more than it saves there. The numbers do not add up: two shortcuts can save the same ray. `not_running` names those whose passes do not run in this picture. `light_dark` also saves rays in the light cache, the fog and on water, so look at `saves_frame_ms` there.
 

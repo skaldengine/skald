@@ -47,7 +47,11 @@ pub const SAVINGS: [Saving; 28] = [
     saving(14, "fog_rest", "every second cell of the fog rests from its rays for a frame where its past is good"),
     saving(16, "cloud_near", "no look for clouds in front of what is nearer than any cloud can be"),
     saving(19, "composite_lamps", "a look checks the ball around a glowing lamp before its shape"),
-    saving(WATER_UNSEEN.trailing_zeros(), "water_unseen", "no waves and no surface while no water lies in the view"),
+    saving(
+        WATER_UNSEEN.trailing_zeros(),
+        "water_unseen",
+        "no waves and no surface while no water lies in the view, and only the seen stretches of a river",
+    ),
     saving(
         TRACKS_MARKS.trailing_zeros(),
         "tracks_marks",
