@@ -47,6 +47,9 @@ pub fn add(pack: (Pack, Vec<Entry>)) -> anyhow::Result<()> {
     let packs = PACKS.get().ok_or_else(|| anyhow::anyhow!("The game's pack files are not open yet"))?;
     packs.add(pack)
 }
+pub fn scene_pack(scene: &str) -> String {
+    format!("scene-{}", scene.replace('/', "+"))
+}
 pub fn has_scene(name: &str) -> bool {
     PACKS.get().is_none_or(|p| p.has_scene(name))
 }

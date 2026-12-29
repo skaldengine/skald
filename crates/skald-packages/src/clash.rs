@@ -25,8 +25,8 @@ impl Packages {
         for (dir, what) in KINDS {
             let mut seen: BTreeMap<String, &str> = BTreeMap::new();
             for p in self.list.iter() {
-                for f in p.list(dir) {
-                    let n = f.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                for f in if dir == "models" { p.walk(dir) } else { p.list(dir) } {
+                    let n = f.strip_prefix(p.dir.join(dir)).unwrap_or(&f).to_string_lossy().replace('\\', "/");
                     let own = files::exists(self.game.join(dir).join(&n));
                     let Some(o) = seen.insert(n.clone(), &p.info.name).filter(|_| !own) else { continue };
                     let short = n.split('.').next().unwrap_or(&n);

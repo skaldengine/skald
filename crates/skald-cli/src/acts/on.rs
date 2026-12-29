@@ -139,7 +139,7 @@ fn names_a_file(action: &Action, args: &Args) -> bool {
     })
 }
 fn open(p: &mut Project, folder: &Folder, scene: &str) -> Result<()> {
-    let all = folder.packs.list("scenes", "toml");
+    let all = folder.list("scenes", "toml");
     if !all.iter().any(|s| s == scene) && !p.has(&format!("scenes/{scene}.toml")) {
         let near = closest(scene, all.iter().map(String::as_str));
         let near = near.map(|n| format!(", did you mean '{n}'?")).unwrap_or_default();

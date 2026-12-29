@@ -51,6 +51,17 @@ fn named(game: &Path) -> Vec<PathBuf> {
     packages.filter_map(|p| Some(skald_packages::straight(&game.join(p.get("path")?.as_str()?)))).collect()
 }
 
+fn model_in(within: Option<&Path>, p: &Path) -> Option<String> {
+    let all: Vec<_> = within.unwrap_or(p).components().collect();
+    let at = match within {
+        Some(_) => 0,
+        None => all.iter().rposition(|c| c.as_os_str() == "models")?,
+    };
+    all.get(at).filter(|c| c.as_os_str() == "models")?;
+    let rest: PathBuf = all[at + 1..].iter().collect();
+    Some(rest.with_extension("").to_str()?.replace('\\', "/"))
+}
+
 fn is_component(p: &Path) -> bool {
     p.parent().is_some_and(|d| d == Path::new("scripts/components") || d == Path::new("components"))
 }
@@ -163,7 +174,7 @@ impl Files {
     }
     fn raw(&self, p: &Path, ext: &str, stem: String) -> Option<Kind> {
         match ext {
-            "skraw" => Some(Kind::Art(Art::Model(stem))),
+            "skraw" => Some(Kind::Art(Art::Model(model_in(self.within(p), p).unwrap_or(stem)))),
             "png" if p.parent()?.ends_with("textures") => Some(Kind::Art(Art::Set(stem.rsplit_once('_')?.0.into()))),
             "wav" | "ogg" | "opus" | "flac" | "mp3" => Some(Kind::Sound),
             "skmo" => Some(Kind::Anims),
@@ -183,6 +194,16 @@ mod tests {
         assert_eq!(at("effects/my game/packages/rain/effects/drip.toml"), Some("effects/drip.toml".into()));
         assert_eq!(at("scenes/packages/rain/scripts/rain.luau"), Some("scripts/rain.luau".into()));
         assert_eq!(at("shaders/water.slang"), None);
+    }
+    #[test]
+    fn a_model_in_a_folder_keeps_its_path_as_its_name() {
+        let own = |p: &str| model_in(Some(Path::new(p)), &Path::new("games/g").join(p));
+        assert_eq!(own("models/houses/barn.skraw").as_deref(), Some("houses/barn"));
+        assert_eq!(own("models/old/models/barn.skraw").as_deref(), Some("old/models/barn"));
+        assert_eq!(own("example/barn.skraw"), None);
+        let shared = |p: &str| model_in(None, Path::new(p));
+        assert_eq!(shared("models/skald/cache/art/models/houses/barn.skraw").as_deref(), Some("houses/barn"));
+        assert_eq!(shared("cache/art/barn.skraw"), None);
     }
     #[test]
     fn a_component_is_told_from_other_scripts() {

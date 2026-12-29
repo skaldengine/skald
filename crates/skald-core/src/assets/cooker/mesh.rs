@@ -38,7 +38,12 @@ impl Cooker {
         self.packs.allows(&format!("models/{name}.skraw"))?;
         let (raw, out) = self.mesh_files(name);
         let Some(st) = stamp(&raw) else {
-            ensure!(files::exists(&out), "Model '{name}' does not exist. Expected: {}", raw.display());
+            ensure!(
+                files::exists(&out),
+                "Model '{name}' does not exist. Expected: {}{}",
+                raw.display(),
+                self.deeper(name)
+            );
             return Model::open(&out).with_context(|| format!("model '{name}'"));
         };
         let mut key = format!("{MESH_VERSION}-{st}");

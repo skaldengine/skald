@@ -2,7 +2,7 @@ use super::items::{mesh, set, sky, source};
 use anyhow::Result;
 use skald_core::{
     assets::{Assets, Split},
-    files::Item,
+    files::{Item, scene_pack},
 };
 use std::collections::BTreeMap;
 
@@ -16,7 +16,7 @@ pub fn split(a: &Assets, way: Split, items: Vec<Item>) -> Result<Vec<(String, Ve
         let name = match way {
             Split::Kinds => kind(&i.path).into(),
             _ => match users.get(&i.path) {
-                Some(Some(s)) if *s != a.info.start => format!("scene-{s}"),
+                Some(Some(s)) if *s != a.info.start => scene_pack(s),
                 _ => BASE.into(),
             },
         };

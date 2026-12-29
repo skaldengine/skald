@@ -109,6 +109,17 @@ impl Cooker {
         let out = files::place(&self.target(&raw), &format!("{name}.skm"));
         (raw, out)
     }
+    pub(in crate::assets) fn deeper(&self, name: &str) -> String {
+        let dirs = [&self.game, &self.art].into_iter().map(PathBuf::as_path).chain(self.packs.dirs());
+        let below = |d: &Path| {
+            let d = d.join("models");
+            let name = |f: PathBuf| Some(f.strip_prefix(&d).ok()?.to_str()?.strip_suffix(".skraw")?.replace('\\', "/"));
+            files::walk(&d).into_iter().filter_map(name).collect::<Vec<_>>()
+        };
+        let all: Vec<String> = dirs.flat_map(below).collect();
+        let other = skald_ui::likely(name, all.iter().map(String::as_str));
+        other.map_or_else(String::new, |o| format!(". The name of a model is its path below models/, write {o}"))
+    }
     pub fn set_files(&self, name: &str) -> (PathBuf, [PathBuf; 3]) {
         if is_outlook(name) {
             let out = ["0.skt", "1.skt", "2.skt"].map(|k| self.outlook_file(name, k));

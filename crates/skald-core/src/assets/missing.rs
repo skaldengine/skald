@@ -14,7 +14,11 @@ impl Assets {
         if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
     }
     fn no_models(&self, models: &BTreeSet<String>) -> Vec<String> {
-        models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("model '{m}'")).collect()
+        models
+            .iter()
+            .filter(|m| !self.cook.has_mesh(m))
+            .map(|m| format!("model '{m}'{}", self.cook.deeper(m)))
+            .collect()
     }
     pub fn lacks(&self, models: &BTreeSet<String>) -> Result<Vec<String>> {
         if crate::FLAT {

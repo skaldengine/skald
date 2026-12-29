@@ -119,6 +119,7 @@ impl SceneDesc {
         Ok(s)
     }
     pub(super) fn read(a: &Folder, name: &str, more: &[String]) -> Result<Self> {
+        a.check_scene(name)?;
         let (mut s, mut pre, mut sheets) = (Self::default(), Prefabs::new(a), vec![]);
         s.warnings.clone_from(&pre.known.failed);
         let texts = Self::files(a, name).into_iter().map(|file| a.text(&file).map(|text| (file, text)));
