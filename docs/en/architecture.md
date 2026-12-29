@@ -471,7 +471,7 @@ Lamps do not light the drops yet. How many drops there are follows `graphics.wea
 
 Lakes and rivers of `[[water]]` and of landscapes are drawn in two steps of the pass `raster water`:
 
-1. **The surface** goes into two images of its own, `face` (direction, foam and which water it is) and `front` (depth). A lake is one piece of 10 × 10 squares. A river uses the band of the full way with every sixth point across, and `raster/water/pieces.rs` leaves out more rows the farther a stretch is away, except where it falls.
+1. **The surface** goes into two images of its own, `face` (direction, foam and which water it is) and `front` (depth). A lake is one piece of 10 × 10 squares. A river uses the rows of the full way with every sixth point across, and `raster/water/pieces.rs` leaves out more rows the farther a stretch is away, except where it falls.
 2. **Colour and reflection** are painted over the finished picture, only inside the rectangle that holds all visible water. The first draw multiplies what lies below by the colour that the water swallows on its way, so shallow water shows the ground and deep water its own colour. The second adds the light inside the water, the reflection, the glitter of the sun and foam.
 
 The waves do not come from the simulation of the full way. One tile is computed when the first water appears and then moves over the surface twice, in two sizes and directions, along the current in rivers. The reflection is the map of the sky. From `graphics.reflections` at `half` on, the picture of the frame before lies on top of it, as on wet ground. A camera below the surface sees everything through the colour of the water.
@@ -615,7 +615,7 @@ Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn w
 
 ## Landscapes
 
-A [landscape](land.md) has no mesh and no height map in a file. `skald-land` computes the height of any place from the text: first everything that needs the whole land at once (rain, rivers, lakes, moisture, light) on a grid of up to 4096 × 4096 points, which is kept in `cache/cooked`, then roads, cliffs and roughness for each place on its own. Characters, plants and pictures ask the same function and therefore agree.
+A [landscape](land.md) has no mesh and no height map in a file. `skald-land` computes the height of any place from the text: first everything that needs the whole land at once (rain, rivers, lakes, moisture, light) on a grid of up to 4096 × 4096 points, which is kept in `cache/cooked`, then roads, cliffs and roughness for each place on its own. A grid of squares names the lines that can reach a place, so a land with a thousand roads asks only the few that are near. Characters, plants and pictures ask the same function and therefore agree.
 
 For the picture, a tree of square tiles covers the land out to the horizon. Each has 57 × 57 vertices and a skirt, all share one set of clusters and indices, so a tile is only 100 KB of vertices in a slot of a large buffer. Threads of their own compute the tiles, and ray tracing gets a structure per tile. A vertex carries both its own place and the one it would have in the next coarser tile. The vertex shader moves between the two with the distance, so when four tiles become one nothing moves at all. What the ground is made of is decided per pixel in `land.slang`: up to eight materials by weights in the vertices, blended by their relief.
 

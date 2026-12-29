@@ -1,4 +1,4 @@
-use super::{beyond::beyond, lake_near, maps};
+use super::{Land, beyond::beyond, lake_near, maps};
 use crate::{
     desc::{LandDesc, LayerDesc, LayerKind},
     field::{Field, distance},
@@ -21,6 +21,20 @@ pub(super) struct Whole {
     pub levels: Vec<f32>,
     pub notes: Vec<String>,
     pub took: Vec<(String, f32)>,
+}
+impl Whole {
+    pub fn of(l: &Land) -> Self {
+        Self {
+            field: l.field.clone(),
+            shore: l.shore.clone(),
+            far: l.far.clone(),
+            lakes: l.lakes.clone(),
+            rivers: l.lines[l.roads..].to_vec(),
+            levels: l.early.iter().map(Form::level).collect(),
+            notes: l.notes.clone(),
+            took: l.took.clone(),
+        }
+    }
 }
 struct Marks {
     v: Vec<u8>,
@@ -109,9 +123,12 @@ pub(super) fn grid(
                 let shore = m.shore.as_ref();
                 note_cut(&way, &old, &l.name, &mut notes);
                 let line = Line::river(&l.name, way, r);
-                f.fill(|p, h| shape::carve(p, h, &line, &r, true, shore.map_or(f32::MAX, |s| s.linear(p))));
+                let around = shape::around(&line, &r, true);
+                f.fill_near(around, |p, h| {
+                    shape::carve(p, h, &line, &r, true, shore.map_or(f32::MAX, |s| s.linear(p)))
+                });
                 for (o, r) in lines[flat.len()..].iter().filter_map(|o| Some((o, o.river.as_ref()?))) {
-                    f.fill(|p, h| shape::carve(p, h, o, r, false, f32::MAX));
+                    f.fill_near(shape::around(o, r, false), |p, h| shape::carve(p, h, o, r, false, f32::MAX));
                 }
                 lines.push(line);
             }

@@ -4,11 +4,13 @@ use crate::{
     line::Line,
     mask::Maps,
     noise::smooth,
+    spread::Spread,
 };
 use glam::Vec2;
 use rayon::prelude::*;
 
 const MOST: usize = 1025;
+const DAMP: f32 = 40.0;
 
 pub(super) fn none() -> Maps {
     let f = |v: f32| Field { n: 2, lo: -1.0, step: 2.0, v: vec![v; 4] };
@@ -16,6 +18,10 @@ pub(super) fn none() -> Maps {
 }
 fn bare() -> Field {
     Field { n: 2, lo: -1.0, step: 2.0, v: vec![0.0; 4] }
+}
+pub(super) fn bare_of(m: &Maps) -> Maps {
+    let (moist, light, curve) = (m.moist.clone(), m.light.clone(), m.curve.clone());
+    Maps { moist, light, curve, cover: bare(), beyond: None, foot: m.foot.clone() }
 }
 pub(super) fn make(l: &Land) -> Maps {
     of(&soil(l), &l.lines, l.shore.as_ref())
@@ -44,11 +50,12 @@ fn moist(f: &Field, lines: &[Line], shore: Option<&Field>) -> Field {
         })
         .collect();
     let mut m = f.like(raw).blurred(1, 2);
-    let rivers: Vec<&Line> = lines.iter().filter(|l| l.river.is_some()).collect();
+    let rivers = lines.iter().enumerate().filter(|l| l.1.river.is_some());
+    let rivers = Spread::of(rivers.map(|(i, l)| (i, &l.way, l.widest * 0.5 + DAMP)));
     m.fill(|p, v| {
         let mut d = shore.map_or(f32::MAX, |s| s.linear(p));
-        for l in &rivers {
-            if let Some(n) = l.way.within(p, l.widest * 0.5 + 40.0) {
+        for l in rivers.at(p).iter().map(|i| &lines[*i as usize]) {
+            if let Some(n) = l.way.within(p, l.widest * 0.5 + DAMP) {
                 d = d.min(n.away - l.way.at(n.s).width * 0.5);
             }
         }

@@ -45,7 +45,7 @@ impl Beds {
     }
 }
 fn look(c: &Country, dug: Option<&Dug>, n: &Names, p: Vec2) -> Bed {
-    for l in c.land.lines.iter().rev().filter(|l| !l.desc.surface.is_empty()) {
+    for l in c.land.beside(p, 0.0).rev().filter(|l| !l.desc.surface.is_empty()) {
         let Some(near) = l.way.within(p, l.widest * 0.5) else { continue };
         let half = l.way.at(near.s).width * 0.5;
         if near.away <= half {

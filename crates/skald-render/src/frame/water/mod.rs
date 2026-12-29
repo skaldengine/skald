@@ -113,7 +113,7 @@ impl Water {
         self.moving.iter_mut().for_each(|s| s.shift(by));
     }
     fn wet(&self) -> Option<&Lake> {
-        self.lake.as_ref().filter(|w| !w.counts.is_empty())
+        self.lake.as_ref().filter(|w| !w.sight.is_empty())
     }
     pub fn rare(&self) -> impl Iterator<Item = skald_gpu::Pipe> + use<> {
         std::iter::once(self.surface.shade)
@@ -129,7 +129,7 @@ impl Water {
     pub fn follow(&mut self, cmd: &Cmd, v: &View, cur: usize) -> Result<()> {
         let Some(s) = &mut self.moving else { return Ok(()) };
         s.tide = 0;
-        match (&v.tide, self.lake.as_ref().filter(|l| !l.counts.is_empty())) {
+        match (&v.tide, self.lake.as_ref().filter(|l| !l.sight.is_empty())) {
             (Some(t), Some(l)) => {
                 let ocean = match (&mut self.ocean, &t.sea) {
                     (Some(o), Some(sea)) => o.follow(cmd, v, sea, cur)?,
@@ -177,7 +177,10 @@ impl Water {
         let base = WaterPush { f: x.f, w: lake.list.addr, h0: lake.h0.addr, ..Zeroable::zeroed() };
         let cam = x.v.cam.pos;
         let near = || lake.set.at(cam.x, cam.z).is_some_and(|l| cam.y < l.y + 0.5);
-        let seen = !x.saves(WATER_UNSEEN) || moving.is_some() || near() || lake.sight.iter().any(|s| s.seen(x.eye));
+        let seen = !x.saves(WATER_UNSEEN)
+            || moving.is_some()
+            || near()
+            || lake.sight.iter().any(|s| s.seen(x.eye.pos, &x.eye.frustum));
         if seen {
             cmd.scope("waves", |cmd| self.waves.record(cmd, x, lake, &base));
         }

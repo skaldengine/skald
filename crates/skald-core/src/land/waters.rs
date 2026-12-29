@@ -85,8 +85,8 @@ impl Waters {
             let k = land.lakes.iter().position(|k| std::ptr::eq(k, l))?;
             Some((still(l.level, Vec3::ZERO), k))
         });
-        let lines = land.lines.iter().filter(|l| l.river.is_some());
-        let rivers = lines.zip(&self.rivers).enumerate().filter_map(|(k, (l, (d, _)))| {
+        let rivers = land.rivers_at(at).filter_map(|(k, l)| {
+            let d = &self.rivers.get(k)?.0;
             let n = l.way.within(at, l.widest * 0.5)?;
             let s = l.way.at(n.s);
             let dir = s.dir.xz().normalize_or_zero() * d.flow;

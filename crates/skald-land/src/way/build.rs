@@ -8,9 +8,12 @@ use glam::{Vec2, Vec3};
 
 impl Way {
     pub fn new(d: &SplineDesc, ground: impl Fn(f32, f32) -> f32) -> Result<Self> {
-        Self::through(d, &d.knots()?, ground)
+        Self::through(d, &d.knots()?, |l| l.iter().map(|p| ground(p.x, p.y)).collect())
     }
-    pub(crate) fn through(d: &SplineDesc, knots: &[Knot], ground: impl Fn(f32, f32) -> f32) -> Result<Self> {
+    pub(crate) fn flat(d: &SplineDesc, knots: &[Knot]) -> Result<Self> {
+        Self::through(d, knots, |l| vec![0.0; l.len()])
+    }
+    pub(crate) fn through(d: &SplineDesc, knots: &[Knot], ground: impl Fn(&[Vec2]) -> Vec<f32>) -> Result<Self> {
         ensure!(!d.closed || knots.len() >= 3, "[[spline]] '{}': a closed line needs three rows or more", d.name);
         let (line, marks) = smooth(knots, d.closed);
         let lift = |k: &Knot| k.y.is_some();
@@ -40,6 +43,21 @@ impl Way {
     fn from_points(points: Vec<Point>, step: f32, closed: bool) -> Self {
         let blocks = blocks(&points);
         Self { groups: groups(&blocks), blocks, points, step, closed }
+    }
+    pub(crate) fn numbers(&self) -> Vec<f32> {
+        let one = |p: &Point| [p.pos.x, p.pos.y, p.pos.z, p.width, p.bank, p.curve];
+        [self.step, f32::from(self.closed)].into_iter().chain(self.points.iter().flat_map(one)).collect()
+    }
+    pub(crate) fn from_numbers(v: &[f32]) -> Option<Self> {
+        let ([step, closed], rest) = v.split_first_chunk()?;
+        let (rest, []) = rest.as_chunks::<6>() else { return None };
+        let one = |[x, y, z, width, bank, curve]: &[f32; 6]| Point {
+            pos: Vec3::new(*x, *y, *z),
+            width: *width,
+            bank: *bank,
+            curve: *curve,
+        };
+        (rest.len() > 1).then(|| Self::from_points(rest.iter().map(one).collect(), *step, *closed > 0.0))
     }
     pub fn from_line(line: &[[f32; 4]]) -> Self {
         let mut run = vec![0.0f32];
@@ -161,8 +179,9 @@ fn spread_at(marks: &[usize], k: &[Knot], v: impl Fn(&Knot, usize) -> Option<f32
         .collect()
 }
 
-fn hanging(d: &SplineDesc, l: &[Vec2], k: &[Knot], marks: &[usize], ground: &impl Fn(f32, f32) -> f32) -> Vec<f32> {
-    let high = |i: usize| k[i % k.len()].y.unwrap_or_else(|| ground(l[marks[i]].x, l[marks[i]].y));
+fn hanging(d: &SplineDesc, l: &[Vec2], k: &[Knot], marks: &[usize], ground: &impl Fn(&[Vec2]) -> Vec<f32>) -> Vec<f32> {
+    let under = ground(&marks.iter().map(|m| l[*m]).collect::<Vec<_>>());
+    let high = |i: usize| k[i % k.len()].y.unwrap_or(under[i]);
     let mut y = vec![0.0; l.len()];
     for i in 0..marks.len() - 1 {
         let (a, b, from, to) = (marks[i], marks[i + 1], high(i), high(i + 1));
@@ -173,8 +192,8 @@ fn hanging(d: &SplineDesc, l: &[Vec2], k: &[Knot], marks: &[usize], ground: &imp
     }
     y
 }
-fn heights(d: &SplineDesc, line: &[Vec2], ground: &impl Fn(f32, f32) -> f32) -> Vec<f32> {
-    let mut y: Vec<f32> = line.iter().map(|p| ground(p.x, p.y)).collect();
+fn heights(d: &SplineDesc, line: &[Vec2], ground: &impl Fn(&[Vec2]) -> Vec<f32>) -> Vec<f32> {
+    let mut y = ground(line);
     let step = plan_length(line) / (line.len() - 1) as f32;
     let grade = d.grade();
     if grade.is_infinite() {

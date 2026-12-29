@@ -12,6 +12,7 @@ use crate::{
 use anyhow::Result;
 use bed::{Bed, Pool};
 use bytemuck::{Pod, Zeroable};
+use glam::Vec3;
 use pieces::{Frame, Piece, SIDE, seen};
 use skald_draw::{Blend, Depth, Draw, Format, Go, Pass, Plan, Step, Target};
 use skald_gpu::{Bound, Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, Steps, vk};
@@ -122,17 +123,21 @@ fn shown(bed: &Bed, x: &Ctx) -> Shown {
         frame: Frame::NONE,
         under: None,
     };
-    let mut add = |lo, hi, new: &mut dyn Iterator<Item = Piece>| {
-        if seen(&x.eye.frustum, lo, hi) {
+    let near = |k: usize, lo: Vec3, hi: Vec3| {
+        let far = list.get(k).map_or(0.0, |d| d.far);
+        far <= 0.0 || cam.distance(cam.clamp(lo, hi)) <= far
+    };
+    let mut add = |k: usize, lo, hi, new: &mut dyn Iterator<Item = Piece>| {
+        if near(k, lo, hi) && seen(&x.eye.frustum, lo, hi) {
             s.pieces.extend(new);
             s.frame = s.frame.with(Frame::around(&x.eye.vp_clean, lo, hi));
         }
     };
     for (k, d) in list.iter().enumerate().filter(|(_, d)| d.path.is_empty()) {
         let (piece, [lo, hi]) = bed::lake(d, d.pos.y + lift(k), k as u32);
-        add(lo, hi, &mut std::iter::once(piece));
+        add(k, lo, hi, &mut std::iter::once(piece));
     }
-    bed.reaches.iter().for_each(|r| add(r.lo, r.hi, &mut r.pieces(cam)));
+    bed.reaches.iter().for_each(|r| add(r.pool as usize, r.lo, r.hi, &mut r.pieces(cam)));
     if let Some(level) = bed.set.at(cam.x, cam.z) {
         let k = bed.set.who_at(cam);
         s.under = (cam.y < level.y + lift(k) && k < list.len()).then_some(k);

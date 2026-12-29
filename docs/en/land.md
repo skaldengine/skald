@@ -135,7 +135,7 @@ Layers are like those of a picture: each changes what the ones before it made, n
 | `terraces` | Steps: bands of cliff on a mountain side, or fields | `step` 12, `sharp` 0.7, `broken` 0.5 (how uneven and interrupted they are, 0 for fields) |
 | `cliff` | A step along a line. The ground to its left stays, the ground to its right sinks by `height` and comes back over about 14 times that | `rows` required (x and z of a point per line), `height` 30, `soft` 4, `broken` 0.5 (ledges and corners, 0 for a plain wall) |
 | `sea_floor` | Lets the edge sink into the sea: an island | `width` 500, `depth` 40 |
-| `image` | Real heights, see [Real heights](#real-heights) | `file` required, `height` `[0, 100]`, `at`, `span` |
+| `image` | Real heights, see [Real heights](#real-heights) | `file` required, `height` `[0, 100]`, `at`, `span`, `beyond` `"hold"` |
 | `erosion` | Rain: gullies, valleys, fans of gravel | `amount` 1.0, `rock` 0.4 (how hard), `size` 70 (metres between two gullies), `fine` 1.0 (narrow runnels) |
 | `slump` | Slopes steeper than the angle slide down and pile up | `angle` 38, `amount` 1.0 |
 | `smooth` | Takes away bumps | `radius` 12 |
@@ -221,7 +221,7 @@ rows = """
 """
 ```
 
-This is what the brush of the editor writes, and it can be written by hand. `raise` adds metres (negative digs), `flatten` pulls to the height in the fifth column, `smooth` takes away bumps. `mode = "paint"` with `ground = "mud"` puts a ground there, `mode = "plants"` with an `amount` from 0 to 2 multiplies what grows there, `kinds = ["fir"]` only that. Grass is not a plant: paint another ground where it should end. A dab is strongest in its middle and fades to nothing at its `radius`. Without a fourth column `amount` is 1.
+This is what the brush of the editor writes, and it can be written by hand. `raise` adds metres (negative digs), `flatten` pulls to the height in the fifth column, `smooth` takes away bumps. `mode = "paint"` with `ground = "mud"` puts a ground there, `mode = "plants"` with an `amount` from 0 to 2 multiplies what grows there, `kinds = ["fir"]` only that. These two never change the height. Grass is not a plant: paint another ground where it should end. A dab is strongest in its middle and fades to nothing at its `radius`. Without a fourth column `amount` is 1.
 
 ### Real heights
 
@@ -234,6 +234,8 @@ span = 8000                    # edge in metres
 ```
 
 PNG with 8 or 16 bits, `.r16` and `.r32` (raw, square), SRTM tiles `.hgt` and ESRI `.asc`. The last two carry their own heights and distances, `height = [0, 1]` then only scales them.
+
+Where the land or its horizon is larger than the image, `beyond` says what stands there. `"hold"`, the default, drags the height at the edge on, which shows as stripes on uneven ground. `beyond = "mirror"` turns the image over at each edge, so that mountains and valleys go on as far as you can see.
 
 ## Splines
 
@@ -278,7 +280,7 @@ side = 4.2                     # to the right of the middle, negative = left
 | `crown` | 2 % for roads | The middle is higher than the edges |
 | `lift` | 0 | Height above the ground, for walls and cables |
 | `paint` | `""` | Name of a `[[ground]]` on the shoulders, or all of it if there is no `surface` |
-| `surface` | `""` | Material of a strip that lies on the ground. `u` runs across from 0 to 1, `v` along in metres divided by `tile`. |
+| `surface` | `""` | Material of a strip that lies on the ground. Where the line does not shape the ground (`shape = 0` and no `grade`, as with `line`), it follows it from edge to edge, unless a row gives `y` or `bank`. `u` runs across from 0 to 1, `v` along in metres divided by `tile`. |
 | `tile` | 6 | Length of one repetition of the surface |
 | `kerb` | – | Kerbs in tight bends, see below |
 | `bridge` | like `surface` | Material of its bridges. Wherever a road or path crosses a river or a lake it gets one by itself. |

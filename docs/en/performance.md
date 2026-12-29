@@ -129,7 +129,7 @@ The renderer leaves out work where nobody should notice it. `cinematic` quality 
 | `fog_rest` | Every second cell of the fog sends no rays for a frame where its past is good | Slightly more noise in the fog, and it follows changing light a little later |
 | `cloud_near` | No look for clouds in front of ground that is nearer than any cloud can be | Nothing |
 | `composite_lamps` | A look checks the ball around a glowing lamp before its exact shape | Nothing |
-| `water_unseen` | No waves and no water surface while no water lies in the view. Water that [rises and runs](scene-format.md#water-that-rises-and-runs) is always drawn | Nothing |
+| `water_unseen` | No waves and no water surface while no water lies in the view, and only those stretches of a river that do. Water that [rises and runs](scene-format.md#water-that-rises-and-runs) is always drawn | Nothing |
 
 `savings` switches these off one at a time and measures again. `groups` shows the time of the passes a group of names belongs to: `ms` with all shortcuts, `ms_again` the same measured once more at the end, `ms_without_all` without any. `savings` has one row for each: `ms` is the time of those passes without this one shortcut, `saves_ms` how much longer that takes, `saves_frame_ms` the same for the whole frame. What is smaller than the difference between `ms` and `ms_again` is chance. If `saves_ms` is negative on your card, the shortcut costs more than it saves there. The numbers do not add up: two shortcuts can save the same ray. `not_running` names those whose passes do not run in this picture. `light_dark` also saves rays in the light cache, the fog and on water, so look at `saves_frame_ms` there.
 
@@ -421,7 +421,7 @@ A finished game builds every pipeline that one of its scenes needs before the fi
 
 `skald perf` lists under `land` how many tiles of a [landscape](land.md) are drawn, how many are being computed, and how many plants stand around the camera. A scene without a `land` pays for none of it.
 
-- The first start computes the whole landscape once and keeps it in `cache/cooked`. Later starts read it. Roads, grounds, plants, regions and every layer after the last river or erosion can be changed without computing it again.
+- The first start computes the whole landscape once and keeps it in `cache/cooked`. Later starts read it. Roads, grounds, plants, regions and every layer after the last river or erosion can be changed without computing it again. If the same game goes on running, a changed road computes itself and the roads that touch it, all others stay as they are.
 - `grid` decides how long that takes, `cell` how many tiles there are close to the camera.
 - Plants cost by `far` and `per_m2`: twice as far is four times as many. Small things need no more than 60 to 100 m.
 - Plants lie on the graphics card, and it picks those that are visible, so the processor only hears of pieces that come and go. Up to 20,000 pieces of grass and 30,000 other plants stand around the camera (14,000 with `graphics.plants` at 0), and the nearest 14,000 throw shadows; with more, all of them end a little closer, and that limit moves slowly so that nothing jumps. Groups of 64 that lie beyond it cost one test. In a split screen every picture has its own, a little fewer each. Tiles that two cameras need exist only once.

@@ -34,10 +34,15 @@ pub fn surface(land: &Land, l: &Line, out: &mut Vec<Sheet>) {
     };
     let wet = |a: f32, b: f32| l.bridges.iter().any(|w| a < w[1] + BANK && b > w[0] - BANK);
     let ends: Vec<f32> = l.bridges.iter().flat_map(|b| [b[0] - BANK, b[1] + BANK]).collect();
+    let rests = d.rests();
+    let place = |s: f32, c: Cut| {
+        let at = beside(l, s, c);
+        if rests { Vec3 { y: land.on_ground(l, at.xz()) + c.y, ..at } } else { land.settle(l, at, c.y) }
+    };
     for (k, [a, b]) in pieces(0.0, l.way.length(), &ends).into_iter().enumerate() {
         let mut o = Sheet { name: format!("{}_road_{k}", l.name), material: d.surface.clone(), ..Default::default() };
         o.solid = wet(a + 0.01, b - 0.01);
-        sweep(&mut o, [a, b], d.tile, section, |s, c| land.settle(l, beside(l, s, c), c.y));
+        sweep(&mut o, [a, b], d.tile, section, place);
         out.push(o);
     }
 }

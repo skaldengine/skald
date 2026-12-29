@@ -42,6 +42,33 @@ fn a_road_lies_on_what_you_walk_on() {
     }
 }
 #[test]
+fn a_line_with_a_surface_lies_on_the_ground_from_edge_to_edge() {
+    let line = "[[spline]]\nname = \"strip\"\nkind = \"line\"\nwidth = 6\nsurface = \"asphalt\"\n\
+                rows = \"\"\"\n-200 -40\n-60 30\n90 -20\n200 60\n\"\"\"\n";
+    let l = land(&format!("[[layer]]\nkind = \"hills\"\nheight = 60\nsize = 300\n{line}"));
+    let all = l.sheets();
+    let (mut steepest, mut count) = (0.0f32, 0);
+    for s in all.iter().filter(|s| s.name.starts_with("strip_road")) {
+        for t in &s.tris {
+            let corners = t.map(|k| &s.points[k as usize]);
+            if corners.iter().any(|p| !(-0.001..=1.001).contains(&p.uv.x)) {
+                continue;
+            }
+            for p in corners {
+                let at = p.pos + s.origin;
+                assert!((l.height(at.xz(), 0.25, Use::Walk) - at.y).abs() < 1e-3, "{at}");
+                steepest = steepest.max(1.0 - p.normal.y);
+            }
+            let mid = corners.iter().map(|p| p.pos).sum::<Vec3>() / 3.0 + s.origin;
+            assert!(l.height(mid.xz(), 0.25, Use::Draw) < mid.y, "the ground shows through at {mid}");
+            count += 1;
+        }
+    }
+    assert!(count > 2000 && steepest > 0.02, "{count} {steepest}");
+    let beside = Vec2::new(-60.0, 60.0);
+    assert_eq!(l.height(beside, 0.25, Use::Draw), l.height(beside, 0.25, Use::Walk));
+}
+#[test]
 fn where_roads_cross_the_later_one_goes_below_the_first() {
     let road = |name: &str, rows: &str| {
         let head = format!("[[spline]]\nname = \"{name}\"\nkind = \"road\"\nwidth = 7\nsurface = \"asphalt\"");

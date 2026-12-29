@@ -473,11 +473,14 @@ size = [46, 37]
 | `sea` | – | Waves up to the horizon, made by the wind, see [below](#a-sea-made-by-the-wind) |
 | `fill`, `springs` | `[]` | Only with `sim`, see below |
 | `volume` | 0 | For a river: m³/s it takes from computed water at its first point and pours into computed water at its last |
+| `far` | 0 | Further away from the camera than this many metres the water is not drawn, a river stretch by stretch. 0 = drawn at any distance. Choose a distance that fog or hills hide. |
 | `top`, `bottom` | – | The water only exists between these heights. For waters above each other and under roofs. Things above `top` or below `bottom` are not in it. |
 
 Water reflects and refracts with traced rays, throws moving light on its bed, and wets the ground at its edge. A river finds its own way around whatever stands in it. Within about 20 m of the view the engine computes the current on a grid of 8 cm cells: rays find stones, logs, statues and wading characters, water dams up in front of them, speeds up in the gaps, swirls behind them, and foam and droplets appear where it hits. Moving an entity is enough, there is nothing to bake.
 
 Where a `path` drops by more than 1.5 m, the water becomes a waterfall. It is drawn as a volume that thins out and tears into strands on the way down. Rocks inside the fall split the curtain, spray flies off them, and the rock around it is wet. Put two or three stones at the lip and on ledges of the fall, and a [`[[mist]]`](#mist-spray-and-haze) of density 0.1 to 0.2 at its foot.
+
+A river may be as long as the map: things swim and float on its whole length. How it wets its banks and flows around stones is only drawn in a square of 1200 m around the middle of all `[[water]]` of the scene, so split a large map into [zones](scene-format.md#zone-parts-of-a-large-world) or let a [landscape](land.md) carry the rivers, which moves that square along with the camera.
 
 Characters who wade, footsteps and loose bodies make waves, and loose bodies float and drift with the current. Scripts use [`world:water` and `world:ripple`](scripting.md).
 

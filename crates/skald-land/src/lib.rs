@@ -9,6 +9,7 @@ mod mask;
 mod noise;
 mod shape;
 pub mod sheet;
+mod spread;
 pub mod tile;
 pub mod tools;
 mod volume;

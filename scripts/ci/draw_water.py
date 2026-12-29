@@ -9,6 +9,7 @@ from PIL import Image
 
 GROUND = '[[object]]\nname = "ground"\nmodel = "plain"\npos = [0, -1, 0]\n'
 POND = "pos = [0, 0, 0]\nsize = [20, 20]\nwaves = 0.3\n"
+RIVER = [[0, 1.6, -40, 7], [1, 1.5, -9, 7], [1, -0.4, -8, 7], [0, -0.5, 12, 9]]
 SCENES = {
     "dry": GROUND,
     "still": GROUND + "[[water]]\n" + POND,
@@ -16,6 +17,7 @@ SCENES = {
     "runs": GROUND + "[[water]]\n" + POND.replace("[0, 0, 0]", "[0, 0.4, 0]") + "sim = { cell = 0.5 }\n",
     "swell": GROUND + "[[water]]\npos = [0, 0, 0]\nsize = [400, 400]\nswell = { height = 1, length = 30 }\n",
     "sea": "[[water]]\nwaves = 1\nsea = { wind = 9 }\n",
+    "river": GROUND + f"[[water]]\nflow = 1.5\npath = {RIVER}\n",
 }
 VIEWS = {"under": ["--cam=0,0.6,-8", "--target=6,1.2,-14"]}
 

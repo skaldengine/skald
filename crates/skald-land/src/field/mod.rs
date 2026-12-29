@@ -43,6 +43,20 @@ impl Field {
             }
         });
     }
+    pub fn fill_near(&mut self, (lo, hi): (Vec2, Vec2), f: impl Fn(Vec2, f32) -> f32 + Sync) {
+        let (n, from, step) = (self.n, self.lo, self.step);
+        let a = ((lo - from) / step).floor().max(Vec2::ZERO);
+        let b = ((hi - from) / step).ceil().min(Vec2::splat((n - 1) as f32));
+        if a.cmpgt(b).any() {
+            return;
+        }
+        let (a, b) = ([a.x, a.y].map(|v| v as usize), [b.x, b.y].map(|v| v as usize));
+        self.v[a[1] * n..(b[1] + 1) * n].par_chunks_mut(n).enumerate().for_each(|(j, row)| {
+            for (i, v) in row.iter_mut().enumerate().take(b[0] + 1).skip(a[0]) {
+                *v = f(Vec2::new(from + i as f32 * step, from + (a[1] + j) as f32 * step), *v);
+            }
+        });
+    }
     #[inline]
     pub fn at(&self, i: isize, j: isize) -> f32 {
         let m = self.n as isize - 1;

@@ -135,6 +135,16 @@ impl Way {
         let inside = self.closed || (s > 0.0 && s < self.length());
         Near { s, side: if inside { away.copysign(side) } else { side }, away }
     }
+    pub(crate) fn comes_near(&self, mid: Vec2, r: f32) -> bool {
+        let near = |b: &Block| b.mid.distance_squared(mid) <= (b.r + r).powi(2);
+        self.groups.iter().zip(self.blocks.chunks(GROUP)).any(|(g, all)| near(g) && all.iter().any(near))
+    }
+    pub(crate) fn comes_near_way(&self, other: &Self, r: f32) -> bool {
+        self.groups
+            .iter()
+            .zip(self.blocks.chunks(GROUP))
+            .any(|(g, all)| other.comes_near(g.mid, g.r + r) && all.iter().any(|b| other.comes_near(b.mid, b.r + r)))
+    }
     pub fn touches(&self, lo: Vec2, hi: Vec2, extra: f32) -> bool {
         let close = |b: &Block| {
             let r = b.r + b.width * 0.5 + extra;
