@@ -1,6 +1,6 @@
-version = "0.3.4"
-what = "release 0.3.4"
-old = '(?<![\d.])0\.(?:2\.2|3\.[0-3])\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
+version = "0.3.5"
+what = "release 0.3.5"
+old = '(?<![\d.])0\.(?:2\.2|3\.[0-4])\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
 
 [[stays]]
 file = "docs/en/your-own-server.md"
