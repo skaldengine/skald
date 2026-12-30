@@ -43,7 +43,7 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     let stick = any(|d| d.decal);
     let road = asks_road(&own.made[Part::Things.file()]);
     let head = |part: Part| {
-        let moves = worn(|s| s.does.moves && part.pierces(s));
+        let moves = shelf.of(part).any(|(_, s)| s.is_worn() && s.does.moves && part.pierces(s));
         let words = [(stick, "OWN_DECALS"), (moves, "OWN_MOVES"), (road && part == Part::Things, "OWN_ROAD")];
         words.into_iter().filter(|w| w.0).map(|w| format!("#define {}\n", w.1)).collect::<String>()
     };
@@ -268,7 +268,7 @@ mod tests {
             )
         };
         for head in ["", "#pragma rays plain\n"] {
-            let with = |n: usize| worn(&[("meadow", MEADOW, on(true)), ("lamp", &lamp(head, n), on(false))]);
+            let with = |n: usize| worn(&[("meadow", MEADOW, on(true)), ("lamp", lamp(head, n).as_str(), on(false))]);
             let before = with(12);
             for n in [13, 16, 17] {
                 let now = with(n);
