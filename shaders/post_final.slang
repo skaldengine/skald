@@ -32,12 +32,12 @@ void final(uint3 id: SV_DispatchThreadID) {
     }
     Look* look = pc.look;
     float3 c = T2[pc.src].Load(int3(px, 0)).rgb;
-    float3 n = 0;
+    float3 n = 0, most = max(c * 2, 1.5 / ex);
     float lo = 1e9, hi = 0;
     for (int i = 0; i < 4; i++) {
         int2 o = i == 0 ? int2(1, 0) : i == 1 ? int2(-1, 0) : i == 2 ? int2(0, 1) : int2(0, -1);
         float3 q = T2[pc.src].Load(int3(clamp(px + o, int2(0), int2(pc.size) - 1), 0)).rgb;
-        n += q;
+        n += min(q, most);
         float l = lum(q);
         lo = min(lo, l);
         hi = max(hi, l);

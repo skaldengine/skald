@@ -8,6 +8,7 @@
 #include "rainbow.slang"
 #include "raster_dome.slang"
 #include "sky.slang"
+#include "sun_veil.slang"
 
 float3 backdrop(Scene f, float3 d) {
     if ((air(f).on & AIR_SKY) == 0) return sky_in_view(f, d);
@@ -40,7 +41,7 @@ float3 through_air(Scene f, float2 uv, float3 c, float3 d, float t, bool sky) {
     }
     if (sky && (a.on & AIR_CLOUDS) != 0) {
         float4 s = dome_at(f, d);
-        c = c * s.a + s.rgb;
+        c = through_clouds(f, d, c, s.a) + s.rgb;
     }
     if (a.on != 0) {
         float reach = sky ? 9000 : t;

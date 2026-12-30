@@ -172,6 +172,7 @@ thunder = "thunder"            # skald sound new thunder --like thunder
 - `clouds`, `snow_cover` and the falling flakes of `snowfall` have no effect. `snowfall` only sets how fast tracks fill up.
 - The wind makes the waves of a [`sea`](scene-format.md#a-sea-made-by-the-wind): it takes about a minute to follow a new state.
 - `wind` is a factor on the wind of the state: 1 leaves it as it is, 0 makes it calm.
+- Thin clouds in front of the sun make its disc dimmer and dissolve its edge into a soft glow. Under a clear sky it stays sharp.
 - The fog of the state is added to `fog`, and thick clouds raise `exposure` a little.
 
 A [landscape](land.md#regions) can give each of its regions a weather of its own. On a split screen every picture then shows the weather around its own camera.
