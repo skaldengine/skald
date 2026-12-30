@@ -13,7 +13,7 @@ fn lawn() -> RawMesh {
     m
 }
 
-fn rock() -> RawMesh {
+pub(super) fn rock() -> RawMesh {
     let mut m = RawMesh { materials: vec!["stone".into()], ..Default::default() };
     let (round, high) = (96u32, 48u32);
     let at = |i: u32, k: u32| {
@@ -66,7 +66,7 @@ fn beam(m: &mut RawMesh, lo: Vec3, hi: Vec3) {
     }
 }
 
-fn fence() -> RawMesh {
+pub(super) fn fence() -> RawMesh {
     let mut m = RawMesh { materials: vec!["wood".into()], ..Default::default() };
     for k in 0..120 {
         let x = k as f32 * 0.12;

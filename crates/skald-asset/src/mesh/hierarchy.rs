@@ -22,20 +22,29 @@ pub(super) struct Surface<'a> {
     pub open: &'a [bool],
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct Care {
+    pub thick: bool,
+    pub turned: bool,
+}
+
 #[derive(Clone)]
 struct Node {
     idx: Vec<u32>,
-    slot: usize,
+    slots: Vec<usize>,
     sphere: [f32; 4],
     err: f32,
 }
 
-struct Meshlet {
-    verts: Vec<u32>,
-    tris: Vec<u8>,
+pub(super) struct Meshlet {
+    pub verts: Vec<u32>,
+    pub tris: Vec<u8>,
 }
 impl Meshlet {
-    fn idx(&self) -> impl Iterator<Item = u32> + '_ {
+    pub fn moved(&self, now: &[u32]) -> Self {
+        Self { verts: self.verts.iter().map(|i| now[*i as usize]).collect(), tris: self.tris.clone() }
+    }
+    pub fn idx(&self) -> impl Iterator<Item = u32> + '_ {
         self.tris.iter().map(|k| self.verts[*k as usize])
     }
 }
@@ -47,13 +56,13 @@ struct Coarse {
     moved: Vec<(u32, Vec3)>,
 }
 
-pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, thick: bool, out: &mut Mesh) {
+pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, care: Care, out: &mut Mesh) {
     let mut now: Vec<u32> = (0..s.verts.len() as u32).collect();
-    let mut level = emit(split(idx, s.vd), None, mat, (s.vd, &now[..]), out);
+    let mut level = emit(split(idx, s.vd), None, mat, (s.vd, &now[..], None), out);
     let figure = !out.skin.is_empty();
-    let fill = Fill::new(idx, s, thick && !figure && out.morph_of.is_empty());
+    let fill = Fill::new(idx, s, care.thick && !figure && out.morph_of.is_empty());
     let facing = Facing::new(idx, s);
-    let way = (!figure).then_some(&facing);
+    let way = (care.turned && !figure).then_some(&facing);
     let more = |l: &[Node]| l.len() > 1 || !figure && l.iter().any(|n| n.idx.len() > FEW * 3);
     while more(&level) {
         let groups = if level.len() > 1 { neighbours(&level, s) } else { vec![vec![0]] };
@@ -63,7 +72,7 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, thick: bool, out: &m
             .par_iter()
             .map(|g| {
                 let from: Vec<u32> = g.iter().flat_map(|m| level[*m].idx.iter().copied()).collect();
-                let mut c = coarser(&g.iter().map(|m| &level[*m]).collect::<Vec<_>>(), &from, &locks, s, way)?;
+                let mut c = coarser(&g.iter().map(|m| &level[*m]).collect::<Vec<_>>(), &from, &locks, s, figure)?;
                 let to: Vec<u32> = c.parts.iter().flat_map(Meshlet::idx).collect();
                 c.moved = fill.group(&from, &to, &all, c.err);
                 Some(c)
@@ -77,8 +86,8 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, thick: bool, out: &m
                 next.extend(g.iter().map(|m| level[*m].clone()));
                 continue;
             };
-            for m in g {
-                let old = &mut out.clusters[level[*m].slot];
+            for k in g.iter().flat_map(|m| &level[*m].slots) {
+                let old = &mut out.clusters[*k];
                 (old.parent_sphere, old.parent_error) = (c.sphere, c.err);
             }
             for (i, p) in c.moved {
@@ -88,7 +97,7 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, thick: bool, out: &m
                     out.vertices.push(Vertex { pos: p.into(), ..v });
                 }
             }
-            next.extend(emit(c.parts, Some((c.sphere, c.err)), mat, (s.vd, &now[..]), out));
+            next.extend(emit(c.parts, Some((c.sphere, c.err)), mat, (s.vd, &now[..], way), out));
         }
         let stuck = size(&next) * 100 > before * 97;
         level = next;
@@ -103,11 +112,11 @@ fn split(idx: &[u32], vd: &VertexDataAdapter) -> Vec<Meshlet> {
     ms.iter().map(|m| Meshlet { verts: m.vertices.to_vec(), tris: m.triangles.to_vec() }).collect()
 }
 
-fn bounds(m: &Meshlet, drawn: &[u32], vd: &VertexDataAdapter, verts: &[Vertex]) -> meshopt::Bounds {
-    if m.verts == drawn {
+fn bounds(m: &Meshlet, vd: &VertexDataAdapter, verts: &[Vertex]) -> meshopt::Bounds {
+    if m.verts.iter().all(|i| (*i as usize) < vd.vertex_count) {
         return meshopt::compute_cluster_bounds(&m.idx().collect::<Vec<_>>(), vd);
     }
-    let own: Vec<Vertex> = drawn.iter().map(|i| verts[*i as usize]).collect();
+    let own: Vec<Vertex> = m.verts.iter().map(|i| verts[*i as usize]).collect();
     let idx: Vec<u32> = m.tris.iter().map(|k| *k as u32).collect();
     let vd = VertexDataAdapter::new(bytemuck::cast_slice(&own), size_of::<Vertex>(), 0).unwrap();
     meshopt::compute_cluster_bounds(&idx, &vd)
@@ -117,34 +126,37 @@ fn emit(
     parts: Vec<Meshlet>,
     lod: Option<([f32; 4], f32)>,
     mat: u32,
-    (vd, now): (&VertexDataAdapter, &[u32]),
+    (vd, now, way): (&VertexDataAdapter, &[u32], Option<&Facing>),
     out: &mut Mesh,
 ) -> Vec<Node> {
-    parts
-        .into_iter()
-        .map(|m| {
-            let drawn: Vec<u32> = m.verts.iter().map(|i| now[*i as usize]).collect();
-            let b = bounds(&m, &drawn, vd, &out.vertices);
+    let mut nodes = vec![];
+    for m in parts {
+        let drawn = way.map_or_else(|| vec![m.moved(now)], |w| w.drawn(&m, now, &mut out.vertices));
+        let mut node = Node { idx: m.idx().collect(), slots: vec![], sphere: [0.0; 4], err: 0.0 };
+        for d in drawn {
+            let b = bounds(&d, vd, &out.vertices);
             let own = [b.center[0], b.center[1], b.center[2], b.radius];
-            let (sphere, err) = lod.unwrap_or((own, 0.0));
+            (node.sphere, node.err) = lod.unwrap_or((own, 0.0));
+            node.slots.push(out.clusters.len());
             out.clusters.push(Cluster {
                 sphere: own,
                 cone: [b.cone_axis_s8[0], b.cone_axis_s8[1], b.cone_axis_s8[2], b.cone_cutoff_s8],
                 vert_off: out.cluster_verts.len() as u32,
                 tri_off: out.cluster_tris.len() as u32,
-                counts: Cluster::pack_counts(drawn.len(), m.tris.len() / 3, mat),
-                lod_sphere: sphere,
-                parent_sphere: sphere,
-                lod_error: err,
+                counts: Cluster::pack_counts(d.verts.len(), d.tris.len() / 3, mat),
+                lod_sphere: node.sphere,
+                parent_sphere: node.sphere,
+                lod_error: node.err,
                 parent_error: f32::MAX,
                 grow: 0,
             });
-            out.cluster_verts.extend_from_slice(&drawn);
+            out.cluster_verts.extend_from_slice(&d.verts);
             out.cluster_tris
-                .extend(m.tris.chunks_exact(3).map(|t| t[0] as u32 | (t[1] as u32) << 8 | (t[2] as u32) << 16));
-            Node { idx: m.idx().collect(), slot: out.clusters.len() - 1, sphere, err }
-        })
-        .collect()
+                .extend(d.tris.chunks_exact(3).map(|t| t[0] as u32 | (t[1] as u32) << 8 | (t[2] as u32) << 16));
+        }
+        nodes.push(node);
+    }
+    nodes
 }
 
 fn neighbours(level: &[Node], s: &Surface) -> Vec<Vec<usize>> {
@@ -175,8 +187,7 @@ fn borders(level: &[Node], groups: &[Vec<usize>], s: &Surface) -> Vec<bool> {
     s.pos_id.iter().map(|p| lock[*p as usize]).collect()
 }
 
-fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, way: Option<&Facing>) -> Option<Coarse> {
-    let figure = way.is_none();
+fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure: bool) -> Option<Coarse> {
     let mid = |n: &Node| Vec3::new(n.sphere[0], n.sphere[1], n.sphere[2]);
     let c = group.iter().map(|n| mid(n)).sum::<Vec3>() / group.len() as f32;
     let radius = group.iter().map(|n| c.distance(mid(n)) + n.sphere[3]).fold(0.0, f32::max);
@@ -215,12 +226,9 @@ fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, way: Op
     if best.torn {
         best = less(base | rough).filter(|o| o.err < best.err).unwrap_or(best);
     }
-    let Fewer { idx: mut r, mut err, .. } = best;
+    let Fewer { idx: r, mut err, .. } = best;
     if figure {
         err = err.max(missing(merged, &r, s.verts, s.pos_id));
-    }
-    if let Some(way) = way {
-        way.turn_back(&mut r);
     }
     let err = group.iter().map(|n| n.err).fold(err, f32::max) * 1.0001 + 1e-7;
     Some(Coarse { parts: split(&r, s.vd), sphere: [c.x, c.y, c.z, radius], err, moved: vec![] })

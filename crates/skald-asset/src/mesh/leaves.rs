@@ -42,7 +42,7 @@ impl RawMesh {
     pub fn has_leaves(&self) -> bool {
         !Leaves::new(self).parts.is_empty()
     }
-    fn places(&self) -> Vec<u32> {
+    pub(super) fn places(&self) -> Vec<u32> {
         let verts = VertexDataAdapter::new(bytemuck::cast_slice(&self.vertices), size_of::<Vertex>(), 0);
         meshopt::generate_position_remap(&verts.expect("corners start with their place"))
     }
