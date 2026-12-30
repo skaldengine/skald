@@ -32,7 +32,7 @@ impl World {
         let white = self.scene.weather.is_some().then(|| self.weather_here().cover());
         let away = self.hidden_here();
         let key = moves.map(|m| (m, white.map(f32::to_bits), self.scene.env.snow_cover.to_bits()));
-        let apart = self.apart(&away);
+        let apart = self.set_apart(&away);
         let (slots, epoch) = self.slots(mesh, key, &apart);
         let still = Still { epoch, stamps: slots.iter().map(|s| s.stamp).collect() };
         let shown = gather(self.entities.len(), CHUNK, |r, out| self.shown(r, &apart, (mesh, slot), out));
@@ -66,7 +66,7 @@ impl World {
         let left_out = (had - out.len()) as u32;
         (out, if all { still } else { Still::default() }, left_out)
     }
-    fn apart(&self, away: &[u32]) -> Apart {
+    fn set_apart(&self, away: &[u32]) -> Apart {
         let sorted = |mut all: Vec<u32>| {
             all.sort_unstable();
             all.dedup();
