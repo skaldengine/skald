@@ -14,6 +14,14 @@ file = ".github/workflows/old-games.yml"
 has = "v0.2.2"
 
 [[stays]]
+file = ".github/workflows/far-models.yml"
+has = "v0.3.1"
+
+[[stays]]
+file = "docs/en/internals/scripts.md"
+has = "In 0.3.2 two twigs that touch"
+
+[[stays]]
 file = ".github/workflows/fresh-windows.yml"
 has = "default: v0.2.2"
 
