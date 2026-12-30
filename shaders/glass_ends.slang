@@ -71,6 +71,7 @@ struct Shine {
 };
 float3 glints(Frame* f, Shine y, inout uint s) {
     float a = clamp(sq(y.rough), .0035, .5) + f->sun_radius * .3, nv = max(dot(y.n, y.v), .03);
+    float3 mirror = reflect(-y.v, y.n);
     float3 e[2] = { float3(0), float3(0) }, dir[2] = { f->sun_dir, float3(0, 1, 0) };
     float far[2] = { 300, 0 }, sum = 0, w = 1;
     Draw lots = Draw(cell_at(f, y.p), 8, rnd(s));
@@ -81,11 +82,12 @@ float3 glints(Frame* f, Shine y, inout uint s) {
         float3 q = f->sun_dir, col = f->sun_color * w;
         float t = 300, al = a;
         if (!sun) {
-            Ray2Lamp r = to_lamp(l, y.p, any_centre(l));
+            bool wide = is_wide(l);
+            Ray2Lamp r = to_lamp(l, y.p, wide ? nearest_part(l, y.p, mirror) : any_centre(l));
             float size = l.kind <= L_SPOT ? l.radius : l.size.x;
             q = r.dir;
-            al = saturate(a + size / (2.5 * r.dist));
-            col = r.e * w * sq(a / al);
+            if (!wide) al = saturate(a + size / (2.5 * r.dist));
+            col = r.e * w * (wide ? inside(l, r, a) : sq(a / al));
             t = free_way(l, r.dist);
         }
         float nl = dot(y.n, q);

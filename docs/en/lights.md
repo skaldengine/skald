@@ -123,7 +123,7 @@ A rough guide:
 | `texture` | `""` | A picture or a profile, see [Pictures and profiles](#pictures-and-profiles) |
 | `channels` | `[]` | See [Channels](#channels) |
 | `two_sided` | false | Rectangles and discs shine to both sides |
-| `visible` | automatic | Draw the glowing surface itself. On for rectangles, discs and rods, off for the rest. |
+| `visible` | automatic | Draw the glowing surface itself. On for rectangles, discs and rods, off for the rest. With `false` the camera does not see it, but paint, metal, wet stone and glass still mirror its shape, as with a soft box in a photo studio |
 | `shadow` | true | `false`: shines through everything. For a faint fill light, never for a main lamp: it lights the room behind the wall as well |
 | `gap` | 0 | Nothing closer to the source than this casts a shadow. For lamps inside a housing that is not transparent. |
 | `fog` | 1 | Strength in fog, 0 = no visible beam |

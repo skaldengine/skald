@@ -8,12 +8,15 @@ struct LampSurf {
     float3 nd;
     float a;
     float matt, blank;
-    bool eye, paint;
+    bool eye, paint, mirrors;
     float thin;
     float metal, base;
     uint channels;
 };
-float gloss_share(Light l, float a) { return l.kind > L_SPOT && l.shine > 0 ? smoothstep(.015, .10, a) : 1; }
+float gloss_share(Light l, float a, bool mirrors) {
+    bool traced = l.kind > L_SPOT && l.shine > 0 && (mirrors || (l.flags & LF_HIDDEN) == 0);
+    return traced ? smoothstep(.015, .10, a) : 1;
+}
 
 void lamp_on(LampSurf s, Light l, Ray2Lamp r, out float3 diff, out float3 spec) {
     diff = 0;
@@ -33,7 +36,7 @@ void lamp_on(LampSurf s, Light l, Ray2Lamp r, out float3 diff, out float3 spec) 
         diff *= lerp(1, PI * d_ggx(saturate(dot(s.n, h)), ab) * v_smith(nv, nl, ab), s.metal);
     }
     float aw = l.kind <= L_SPOT ? saturate(s.a + l.radius / (2.5 * r.dist)) : max(s.a, .01);
-    float share = s.eye ? 1 : sq(s.a / aw) * gloss_share(l, s.a);
+    float share = s.eye ? 1 : sq(s.a / aw) * gloss_share(l, s.a, s.mirrors);
     spec = e * d_ggx(saturate(dot(s.n, h)), aw) * v_smith(nv, nl, aw) * share;
 }
 LampSurf face_of(float3 p, float3 n, float3 v, float3 alb, float4 m) {
@@ -54,6 +57,7 @@ LampSurf face_of(float3 p, float3 n, float3 v, float3 alb, float4 m) {
         s.blank = lum(env_brdf(float3(coat_of(m.w).f0), m.x, max(dot(n, v), .02)));
     }
     s.nd = n;
+    s.mirrors = false;
     s.channels = 255;
     return s;
 }

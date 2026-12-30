@@ -13,3 +13,4 @@ pub(crate) use store::Store;
 
 pub const MAX_LAMPS: usize = 16384;
 pub(crate) const MAX_SHOWN: usize = 48;
+pub(crate) const MAX_HIDDEN: usize = 48;

@@ -1,5 +1,5 @@
 use super::{
-    Lamp, LampsGpu, LightGpu, MAX_LAMPS, MAX_SHOWN, Shape,
+    Lamp, LampsGpu, LightGpu, MAX_HIDDEN, MAX_LAMPS, MAX_SHOWN, Shape,
     bins::{bins, reaches},
     glow::Piece,
     gpu::PatchGpu,
@@ -81,7 +81,7 @@ impl Store {
             order.truncate(MAX_LAMPS);
         }
         let mut table = vec![LightGpu::zeroed(); self.slots.len().max(1)];
-        let (mut shown, mut first, mut count, mut channels) = (vec![], None, 0, 0);
+        let (mut shown, mut hidden, mut first, mut count, mut channels) = (vec![], vec![], None, 0, 0);
         for l in order {
             let Some(mut g) = entry(cmd, l, res, pics) else { continue };
             let s = self.slots.of(l.id, n);
@@ -89,9 +89,12 @@ impl Store {
                 table.resize(s as usize + 1, LightGpu::zeroed());
             }
             g.since(self.old.get(s as usize));
-            if l.visible && l.shape != Shape::Mesh {
-                let r = Vec3::new(g.size[0], g.size[1], g.radius).length();
-                shown.push((r / l.pos.distance(cam).max(0.1), s));
+            let large = (Vec3::new(g.size[0], g.size[1], g.radius).length() / l.pos.distance(cam).max(0.1), s);
+            match l.shape {
+                Shape::Mesh => {}
+                _ if l.visible => shown.push(large),
+                Shape::Rect | Shape::Disc | Shape::Tube => hidden.push(large),
+                _ => {}
             }
             channels |= (l.channels != u8::MAX as u16) as u32;
             first.get_or_insert(s);
@@ -99,9 +102,11 @@ impl Store {
             count += 1;
         }
         self.slots.tidy(n);
-        shown.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let mut seen: Vec<u32> = shown.iter().take(MAX_SHOWN).map(|s| s.1).collect();
+        let mut seen = largest(shown, MAX_SHOWN);
         let shown_n = seen.len() as u32;
+        let hidden = largest(hidden, MAX_HIDDEN);
+        hidden.iter().for_each(|s| table[*s as usize].hidden());
+        seen.extend(&hidden);
         let mut balls: Vec<[f32; 4]> = seen.iter().map(|s| table[*s as usize].ball()).collect();
         seen.push(0);
         balls.push([0.0; 4]);
@@ -118,7 +123,7 @@ impl Store {
             shown_n,
             channels,
             first: first.unwrap_or(0),
-            pad: 0,
+            hidden_n: hidden.len() as u32,
             balls: cmd.data(&balls),
             near: cmd.data(&bins(&table, level[3])),
         };
@@ -145,6 +150,11 @@ impl Store {
             }
         });
     }
+}
+
+fn largest(mut lamps: Vec<(f32, u32)>, most: usize) -> Vec<u32> {
+    lamps.sort_by(|a, b| b.0.total_cmp(&a.0));
+    lamps.iter().take(most).map(|l| l.1).collect()
 }
 
 fn entry(cmd: &Cmd, l: &Lamp, res: &Resources, pics: &Pictures) -> Option<LightGpu> {

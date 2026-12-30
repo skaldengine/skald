@@ -82,10 +82,10 @@ void lighting_sparse(uint3 id: SV_DispatchThreadID, uint3 group: SV_GroupID, uin
 #ifdef MANY
             float3 c = 0;
             uint m = g.mt.x < .1 ? 1 : n;
-            for (uint i = 0; i < m; i++) c += mirror_ray(f, g, blue2(f, px + i * 29, 3), f->reach.y, r);
+            for (uint i = 0; i < m; i++) c += mirror_ray(f, g, px, i, f->reach.y, r);
             G_REF[q.y * 8 + q.x] = float4(c / m, 1);
 #else
-            G_REF[q.y * 8 + q.x] = float4(mirror_ray(f, g, blue2(f, px, 3), f->reach.y, r), 1);
+            G_REF[q.y * 8 + q.x] = float4(mirror_ray(f, g, px, 0, f->reach.y, r), 1);
 #endif
         }
     }
@@ -98,7 +98,7 @@ void lighting_sparse(uint3 id: SV_DispatchThreadID, uint3 group: SV_GroupID, uin
     }
     if (write_flesh(f, s, id.xy, r)) return;
     float3 diff = 0, spec = 0;
-    lamp_ray(f, s, id.xy, r, diff, spec);
+    lamp_ray(f, s, id.xy, every.z > 0, r, diff, spec);
     float4 sun = G_SUN[k].a > 0 ? G_SUN[k] : borrow(G_SUN, id.xy - base);
     float4 ind = G_IND[k].a > 0 || every.y == 0 ? G_IND[k] : borrow(G_IND, id.xy - base);
     diff += ind.a > 0 ? ind.rgb : plain_ambient(f, s, r);
