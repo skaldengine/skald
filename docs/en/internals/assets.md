@@ -35,6 +35,8 @@ The simplifier is good at closed surfaces and bad at everything else. Each of th
 
 `mesh/fill.rs` always computes from the original corners, never from the previous level, so nothing can grow from level to level. Three limits hold: no place gets thicker than 1.5 times, no part leaves the sphere around its original, nothing leaves the box of the mesh. Rods that stand in for others (`mesh/rods.rs`) keep only the last one: they get as thick as the error of their level allows.
 
+**Two ways of simplifying are never compared at exactly the same error.** Rods stand in for the mesh that the simplifier made, and take over its error plus a tenth of a thousandth, so that errors only grow. In this gap the plain mesh has switched already and the one with rods has not: 872 triangles against 1,336, and 506 right after it. Whether that breaks a limit depends on how many triangles the simplifier leaves in that step, and this depends on the last bits of the corners: of 32 trees that differ only there it did for 5 on Linux and for 7 on Windows. `mesh/tests/rods.rs` therefore gives the switch a thousandth of the error and tries eight such trees.
+
 **Positions are rounded on one grid for the whole mesh**, and equal places give equal numbers in every cluster. That is what keeps seams closed. `mesh/paged/quant.rs`
 
 **A page lists every page that holds something simplified from it.** Otherwise nobody there knows that something finer exists. `mesh/paged/build.rs`

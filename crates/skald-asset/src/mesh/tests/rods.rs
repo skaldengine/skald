@@ -71,10 +71,22 @@ fn seen(m: &Mesh, error: f32) -> (usize, f32) {
     (all.len(), all.iter().map(area).sum())
 }
 
+fn shaken(mut m: RawMesh, shift: usize) -> RawMesh {
+    for (i, v) in m.vertices.iter_mut().enumerate() {
+        v.pos[i % 3] += ((i * 7 + shift * 13) % 11) as f32 * shift as f32 * 1e-7;
+    }
+    m
+}
+
 #[test]
 fn many_thin_branches_keep_their_area_on_every_level() {
-    let raw = tree(60);
-    let [plain, rods] = both(&raw);
+    for shift in 0..8 {
+        branches_keep_their_area(&shaken(tree(60), shift), shift);
+    }
+}
+
+fn branches_keep_their_area(raw: &RawMesh, shift: usize) {
+    let [plain, rods] = both(raw);
     let (tris, full) = seen(&plain, 0.0);
     assert_eq!(tris, raw.tri_material.len());
     let mut levels = [errors(&plain), errors(&rods)].concat();
@@ -83,9 +95,10 @@ fn many_thin_branches_keep_their_area_on_every_level() {
     let least = levels.iter().map(|e| seen(&plain, *e).1).fold(f32::MAX, f32::min);
     assert!(least < full * 0.1, "without the rule {least} of {full} m² are left, so this tests nothing");
     for e in levels {
-        let ((before, _), (now, area)) = (seen(&plain, e), seen(&rods, e));
-        assert!(area > full * 0.7 && area < full * 1.2, "error {e}: {area} of {full} m² with {now} triangles");
-        assert!(now as f32 <= before as f32 * 1.1 + tris as f32 * 0.03, "error {e}: {now} triangles, before {before}");
+        let ((before, _), (now, area)) = (seen(&plain, e * 0.999), seen(&rods, e));
+        let at = format!("shift {shift}, error {e}");
+        assert!(area > full * 0.7 && area < full * 1.2, "{at}: {area} of {full} m² with {now} triangles");
+        assert!(now as f32 <= before as f32 * 1.1 + tris as f32 * 0.03, "{at}: {now} triangles, before {before}");
     }
     let sum = |m: &Mesh| m.clusters.iter().map(|c| c.tris()).sum::<usize>();
     assert!(sum(&rods) as f32 <= sum(&plain) as f32 * 1.1, "{} triangles, before {}", sum(&rods), sum(&plain));
@@ -135,11 +148,7 @@ fn with_a_broom(mut m: RawMesh) -> (RawMesh, f32) {
 fn a_broom_among_loose_twigs_is_lost_only_where_nobody_sees_it() {
     let (raw, full) = with_a_broom(tree(30));
     for shift in 0..8 {
-        let mut raw = raw.clone();
-        for (i, v) in raw.vertices.iter_mut().enumerate() {
-            v.pos[i % 3] += ((i * 7 + shift * 13) % 11) as f32 * shift as f32 * 1e-7;
-        }
-        broom_stays(&raw, full, shift);
+        broom_stays(&shaken(raw.clone(), shift), full, shift);
     }
 }
 
