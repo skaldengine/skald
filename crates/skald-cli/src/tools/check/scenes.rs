@@ -4,7 +4,12 @@ use crate::{
     tools::crew::{self, Seat, usual},
 };
 use anyhow::{Result, ensure};
-use skald_core::{assets::Assets, scene::SceneDesc, script::Game, world::AudioCmd};
+use skald_core::{
+    assets::{Assets, Load},
+    scene::SceneDesc,
+    script::Game,
+    world::AudioCmd,
+};
 
 pub fn models(a: &mut Assets, all: bool, err: &mut Errors) -> bool {
     let (mats, read) = match a.materials() {
@@ -45,11 +50,7 @@ pub fn hints(a: &Assets) -> Vec<String> {
 }
 pub fn scenes(a: &Assets, sounds: &Sounds, err: &mut Errors) {
     let all = a.list("scenes", "toml");
-    for s in &all {
-        if let Err(e) = a.needs(Some(s)) {
-            err.insert(format!("Scene '{s}': {e:#}"));
-        }
-    }
+    err.extend(needed(a, &all));
     match a.impacts() {
         Ok(i) => i.sounds().for_each(|n| sounds.check(n, "impacts.toml", err)),
         Err(e) => drop(err.insert(format!("{e:#}"))),
@@ -63,6 +64,14 @@ pub fn scenes(a: &Assets, sounds: &Sounds, err: &mut Errors) {
         err.extend(wrong);
         played.iter().for_each(|n| sounds.check(n, "Script", err));
     }
+}
+fn needed(a: &Assets, all: &[String]) -> Vec<String> {
+    let (own, brought): (Vec<_>, Vec<_>) = all.iter().partition(|s| !a.packs.is_example(s));
+    let lacks = |s: &String| a.needs(Some(s)).err().map(|e| format!("{e:#}"));
+    let same = if a.info.load == Load::All { own.first().map(|s| lacks(s)) } else { None };
+    let told = own.into_iter().map(|s| (s, same.clone().unwrap_or_else(|| lacks(s))));
+    let told = told.chain(brought.into_iter().map(|s| (s, lacks(s))));
+    told.filter_map(|(s, e)| Some(format!("Scene '{s}': {}", e?))).collect()
 }
 fn is_defined(g: &Game, name: &str) -> bool {
     g.world.borrow().book.sound.get(name).is_some_and(|r| !r.files.is_empty())
@@ -102,4 +111,44 @@ fn play(a: &Assets, scene: &str, seat: &mut Seat, played: &mut Vec<String>) -> R
     wrong.extend(unhurt(&g)?.into_iter().map(|t| format!("Scene '{scene}': {t}")));
     wrong.extend(g.script.faults().into_iter().map(|f| format!("Scene '{scene}': {f}")));
     Ok(wrong)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use skald_core::files::Workspace;
+    use std::fs;
+
+    #[test]
+    fn asking_once_for_all_scenes_says_the_same_as_every_scene_alone() {
+        let dir = std::env::temp_dir().join(format!("skald-needed-{}", std::process::id()));
+        fs::remove_dir_all(&dir).ok();
+        let put = |f: &str, t: &str| {
+            let p = dir.join(f);
+            fs::create_dir_all(p.parent().unwrap()).unwrap();
+            fs::write(p, t).unwrap();
+        };
+        put("cache/cooked/font.json", r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#);
+        put("games/t/materials.toml", "");
+        for s in ["one", "two", "three"] {
+            put(&format!("games/t/scenes/{s}.toml"), "");
+        }
+        let mut told = vec![];
+        for load in ["all", "scene"] {
+            put("games/t/game.toml", &format!("title = \"t\"\nstart = \"one\"\nload = \"{load}\"\n"));
+            for two in ["", "[[zone]]\nscene = \"three\"\nsize = [2, 2]\n", "preload = [\"nothing\"]\n", "wrong = 1\n"]
+            {
+                put("games/t/scenes/two.toml", two);
+                let a = Assets::open(&Workspace::flat(&dir), "t").unwrap();
+                let all = a.list("scenes", "toml");
+                let alone = |s: &String| Some(format!("Scene '{s}': {:#}", a.needs(Some(s)).err()?));
+                let alone: Vec<String> = all.iter().filter_map(alone).collect();
+                assert_eq!(needed(&a, &all), alone, "{load}, {two}");
+                told.push(alone.len());
+            }
+        }
+        assert_eq!([told[0], told[1], told[3]], [0, 0, 3], "{told:?}");
+        assert_eq!([told[4], told[5], told[7]], [0, 0, 1], "{told:?}");
+        fs::remove_dir_all(&dir).ok();
+    }
 }
