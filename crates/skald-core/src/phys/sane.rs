@@ -7,7 +7,7 @@ static SAID: AtomicU32 = AtomicU32::new(0);
 
 const LEAST: f32 = 1e-3;
 
-pub(super) fn sound(what: &str, id: u32, all: &[Vec3]) -> bool {
+pub(crate) fn sound(what: &str, id: u32, all: &[Vec3]) -> bool {
     let fine = all.iter().all(|a| a.is_finite());
     if !fine {
         tell(&format!("{what} entity #{id} was ignored because it is not a number"));

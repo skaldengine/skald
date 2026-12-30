@@ -69,7 +69,7 @@ pub use moved::Moved;
 pub use mover::{Met, Slid, SlideDesc};
 pub use pierce::{Bore, ray_capsule};
 pub use rock::{Moving, Rock, mold};
-pub(crate) use sane::tell;
+pub(crate) use sane::{sound, tell};
 pub use segment::seg_seg;
 pub use shape::{Faces, solid_mesh};
 pub use solid::Solid;

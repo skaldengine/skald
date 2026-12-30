@@ -455,6 +455,21 @@ nil if the thing is not a car. Inputs stay until they are changed.
 
 A car that has stood still for a second without a driver and without gas rests and costs next to nothing, so a full car park is cheap. It wakes up as soon as somebody touches a pedal or something pushes it, and about twice a second it looks whether the ground is still there.
 
+## Pushing a car
+
+A script pushes a car as it pushes any loose body, on the entity and not on `entity.car`:
+
+```lua
+car:kick(v3(0, 6000, 0))                    -- Ns: 6000 Ns lift 1500 kg with 4 m/s
+car:kick(v3(3000, 0, 0), car.car:point(v3(0, 0.5, 2)))   -- against the tail, it turns
+car:force(v3(0, 0, -8000))                  -- N, every frame: a rocket, a magnet, a gust
+car:torque(v3(0, 20000, 0))                 -- Nm, every frame
+car:push(v3(0, 0, 5))                       -- adds 5 m/s, whatever it weighs
+car.speed = v3(0, 0, -20)                   -- sets the speed, car.spin how it turns
+```
+
+The tyres, springs and helpers of the car answer in the same step, so a weak force on a standing car is held by its tyres. A push alone does no damage and reports no `crash`. A car that follows a recording or the computer of another player cannot be pushed, a line in the log says so once: push it where it is driven. `world:blast` throws loose bodies, not cars; add a `kick` for those.
+
 ## Getting in
 
 A character can sit in anything that moves: a car, a boat, a cart, a lift. It climbs in from where it stands, sits down and goes along with every movement of the thing.

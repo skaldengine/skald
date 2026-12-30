@@ -695,7 +695,7 @@ fx = [{ kind = "dust", count = 10, spread = 2.5, size = 0.4, grow = 5, life = 6,
 | `world:gravity(v)`, `world:wind(pos)` | Read or change gravity, read the wind: that of the scene or its [weather](weather.md) with its gusts, and that of all volumes at this place |
 | `world:overlap{ shape, size, pos, rot }` | Entities a shape touches, without a shape a sphere of 0.5 m. `size` and `rot` are those of a collider. Also `fixed` and `loose` (true), `limbs` (false) and `ignore`, an entity. |
 | `world:sweep{ shape, size, pos, dir, max }` | The first thing a moving shape hits, like `world:ray`. `dir` and `max` are needed, the rest is as in `world:overlap`. |
-| `e.speed`, `e.spin` | Of a loose body, m/s and rad/s. Writing sets it. |
+| `e.speed`, `e.spin` | Of a loose body or a [car](cars.md#pushing-a-car), m/s and rad/s. Writing sets it. |
 | `e.mass`, `e.asleep` | Of a loose body, read only. `e.mass` is 0 for everything else. |
 | `e:slide(way, { … })` | Moves a thing that has a collider but no mass and no skeleton as far as nothing is in the way. See [Moving things by hand](#moving-things-by-hand). |
 | `e:kick(impulse, at)` | Push in Ns, at a point of the world or in the middle |

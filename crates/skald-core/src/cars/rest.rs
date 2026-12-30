@@ -29,6 +29,13 @@ impl Vehicle {
         self.rest.calm > SETTLE && !self.rest.calm.wrapping_add(id).is_multiple_of(LOOK_AGAIN)
     }
 
+    pub(super) fn wake(&mut self) {
+        self.rest.calm = 0;
+    }
+    pub(super) fn is_waiting(&self) -> bool {
+        self.rest.calm > SETTLE
+    }
+
     fn is_calm(&self, w: &World) -> bool {
         let (s, out) = (&self.car.s, &self.car.out);
         let alone = self.driver.is_none() && self.ahead.is_none() && self.ghost <= 0.0;

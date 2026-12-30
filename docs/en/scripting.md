@@ -362,7 +362,7 @@ Read only:
 | `e:remove()` | Take it away, with every object below it |
 | `e:rotate(yaw, pitch, roll)` | Set the rotation |
 | `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle, and let go of what they hang on |
-| `e:push(velocity, spin)` | Add to the velocity of a loose body |
+| `e:push(velocity, spin)` | Add to the velocity of a loose body or a [car](cars.md#pushing-a-car) |
 | `e:ignite(pos)`, `e:extinguish()` | Set it on [fire](materials.md#fire), at this place or at its foot, and put it out. `ignite` returns whether it burns now |
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. A boat only loses its deck and goes on floating. |
 | `e:paint{ material = "other", … }` | Exchange materials of this one entity. Every call replaces the whole list, so put all exchanges into one call; `e:paint{}` gives the old ones back. A material the model does not have is an error that names those it has. The wheels of a car are entities of their own, `spawn` with `paint` reaches them too |
