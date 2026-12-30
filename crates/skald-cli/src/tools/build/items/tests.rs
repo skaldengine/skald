@@ -1,4 +1,5 @@
 use super::cook_models;
+use glam::{Vec3, Vec3Swizzles};
 use skald_asset::{Bone, RawMesh, Skin, Vertex, pack_normal};
 use skald_core::{
     assets::{Assets, Needs},
@@ -15,7 +16,7 @@ const BEFORE: Duration = Duration::from_secs(1_000_000_000);
 fn cube() -> RawMesh {
     let mut m = RawMesh { materials: vec!["plaster".into()], ..Default::default() };
     for k in 0..6 {
-        let mut n = glam::Vec3::ZERO;
+        let mut n = Vec3::ZERO;
         n[k / 2] = if k % 2 == 0 { 1.0 } else { -1.0 };
         let (u, first) = (n.yzx(), m.vertices.len() as u32);
         let v = n.cross(u);
@@ -40,6 +41,7 @@ fn game(root: &Path) {
     fs::create_dir_all(&models).unwrap();
     fs::create_dir_all(root.join("cache/cooked")).unwrap();
     fs::write(root.join("games/t/game.toml"), "title = \"t\"\nstart = \"s\"\n").unwrap();
+    fs::write(root.join("games/t/materials.toml"), "").unwrap();
     fs::write(root.join("cache/cooked/font.json"), r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#).unwrap();
     cube().save(&models.join("house.skraw")).unwrap();
     figure().save(&models.join("guard.skraw")).unwrap();
