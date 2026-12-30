@@ -40,7 +40,7 @@ void behind_all(Scene f, uint2 px) {
 
 bool is_rich(Scene f, InstanceView i, uint2 seen) {
     Cluster c = slab_drawn(f, mesh(f, i.mesh), seen).c;
-    return (material(f, i.materials[c.counts >> 16]).flags & M_RICH) != 0;
+    return (material(f, i.materials[c.counts >> 16]).flags & (M_RICH | M_OWN)) == M_RICH;
 }
 
 void pixel(uint2 px) {

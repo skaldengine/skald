@@ -43,7 +43,9 @@ GAME += f"void own_water_of({HEAD}, inout own::Water w, own::Point p) " + CASE %
 GAME += f"float3 own_move_of({HEAD}, own::Point p) " + CASE % ("return", "move", "p,", "return 0;")
 GAME += f"bool own_hole_of({HEAD}, own::Point p) " + CASE % ("return", "hole", "p,", "return false;")
 GAME += "bool own_plain(uint nr) { return false; }\n"
-LARGE = """[shader("compute")] [numthreads(64, 1, 1)]
+OWN = """[shader("compute")] [numthreads(64, 1, 1)]
+void resolve_own(uint3 g: SV_GroupID, uint t: SV_GroupIndex) { RICH = false; STUCK = false; own_pixel(g, t); }
+[shader("compute")] [numthreads(64, 1, 1)]
 void resolve_own_large(uint3 g: SV_GroupID, uint t: SV_GroupIndex) { RICH = true; STUCK = true; own_pixel(g, t); }
 """
 BEND = """[shader("compute")] [numthreads(64, 1, 1)]
@@ -56,7 +58,7 @@ void resolve_land_own_stuck(uint3 id: SV_DispatchThreadID) { STUCK = true; land_
 """
 TWINS = [
     ("geometry", "ms mesh, ms_cut mesh, fs_cut fragment", ""),
-    ("geometry", "resolve_own_large compute", LARGE),
+    ("geometry", "resolve_own compute, resolve_own_large compute", OWN),
     ("land", "resolve_land_own compute, resolve_land_own_stuck compute", LAND),
     ("own_bend", "own_bend compute", BEND),
     ("rt", "lighting compute", ""),

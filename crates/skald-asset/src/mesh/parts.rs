@@ -3,15 +3,19 @@ use glam::Vec3;
 use std::collections::{HashMap, HashSet};
 
 pub(super) fn part_size(idx: &[u32], verts: &[Vertex], pos_id: &[u32]) -> f32 {
-    let (parts, mut sum) = (loose(idx, pos_id), 0.0);
-    for p in &parts {
-        let (lo, hi) = p
-            .iter()
-            .map(|i| Vec3::from(verts[*i as usize].pos))
-            .fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
-        sum += lo.distance(hi) * 0.5 * p.len() as f32;
-    }
+    let sum: f32 = loose(idx, pos_id).iter().map(|p| reach(p, verts) * p.len() as f32).sum();
     sum / idx.len().max(1) as f32
+}
+
+fn reach(part: &[u32], verts: &[Vertex]) -> f32 {
+    let all = part.iter().map(|i| Vec3::from(verts[*i as usize].pos));
+    let (lo, hi) = all.fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
+    lo.distance(hi) * 0.5
+}
+
+pub(super) fn limbs(idx: &[u32], verts: &[Vertex], pos_id: &[u32], least: f32) -> Option<[Vec<u32>; 2]> {
+    let (large, small): (Vec<_>, Vec<_>) = loose(idx, pos_id).into_iter().partition(|p| reach(p, verts) > least);
+    (large.len() > 1).then(|| [large.concat(), small.concat()])
 }
 
 pub(super) fn tufts(idx: &[u32], pos_id: &[u32]) -> Option<Vec<Vec<u32>>> {

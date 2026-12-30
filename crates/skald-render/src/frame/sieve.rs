@@ -57,7 +57,7 @@ pub const Q_LEAVING: u64 = 36;
 pub const Q_PORTRAIT: u64 = 37;
 pub const Q_ORDER: u64 = 39;
 pub const Q_OWN: u64 = 40;
-const QUEUES: u64 = 41;
+const QUEUES: u64 = 42;
 const BINS: u64 = 64 * 8;
 pub const QUEUE: u64 = 16;
 

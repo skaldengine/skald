@@ -46,7 +46,7 @@ fn tree(branches: u32) -> RawMesh {
 }
 
 const TRUNK: u32 = 1000;
-fn whole_tree() -> RawMesh {
+pub(super) fn whole_tree() -> RawMesh {
     let mut m = RawMesh { materials: vec!["bark".into()], ..Default::default() };
     tube(&mut m, TRUNK as f32, Vec3::ZERO, Vec3::Y, [8.0, 0.0], [0.1, 0.01]);
     for b in 0..60 {
