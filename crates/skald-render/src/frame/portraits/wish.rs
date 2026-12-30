@@ -1,4 +1,4 @@
-use super::{EDGE, Job, MOST, Portraits, Sheet, WHOLE, bake::PARTS};
+use super::{EDGE, Job, Portraits, SIDE, Sheet, WHOLE, bake::PARTS};
 use crate::{
     View,
     fields::Field,
@@ -7,7 +7,11 @@ use crate::{
 };
 use anyhow::Result;
 use glam::{Mat4, Vec3};
+use std::collections::BTreeMap;
 
+const KINDS: [u64; 2] = [16, 48];
+const SHARE: u64 = 24;
+const KEPT: f32 = 1.5;
 const LEAST: f32 = 1.5;
 const TURN: u64 = 16;
 pub(super) const PORTION: u32 = 4;
@@ -30,9 +34,22 @@ fn is_beyond(f: &Field, eye: Vec3, from: f32) -> bool {
     f.blocks.iter().any(|b| eye.distance(Vec3::from_slice(b)) + b[3] > from)
 }
 
+fn size(light: bool) -> u64 {
+    let edge = (SIDE * EDGE) as u64;
+    edge * edge * if light { 16 } else { 12 } * 4 / 3
+}
+fn most(vram: u64, light: bool) -> usize {
+    (vram / SHARE / size(light)).clamp(KINDS[0], KINDS[1]) as usize
+}
+fn dearest(all: BTreeMap<u32, f32>, most: usize) -> Vec<u32> {
+    let mut all: Vec<(u32, f32)> = all.into_iter().collect();
+    all.sort_by(|a, b| b.1.total_cmp(&a.1));
+    all.into_iter().take(most).map(|a| a.0).collect()
+}
+
 impl Portraits {
     fn search(&self, res: &Resources, v: &View, eye: &Eye) -> Vec<(u32, u64)> {
-        let mut all: Vec<u32> = vec![];
+        let mut all: BTreeMap<u32, f32> = BTreeMap::new();
         let from = |i: u32| SOON * turning(eye, res.meshes[i as usize].gpu.sphere[3], self.budget.px());
         let fit = |name: &String| {
             let i = *res.mesh_ids.get(name)?;
@@ -43,19 +60,22 @@ impl Portraits {
                 let from = from(*i);
                 self.light && f.looks.rt || (f.looks.far <= 0.0 || f.looks.far > from) && is_beyond(f, eye.pos, from)
             };
-            all.extend(f.looks.models.iter().filter_map(fit).filter(far));
+            let each = f.seeds.len() as f32 / f.looks.models.len().max(1) as f32;
+            f.looks.models.iter().filter_map(fit).filter(far).for_each(|i| *all.entry(i).or_default() += each);
         }
         if let Some(g) = &v.growth {
-            let tall = g.sorts.iter().filter(|s| s.wind && !s.grass);
-            all.extend(
-                tall.filter_map(|s| fit(&s.model).filter(|i| self.light && s.rt || s.far * g.limit[1] > from(*i))),
-            );
+            let there = g.soil().standing(g.sorts.len());
+            for (s, n) in g.sorts.iter().zip(there).filter(|(s, n)| *n > 0 && s.wind && !s.grass) {
+                if let Some(i) = fit(&s.model).filter(|i| self.light && s.rt || s.far * g.limit[1] > from(*i)) {
+                    *all.entry(i).or_default() += n as f32;
+                }
+            }
         }
-        all.sort_unstable();
-        all.dedup();
-        let size = |i: &u32| res.meshes[*i as usize].gpu.sphere[3];
-        all.sort_by(|a, b| size(b).total_cmp(&size(a)));
-        all.truncate(MOST);
+        for (i, n) in &mut all {
+            let (m, kept) = (&res.meshes[*i as usize], self.sheets.iter().any(|s| s.mesh == *i));
+            *n *= m.gpu.sphere[3].powi(2) * if kept { KEPT } else { 1.0 };
+        }
+        let all = dearest(all, most(res.gpu.limits.vram, self.light));
         all.into_iter().map(|i| (i, res.meshes[i as usize].key)).collect()
     }
     pub fn wish(&mut self, res: &mut Resources, v: &View, eye: &Eye, now: u64, exact: bool) -> Result<()> {
@@ -91,10 +111,13 @@ impl Portraits {
             if res.meshes.get(*mesh as usize).is_none_or(|m| m.key != *key) {
                 continue;
             }
-            if self.sheets.len() >= MOST {
+            if self.sheets.len() >= most(res.gpu.limits.vram, self.light) {
                 let asked = |s: &Sheet| self.asked.contains(&(s.mesh, s.key));
                 let Some(old) = self.sheets.iter().position(|s| !asked(s)) else { break };
                 self.sheets.remove(old);
+            }
+            if self.sheets.len() >= KINDS[0] as usize && !res.gpu.has_room(size(self.light)) {
+                continue;
             }
             self.sheets.push(Sheet::new(&res.gpu, res, *mesh, now, self.light)?);
         }
@@ -153,6 +176,14 @@ fn distance(radius: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_wood_of_many_kinds_has_a_picture_of_each() {
+        assert_eq!([2, 6, 8, 24].map(|gb| most(gb << 30, false)), [16, 40, 48, 48]);
+        assert_eq!([2, 8, 24].map(|gb| most(gb << 30, true)), [16, 40, 48]);
+        let all: BTreeMap<u32, f32> = (0..40).map(|i| (i, if i == 7 { 900.0 } else { i as f32 })).collect();
+        assert_eq!(dearest(all.clone(), 48).len(), 40);
+        assert_eq!(dearest(all, 3), [7, 39, 38]);
+    }
     #[test]
     fn a_picture_is_as_fine_as_the_mesh_behind_it() {
         let d = distance(5.0);

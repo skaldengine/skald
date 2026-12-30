@@ -31,6 +31,7 @@ pub struct Bed {
     pub(super) balls: Vec<[f32; 4]>,
     pub(super) most: Vec<f32>,
     pub(super) kinds: Vec<u16>,
+    counts: Vec<u32>,
     slots: Vec<u32>,
     pub mid: Vec3,
     pub radius: f32,
@@ -91,6 +92,13 @@ impl Soil {
     pub(super) fn arrived(&mut self) {
         self.open.clear();
     }
+    pub fn standing(&self, sorts: usize) -> Vec<u32> {
+        let mut all = vec![0; sorts];
+        for (k, n) in self.beds.values().flat_map(|b| b.kinds.iter().zip(&b.counts)) {
+            all.get_mut(*k as usize).into_iter().for_each(|a| *a += n);
+        }
+        all
+    }
     pub fn blocks(&self) -> usize {
         self.top as usize - self.free.len()
     }
@@ -135,10 +143,12 @@ impl Soil {
         }
         let mut kinds: Vec<u16> = seeds.iter().map(|s| s.kind).collect();
         kinds.sort_unstable();
+        let counts = kinds.chunk_by(|a, b| a == b).map(|k| k.len() as u32).collect();
         kinds.dedup();
         let (balls, most, slots) = (vec![], vec![], vec![]);
         let (mid, born) = (Vec3::ZERO, if late { self.clock } else { -1e6 });
-        let mut b = Bed { seeds, balls, most, kinds, slots, mid, radius: 0.0, rt, born, ripe: !late, version: 0 };
+        let mut b =
+            Bed { seeds, balls, most, kinds, counts, slots, mid, radius: 0.0, rt, born, ripe: !late, version: 0 };
         b.measure(&self.sizes);
         for i in 0..b.balls.len() as u32 {
             let slot = self.free.pop().unwrap_or_else(|| {

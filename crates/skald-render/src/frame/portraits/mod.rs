@@ -18,7 +18,6 @@ const SIDE: u32 = 8;
 const EDGE: u32 = 80;
 const WHOLE: u32 = SIDE * SIDE;
 const MIPS: u32 = 5;
-const MOST: usize = 16;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]

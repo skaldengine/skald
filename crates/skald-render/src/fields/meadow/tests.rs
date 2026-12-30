@@ -17,6 +17,17 @@ fn places_are_used_again() {
     assert_eq!(s.open.values().filter(|o| o.is_some()).count(), 3);
 }
 #[test]
+fn only_what_stands_here_is_counted() {
+    let mut s = Soil::default();
+    s.resize([Some(1.0); 3].into_iter());
+    let of = |kind: u16, n: usize| seeds(n).into_iter().map(move |s| Seed { kind, ..s });
+    s.put(1, of(2, 30).chain(of(0, 5)).chain(of(2, 4)).collect(), true, false);
+    s.put(2, of(2, 6).collect(), true, false);
+    assert_eq!(s.standing(3), [5, 0, 40]);
+    s.take(1);
+    assert_eq!(s.standing(3), [0, 0, 6]);
+}
+#[test]
 fn a_model_that_arrives_moves_only_the_balls() {
     let mut s = Soil::default();
     s.resize([None].into_iter());
