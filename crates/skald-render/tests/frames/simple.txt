@@ -2,7 +2,7 @@ frame 0
 == first queue
 wait for buffers
 copy 480 bytes
-copy 3080 bytes
+copy 3108 bytes
 wait for buffers
 copy 960 bytes
 [tracks+sky]
