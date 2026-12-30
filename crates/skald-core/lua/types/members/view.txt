@@ -16,7 +16,7 @@ Cam.shake(strength: number): () -- Shakes the picture, 0.3 = a blow
 Cam.focus_on(who: any, seconds: number?): () -- Keeps an object in focus. nil = no longer
 Cam.split(number: number, options: { layout: string?, gap: number? }?): () -- Splits the screen into 1 to 4 pictures
 Cam.view(number: number): Cam -- The camera of one picture
-Cam.hide(object: Object, on: boolean?): () -- This picture does not show the object, only its shadow
+Cam.hide(object: Object, on: (boolean | number)?): () -- This picture does not show the object, only its shadow. A number from 0 to 1 fades it by this share
 Cam.mirror(options: { x: number, y: number, w: number, h: number }?): Cam? -- A second picture like a mirror, at this place as shares of the screen. nil takes it down
 Input.x: number -- Movement to the right, -1 to 1
 Input.y: number -- Movement ahead, -1 to 1
@@ -42,7 +42,7 @@ Input.cursor(on: boolean): () -- Shows the mouse pointer. The mouse then no long
 Input.rumble(strong: number, weak: number?, seconds: number?): () -- Lets the gamepad shake, 0 to 1
 Time.now: number -- Seconds since the scene began
 Time.dt: number -- Seconds of this step
-Time.real_dt: number -- Seconds that really passed, also in slow motion
+Time.real_dt: number -- Seconds that really passed, also in slow motion. Never more than 0.05
 Time.scale: number -- How fast time runs, 0.5 = half as fast
 Time.hitstop(seconds: number): () -- Almost stops the world for a moment, for a hard hit
 Tape.on: boolean -- Does it record?

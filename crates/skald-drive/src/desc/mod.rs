@@ -171,6 +171,10 @@ impl CarDesc {
         self.lean.map_or(Ok(()), |l| l.check())?;
         self.belts.as_ref().map_or(Ok(()), |b| b.check(self.wheelbase))?;
         ensure!(self.lean.is_none() || self.belts.is_none(), "a car has either [lean] or [belts], not both");
+        ensure!(
+            self.lean.is_none() || !self.front.has_left() && !self.rear.has_left(),
+            "with [lean] there is one wheel at each end, so take away wheel_left and caliper_left"
+        );
         self.front.check("front")?;
         self.rear.check("rear")?;
         self.steering.check()?;

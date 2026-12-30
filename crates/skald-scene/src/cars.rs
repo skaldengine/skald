@@ -56,10 +56,11 @@ impl Make {
     }
     pub fn models(&self) -> impl Iterator<Item = &String> {
         let d = &self.desc;
-        let own = [&d.model, &d.front.wheel, &d.front.caliper, &d.rear.wheel, &d.rear.caliper];
+        let ends = [&d.front, &d.rear].into_iter();
+        let own = ends.flat_map(|a| [&a.wheel, &a.wheel_left, &a.caliper, &a.caliper_left]).chain([&d.model]);
         let more = d.part.iter().map(|p| &p.model).chain(d.wiper.iter().map(|w| &w.model));
         let belts = d.belts.iter().flat_map(|b| [&b.roller, &b.link, &b.front.model, &b.rear.model]);
-        let all = own.into_iter().chain(Self::cabin(d)).chain(more).chain(belts);
+        let all = own.chain(Self::cabin(d)).chain(more).chain(belts);
         all.filter(|m| !m.is_empty())
     }
 }

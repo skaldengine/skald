@@ -52,6 +52,7 @@ static const uint I_LAMP = 32;
 static const uint I_UNSEEN = 1u << 25;
 static const uint I_OWN = 1u << 27;
 static const uint I_MOVED = 1u << 28;
+static const uint I_SHEER = 1u << 30;
 
 struct Fire {
     float3 lo;

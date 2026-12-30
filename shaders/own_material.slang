@@ -24,6 +24,13 @@ own::Point own_point(Work w, VOut v) {
     p.dux = w.ux;
     p.duy = w.uy;
     if ((w.m.flags & M_TERRAIN) != 0) own_soil(p, w.f, w.wx, w.wy);
+#ifdef OWN_ROAD
+    if ((w.m.flags & M_ROAD) != 0) {
+        float along = abs(w.ux.y) + abs(w.uy.y) + 1e-4;
+        p.rubber = saturate((w.m.flags & M_LAYER_B) != 0 ? v.color.a : laid(w.f, v.uv, v.color.a, along));
+        p.dry = driven_dry(w.f, v.uv);
+    }
+#endif
     if (w.i->skinned != nullptr) {
         float3 rt = normalize(v.rest_t - p.rest * dot(p.rest, v.rest_t)), rb = cross(p.rest, rt) * v.tangent.w;
         float3x3 rest = float3x3(rt, rb, p.rest), now = float3x3(w.t, w.b, w.n);

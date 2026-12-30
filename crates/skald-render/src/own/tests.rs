@@ -121,6 +121,8 @@ fn the_ground_takes_a_surface_and_says_why_nothing_else() {
     assert!(why(r#"{"shader": "wave", "reach": 0.1}"#, true).contains("feet and wheels"));
     assert!(why(r#"{"special": "skin", "shader": "moss"}"#, false).contains("skin"));
     assert!(why(r#"{"special": "paint", "shader": "moss"}"#, false).contains("clear coat"));
+    s.check(&mat(r#"{"special": "road", "shader": "moss"}"#, false)).unwrap();
+    assert!(why(r#"{"special": "road", "shader": "wave", "reach": 0.1}"#, false).contains("on a road"));
     assert!(s.own().unwrap().made["own_land.slang"].contains("resolve_land_own"));
 }
 #[test]

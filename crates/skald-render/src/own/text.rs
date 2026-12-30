@@ -1,7 +1,7 @@
 mod check;
 mod game;
 
-use super::{Does, OwnShader, Shelf, part::Part, prove::CHECK};
+use super::{Does, OwnShader, Shelf, parse::asks_road, part::Part, prove::CHECK};
 use anyhow::Result;
 use check::check;
 use game::game;
@@ -40,9 +40,10 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     let any = |f: fn(Does) -> bool| shelf.shaders.iter().any(|s| f(s.does));
     let worn = |f: fn(&OwnShader) -> bool| shelf.shaders.iter().any(|s| s.is_worn() && f(s));
     let stick = any(|d| d.decal);
+    let road = asks_road(&own.made[Part::Things.file()]);
     let head = |part: Part| {
         let moves = worn(|s| s.does.moves) && (part == Part::Things || worn(|s| s.does.moves && s.is_seen()));
-        let words = [(stick, "OWN_DECALS"), (moves, "OWN_MOVES")];
+        let words = [(stick, "OWN_DECALS"), (moves, "OWN_MOVES"), (road && part == Part::Things, "OWN_ROAD")];
         words.into_iter().filter(|w| w.0).map(|w| format!("#define {}\n", w.1)).collect::<String>()
     };
     let twin =
@@ -211,6 +212,18 @@ mod tests {
         let of = |name: &str| game.split(&format!("void own_{name}_of(")).nth(1).unwrap().split("\n}").next().unwrap();
         assert!(of("thing").contains("switch") && of("surface").contains("case 3:"));
         assert!(!of("ground").contains("switch") && of("ground").contains("if (nr == 3) own::s_c::surface"));
+    }
+    #[test]
+    fn only_a_shader_that_asks_for_marks_reads_them() {
+        const PLAIN: &str = "void surface(inout Surface s, Point p, Values v) { s.rough = 1; } // p.rubber";
+        const ROAD: &str = "void surface(inout Surface s, Point p, Values v) { s.color *= 1 - p.rubber; }";
+        let reads = |all| own(all).made["own_resolve.slang"].contains("#define OWN_ROAD");
+        assert!(!reads([PLAIN; 2]) && reads([PLAIN, ROAD]));
+        assert!(!own([PLAIN, ROAD]).made["own_rt.slang"].contains("OWN_ROAD"), "rays know neither marks nor dry line");
+        let on = |things| crate::On { land: false, terrain: false, things };
+        let of = |things| worn(&[("rust", PLAIN, on(true)), ("asphalt", ROAD, on(things))]);
+        assert_eq!(changed(&worn(&[("rust", PLAIN, on(true))]), &of(false)), [GAME], "nobody wears it yet");
+        assert!(changed(&of(false), &of(true)).contains(&"own_resolve.slang".to_string()));
     }
     #[test]
     fn the_step_of_a_land_knows_only_what_its_grounds_wear() {

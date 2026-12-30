@@ -184,7 +184,7 @@ impl World {
             }
         }
         self.phys.drop_pegs(|e| gone.contains(&e.id));
-        self.panes.unseen.retain(|u| !gone.contains(&u.0));
+        self.panes.forget(|id| gone.contains(&id));
         self.yard.carts.retain(|c| !gone.contains(&c.id));
         self.yard.volumes.retain(|v| !gone.contains(&v.id) && v.on.is_none_or(|on| !gone.contains(&on.0)));
         self.fires.list.retain(|id, _| !gone.contains(id));

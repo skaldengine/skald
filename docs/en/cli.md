@@ -166,7 +166,9 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--world NAME` | | With `--host`: keep the world and everybody in it under this name, and go on in it next time. See [A world that stays](worlds.md) |
 | `--watch`, `--token TEXT`, `--no-take-over` | | With `--join`: only watch, a ticket from `skald net token`, and do not become the server when the [host leaves](networking.md#when-the-host-leaves) |
 | `--web`, `--program FOLDER` | off | Play [in the browser](browser.md) instead of a window, only 2D games. The other options do not count then. `--program` names the folder of a player for browsers |
-| `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % and 0.1 % low, processor time per part, memory, time until the first picture, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
+| `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % and 0.1 % low, processor time per part, memory, time until the first picture, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. `display.fps_limit` and `display.background_fps` do not count while it measures, so the window may lie behind others |
+| `--after SECONDS` | 0 | With `--bench`: leave out this many seconds at the start, while textures still arrive and light settles. The measuring takes as long as `--bench` says after that |
+| `--frames FILE` | | With `--bench`: write a table (CSV) with one row for every frame: `seconds`, `frame_ms`, `step_ms`, `draw_ms`, `wait_ms`, `gpu_ms`, `scale`, `scene` |
 | `--token TEXT`, `--port NUMBER`, `--local` | | A ticket for a server with `--tokens`, the UDP port, and only this computer |
 
 `--join` and `--host` do not go together. `--watch`, `--token` and `--no-take-over` only count with `--join`, `--room` and `--world` only with `--host`, and `--join` and `--host` need a `net.toml` in the game: `--host and --join need a net.toml in the game: skald docs networking`.
@@ -175,6 +177,7 @@ Play as players see it. No reloading, no developer keys except the overlay.
 skald play --scene arena --size 1280x720 --mute
 skald play --set graphics.preset=low --set picture.motion_blur=0
 skald play --bench 20 --no-vsync --bot walk
+skald play --bench 60 --after 10 --frames frames.csv --no-vsync
 skald play --web                              # in the browser, only 2D games
 skald play --host --room --name Ada
 ```

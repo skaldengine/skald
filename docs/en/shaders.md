@@ -149,6 +149,7 @@ values = { grown = 0.7 }
 | `age` | 0, except on a [decal](#decals) |
 | `at`, `size` | Where the thing stands, and its scale |
 | `ray` | `true` in reflections and bounced light |
+| `rubber`, `dry` | Only on [a race track](#on-a-race-track), 0 elsewhere |
 | `back` | `true` on the back of a surface with `two_sided`: the lining of a coat, the underside of a leaf. In reflections and bounced light always `false` |
 | `p.pixel()` | Width of a pixel here in metres. Fade out patterns that are finer, they flicker |
 
@@ -191,6 +192,33 @@ material = { set = "grass", size = 2.2, shader = "clover", values = { amount = 0
 ```
 
 `p.uv` and `p.local` are metres across the world there, and `p.normal` is the slope. Tracks, wetness and snow come on top. The ground takes only `surface`: feet, wheels and plants stand on its shape. From a script its material is called `land_<land>_<ground>`: `world:shade("land_alps_meadow", { amount = 1 })`.
+
+### On a race track
+
+The road of a [track](racing.md) takes a shader too. Keep `special = "road"`, then the shader knows what the cars have done to it:
+
+```toml
+[track_road]
+special = "road"
+shader = "asphalt"
+```
+
+```c
+void surface(inout Surface s, Point p, Values v) {
+    s.color = lerp(s.color, float3(.012), p.rubber * .85);
+    s.rough = lerp(s.rough, .6, p.rubber);
+}
+```
+
+| Field of `p` | Meaning |
+|---|---|
+| `rubber` | 0 to 1: how much rubber lies here, the dark line of `[lines] rubber` and the marks of tyres that lock, spin and slide |
+| `dry` | 0 to 1: how dry the cars have driven this place on a wet road. 0 while the road is dry anyway |
+| `uv` | Metres: x across the road from its middle, y along it |
+
+The wetness of the [weather](weather.md) already keeps off the dry line, so `p.dry` is only for what the shader draws itself, such as its own film of water. Without a layer `b` the engine draws no marks, patches and seams, the shader does all of it. With one, `s` arrives with them, and the shader comes on top. In reflections and bounced light both values are 0, and so they are on every surface without `special = "road"`. On a road there is only `surface`, no `move` and no `hole`. A track that follows the road of a landscape has no marks.
+
+A game pays for the marks only if a shader reads `p.rubber` or `p.dry`. `skald recipe asphalt --save` is a road to start from.
 
 ## Shields, ghosts and light
 
@@ -885,4 +913,4 @@ What follows from it:
 - **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
 - **Veils**: mirrors and bounced light see what your shader draws. Shadows take the `opacity` from `materials.toml`, and beams in fog do not see it.
 - **`screen`**, **`draw`**, **`light`** and **`cell`** are computed without neighbours on the screen: `ddx`, `fwidth` and the like do not exist there. Use `p.texel`, `l.distance` and `c.size`.
-- Not together with `glass`, `fur`, `groom` or a `special` for skin, eyes, teeth, hair, roads and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.
+- Not together with `glass`, `fur`, `groom` or a `special` for skin, eyes, teeth, hair and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.

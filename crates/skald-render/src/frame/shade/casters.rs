@@ -4,7 +4,7 @@ use crate::{
     gpu_types::InstanceGpu,
     lamps::LightGpu,
     res::GpuMesh,
-    view::{I_CLEAR, I_LAND, I_UNSEEN},
+    view::{I_CLEAR, I_LAND, I_SHEER, I_UNSEEN},
 };
 use glam::Vec3;
 use skald_work::gather;
@@ -70,7 +70,8 @@ fn caster(s: &Stage, all: &[Option<Cascade>], lamps: &LampShadows, k: usize) -> 
 }
 
 pub fn stamp(i: &Instance) -> u64 {
-    if i.skinned.is_some() || i.dissolve != 0.0 || i.xform != i.prev {
+    let whole = i.dissolve == 0.0 || i.flags & I_SHEER != 0;
+    if i.skinned.is_some() || !whole || i.xform != i.prev {
         return 0;
     }
     let paint = i.paint.as_ref().map_or(0, |p| Arc::as_ptr(p) as usize as u64);

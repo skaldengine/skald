@@ -79,8 +79,8 @@ impl World {
         }
         let mut out = Cards::default();
         let (mut ids, mut bright) = (HashMap::new(), vec![]);
-        let away = self.hidden_here();
-        let gone = |t: &Entity| t.far > 0.0 && t.pos.distance(cam.pos) >= t.far || away.binary_search(&t.id).is_ok();
+        let veil = self.veil_here();
+        let gone = |t: &Entity| t.far > 0.0 && t.pos.distance(cam.pos) >= t.far || veil.hides(t.id);
         for t in self.entities.of(DRAWN).filter(|t| !self.hidden(t) && !gone(t)) {
             let Some(s) = t.sprite.as_deref() else { continue };
             let art = s.drawn.art();
@@ -89,7 +89,12 @@ impl World {
                 out.art.len() as u32 - 1
             });
             let list = if s.desc.blend == Blend::Add { &mut bright } else { &mut out.list };
+            let (from, share) = (list.len(), veil.share(t.id));
             card(t, s, cam, self.texels2(), nr, list);
+            for c in list[from..].iter_mut().filter(|_| share > 0.0) {
+                c.tint[3] *= 1.0 - share;
+                c.flags &= !S_STILL;
+            }
         }
         out.solid = out.list.len() as u32;
         out.list.append(&mut bright);

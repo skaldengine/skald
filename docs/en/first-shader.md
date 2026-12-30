@@ -152,6 +152,7 @@ Small shaders that games often need. `skald recipe` lists them, `skald recipe ho
 | `life` | Cells that live and die, the Game of Life | A material and a `[[compute]]` |
 | `waves` | Rings run out where something falls in | A material and a `[[compute]]` |
 | `fireflies` | Thousands of lights that follow a place and flee | A `[[compute]]` |
+| `asphalt` | A race track with tyre marks and a line that cars drive dry | A material with `special = "road"` |
 | `bricks` | A wall without a texture: clean, mossy, or with bricks missing | A material |
 | `dissolve` | Burns away with a glowing edge | A material |
 | `snowcap` | Snow, moss or ash on all that faces up | A material |

@@ -1,4 +1,4 @@
-Object.speed: vector -- Speed of a loose body in m/s. Writing sets it
+Object.speed: vector -- Speed of a loose body or a car in m/s. Writing sets it
 Object.spin: vector -- How fast a loose body turns, in rad/s. Writing sets it
 Object.mass: number -- Weight of a loose body in kg, 0 for everything else
 Object.asleep: boolean -- A loose body that lies still and costs nothing
@@ -6,7 +6,7 @@ Object.broken: boolean -- Is this breakable thing broken?
 Object.standing: number -- Which share of a breakable thing still stands, 1 = all of it
 Object.down: boolean -- Does the character lie on the ground?
 Object.holding: Object? -- What it carries, nil if nothing
-Object.push(speed: vector, spin: vector?): () -- Adds to the speed of a loose body, in m/s and rad/s
+Object.push(speed: vector, spin: vector?): () -- Adds to the speed of a loose body or a car, in m/s and rad/s
 Object.kick(impulse: vector, at: vector?): () -- A push in Ns, at a point of the world or in the middle
 Object.force(newtons: vector, at: vector?): () -- A force that acts as long as this is called every step, such as a rocket
 Object.torque(newton_metres: vector): () -- Turns it as long as this is called every step

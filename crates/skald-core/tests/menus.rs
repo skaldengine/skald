@@ -48,12 +48,16 @@ impl Play {
         let down = self.a.desk.settings.actions.bit(action).unwrap();
         self.send(Input { down, ..frame() });
     }
+    fn point(&mut self, at: [f32; 2]) {
+        self.g.tick(&self.a, Input { at: Some(at.into()), ..frame() }, [1366, 768]).unwrap();
+    }
     fn click(&mut self, block: &str) {
         let top = self.up();
         let place = self.g.eval(&format!("return require('skald/ui/focus').place('{block}')")).unwrap();
         let place: Vec<f32> = place.split(' ').map(|n| n.parse().unwrap()).collect();
         let at = Some([place[0], place[1]].into());
-        self.g.tick(&self.a, Input { at, ..frame() }, [1366, 768]).unwrap();
+        self.point([place[0] + 20.0, place[1]]);
+        self.point([place[0], place[1]]);
         self.is("require('skald/ui/focus').now().key", &format!("{top}/{block}"));
         let down = self.a.desk.settings.actions.bit("menu_click").unwrap();
         self.send(Input { at, down, ..frame() });
@@ -107,6 +111,30 @@ fn a_whole_game_is_played_with_the_mouse_and_without_a_script_for_its_menus() {
     p.is("store.coins, world.scene", "nil s");
     p.click("menu/quit");
     assert!(p.g.world.borrow().quit);
+}
+#[test]
+fn only_a_mouse_that_moves_takes_the_choice_from_the_keys() {
+    let mut p = Play::new("menus_rest", &[]);
+    let now = "require('skald/ui/focus').now().key";
+    let place = p.g.eval("return require('skald/ui/focus').place('menu/settings')").unwrap();
+    let place: Vec<f32> = place.split(' ').map(|n| n.parse().unwrap()).collect();
+    let [x, y] = [place[0], place[1]];
+    let first = p.g.eval(&format!("return {now}")).unwrap();
+    assert_ne!(first, "menu/menu/settings");
+    (0..3).for_each(|_| p.point([x, y]));
+    p.is(now, &first);
+    p.point([x + 2.0, y]);
+    p.is(now, &first);
+    p.point([x + 10.0, y]);
+    p.is(now, "menu/menu/settings");
+    let down = p.a.desk.settings.actions.bit("menu_down").unwrap();
+    p.g.tick(&p.a, Input { at: Some([x + 10.0, y].into()), down, ..frame() }, [1366, 768]).unwrap();
+    let next = p.g.eval(&format!("return {now}")).unwrap();
+    assert_ne!(next, "menu/menu/settings");
+    (0..3).for_each(|k| p.point([x + 10.0 + k as f32, y]));
+    p.is(now, &next);
+    p.point([x + 30.0, y]);
+    p.is(now, "menu/menu/settings");
 }
 #[test]
 fn the_same_game_is_played_with_keys_or_a_gamepad_alone() {

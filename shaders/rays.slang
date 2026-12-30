@@ -26,7 +26,7 @@ bool solid_at(Frame* f, uint id, uint prim, float2 bc) {
 }
 
 bool slips(Frame* f, uint id, float2 bc) {
-    if (f->thin == 0) return false;
+    if (f->thin == 0 || (f->instances[id].flags & I_SHEER) != 0) return false;
     float gone = -f->instances[id].dissolve;
     if (gone <= 0) return false;
     uint s = pcg(asuint(bc.x) + pcg(asuint(bc.y) + f->number));

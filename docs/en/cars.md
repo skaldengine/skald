@@ -182,8 +182,9 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 |---|---|
 | `track` | Distance between the two wheels, m |
 | `radius`, `width`, `wheel_mass` | Of one wheel: m, m, kg |
-| `wheel` | Model, its axle lies along x and its outside faces +x. It is turned for the other side |
-| `caliper` | Model that steers and springs but does not turn |
+| `wheel` | Model, its axle lies along x and its outside faces +x. It is turned by 180° for the left side |
+| `caliper` | Model that steers and springs but does not turn. It is turned for the other side as well, so one behind the axle on the right lies before it on the left |
+| `wheel_left`, `caliper_left` | Models for the left side, so that writing reads the right way round and a caliper lies on the same side of its axle. They are used as they are and not turned: the outside faces −x. Without them the left side shows the model of the right one, turned. Not with [`[lean]`](#lean) |
 | `tyre` | `road`, `sport`, `semi`, `slick`, `rain`, `gravel`, `offroad`, `kart`, `truck`, `bike`, `bicycle`, `belt`, or one of the game's [own](#tyres) |
 | `spring` | N/mm at the wheel |
 | `damping` | `[pressing in, letting out]`, 1 = critical. Fast bumps are damped less, as in a real damper |
@@ -454,6 +455,21 @@ nil if the thing is not a car. Inputs stay until they are changed.
 `on("crash", function(e) … end)` reports collisions: `e.who`, `e.with`, `e.speed`, `e.pos`, `e.normal`. The road and the land are not among them: a car that scrapes over them with its underside or lands on its roof reports no `crash` and no `touch`. `on("part", …)` reports a part that came off: `e.who`, `e.name`, `e.thing`.
 
 A car that has stood still for a second without a driver and without gas rests and costs next to nothing, so a full car park is cheap. It wakes up as soon as somebody touches a pedal or something pushes it, and about twice a second it looks whether the ground is still there.
+
+## Pushing a car
+
+A script pushes a car as it pushes any loose body, on the entity and not on `entity.car`:
+
+```lua
+car:kick(v3(0, 6000, 0))                    -- Ns: 6000 Ns lift 1500 kg with 4 m/s
+car:kick(v3(3000, 0, 0), car.car:point(v3(0, 0.5, 2)))   -- against the tail, it turns
+car:force(v3(0, 0, -8000))                  -- N, every frame: a rocket, a magnet, a gust
+car:torque(v3(0, 20000, 0))                 -- Nm, every frame
+car:push(v3(0, 0, 5))                       -- adds 5 m/s, whatever it weighs
+car.speed = v3(0, 0, -20)                   -- sets the speed, car.spin how it turns
+```
+
+The tyres, springs and helpers of the car answer in the same step, so a weak force on a standing car is held by its tyres. A push alone does no damage and reports no `crash`. A car that follows a recording or the computer of another player cannot be pushed, a line in the log says so once: push it where it is driven. `world:blast` throws loose bodies, not cars; add a `kick` for those.
 
 ## Getting in
 

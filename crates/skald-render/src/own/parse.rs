@@ -142,6 +142,9 @@ fn tokens(t: &str) -> Vec<Token<'_>> {
     out.extend(from.map(|f| (&t[f..], f)));
     out
 }
+pub(super) fn asks_road(t: &str) -> bool {
+    tokens(&bare(t)).iter().any(|t| t.0.ends_with(".rubber") || t.0.ends_with(".dry"))
+}
 fn line(t: &str, at: usize) -> usize {
     t[..at].matches('\n').count() + 1
 }

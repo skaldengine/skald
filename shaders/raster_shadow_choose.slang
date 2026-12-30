@@ -112,7 +112,7 @@ void pick_shadows(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint state = state_of(s, i, m, c, v.x >> 24);
     if (state == LEFT_OUT) return;
     if (!given(i.skinned) && !meets(s, obj_center(i, c.sphere), c.sphere.w * i.scale)) return;
-    bool cut = i.dissolve != 0;
+    bool cut = i.dissolve != 0 && (i.flags & I_SHEER) == 0;
     if ((i.flags & (I_GLASS | I_CUT)) != 0) {
         uint flags = view(here().materials, i.materials[c.counts >> 16]).flags;
         if ((i.flags & I_GLASS) != 0 && (flags & M_GLASS) != 0) return;

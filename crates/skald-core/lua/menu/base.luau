@@ -91,7 +91,7 @@ function B.device()
     return if not i then nil elseif i.pad then "pad" else "keys"
 end
 
-local spots, grip = {}, nil
+local spots, grip, moved = {}, nil, focus.mouse()
 function B.spot(x, y, w, h, f)
     f.x, f.y, f.w, f.h = x, y, w, h
     table.insert(spots, f)
@@ -101,12 +101,11 @@ local function mouse(n)
     local x, y = input.pointer_x, input.pointer_y
     if B.device() == "pad" then x = nil end
     n.mouse = x ~= nil
+    n.moved = moved(x, y, n.x ~= 0 or n.y ~= 0)
     if not x then
         grip = nil
         return
     end
-    n.moved = math.abs(x - (B.px or x)) + math.abs(y - (B.py or y)) > 0.5
-    B.px, B.py = x, y
     if grip then
         if n.held then
             grip.drag(x, y)
@@ -216,6 +215,7 @@ function B.push(page)
     if #B.stack == 1 then
         if was then finish() end
         B.a, held, spots = 0, {}, {}
+        moved(nil)
         from = page.by and page.by.input
         begin(page.live)
         input:seize()

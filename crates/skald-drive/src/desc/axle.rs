@@ -11,7 +11,11 @@ pub struct AxleDesc {
     #[serde(default)]
     pub wheel: String,
     #[serde(default)]
+    pub wheel_left: String,
+    #[serde(default)]
     pub caliper: String,
+    #[serde(default)]
+    pub caliper_left: String,
     pub tyre: String,
     pub spring: f32,
     pub damping: [f32; 2],
@@ -34,7 +38,29 @@ impl AxleDesc {
         ensure!(self.travel.iter().all(|t| *t > 0.003), "{n}.travel is [in, out] in metres, both above 0.003");
         ensure!(self.damping.iter().all(|d| *d >= 0.0), "{n}.damping is [in, out], both 0 or above");
         ensure!(self.bar >= 0.0, "{n}.bar has to be 0 or above");
+        for (key, right, left) in
+            [("wheel", &self.wheel, &self.wheel_left), ("caliper", &self.caliper, &self.caliper_left)]
+        {
+            ensure!(
+                left.is_empty() || !right.is_empty(),
+                "{n}.{key}_left is the model of the left side only, name the one of the right side as {n}.{key}"
+            );
+        }
         Ok(())
+    }
+    pub fn has_left(&self) -> bool {
+        !self.wheel_left.is_empty() || !self.caliper_left.is_empty()
+    }
+    pub fn turns_over(&self, wheel: bool) -> bool {
+        if wheel { self.wheel_left.is_empty() } else { self.caliper_left.is_empty() }
+    }
+    pub fn shown(&self, wheel: bool, left: bool) -> &String {
+        match (wheel, left && !self.turns_over(wheel)) {
+            (true, false) => &self.wheel,
+            (true, true) => &self.wheel_left,
+            (false, false) => &self.caliper,
+            (false, true) => &self.caliper_left,
+        }
     }
 }
 impl SteerDesc {

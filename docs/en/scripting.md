@@ -362,7 +362,7 @@ Read only:
 | `e:remove()` | Take it away, with every object below it |
 | `e:rotate(yaw, pitch, roll)` | Set the rotation |
 | `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle, and let go of what they hang on |
-| `e:push(velocity, spin)` | Add to the velocity of a loose body |
+| `e:push(velocity, spin)` | Add to the velocity of a loose body or a [car](cars.md#pushing-a-car) |
 | `e:ignite(pos)`, `e:extinguish()` | Set it on [fire](materials.md#fire), at this place or at its foot, and put it out. `ignite` returns whether it burns now |
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. A boat only loses its deck and goes on floating. |
 | `e:paint{ material = "other", … }` | Exchange materials of this one entity. Every call replaces the whole list, so put all exchanges into one call; `e:paint{}` gives the old ones back. A material the model does not have is an error that names those it has. The wheels of a car are entities of their own, `spawn` with `paint` reaches them too |
@@ -533,7 +533,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `cam.see_through` | Fixed things closer than this distance dissolve in the middle of the image. 0 = off. |
 | `cam.see_plants` | The same only for what sways in the wind: trees, bushes, grass. It can reach further, up to an opponent, without walls and rocks giving way |
 | `cam:mirror{ x, y, w, h }` | A second picture, reversed like a mirror, at this place as shares of the screen. Returns its camera; set `pos`, `target` and `fov` every step. `cam:mirror(nil)` takes it down. `cam.views` does not count it, and there is room for 4 pictures in all |
-| `cam:split(n, …)`, `cam:view(n)`, `cam:hide(e, on)`, `cam.views` | [Split screen](building-blocks.md#skaldplayers): up to 4 pictures, the camera of one of them, what it does not show, and how many there are |
+| `cam:split(n, …)`, `cam:view(n)`, `cam:hide(e, on)`, `cam.views` | [Split screen](building-blocks.md#skaldplayers): up to 4 pictures, the camera of one of them, what it does not show (or fades by a share, `cam:hide(e, 0.6)`), and how many there are |
 | `cam:cut()` | A hard cut. Clears the image history. Call it after every jump, in the same frame: scripts that `wait` run after all `on_tick`, so a camera that moves in `on_tick` has to call it there. |
 | `cam:shake(strength)` | On a split screen every picture shakes, `cam:view(2):shake(…)` only one |
 | `input.x`, `input.y` | Movement, −1…1, forward is `y = 1` |
@@ -550,7 +550,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `input:down(action)` | Held |
 | `input:answer(action, took, why)` | For `skald press`: `true` if your script took the key, `false` if it refused, and a sentence that says why, or a function that returns it. Costs nothing while nobody plays with commands |
 | `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. |
-| `time.now`, `time.dt`, `time.real_dt` | Seconds. `time.now` begins at 0 in every scene and after loading: put into `store` how long something still lasts, not until when |
+| `time.now`, `time.dt`, `time.real_dt` | Seconds. `time.now` begins at 0 in every scene and after loading: put into `store` how long something still lasts, not until when. `time.real_dt` runs on in slow motion and is never more than 0.05, so it does not measure frame rates: [`--bench`](cli.md) does |
 | `time.scale` | Slow motion, 0–4 |
 | `time:hitstop(s)` | Almost stop the world for a moment |
 

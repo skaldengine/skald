@@ -20,6 +20,10 @@ float stroke(float d, float thin, float px) {
     float wide = max(thin, px * .7);
     return smoothstep(wide + px * .5 + thin * .3, wide - px * .3, abs(d)) * min(thin / wide, 1);
 }
+float laid(Scene f, float2 uv, float line_, float along) {
+    float streak = vnoise(float3(uv.x * 5.5, uv.y * .035, 41)) * .6 + vnoise(float3(uv.x * 17, uv.y * .08, 43)) * .4;
+    return max(saturate(line_ * lerp(.5, 3.4, streak)), rubber(f, uv, along));
+}
 void road(inout Work w, inout VOut v) {
     const float LANE = 4.1;
     float2 uv = v.uv, px = float2(abs(w.ux.x) + abs(w.uy.x), abs(w.ux.y) + abs(w.uy.y)) + 1e-4;
@@ -52,7 +56,5 @@ void road(inout Work w, inout VOut v) {
     w.s.base = lerp(w.s.base, float3(.018, .018, .019), tar * .85);
     w.s.rough = lerp(w.s.rough, .66, tar * .8);
     w.s.n = normalize(lerp(w.s.n, w.n, tar * .6));
-    float streak = vnoise(float3(uv.x * 5.5, uv.y * .035, 41)) * .6 + vnoise(float3(uv.x * 17, uv.y * .08, 43)) * .4;
-    float line_ = saturate(v.color.a * lerp(.5, 3.4, streak) * (1 - .5 * fresh));
-    v.color.a = max(line_, rubber(w.f, uv, px.y));
+    v.color.a = laid(w.f, uv, v.color.a * (1 - .5 * fresh), px.y);
 }

@@ -14,7 +14,7 @@ use crate::{
     Instance,
     frame::raster::tests::{fits, number, text, whole},
     gpu_layout::read::Code,
-    view::{I_CLEAR, I_UNSEEN},
+    view::{I_CLEAR, I_SHEER, I_UNSEEN},
 };
 use glam::{Mat4, Vec2, Vec3, Vec4Swizzles};
 use skald_draw::Go;
@@ -212,5 +212,7 @@ fn only_what_changes_the_shadow_gives_a_thing_another_stamp() {
     let turned = Instance::new(4, Mat4::from_rotation_y(0.001) * i.xform);
     assert!(stamp(&i) != 0 && stamp(&i) == stamp(&same) && stamp(&i) != stamp(&turned));
     assert_eq!(stamp(&Instance { prev: Mat4::IDENTITY, ..i.clone() }), 0);
-    assert_eq!(stamp(&Instance { dissolve: 0.2, ..i }), 0);
+    assert_eq!(stamp(&Instance { dissolve: 0.2, ..i.clone() }), 0);
+    let sheer = |dissolve| stamp(&Instance { dissolve, flags: I_SHEER, ..i.clone() });
+    assert!(sheer(-0.2) != 0 && sheer(-0.2) == sheer(-0.7), "a thing that fades in one picture keeps its shadow");
 }

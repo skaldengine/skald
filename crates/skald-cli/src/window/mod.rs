@@ -67,6 +67,8 @@ pub struct Opts {
     pub dev: bool,
     pub mute: bool,
     pub bench: Option<f32>,
+    pub after: f32,
+    pub frames: Option<PathBuf>,
     pub hitches: bool,
     pub bot: Option<String>,
     pub set: Vec<String>,

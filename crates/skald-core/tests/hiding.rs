@@ -2,7 +2,7 @@
 mod support;
 
 use skald_core::{assets::Assets, script::Game};
-use skald_render::I_UNSEEN;
+use skald_render::{I_SHEER, I_UNSEEN, Instance};
 use std::{collections::HashMap, sync::Arc};
 use support::{game, run};
 
@@ -43,16 +43,25 @@ fn stage(name: &str) -> (Assets, Game) {
     run(&mut g, &a, 2);
     (a, g)
 }
-fn gone(g: &Game, view: usize) -> Vec<&'static str> {
+fn seen(g: &Game, view: usize) -> Vec<Instance> {
     let mesh: HashMap<String, u32> = MODELS.iter().zip(0..).map(|(m, k)| (m.to_string(), k)).collect();
     let mut w = g.world.borrow_mut();
     w.look_through(view);
     let all = w.view(&mesh, &Default::default()).instances;
     w.look_through(view);
     assert_eq!(all.len(), 26, "everything stays in the list, for shadows and reflections");
-    let mut gone: Vec<_> = all.iter().filter(|i| i.flags & I_UNSEEN != 0).map(|i| MODELS[i.mesh as usize]).collect();
-    gone.sort_unstable();
-    gone
+    all
+}
+fn names(all: &[Instance], which: impl Fn(&Instance) -> bool) -> Vec<&'static str> {
+    let mut found: Vec<_> = all.iter().filter(|i| which(i)).map(|i| MODELS[i.mesh as usize]).collect();
+    found.sort_unstable();
+    found
+}
+fn gone(g: &Game, view: usize) -> Vec<&'static str> {
+    names(&seen(g, view), |i| i.flags & I_UNSEEN != 0)
+}
+fn sheer(g: &Game, view: usize, share: f32) -> Vec<&'static str> {
+    names(&seen(g, view), |i| i.flags & I_SHEER != 0 && (i.dissolve + share).abs() < 1e-5)
 }
 
 #[test]
@@ -85,4 +94,21 @@ fn the_body_of_a_car_can_go_alone() {
     g.eval("a.unseen = true").unwrap();
     run(&mut g, &a, 1);
     assert_eq!(gone(&g, 0), ["shell"]);
+}
+#[test]
+fn a_share_fades_a_thing_in_one_picture_only() {
+    let (a, mut g) = stage("hidden_share");
+    g.eval("cam:split(2) cam:view(2):hide(flag, 0.4)").unwrap();
+    run(&mut g, &a, 1);
+    assert_eq!(sheer(&g, 1, 0.4), ["flag", "tassel"]);
+    assert!(gone(&g, 1).is_empty() && names(&seen(&g, 0), |i| i.dissolve != 0.0).is_empty());
+    g.eval("cam:view(2):hide(a, 0.7)").unwrap();
+    assert_eq!(sheer(&g, 1, 0.7).len(), 14, "the larger of two shares counts");
+    g.eval("cam:view(2):hide(a, 0) cam:view(2):hide(flag, 1)").unwrap();
+    assert!(names(&seen(&g, 1), |i| i.dissolve != 0.0).is_empty());
+    assert_eq!(gone(&g, 1), ["flag", "tassel"]);
+    for wrong in ["1.5", "-0.1", "0 / 0", "'half'"] {
+        let told = g.eval(&format!("cam:hide(flag, {wrong})")).unwrap_err().to_string();
+        assert!(told.contains("cam:hide: "), "{told}");
+    }
 }

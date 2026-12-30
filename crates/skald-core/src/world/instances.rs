@@ -1,13 +1,14 @@
 use super::{
     Entity, World,
     lens::Gaze,
+    panes::Veil,
     slots::{Apart, Slot},
     things::still::Sort,
 };
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
 use skald_asset::MeshInfo;
-use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, KEYED, MAX_INST, Still, nearest};
+use skald_render::{I_HELD, I_LAMP, I_SHEER, I_TERRAIN, I_UNSEEN, I_WIND, Instance, KEYED, MAX_INST, Still, nearest};
 use skald_work::{each_with, gather, part};
 use std::{collections::HashMap, ops::Range};
 
@@ -30,9 +31,9 @@ impl World {
         moves: Option<u64>,
     ) -> (Vec<Instance>, Still, u32) {
         let white = self.scene.weather.is_some().then(|| self.weather_here().cover());
-        let away = self.hidden_here();
+        let veil = self.veil_here();
         let key = moves.map(|m| (m, white.map(f32::to_bits), self.scene.env.snow_cover.to_bits()));
-        let apart = self.set_apart(&away);
+        let apart = self.set_apart(&veil);
         let (slots, epoch) = self.slots(mesh, key, &apart);
         let still = Still { epoch, stamps: slots.iter().map(|s| s.stamp).collect() };
         let shown = gather(self.entities.len(), CHUNK, |r, out| self.shown(r, &apart, (mesh, slot), out));
@@ -45,11 +46,11 @@ impl World {
         out.resize_with(slots.len() + shown.len(), || Instance::new(0, Mat4::IDENTITY));
         each_with(&mut out, CHUNK / 4, |k, i| match slots.get(k) {
             Some(_) if still.is_same(&old, k) => {}
-            Some(s) => *i = self.placed(&self.standing(s, mesh), None, white, &away),
-            None => *i = self.placed(&shown[k - slots.len()], gaze.as_ref(), white, &away),
+            Some(s) => *i = self.placed(&self.standing(s, mesh), None, white, &veil),
+            None => *i = self.placed(&shown[k - slots.len()], gaze.as_ref(), white, &veil),
         });
         for s in &broken {
-            let like = self.placed(s, gaze.as_ref(), white, &away);
+            let like = self.placed(s, gaze.as_ref(), white, &veil);
             if let Some(w) = self.wrecks.of(s.e) {
                 w.show(mesh, &like, &mut out);
             } else if let Some(hurt) = self.wrecks.cracked(s.e) {
@@ -66,7 +67,7 @@ impl World {
         let left_out = (had - out.len()) as u32;
         (out, if all { still } else { Still::default() }, left_out)
     }
-    fn set_apart(&self, away: &[u32]) -> Apart {
+    fn set_apart(&self, veil: &Veil) -> Apart {
         let sorted = |mut all: Vec<u32>| {
             all.sort_unstable();
             all.dedup();
@@ -75,7 +76,7 @@ impl World {
         let broken = self.wrecks.list.keys().chain(self.wrecks.dents.keys());
         Apart {
             ids: sorted(broken.chain(self.cloths.list.keys()).copied().collect()),
-            changed: sorted(self.keys.ids().chain(away.iter().copied()).collect()),
+            changed: sorted(self.keys.ids().chain(veil.ids()).collect()),
         }
     }
     fn standing(&self, s: &Slot, mesh: &HashMap<String, u32>) -> Shown<'_> {
@@ -123,9 +124,9 @@ impl World {
             out.push(Shown { e, mesh: m, skinned, size: size * thin.0, faint, model });
         }
     }
-    fn placed(&self, s: &Shown, gaze: Option<&Gaze>, white: Option<f32>, away: &[u32]) -> Instance {
+    fn placed(&self, s: &Shown, gaze: Option<&Gaze>, white: Option<f32>, veil: &Veil) -> Instance {
         let mut i = self.instance(s.e, s.mesh, s.skinned, white);
-        if s.e.unseen || away.binary_search(&s.e.id).is_ok() {
+        if s.e.unseen || veil.hides(s.e.id) {
             i.flags |= I_UNSEEN;
         }
         if s.size != 1.0 && s.skinned.is_none() {
@@ -134,6 +135,11 @@ impl World {
         }
         if s.faint > 0.0 && i.dissolve <= 0.0 {
             i.dissolve = (1.0 + i.dissolve) * (1.0 - s.faint) - 1.0;
+        }
+        let share = veil.share(s.e.id);
+        if share > 0.0 && i.dissolve <= 0.0 {
+            i.flags |= if i.dissolve == 0.0 { I_SHEER } else { 0 };
+            i.dissolve = (1.0 + i.dissolve) * (1.0 - share) - 1.0;
         }
         if let (Some(h), Some(g)) = (&s.e.held, gaze) {
             (i.xform, i.rt) = (self.drawn(h, g), false);

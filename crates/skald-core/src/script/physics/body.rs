@@ -43,16 +43,16 @@ impl Nature {
 }
 
 pub(in crate::script) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
-    f.add_field_method_get("speed", |lua, t| with(lua, |w| w.phys.motion(t.0).map(|m| V3(m.0))));
-    f.add_field_method_get("spin", |lua, t| with(lua, |w| w.phys.motion(t.0).map(|m| V3(m.1))));
+    f.add_field_method_get("speed", |lua, t| with(lua, |w| w.motion(t.0).map(|m| V3(m.0))));
+    f.add_field_method_get("spin", |lua, t| with(lua, |w| w.motion(t.0).map(|m| V3(m.1))));
     f.add_field_method_set("speed", |lua, t, v: V3| {
-        with(lua, |w| w.phys.motion(t.0).map_or((), |m| w.phys.impulse(t.0, v.0 - m.0, Vec3::ZERO)))
+        with(lua, |w| w.motion(t.0).map_or((), |m| w.impulse(t.0, v.0 - m.0, Vec3::ZERO)))
     });
     f.add_field_method_set("spin", |lua, t, v: V3| {
-        with(lua, |w| w.phys.motion(t.0).map_or((), |m| w.phys.impulse(t.0, Vec3::ZERO, v.0 - m.1)))
+        with(lua, |w| w.motion(t.0).map_or((), |m| w.impulse(t.0, Vec3::ZERO, v.0 - m.1)))
     });
-    f.add_field_method_get("mass", |lua, t| with(lua, |w| w.phys.motion(t.0).map_or(0.0, |m| m.2)));
-    f.add_field_method_get("asleep", |lua, t| with(lua, |w| w.phys.motion(t.0).is_some_and(|m| m.3)));
+    f.add_field_method_get("mass", |lua, t| with(lua, |w| w.motion(t.0).map_or(0.0, |m| m.2)));
+    f.add_field_method_get("asleep", |lua, t| with(lua, |w| w.motion(t.0).is_some_and(|m| m.3)));
     f.add_field_method_get("broken", |lua, t| with(lua, |w| w.wrecks.list.contains_key(&t.0)));
     f.add_field_method_get("standing", |lua, t| with(lua, |w| w.wrecks.list.get(&t.0).map_or(1.0, |x| x.standing())));
     f.add_field_method_get("down", |lua, t| {
@@ -98,11 +98,9 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         let d: ColliderDesc = lua.from_value(Value::Table(d))?;
         attempt(lua, |w| w.loosen(t.0, d, mass).map_err(err))
     });
-    m.add_method("kick", |lua, t, (j, at): (V3, Option<V3>)| with(lua, |w| w.phys.kick(t.0, j.0, at.map(|a| a.0))));
-    m.add_method("force", |lua, t, (f, at): (V3, Option<V3>)| {
-        with(lua, |w| w.phys.kick(t.0, f.0 * w.dt, at.map(|a| a.0)))
-    });
-    m.add_method("torque", |lua, t, m: V3| with(lua, |w| w.phys.twist(t.0, m.0 * w.dt)));
+    m.add_method("kick", |lua, t, (j, at): (V3, Option<V3>)| with(lua, |w| w.kick(t.0, j.0, at.map(|a| a.0))));
+    m.add_method("force", |lua, t, (f, at): (V3, Option<V3>)| with(lua, |w| w.kick(t.0, f.0 * w.dt, at.map(|a| a.0))));
+    m.add_method("torque", |lua, t, m: V3| with(lua, |w| w.twist(t.0, m.0 * w.dt)));
     m.add_method("nature", |lua, t, o: Table| {
         let n: Nature = lua.from_value(Value::Table(o))?;
         attempt(lua, |w| w.change_nature(t.0, |d| n.put(d)).map_err(err))

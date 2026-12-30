@@ -180,7 +180,7 @@ impl UserData for Ent {
             let s = s.map_or(Vec3::ZERO, |s| s.0);
             with(lua, |w| match w.is_flat() {
                 true => w.push2(t.0, v.0.truncate(), s.z),
-                false => w.phys.impulse(t.0, v.0, s),
+                false => w.impulse(t.0, v.0, s),
             })
         });
         m.add_method("collider", |lua, t, on: bool| {

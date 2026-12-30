@@ -54,3 +54,38 @@ fn wheels(g: &Game) -> Vec<Mat4> {
     let v = w.garage.as_ref().unwrap().cars.values().next().unwrap();
     v.wheels.iter().map(|id| w.get(*id).unwrap().prev).collect()
 }
+
+#[test]
+fn a_script_pushes_a_car_like_any_loose_body() {
+    let a = game("pushed", &[("scenes/s.toml", SCENE), ("scripts/s.luau", SCRIPT), ("cars/own.toml", CAR)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 400);
+    assert_eq!(g.eval("return car.asleep").unwrap(), "true");
+    let mut after = |code: &str, frames: usize, says: &str| -> f32 {
+        g.eval(code).unwrap();
+        run(&mut g, &a, frames);
+        g.eval(&format!("return {says}")).unwrap().parse().unwrap()
+    };
+    let stood = after("", 1, "car.pos.y");
+    let up = after("car:kick(v3(0, car.mass * 4, 0))", 1, "car.speed.y");
+    assert!((3.0..4.5).contains(&up), "{up}");
+    assert!(after("", 15, "car.pos.y") > stood + 0.4);
+    after("", 300, "car.pos.y");
+    assert!(after("car:push(v3(3, 0, 0))", 1, "car.speed.x") > 2.0);
+    after("", 300, "car.pos.y");
+    assert!(after("car:torque(v3(0, 1e6, 0))", 1, "car.spin.y") > 1.0);
+    after("", 300, "car.pos.y");
+    assert!(after("car.speed = car.car.forward * 10", 1, "car.car.speed") > 9.0);
+    let still = after("car.car:place(v3(0, 0, 0), 0, 0) car:push(v3(0 / 0, 0, 0))", 5, "car.speed.x");
+    assert!(still.abs() < 0.5, "{still}");
+}
+#[test]
+fn a_push_beside_the_middle_turns_the_car() {
+    let a = game("beside", &[("scenes/s.toml", SCENE), ("scripts/s.luau", SCRIPT), ("cars/own.toml", CAR)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 60);
+    g.eval("car:kick(v3(0, 0, -car.mass), car.pos + v3(1, 0.4, 0))").unwrap();
+    run(&mut g, &a, 1);
+    let spin: f32 = g.eval("return car.spin.y").unwrap().parse().unwrap();
+    assert!(spin > 0.1, "a push on the right turns it to the left: {spin}");
+}

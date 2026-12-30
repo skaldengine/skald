@@ -92,9 +92,11 @@ fn apart(s: &OwnShader, d: &MaterialDesc) -> Option<String> {
              shader gets a plain surface",
             d.special
         ),
-        "road" => {
-            "a road mixes in the tracks of its cars after its layers. Remove `special`, or remove `shader`".into()
-        }
+        "road" if !flat => format!(
+            "on a road a shader can only have `surface`, because wheels stand on its shape. Remove `move` and `hole` \
+             from {}",
+            s.label
+        ),
         _ if d.painted().is_some() => {
             "paint has a clear coat that a shader of the game does not know. Remove `paint`, or remove `shader`".into()
         }

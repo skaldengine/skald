@@ -3,7 +3,7 @@ use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
 use skald_gpu::Swapchain;
-use skald_render::{Camera, FLOWS, I_HELD, I_UNSEEN, Overlay, Still, View};
+use skald_render::{Camera, FLOWS, I_HELD, I_SHEER, I_UNSEEN, Overlay, Still, View};
 use skald_work::part;
 use std::time::Duration;
 
@@ -110,7 +110,10 @@ impl Engine {
             (v.cam.see_through, v.cam.see_plants) = (0.0, 0.0);
             v.fade = 1.0;
             v.cam.roll = 0.0;
-            v.instances.iter_mut().for_each(|i| i.flags &= !I_UNSEEN);
+            for i in &mut v.instances {
+                i.dissolve = if i.flags & I_SHEER == 0 { i.dissolve } else { 0.0 };
+                i.flags &= !(I_UNSEEN | I_SHEER);
+            }
             v.still = Still::default();
             w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0], 0);
         }
