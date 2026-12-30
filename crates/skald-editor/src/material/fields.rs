@@ -123,6 +123,7 @@ const STACK: &[(&str, &str, Hint)] = &[
     ("coat", "Shiny film on top", Range(0.0, 1.0, "")),
     ("lip", "Looks thick at its edge", Range(0.0, 1.0, "")),
     ("cloth", "Soft sheen", Auto),
+    ("far", "Ends at", Log(1.0, 1000.0, " m")),
 ];
 const TABLES: [(&str, &str); 3] = [("a", "Base layer"), ("b", "Second layer"), ("c", "Rock on slopes, fine structure")];
 

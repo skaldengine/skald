@@ -224,6 +224,7 @@ where = [{ by = "ground", from = 0.9, to = 0.1 }, { by = "relief", from = 0.9, t
 | `coat` | 0 | 0–1: clear film on top, smooth and shiny: ice, varnish, slime |
 | `lip` | 0 | 0–1: how thick the layer looks at its edge, by a shadow on what lies below: plaster 0.8, peeling paint 0.4. Reaches as far as the ramp of the conditions |
 | `cloth` | false | Soft sheen at grazing angles: felt, down, dry moss |
+| `far` | 0 | Metres from the camera at which the layer ends, 0 = never. See [Layers that end](#layers-that-end-at-a-distance) |
 
 A condition is `{ by, from, to, size }`. Where the value is `from` the layer is absent, where it is `to` it is complete, with a ramp in between. `from` may be the larger of the two, but not equal to `to`. `size` is 1 if it is not set, the other three are required.
 
@@ -241,6 +242,27 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 | `seed` | Random number of the entity, 0–1: `from = 0.6, to = 0.7` gives the layer to every third thing |
 
 All materials without a [shader of their own](shaders.md) run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. As long as something in the scene wears a material with paint, `fabric`, layers, or `depth` without `uv`, a larger version of the shader runs as well, but only for the pixels that show such a material; the smaller one draws the rest. One character in `fabric` in front of a wide landscape therefore no longer makes the landscape dearer: 1.9 ms less than when the larger version drew everything (1920×1080, Arc A750). Scenes without such materials run the smaller one alone, whatever else the game contains. Reflections and bounced light see `a` and `b` only.
+
+### Layers that end at a distance
+
+Cracks in bark or grit in joints are smaller than a pixel from some way off, but still cost their time on every pixel. `far` ends a layer there:
+
+```toml
+[bark]
+a = { set = "oak_bark", size = 1.2 }
+
+[[bark.layers]]                     # lichen in the cracks, nobody sees it from 25 m
+a = { set = "lichen", size = 0.4 }
+where = [{ by = "relief", from = 0.5, to = 0.2 }]
+far = 25
+```
+
+- **It fades out.** Over the last fifth of the way the layer gets thinner, here from 20 to 25 m, so nothing jumps while the camera moves.
+- **A long lens sees it further away.** The metres hold for a `fov` of 50 and everything wider. With a narrower one the distance grows as much as things get larger in the picture: at a `fov` of 25 the layer ends at 53 m instead of 25.
+- **It saves the most when all layers of a material have it.** Beyond the largest `far` such a pixel is drawn like one without layers, by the smaller shader. One layer without `far` keeps the whole material in the larger one, then only the time for the layer itself is saved. The same goes for `paint`, `fabric`, `groom`, `depth` without `uv`: they need the larger shader at any distance.
+- **What gives a surface its colour should not end.** Moss over half a roof, snow or plaster would be missing from afar, and the surface changes its colour on the way there. Leave out `far` for such a layer, or put its colour into `tint` of `a`.
+
+Reflections and bounced light show no layers at any distance, so nothing changes there. `skald perf savings --of materials_slim` says what the smaller shader is worth in your view.
 
 `skald set` and `skald variants` reach every key of the material itself, such as `material.wall.a.size` or `material.wall.moss`, but not those of a layer in the list. Edit the file for that, it takes effect as fast.
 
@@ -584,6 +606,8 @@ The model is prepared again once when the key is added or removed. Models withou
 | `Material 'x': 9 layers, at most 8 are possible` | | Put what never shows together into another material |
 | `Material 'x': layer 1: 'from' and 'to' of a condition must differ` | An edge without a ramp | 0.01 apart is enough |
 | `Material 'x': layer 1: 'size' of a condition must be above 0` | | |
+| `Material 'x': layer 1: 'far' is the distance in metres at which the layer ends. …` | A negative number | `far = 25`, or leave it out |
+| A thing changes its colour while the camera moves away | A layer with [`far`](#layers-that-end-at-a-distance) covers much of it | Leave out `far` for that layer |
 | `Material 'x': relief does not work together with grain. Remove one of the two` | | `depth` instead of `relief` |
 | `Material 'x': paint does not go together with special = "…"`, `Material 'x': fabric goes together neither with paint nor with special = "…"` | Each of them replaces the whole surface | Two materials |
 | `Material 'x': fabric.thread is in metres and must be between 0.0001 and 0.1, it is 1.5` | Millimetres were meant | `0.0015` |
@@ -610,7 +634,7 @@ The model is prepared again once when the key is added or removed. Models withou
 
 ## What it costs, what it cannot do
 
-- Layers are computed once for each pixel they cover. `skald perf` shows them in `materials`. The first material in a scene with layers, `fabric` or `paint` brings the larger shader, the next ones cost only their pixels.
+- Layers are computed once for each pixel they cover. `skald perf` shows them in `materials`. The first material in a scene with layers, `fabric` or `paint` brings the larger shader, the next ones cost only their pixels. A layer that only shows close up ends with [`far`](#layers-that-end-at-a-distance).
 - Textures cost memory once per set, however many materials use it. `--px 2048` has four times the pixels of 1024. Give that to what the camera comes close to, see [Memory](performance.md#memory).
 - `relief` makes geometry near the camera and shows up in `geometry`. A floor seen from standing height rarely needs it, a kerb seen from the side does.
 - Contact with the ground needs a ground of `special = "terrain"`. On a floor of planks nothing climbs up, and in reflections it is missing.

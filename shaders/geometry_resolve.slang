@@ -30,8 +30,13 @@ void resolve_rich_marked(uint3 id: SV_DispatchThreadID) {
     STUCK = true;
     pixel(id);
 }
-bool theirs(Instance* i, Cluster c) {
-    return ((pc.f->materials[i->materials[c.counts >> 16]].flags & M_RICH) != 0) != RICH;
+bool layered_at(Material* m, uint2 px) {
+    if ((m->flags & M_RICH) == 0) return false;
+    if (m->ends <= 0 || !saves(pc.f, T_MATERIALS_SLIM)) return true;
+    return layered(view(pc.f), m->ends, px, T2[pc.level].Load(int3(px, 0)).x);
+}
+bool theirs(Instance* i, Cluster c, uint2 px) {
+    return layered_at(pc.f->materials + i->materials[c.counts >> 16], px) != RICH;
 }
 bool owned(Instance* i, Cluster c) {
     return (i->flags & I_OWN) != 0
@@ -87,7 +92,7 @@ void pixel(uint3 id) {
 #ifndef OWN
         if (owned(i, sl.c)) return;
 #endif
-        if (split && theirs(i, sl.c)) return;
+        if (split && theirs(i, sl.c, id.xy)) return;
         [loop]
         for (uint n0 = 0; n0 < 3; n0++) {
             e[n0] = patch_corner(p, grid_corner(n - 1 & 127, n0), now[n0], old[n0]);
@@ -100,7 +105,7 @@ void pixel(uint3 id) {
 #ifndef OWN
         if (owned(i, sl.c)) return;
 #endif
-        if (split && theirs(i, sl.c)) return;
+        if (split && theirs(i, sl.c, id.xy)) return;
         k = slab_tri(m, sl, n - 1 & 127);
         [loop]
         for (uint n0 = 0; n0 < 3; n0++) {

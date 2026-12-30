@@ -59,7 +59,8 @@ impl Resources {
             let (name, d) = &self.descs[i];
             if d.every_layer().any(|l| l.set == set) {
                 let (at, n) = (self.materials[i].stack, self.materials[i].stack_n);
-                self.materials[i] = MaterialGpu { stack: at, stack_n: n, ..self.material(name, d)? };
+                let ends = stack::ends(&d.layers);
+                self.materials[i] = MaterialGpu { stack: at, stack_n: n, ends, ..self.material(name, d)? };
                 rich::mark(&mut self.materials[i]);
                 for (k, l) in d.layers.iter().enumerate() {
                     self.materials[at as usize + k] = stack::row(l, self.layer(name, d, &l.a)?.0);
@@ -75,6 +76,7 @@ impl Resources {
         for (i, (name, d)) in descs.iter().enumerate() {
             stack::check(name, &d.layers)?;
             (out[i].stack, out[i].stack_n) = (out.len() as u32, d.layers.len() as u32);
+            out[i].ends = stack::ends(&d.layers);
             for l in &d.layers {
                 out.push(stack::row(l, self.layer(name, d, &l.a)?.0));
             }
@@ -130,6 +132,7 @@ impl Resources {
             relief: relief(d),
             pane: d.pane.clamp(0.0, 1.0),
             rain: d.rain,
+            ends: 0.0,
             glass: row,
             paint: match (&lack, cloth, &d.groom) {
                 (Some(p), ..) => paint::row(name, p)?,

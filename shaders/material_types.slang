@@ -36,6 +36,7 @@ struct Material {
     float relief;
     float pane;
     float rain;
+    float ends;
     Glass glass;
     Paint paint;
 };
