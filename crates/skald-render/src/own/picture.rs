@@ -105,7 +105,7 @@ mod tests {
     use super::{super::ShaderFile, *};
     fn file(name: &str, text: &str) -> (ShaderFile, String) {
         (
-            ShaderFile { name: name.into(), path: name.into(), label: name.into(), text: None, on: crate::On::Both },
+            ShaderFile { name: name.into(), path: name.into(), label: name.into(), text: None, on: crate::On::ANY },
             text.into(),
         )
     }

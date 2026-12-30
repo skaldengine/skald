@@ -31,7 +31,7 @@ own::Point own_point(Work w, VOut v) {
     }
     return p;
 }
-enum Whose { ANY, GROUND, THING };
+enum Whose { LAND, GROUND, THING };
 float3 own_change<let W : Whose>(Frame* f, uint nr, uint at, own::Point p, float3 n, inout Surf a) {
     own::Surface s;
     s.color = a.base;
@@ -46,7 +46,7 @@ float3 own_change<let W : Whose>(Frame* f, uint nr, uint at, own::Point p, float
     else if (W == Whose.THING)
         own_thing_of(f, nr, at, s, p);
     else
-        own_surface_of(f, nr, at, s, p);
+        own_land_of(f, nr, at, s, p);
     a.base = max(s.color, 0);
     a.n = own_safe(s.normal, n);
     a.rough = saturate(s.rough);
@@ -82,7 +82,7 @@ float3 own_ground(Work w, float3 world, uint id, inout Surf s) {
     p.normal = w.n;
     p.color = 1;
     own_soil(p, w.f, w.wx, w.wy);
-    return own_change<Whose.ANY>(w.f, uint(h.x), uint(h.y), p, w.n, s);
+    return own_change<Whose.LAND>(w.f, uint(h.x), uint(h.y), p, w.n, s);
 }
 float3 own_safe(float3 n, float3 other) {
     float l = length(n);

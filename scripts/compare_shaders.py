@@ -37,7 +37,7 @@ void water(inout Water w, Point p, Values v) { w.glow = v.rim * map(p.world); }
 """
 CASE = "{ switch (nr) { case 1: %s own::s_sample::%s(%s own::s_sample::load_values(f, at)); break; } %s }\n"
 HEAD = "Frame* f, uint nr, uint at"
-for name in ("surface", "ground", "thing", "decal"):
+for name in ("surface", "ground", "thing", "land", "decal"):
     GAME += f"void own_{name}_of({HEAD}, inout own::Surface s, own::Point p) " + CASE % ("", "surface", "s, p,", "")
 GAME += f"void own_water_of({HEAD}, inout own::Water w, own::Point p) " + CASE % ("", "water", "w, p,", "")
 GAME += f"float3 own_move_of({HEAD}, own::Point p) " + CASE % ("return", "move", "p,", "return 0;")
@@ -50,12 +50,14 @@ BEND = """[shader("compute")] [numthreads(64, 1, 1)]
 void own_bend(uint3 g: SV_GroupID, uint t: SV_GroupIndex) { bend(g, t); }
 """
 LAND = """[shader("compute")] [numthreads(8, 8, 1)]
-void resolve_land_own(uint3 id: SV_DispatchThreadID) { STUCK = true; land_pixel(id); }
+void resolve_land_own(uint3 id: SV_DispatchThreadID) { STUCK = false; land_pixel(id); }
+[shader("compute")] [numthreads(8, 8, 1)]
+void resolve_land_own_stuck(uint3 id: SV_DispatchThreadID) { STUCK = true; land_pixel(id); }
 """
 TWINS = [
     ("geometry", "ms mesh, ms_cut mesh, fs_cut fragment", ""),
     ("geometry", "resolve_own_large compute", LARGE),
-    ("land", "resolve_land_own compute", LAND),
+    ("land", "resolve_land_own compute, resolve_land_own_stuck compute", LAND),
     ("own_bend", "own_bend compute", BEND),
     ("rt", "lighting compute", ""),
     ("water", "shade_water compute", ""),

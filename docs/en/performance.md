@@ -27,7 +27,7 @@ Eleven more values exist only for trying things out, through `skald set`. They l
 | `quality.scale` | 0.67 | Internal resolution, 0.33 to 1. Setting it turns the automatic resolution off. |
 | `quality.gi` | true | Indirect light |
 | `quality.cache` | false | Indirect light is remembered in the world, see [Architecture](architecture.md#remembered-light). Off: every ray estimates it. Costs 0.5 to 0.8 ms and 20 MB. New and not yet better than off everywhere, therefore off |
-| `quality.masses_ms` | 8 | Milliseconds that `select`, `geometry` and `recheck` may take together, 0 = no limit. Above it trees [become pictures](land.md#distant-trees) closer to the camera, and if that is not enough, fewer plants of a landscape stand at once, down to 40 percent. Both happen slowly, over seconds. 6 at `low`, 7 at `medium`, 12 at `ultra`, no limit at `cinematic` and in pictures that stand alone |
+| `quality.masses_ms` | 8 | Milliseconds that `select`, `geometry` and `recheck` may take together, 0 = no limit. Above it trees [become pictures](land.md#distant-trees) closer to the camera, near trees of a landscape get coarser, or fewer plants of it stand at once, down to 40 percent. The engine tries one after the other, a step takes about two seconds, and what does not save time is taken back. 6 at `low`, 7 at `medium`, 12 at `ultra`, no limit at `cinematic` and in pictures that stand alone |
 | `quality.crowd` | false | People and swarms of a [simulation](simulation.md#looks) beyond about 116 m become one field: the processor touches them once per step of the simulation, the card moves them in between. New and not yet measured, therefore off |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.fade` | 0.15 | Seconds a level of detail takes to fade into the next, 0 = at once. 0 at `low` |
@@ -71,7 +71,8 @@ skald perf --at gate --memory
   "clusters": 43587,
   "triangles": 1803454,
   "vram_mb": [5677, 7007],
-  "geometry": { "pages": [2210, 3584, 8192], "missing": 0, "coarser": 1.0, "ray_parts": 412, "ray_mb": 310, "lists_full": 0.21, "fading": 940, "tree_pictures": 5200 },
+  "geometry": { "pages": [2210, 3584, 8192], "missing": 0, "coarser": 1.0, "ray_parts": 412, "ray_mb": 310, "lists_full": 0.21, "fading": 940, "tree_pictures": 5200,
+    "eased": { "pictures": [0.5, 0.33], "coarser": [0.0, 0.26], "fewer": [0.0, 0.14] } },
   "lights": { "on": 28, "near": 12, "visible": 3 },
   "warnings": []
 }
@@ -79,7 +80,7 @@ skald perf --at gate --memory
 
 This example shows the format and is shortened. It is not a benchmark.
 
-`geometry` shows the state of streaming: pages in use, pages there is memory for now, and at most; `missing` pages on their way; `coarser` above 1 means that memory is short and detail was reduced; `lists_full` above 1 means that something is missing in the picture; `fading` clusters are drawn twice because their level of detail is changing, about 3 percent of all at most; `tree_pictures` are distant trees drawn as [pictures](land.md#distant-trees).
+`geometry` shows the state of streaming: pages in use, pages there is memory for now, and at most; `missing` pages on their way; `coarser` above 1 means that memory is short and detail was reduced; `lists_full` above 1 means that something is missing in the picture; `fading` clusters are drawn twice because their level of detail is changing, about 3 percent of all at most; `tree_pictures` are distant trees drawn as [pictures](land.md#distant-trees); `eased` is what [`quality.masses_ms`](#what-the-engine-does-by-itself) does at the moment: how far trees are turned into pictures earlier, near trees made coarser and plants thinned out, from 0 to 1, and beside it which share of the time of `select`, `geometry` and `recheck` each of them would save if it was used fully. Before it has tried one, that share is only a guess: 0.33, 0.26 and 0.14.
 
 Look at `budget_ms` first, then at the pass at the top of the list. `fps_possible` counts GPU time only. `world (rt)` and `fog` run [beside the geometry](graphics-cards.md#work-beside-drawing) on most cards. The passes then add up to more than `gpu_ms`, and geometry gets a little slower while the frame gets faster.
 

@@ -8,10 +8,15 @@ pub use draw::Pipes;
 pub use drawn::Drawer;
 
 use super::{T_FAR, eye::Eye};
-use crate::{Renderer, View, gpu_types::FrameGpu, res::Resources};
+use crate::{
+    Renderer, View,
+    gpu_types::FrameGpu,
+    res::{GpuMesh, Resources},
+};
 use anyhow::Result;
 use budget::Budget;
 use bytemuck::{Pod, Zeroable};
+use glam::Vec3;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, Image, ImageDesc, Pipelines, vk};
 
 const SIDE: u32 = 8;
@@ -23,6 +28,8 @@ const MIPS: u32 = 5;
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct PortraitGpu {
     ball: [f32; 4],
+    low: [f32; 4],
+    high: [f32; 4],
     color: u32,
     shape: u32,
     inner: u32,
@@ -80,7 +87,8 @@ impl Renderer {
             return Ok(());
         }
         if self.live && !shared && (v.growth.is_some() || p.is_used()) {
-            p.budget.step(&self.gpu.timings.lock(), self.quality.masses_ms, v.dt);
+            let scene = [(eye.res.x * eye.res.y) as u32, p.sheets.iter().filter(|s| s.shown).count() as u32];
+            p.budget.step(&self.gpu.timings.lock(), self.quality.masses_ms, v.dt, scene);
         }
         p.wish(&mut self.res, v, eye, now, !self.live)?;
         if !p.is_used() {
@@ -93,6 +101,12 @@ impl Renderer {
     }
     pub fn plants_left(&self) -> f32 {
         self.portraits.budget.plants()
+    }
+    pub fn tree_detail(&self) -> f32 {
+        self.portraits.budget.detail()
+    }
+    pub fn eased(&self) -> [[f32; 2]; 3] {
+        self.portraits.budget.state()
     }
     pub fn grass_near(&self) -> f32 {
         if self.gpu.draws_with_rays() { 0.0 } else { self.quality.grass }
@@ -137,6 +151,10 @@ impl Portraits {
         Ok(())
     }
 }
+fn around(m: &GpuMesh) -> [Vec3; 2] {
+    let parts = m.model.iter().flat_map(|m| &m.parts);
+    parts.fold([m.min, m.max], |[low, high], p| [low.min(p.min.into()), high.max(p.max.into())])
+}
 impl Sheet {
     fn new(gpu: &Gpu, res: &Resources, mesh: u32, now: u64, light: bool) -> Result<Self> {
         use vk::Format as F;
@@ -149,7 +167,8 @@ impl Sheet {
         ];
         let m = &res.meshes[mesh as usize];
         let [color, shape, inner] = [0, 1, 2].map(|k: usize| images[k].tex);
-        let gpu = PortraitGpu { ball: m.gpu.sphere, color, shape, inner, material: res.leaves(m) };
+        let [low, high] = around(m).map(|p| (p - m.center).extend(0.0).into());
+        let gpu = PortraitGpu { ball: m.gpu.sphere, low, high, color, shape, inner, material: res.leaves(m) };
         let looks = res.looks();
         Ok(Self {
             mesh,

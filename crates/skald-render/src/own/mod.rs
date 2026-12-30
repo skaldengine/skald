@@ -97,8 +97,8 @@ impl OwnShader {
     pub fn parts(&self) -> (&str, Option<&str>) {
         self.name.split_once(':').map_or((self.name.as_str(), None), |(f, v)| (f, Some(v)))
     }
-    fn place(&self) -> (bool, On, &str) {
-        (!(self.does.things() || self.does.water || self.does.decal), self.on, &self.name)
+    fn place(&self) -> (bool, u8, &str) {
+        (!(self.does.things() || self.does.water || self.does.decal), self.on.rank(), &self.name)
     }
     fn space(&self) -> String {
         match self.parts() {

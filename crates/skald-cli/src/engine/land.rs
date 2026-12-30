@@ -95,6 +95,7 @@ impl Ground {
         let shown = LandShown {
             amount: r.quality.plants,
             share: r.plants_left(),
+            detail: r.tree_detail(),
             near: r.grass_near(),
             cut: w.scape.as_ref().map_or(&none, |s| &s.gone),
             yards: w.scape.as_ref().map_or(&empty, |s| s.yards()),

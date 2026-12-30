@@ -109,9 +109,13 @@ fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) 
         )
     });
     own.made.insert("own_resolve.slang".into(), twin("geometry.slang") + &resolve.concat());
-    let land = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_land_own(uint3 id: SV_DispatchThreadID) \
-                {\n    STUCK = true;\n    land_pixel(id);\n}\n";
-    own.made.insert("own_land.slang".into(), twin("land.slang") + land);
+    let land = [("resolve_land_own", false), ("resolve_land_own_stuck", true)].map(|(name, on)| {
+        format!(
+            "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid {name}(uint3 id: SV_DispatchThreadID) {{\n    STUCK = \
+             {on};\n    land_pixel(id);\n}}\n"
+        )
+    });
+    own.made.insert("own_land.slang".into(), twin("land.slang") + &land.concat());
     if cut {
         own.made.insert("own_draw.slang".into(), twin("geometry.slang"));
         for e in DRAW {
@@ -134,7 +138,7 @@ mod tests {
     fn own(all: [&str; 2]) -> Own {
         let file = |(text, name): (&str, &str)| {
             let label = format!("shaders/{name}.slang");
-            (ShaderFile { name: name.into(), path: name.into(), label, text: None, on: crate::On::Both }, text.into())
+            (ShaderFile { name: name.into(), path: name.into(), label, text: None, on: crate::On::ANY }, text.into())
         };
         Shelf::read(all.into_iter().zip(["moss", "rust"]).map(file).collect()).own().unwrap()
     }
@@ -152,6 +156,34 @@ mod tests {
         let at = game.find("bool own_plain").unwrap();
         assert_eq!(game[at..].split("\n}").next().unwrap().matches("return true;").count(), 1);
         assert!(!game.contains("#pragma rays"));
+    }
+    #[test]
+    fn the_step_of_a_land_knows_only_what_its_grounds_wear() {
+        let on = |land, terrain, things| crate::On { land, terrain, things };
+        let all = [
+            ("wall", on(false, false, true)),
+            ("meadow", on(true, false, false)),
+            ("gravel", on(true, false, true)),
+            ("sand", on(false, true, false)),
+            ("moss", on(true, true, true)),
+        ];
+        let file = |(name, on): (&str, crate::On)| {
+            let text = "void surface(inout Surface s, Point p, Values v) {}";
+            let f = ShaderFile { name: name.into(), path: name.into(), label: name.into(), text: None, on };
+            (f, text.into())
+        };
+        let own = Shelf::read(all.into_iter().map(file).collect()).own().unwrap();
+        let game = &own.made[GAME];
+        let known = |of: &str| -> Vec<&str> {
+            let text = game.split(&format!("void own_{of}_of(")).nth(1).unwrap().split("\n}").next().unwrap();
+            let names = text.split("own::s_").skip(1).step_by(2);
+            names.map(|t| t.split("::").next().unwrap()).collect()
+        };
+        assert_eq!(known("surface"), ["meadow", "sand", "moss", "gravel", "wall"]);
+        assert_eq!(known("land"), ["meadow", "moss", "gravel"]);
+        assert_eq!(known("ground"), ["sand", "moss"]);
+        assert_eq!(known("thing"), ["moss", "gravel", "wall"]);
+        assert!(own.made["own_land.slang"].contains("resolve_land_own_stuck"));
     }
     #[test]
     fn a_piece_of_the_interface_has_a_step_of_its_own() {
