@@ -223,7 +223,7 @@ The films are too large for Git: they come from `site-films.zip` beside release 
 
 The guides, *Your first 3D game* and its neighbours, are followed to the letter by `scripts/check_guides.py`. The first line of every block of code there says into which file it belongs. If you change one, run the script.
 
-Some sentences are waiting to be replaced at the next release: links to the download, the number of the version, notes that something is only in the nightly. `scripts/next_release.toml` lists them, and `python scripts/next_release.py SIZE=140` puts all of them in at once, with the size of the download for Windows in MB. The automatic build stops if one of them has changed, then change it there as well. It also stops if a line that is not in the list names the last version or says that something waits for the next one. Either it gets a `[[text]]`, or a `[[stays]]` if it is true after the release too.
+Some sentences are waiting to be replaced at the next release: links to the download, the number of the version, notes that something is only in the nightly. `scripts/next_release.toml` lists them, and `python scripts/next_release.py` puts all of them in at once. The automatic build stops if one of them has changed, then change it there as well. It also stops if a line that is not in the list names the last version or says that something waits for the next one. Either it gets a `[[text]]`, or a `[[stays]]` if it is true after the release too.
 
 ## Licence
 
