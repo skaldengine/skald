@@ -43,7 +43,9 @@ impl<'a> Facing<'a> {
                 return *j;
             }
             *made.entry((at, *j)).or_insert_with(|| {
-                verts.push(Vertex { pos, ..turned });
+                let own = verts[at as usize].color;
+                let color = if own == self.s.verts[*i as usize].color { turned.color } else { own };
+                verts.push(Vertex { pos, color, ..turned });
                 verts.len() as u32 - 1
             })
         };

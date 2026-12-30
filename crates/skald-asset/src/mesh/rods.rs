@@ -126,7 +126,7 @@ impl<'a> Rods<'a> {
         moved.retain(|(i, _)| !here.contains_key(&self.fill.part(&[*i])));
         let mut parts = if rest.is_empty() { vec![] } else { split(&rest, self.vd) };
         let mut stands: Vec<(u32, f32)> = here.keys().map(|k| (*k, 0.0)).collect();
-        let (mut idx, mut verts) = (vec![], 0);
+        let (mut idx, mut verts, mut tints) = (vec![], 0, BTreeMap::new());
         for (k, step) in &best.kept {
             let (rod, many) = (self.rod(*k)?, SIDES * STEPS[*step] + 1);
             if verts + many > MAX_V {
@@ -136,11 +136,12 @@ impl<'a> Rods<'a> {
             let drawn = rod.draw(*step, best.more, places(&self.fill.parts[*k as usize], self.fill), self.fill)?;
             idx.extend(drawn.idx);
             moved.extend(drawn.moved);
+            tints.extend(drawn.tints);
             verts += many;
             stands.push((*k, rod.own + best.more * rod.lays[*step].grows));
         }
         parts.extend(packed(&idx));
-        Some(Coarse { parts, sphere: own.0, err: best.err * 1.0001 + 1e-7, moved, stands })
+        Some(Coarse { parts, sphere: own.0, err: best.err * 1.0001 + 1e-7, moved, tints, stands })
     }
 
     fn left<'b>(&self, tris: impl Iterator<Item = &'b [u32]>) -> f32 {

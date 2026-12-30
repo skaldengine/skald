@@ -9,6 +9,7 @@ use super::{
 use glam::Vec3;
 use meshopt::{SimplifyOptions, VertexDataAdapter};
 use rayon::prelude::*;
+use std::collections::BTreeMap;
 
 const FEW: usize = 10;
 const SEEN: f32 = 3.0;
@@ -63,6 +64,7 @@ pub(super) struct Coarse {
     pub sphere: [f32; 4],
     pub err: f32,
     pub moved: Vec<(u32, Vec3)>,
+    pub tints: BTreeMap<u32, [u8; 4]>,
     pub stands: Vec<(u32, f32)>,
 }
 impl Coarse {
@@ -115,9 +117,11 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, care: Care, out: &mu
             }
             for (i, p) in c.moved {
                 let v = s.verts[i as usize];
-                now[i as usize] = if p == Vec3::from(v.pos) { i } else { out.vertices.len() as u32 };
-                if now[i as usize] != i {
-                    out.vertices.push(Vertex { pos: p.into(), ..v });
+                let color = c.tints.get(&i).copied().unwrap_or(v.color);
+                let same = p == Vec3::from(v.pos) && color == v.color;
+                now[i as usize] = if same { i } else { out.vertices.len() as u32 };
+                if !same {
+                    out.vertices.push(Vertex { pos: p.into(), color, ..v });
                 }
             }
             next.extend(emit(c.parts, Some((c.sphere, c.err)), mat, (s.vd, &now[..], way), out));
@@ -273,5 +277,5 @@ fn coarser(
         err = err.max(gone(merged, &r, s.verts, s.pos_id));
     }
     let err = err.max(before) * 1.0001 + 1e-7;
-    Some(Coarse { parts: split(&r, s.vd), sphere, err, moved: vec![], stands: vec![] })
+    Some(Coarse { parts: split(&r, s.vd), sphere, err, moved: vec![], tints: BTreeMap::new(), stands: vec![] })
 }
