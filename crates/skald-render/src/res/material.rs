@@ -194,11 +194,6 @@ impl Resources {
     pub(super) fn flesh(&self, names: &[String]) -> bool {
         names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & FLESH != 0))
     }
-    pub(crate) fn leaf(&self, name: &str) -> Option<([f32; 3], f32)> {
-        let m = self.materials.get(*self.material_ids.get(name)? as usize)?;
-        let set = || self.sets.get(&self.descs.iter().rfind(|d| d.0 == name)?.1.a.set).map(|s| s.solid);
-        Some((m.mean, if m.flags & CUTOUT != 0 { set().unwrap_or(1.0) } else { 1.0 }))
-    }
     pub(super) fn cut(&self, names: &[String]) -> bool {
         names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & CUTOUT != 0))
     }

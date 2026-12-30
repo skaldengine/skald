@@ -11,6 +11,7 @@ struct On {
 [[vk::push_constant]] ConstantBuffer<On> on;
 
 float ground(uint kind, float dist, float light, out float covers) {
+    View<LandLook> l = view(on.l);
     Work w = {};
     w.n = float3(0, 1, 0);
     w.dist = dist;
@@ -21,7 +22,9 @@ float ground(uint kind, float dist, float light, out float covers) {
     s.base = float3(.1) * light;
     s.rough = .6;
     s.ao = 1;
-    covers = far_turf(s, w, view(on.l), kind, light);
+    Turf t = turf_at(w, l, kind);
+    turf_onto(s, w, t, l.turf[kind].rgb, l.leaf[kind].z, light, 1);
+    covers = t.share;
     return lum(s.base);
 }
 [shader("compute")]
@@ -30,7 +33,7 @@ void numbers(uint3 id: SV_DispatchThreadID) {
     uint k = id.x;
     on.l->turf_end = 1;
     on.l->turf[k] = float4(float3(.12), LEAVES[k].y);
-    on.l->lies[k] = LEAVES[k].x;
+    on.l->leaf[k] = float4(LEAVES[k].x, .4, .8, .4);
     on.l->ground[k].w = FAR[k];
     float covers, same;
     float bright = ground(k, 2 + id.y, 1.5, covers), dark = ground(k, 2 + id.y, .5, same);

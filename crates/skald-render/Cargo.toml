@@ -19,6 +19,7 @@ skald-blocks.workspace = true
 skald-land.workspace = true
 anyhow.workspace = true
 ash.workspace = true
+bcdec_rs.workspace = true
 glam.workspace = true
 bytemuck.workspace = true
 half.workspace = true

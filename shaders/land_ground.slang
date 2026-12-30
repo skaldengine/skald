@@ -89,14 +89,14 @@ float land_ground(inout Work w, VOut v, View<LandLook> l, float part[8], float m
 #ifdef OWN
         float3 glow = own_ground(w, v.world, l.ids[k[i]], s);
 #endif
-        float turf = far_turf(s, w, l, k[i], light);
+        float turf = far_turf(s, w, p, l, k[i], light);
         float t = i == 0 ? 1 : height_blend(w.s.height, s.height, q, 1 / g.x);
         if (i == 0)
             w.s = s;
         else
             w.s = mix_surf(w.s, s, t);
         w.sparkle = lerp(w.sparkle, m.sparkle * s.mask, t);
-        w.sss = lerp(w.sss, lerp(m.sss, .35, turf), t);
+        w.sss = lerp(w.sss, lerp(m.sss, l.leaf[k[i]].y, turf), t);
 #ifdef OWN
         w.emissive = lerp(w.emissive, glow, t);
 #endif

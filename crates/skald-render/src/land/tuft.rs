@@ -1,5 +1,5 @@
 use super::{look::TurfLook, plants::GRASS};
-use crate::res::Resources;
+use crate::res::{Leaf, Resources};
 
 const BUMPS: f32 = 0.05;
 
@@ -9,21 +9,16 @@ pub(super) struct Tuft {
     pub lies: f32,
     pub stands: f32,
     pub far: f32,
+    pub sss: f32,
+    pub ao: f32,
+    pub vary: f32,
     high: f32,
-}
-struct Leaf {
-    color: [f32; 3],
-    solid: f32,
-    cover: [f32; 2],
 }
 impl Tuft {
     pub fn of(models: &[String], res: &Resources) -> Option<Self> {
         let of = |m: &String| {
             let m = res.meshes.get(*res.mesh_ids.get(m)? as usize)?;
-            let leaf = |(n, cover): (&String, &[f32; 2])| {
-                res.leaf(n).map(|(color, solid)| Leaf { color, solid, cover: *cover })
-            };
-            Some(Self::leafy(m.material_names.iter().zip(&m.info.cover).filter_map(leaf), m.max.y - m.min.y))
+            Some(Self::leafy(res.leaves(m), m.max.y - m.min.y))
         };
         let all: Vec<Self> = models.iter().filter_map(of).filter(|t| t.size() > 0.0).collect();
         let n = all.len() as f32;
@@ -31,25 +26,33 @@ impl Tuft {
         Some(Self { lies: sum.lies / n, stands: sum.stands / n, ..sum })
     }
     fn leafy(all: impl Iterator<Item = Leaf>, high: f32) -> Self {
-        let one =
-            |l: Leaf| Self { color: l.color, lies: l.cover[0] * l.solid, stands: l.cover[1] * l.solid, far: 0.0, high };
+        let one = |l: Leaf| Self {
+            color: l.color,
+            lies: l.hides[0],
+            stands: l.hides[1],
+            far: 0.0,
+            sss: l.sss,
+            ao: l.ao,
+            vary: l.vary,
+            high,
+        };
         Self::mixed(all.map(one)).unwrap_or_default()
     }
     fn size(&self) -> f32 {
         self.lies + self.stands
     }
     fn mixed(all: impl Iterator<Item = Self>) -> Option<Self> {
-        let mut s = Self::default();
+        let (mut sum, mut lies, mut stands) = ([0.0; 8], 0.0, 0.0);
         for t in all {
-            let size = t.size();
-            s.lies += t.lies;
-            s.stands += t.stands;
-            s.far += t.far * size;
-            s.high += t.high * size;
-            s.color.iter_mut().zip(t.color).for_each(|(a, b)| *a += b * size);
+            let [r, g, b] = t.color;
+            let row = [r, g, b, t.far, t.sss, t.ao, t.vary, t.high];
+            sum.iter_mut().zip(row).for_each(|(a, b)| *a += b * t.size());
+            lies += t.lies;
+            stands += t.stands;
         }
-        let size = s.size();
-        (size > 1e-4).then(|| Self { color: s.color.map(|c| c / size), far: s.far / size, high: s.high / size, ..s })
+        let size = lies + stands;
+        let [r, g, b, far, sss, ao, vary, high] = sum.map(|s| s / f32::max(size, 1e-9));
+        (size > 1e-4).then_some(Self { color: [r, g, b], lies, stands, far, sss, ao, vary, high })
     }
     pub fn grown(self, t: &TurfLook, amount: f32) -> Self {
         let (many, high) = (t.per_m2 * t.scale * t.scale * amount, self.high * t.scale);
@@ -59,6 +62,7 @@ impl Tuft {
             stands: self.stands * many * high / (high + BUMPS),
             far: t.far.min(GRASS) * 0.85,
             high,
+            ..self
         }
     }
 }
@@ -81,7 +85,7 @@ mod tests {
         TurfLook { models: vec![], grounds: 1, biome, per_m2: 2.0, scale: 1.0, far: 60.0, tint: [0.5, 1.0, 1.0] }
     }
     fn tuft(color: [f32; 3], lies: f32, stands: f32) -> Tuft {
-        Tuft { color, lies, stands, far: 10.0, high: 0.45 }
+        Tuft { color, lies, stands, far: 10.0, sss: 0.4, ao: 0.5, vary: 0.2, high: 0.45 }
     }
     #[test]
     fn a_meadow_has_the_colour_of_its_thickest_grass() {
@@ -104,11 +108,12 @@ mod tests {
         assert!((low.stands - 0.2).abs() < 1e-5 && high.stands > 0.35, "{low:?} {high:?}");
     }
     #[test]
-    fn a_leaf_counts_by_its_area_without_the_holes_of_its_picture() {
-        let leaf = |color, solid, cover| Leaf { color, solid, cover };
-        let all = [leaf([1.0, 0.0, 0.0], 0.25, [1.0, 0.0]), leaf([0.0, 1.0, 0.0], 1.0, [0.0, 0.75])];
+    fn every_material_counts_by_the_area_of_its_leaves() {
+        let leaf = |color, hides, sss| Leaf { color, hides, sss, ao: 1.0 - sss, vary: 0.5 };
+        let all = [leaf([1.0, 0.0, 0.0], [0.25, 0.0], 0.0), leaf([0.0, 1.0, 0.0], [0.0, 0.75], 0.4)];
         let t = Tuft::leafy(all.into_iter(), 0.3);
         assert_eq!((t.color, t.lies, t.stands), ([0.25, 0.75, 0.0], 0.25, 0.75));
+        assert!((t.sss - 0.3).abs() < 1e-5 && (t.ao - 0.7).abs() < 1e-5 && (t.vary - 0.5).abs() < 1e-5, "{t:?}");
         assert_eq!(Tuft::leafy([].into_iter(), 0.3), Tuft::default());
     }
 }

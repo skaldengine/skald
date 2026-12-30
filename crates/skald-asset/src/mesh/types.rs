@@ -42,6 +42,13 @@ pub struct Bone {
     pub rot: Quat,
 }
 
+#[derive(Clone, Serialize, Deserialize, Debug, Default, PartialEq)]
+pub struct Leaves {
+    pub hides: [f32; 2],
+    pub ao: f32,
+    pub tone: f32,
+    pub spots: Vec<[u16; 2]>,
+}
 #[derive(Clone, Serialize, Deserialize, Debug, Default)]
 pub struct MeshInfo {
     pub version: u32,
@@ -60,7 +67,7 @@ pub struct MeshInfo {
     pub rt_far: u32,
     pub need: Vec<(f32, u32)>,
     #[serde(default)]
-    pub cover: Vec<[f32; 2]>,
+    pub cover: Vec<Leaves>,
     #[serde(default)]
     pub morph: Option<MorphInfo>,
 }

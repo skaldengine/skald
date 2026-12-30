@@ -9,6 +9,7 @@ mod face;
 mod flags;
 mod glass;
 mod groom;
+mod leaf;
 mod material;
 mod mesh;
 mod once;
@@ -35,6 +36,7 @@ pub use flags::fits;
 pub(crate) use glass::SOLID;
 pub use glass::{GlassDesc, VeilDesc};
 pub use groom::{Channel, GroomDesc, SpotDesc};
+pub(crate) use leaf::Leaf;
 pub use mesh::{GpuMesh, Names};
 pub(crate) use once::{Once, any, painted};
 pub use paint::PaintDesc;
@@ -57,6 +59,8 @@ pub struct Resources {
     pub meshes: Vec<GpuMesh>,
     pub mesh_ids: HashMap<String, u32>,
     pub sets: HashMap<String, TexSet>,
+    dots: HashMap<String, leaf::Dots>,
+    seen: leaf::Seen,
     smooth: Option<TexSet>,
     pub images: Vec<Image>,
     pub materials: Vec<MaterialGpu>,
@@ -93,6 +97,8 @@ impl Resources {
             meshes: vec![],
             mesh_ids: HashMap::new(),
             sets: HashMap::new(),
+            dots: HashMap::new(),
+            seen: Default::default(),
             smooth: None,
             images: vec![],
             materials: vec![],

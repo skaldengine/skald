@@ -1,4 +1,4 @@
-use super::Resources;
+use super::{Resources, leaf::Dots};
 use anyhow::Result;
 use skald_asset::{Format, Texture, volume};
 use skald_gpu::{Image, ImageDesc, Loader, vk};
@@ -18,13 +18,14 @@ pub struct TexSet {
 pub struct SetImages {
     imgs: [Image; 3],
     set: TexSet,
+    dots: Option<Dots>,
 }
 impl SetImages {
     pub fn ready(l: &mut Loader, name: &str, t: &[Texture; 3], full: u32) -> Result<Self> {
         let mut one = |i: usize| l.image(&desc(&format!("{name}[{i}]"), &t[i]), &t[i].data, &t[i].offsets);
         let imgs = [one(0)?, one(1)?, one(2)?];
         let set = TexSet::new([0, 1, 2].map(|i: usize| imgs[i].tex), t, full);
-        Ok(Self { imgs, set })
+        Ok(Self { imgs, set, dots: Dots::of(&t[0]) })
     }
 }
 impl TexSet {
@@ -69,7 +70,7 @@ impl Resources {
         for (i, k) in t.iter().enumerate() {
             ids[i] = self.texture(&format!("{name}[{i}]"), k)?;
         }
-        self.enter(name, TexSet::new(ids, t, t[0].size[0].max(t[0].size[1])))
+        self.enter(name, TexSet::new(ids, t, t[0].size[0].max(t[0].size[1])), Dots::of(&t[0]))
     }
     pub(super) fn smooth_set(&mut self) -> Result<TexSet> {
         const ONE: u16 = 0x3c00;
@@ -91,9 +92,13 @@ impl Resources {
     }
     pub fn put_set(&mut self, name: &str, s: SetImages) -> Result<()> {
         self.images.extend(s.imgs);
-        self.enter(name, s.set)
+        self.enter(name, s.set, s.dots)
     }
-    fn enter(&mut self, name: &str, new: TexSet) -> Result<()> {
+    fn enter(&mut self, name: &str, new: TexSet, dots: Option<Dots>) -> Result<()> {
+        match dots {
+            Some(s) => drop(self.dots.insert(name.into(), s)),
+            None => drop(self.dots.remove(name)),
+        }
         let old = self.sets.insert(name.into(), new);
         self.relink(name)?;
         if let Some(old) = old {
@@ -102,6 +107,7 @@ impl Resources {
         Ok(())
     }
     pub fn drop_set(&mut self, name: &str) {
+        self.dots.remove(name);
         if let Some(s) = self.sets.remove(name) {
             self.drop_images(s.ids);
         }

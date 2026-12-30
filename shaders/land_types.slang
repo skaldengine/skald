@@ -10,7 +10,7 @@ struct LandLook {
     float3 water;
     float water_from;
     float4 turf[8];
-    float lies[8];
+    float4 leaf[8];
     float turf_end;
     float3 pad;
 };

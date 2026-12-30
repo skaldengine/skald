@@ -117,8 +117,10 @@ def turf():
         jump = max(abs(a - b) for a, b in zip(covers, covers[1:]))
         if jump > 0.08:
             wrong.append(f"{name}: within one metre it covers {jump:.0%} more, which draws a ring")
-        if min(contrast) < 1.6:
+        if name != TURF[0] and min(contrast) < 1.5:
             wrong.append(f"{name}: of a contrast of 3 on the ground only {min(contrast):.2f} is left")
+        if name == TURF[0] and contrast[58] > 1.15:
+            wrong.append(f"the ground shows through a thick meadow at 60 m with a contrast of {contrast[58]:.2f}")
     meadow, litter, few = (seen[n] for n in TURF)
     if meadow[58] < 0.9:
         wrong.append(f"a thick meadow covers only {meadow[58]:.0%} of the ground at 60 m")

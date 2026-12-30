@@ -4652,6 +4652,7 @@ version = "0.3.4"
 dependencies = [
  "anyhow",
  "ash",
+ "bcdec_rs",
  "bytemuck",
  "glam 0.30.10",
  "half",

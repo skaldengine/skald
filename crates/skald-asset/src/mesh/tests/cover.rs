@@ -23,8 +23,8 @@ fn a_leaf_that_lies_covers_from_above_and_a_blade_from_the_side() {
         sheet(&mut m, 1, Vec3::new(x, 0.0, z) * 0.1, Vec3::Y);
     }
     let info = m.cook(&[], &[]).unwrap().info;
-    assert!(near(info.cover[0], [0.5, 0.0]), "{:?}", info.cover);
-    assert!(near(info.cover[1], [0.0, 0.8 * std::f32::consts::FRAC_2_PI]), "{:?}", info.cover);
+    assert!(near(info.cover[0].hides, [0.5, 0.0]), "{:?}", info.cover);
+    assert!(near(info.cover[1].hides, [0.0, 0.8 * std::f32::consts::FRAC_2_PI]), "{:?}", info.cover);
 }
 #[test]
 fn many_sheets_in_one_place_cover_no_more_than_their_box() {
@@ -33,5 +33,26 @@ fn many_sheets_in_one_place_cover_no_more_than_their_box() {
         sheet(&mut m, 0, Vec3::X * (1.0 - k as f32 * 0.01), Vec3::Z);
     }
     let info = m.cook(&["mat".into()], &[]).unwrap().info;
-    assert!(near(info.cover[0], [1.0, 0.0]), "{:?}", info.cover);
+    assert!(near(info.cover[0].hides, [1.0, 0.0]), "{:?}", info.cover);
+}
+#[test]
+fn a_leaf_remembers_which_part_of_its_picture_it_shows() {
+    let mut m = RawMesh { materials: vec!["leaf".into()], ..Default::default() };
+    sheet(&mut m, 0, Vec3::X * 0.3, Vec3::Z * 0.1);
+    sheet(&mut m, 0, Vec3::X * 0.1, Vec3::Y * 0.1);
+    for (k, v) in m.vertices.iter_mut().enumerate() {
+        v.uv = [v.uv[0] * 0.25 + 1.5, v.uv[1] * 0.25 + if k < 4 { 0.0 } else { 0.5 }];
+        v.color = if k < 4 { [255, 0, 0, 0] } else { [51, 0, 255, 0] };
+    }
+    let one = m.clone().cook(&["leaf".into()], &[]).unwrap().info.cover.remove(0);
+    let spots: Vec<_> = one.spots.iter().map(|s| s.map(|v| v as f32 / 65535.0)).collect();
+    assert_eq!(spots.len(), 64);
+    assert!(spots.iter().all(|s| (0.49..=0.76).contains(&s[0]) && (s[1] < 0.26 || (0.49..0.76).contains(&s[1]))));
+    assert_eq!(spots.iter().filter(|s| s[1] > 0.4).count(), 16);
+    let middle = spots.iter().map(|s| s[0]).sum::<f32>() / 64.0;
+    assert!((middle - 0.625).abs() < 0.02, "{middle}");
+    assert!((one.ao - 0.8).abs() < 1e-3 && (one.tone - 0.25).abs() < 1e-3, "{one:?}");
+    m.vertices.iter_mut().for_each(|v| v.pos = v.pos.map(|x| x * 40.0));
+    let large = m.cook(&["leaf".into()], &[]).unwrap().info.cover.remove(0);
+    assert!(large.spots.is_empty() && large.hides[0] > 40.0);
 }

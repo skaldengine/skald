@@ -53,7 +53,7 @@ pub struct LandGpu {
     water: [f32; 3],
     water_from: f32,
     turf: [[f32; 4]; GROUNDS],
-    lies: [f32; GROUNDS],
+    leaf: [[f32; 4]; GROUNDS],
     turf_end: f32,
     pad: [f32; 3],
 }
@@ -72,7 +72,7 @@ impl LandGpu {
         for k in 0..l.grounds.len().min(GROUNDS) {
             if let Some(t) = thickest(turfs.iter().filter(|t| t.0.grounds >> k & 1 != 0)) {
                 g.turf[k] = [t.color[0], t.color[1], t.color[2], t.stands];
-                g.lies[k] = t.lies;
+                g.leaf[k] = [t.lies, t.sss, t.ao, t.vary];
                 g.ground[k][3] = t.far;
             }
         }
