@@ -31,7 +31,7 @@ def compare(old, new):
     sizes, bad, few = [float(e) for e in errors], [], []
     for key, (full, *was) in before.items():
         now = after[key][1:]
-        lost = [((a - b) / e**2, e, a, b) for e, a, b in zip(sizes, was, now) if b < a * LESS]
+        lost = [((min(a, full) - b) / e**2, e, a, b) for e, a, b in zip(sizes, was, now) if b < min(a, full) * LESS]
         if not lost:
             continue
         dots, e, a, b = max(lost)
