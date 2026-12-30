@@ -1,7 +1,7 @@
 import argparse, subprocess, sys, tomllib
 from pathlib import Path
 
-LESS, DOTS = 0.5, 100
+LESS, DOTS = 0.5, 20
 
 
 def marked(game):
