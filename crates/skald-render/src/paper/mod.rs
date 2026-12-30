@@ -9,6 +9,8 @@ mod diff;
 #[cfg(test)]
 mod every;
 #[cfg(test)]
+mod fields;
+#[cfg(test)]
 mod games;
 #[cfg(test)]
 mod list;

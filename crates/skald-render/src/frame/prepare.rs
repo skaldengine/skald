@@ -87,7 +87,7 @@ impl Renderer {
         }
         if full {
             part!("copies");
-            self.fields.near.refresh(&mut self.res, v, now, !self.live);
+            self.fields.refresh(&mut self.res, v, now, !self.live);
         }
         {
             part!("decals");

@@ -1,6 +1,5 @@
 use super::{
     Fields, Looks, Soil, Sort, Tall,
-    kinds::kind,
     store::{FieldGpu, KindGpu},
 };
 use crate::{View, frame::Eye, res::Resources};
@@ -49,16 +48,19 @@ impl Fields {
         self.update(cmd, v);
         let (mut all, mut blocks): (Vec<FieldGpu>, Vec<(f32, [u32; 2])>) = (vec![], vec![]);
         let mut tall = vec![];
-        for f in &v.fields {
+        self.makes.follow(res, &v.fields);
+        let makes: Vec<_> = self.makes.all.iter().map(|m| (m.kinds(sheet), m.reach())).collect();
+        let made: Vec<_> = makes.iter().map(|(k, reach)| (cmd.data(k), *reach)).collect();
+        for (f, make) in self.makes.each(v) {
+            let kinds = &makes[make as usize].0;
             let Some(at) = self.bed(f) else { continue };
-            let kinds: Vec<_> = f.looks.models.iter().map(|m| kind(res, m, f, sheet)).collect();
             if kinds.iter().all(|k| k.mesh == u32::MAX) {
                 continue;
             }
             let nr = all.len() as u32;
-            f.tall(nr, &kinds, &mut tall);
+            f.tall(nr, kinds, &mut tall);
             let far = end(&f.looks, if kinds.iter().all(|k| is_low(res, k)) { near } else { 0.0 });
-            let g = FieldGpu::of(cmd, f, at, &kinds, v);
+            let g = FieldGpu::of(f, at, made[make as usize], v);
             all.push(FieldGpu { far, fewer: if far == f.looks.far { g.fewer } else { 0.0 }, ..g });
             let here = f.blocks.iter().enumerate();
             blocks.extend(here.filter_map(|(k, b)| Some((seen(eye, *b, far)?, [nr, k as u32]))));

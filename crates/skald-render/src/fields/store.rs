@@ -1,8 +1,9 @@
 use super::{
     BLOCK, Field,
     crowd::Herd,
-    kinds::{has_own, kind, snow, widest},
+    kinds::{has_own, snow},
     laid::{GONE, Laid},
+    makes::Makes,
 };
 use crate::{
     View,
@@ -53,11 +54,11 @@ pub struct FieldGpu {
     pub limit: [f32; 2],
 }
 impl FieldGpu {
-    pub fn of(cmd: &Cmd, f: &Field, (seeds, blocks): (u64, u64), kinds: &[KindGpu], v: &View) -> Self {
+    pub fn of(f: &Field, (seeds, blocks): (u64, u64), (kinds, reach): (u64, f32), v: &View) -> Self {
         Self {
             seeds,
             blocks,
-            kinds: cmd.data(kinds),
+            kinds,
             count: f.seeds.len() as u32,
             block_count: f.blocks.len() as u32,
             snow: snow(f, v),
@@ -65,7 +66,7 @@ impl FieldGpu {
             rt: f.looks.rt as u32,
             least: v.snow_least,
             fewer: if f.looks.rt || f.looks.far <= 0.0 { 0.0 } else { v.fewer },
-            reach: widest(kinds),
+            reach,
             ..Zeroable::zeroed()
         }
     }
@@ -100,6 +101,7 @@ pub struct Fields {
     first: u32,
     tight: u64,
     laid: Laid,
+    pub(crate) makes: Makes,
     pub near: super::near::Near,
 }
 #[derive(Default)]
@@ -132,6 +134,10 @@ impl Fields {
             res.gpu.destroy_buffer(self.beds.remove(&k).unwrap().buf);
         }
         Ok(())
+    }
+    pub fn refresh(&mut self, res: &mut Resources, v: &View, n: u64, exact: bool) {
+        let news = self.makes.follow(res, &v.fields);
+        self.near.refresh(res, v, (&self.makes, news), n, exact);
     }
     pub fn lay(
         &mut self,
@@ -222,10 +228,10 @@ impl Fields {
     pub fn list(&mut self, cmd: &Cmd, res: &Resources, v: &View, sheet: &dyn Fn(u32) -> u32) -> Result<FieldSet> {
         self.update(cmd, v);
         let (mut all, mut blocks) = (vec![], vec![]);
-        for f in &v.fields {
+        let kinds: Vec<_> = self.makes.all.iter().map(|m| (cmd.data(&m.kinds(sheet)), m.reach())).collect();
+        for (f, make) in self.makes.each(v) {
             let Some(at) = self.bed(f) else { continue };
-            let kinds: Vec<KindGpu> = f.looks.models.iter().map(|m| kind(res, m, f, sheet)).collect();
-            all.push(FieldGpu::of(cmd, f, at, &kinds, v));
+            all.push(FieldGpu::of(f, at, kinds[make as usize], v));
             blocks.push(f.blocks.len() as u32);
         }
         if let Some(f) = v.growth.as_ref().map(|g| g.field(cmd, res, v, sheet)).transpose()?.flatten() {
@@ -236,7 +242,7 @@ impl Fields {
             all.push(f);
             blocks.push(f.block_count);
         }
-        let own = res.own.any() && has_own(res, v);
+        let own = res.own.any() && has_own(res, &self.makes, v);
         Ok(FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks, own })
     }
 }

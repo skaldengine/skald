@@ -1,4 +1,5 @@
 use super::{
+    makes::{Known, Makes},
     meadow,
     patch::{Patch, Sort},
     shelf::Shelf,
@@ -7,17 +8,12 @@ use crate::{
     View,
     frame::{Look, Rays, mark},
     gpu_types::InstanceGpu,
-    own::{self, Owned},
-    res::{GpuMesh, Resources},
+    res::Resources,
 };
 use glam::Vec3;
 use skald_gpu::{Buffer, Cmd};
 use skald_work::each_with;
-use std::{
-    collections::HashMap,
-    hash::{DefaultHasher, Hash, Hasher},
-    sync::Arc,
-};
+use std::{collections::HashMap, sync::Arc};
 
 const MOST: usize = 24_000;
 const MOST_PATCHES: usize = 4096;
@@ -27,18 +23,10 @@ pub(super) const SLACK: f32 = 2.0;
 const TURNS: u64 = 8;
 const PAUSE: u64 = 6;
 
-struct Known {
-    field: u64,
-    meshes: Vec<Option<u32>>,
-    own: Vec<Owned>,
-    sign: u64,
-    hit: bool,
-}
 #[derive(Default)]
 pub struct Near {
     id: u64,
     at: Vec3,
-    known: Vec<Known>,
     plants: Option<(Arc<Vec<meadow::Sort>>, Known)>,
     age: u64,
     moves: u64,
@@ -55,7 +43,14 @@ impl Near {
     pub fn sight(&self) -> f32 {
         if self.ends[1] > 0.0 { self.ends[1] } else { ALL }
     }
-    pub fn refresh(&mut self, res: &mut Resources, v: &View, n: u64, exact: bool) {
+    pub(super) fn refresh(
+        &mut self,
+        res: &mut Resources,
+        v: &View,
+        (makes, mut news): (&Makes, bool),
+        n: u64,
+        exact: bool,
+    ) {
         self.balls.clear();
         if v.fields.is_empty() && v.growth.is_none() && self.patches.is_empty() {
             return;
@@ -63,20 +58,19 @@ impl Near {
         if self.id == 0 {
             self.id = super::next();
         }
-        let mut news = self.learn(res, v);
+        news |= self.learn(res, v);
         let soil = v.growth.as_ref().map(|g| (g, g.soil()));
         let age = soil.as_ref().map_or(0, |s| s.1.age());
         news |= age != self.age;
         self.age = age;
-        let Self { known, plants, patches, shelf, .. } = self;
-        let mut sorts: Vec<Sort> = v
-            .fields
-            .iter()
-            .zip(known.iter())
-            .filter(|(_, k)| k.hit)
+        let Self { plants, patches, shelf, .. } = self;
+        let all = makes.each(v).map(|(f, make)| (f, makes.known(make)));
+        let mut sorts: Vec<Sort> = all
+            .filter(|(f, k)| f.looks.rt || k.clear)
             .map(|(f, k)| Sort::new(f, (&k.meshes, &k.own), k.sign, v))
             .collect();
-        if let (Some((g, soil)), Some((_, k))) = (&soil, plants.as_ref().filter(|p| p.1.hit)) {
+        let hit = |p: &&(Arc<Vec<meadow::Sort>>, Known)| p.1.clear || p.0.iter().any(|s| s.rt);
+        if let (Some((g, soil)), Some((_, k))) = (&soil, plants.as_ref().filter(hit)) {
             let beds = soil.beds().values().filter(|b| b.rt && b.ripe);
             sorts.extend(beds.map(|b| Sort::plants(b, g, (&k.meshes, &k.own), k.sign, v)));
         }
@@ -132,22 +126,18 @@ impl Near {
         }
     }
     fn learn(&mut self, res: &Resources, v: &View) -> bool {
-        let same =
-            self.known.len() == v.fields.len() && self.known.iter().zip(&v.fields).all(|(k, f)| k.field == f.key);
-        let plants = match (&self.plants, &v.growth) {
+        let same = match (&self.plants, &v.growth) {
             (Some((old, _)), Some(g)) => Arc::ptr_eq(old, &g.sorts),
             (old, new) => old.is_none() && new.is_none(),
         };
-        if same && plants && self.moves == res.moves() {
+        if same && self.moves == res.moves() {
             return false;
         }
         self.moves = res.moves();
-        self.known = v.fields.iter().map(|f| known(f.key, &mut f.looks.models.iter(), f.looks.rt, res)).collect();
-        self.plants = v.growth.as_ref().map(|g| {
-            let rt = g.sorts.iter().any(|s| s.rt);
-            (g.sorts.clone(), known(0, &mut g.sorts.iter().map(|s| &s.model), rt, res))
-        });
-        true
+        let sign = |p: &Option<(_, Known)>| p.as_ref().map(|p| p.1.sign);
+        let old = sign(&self.plants);
+        self.plants = v.growth.as_ref().map(|g| (g.sorts.clone(), Known::of(g.sorts.iter().map(|s| &s.model), res)));
+        !same || sign(&self.plants) != old
     }
     pub fn end(&self) -> u32 {
         self.shelf.end()
@@ -171,19 +161,6 @@ impl Near {
             }
         }
     }
-}
-fn known(field: u64, models: &mut dyn Iterator<Item = &String>, rt: bool, res: &Resources) -> Known {
-    let meshes: Vec<Option<u32>> = models.map(|m| res.mesh_ids.get(m).copied()).collect();
-    let of = |i: &Option<u32>| i.map(|i| res.owned(res.meshes[i as usize].material_names.iter())).unwrap_or_default();
-    let own: Vec<Owned> = meshes.iter().map(of).collect();
-    let mut h = DefaultHasher::new();
-    own.iter().for_each(|o| own::flags(*o).hash(&mut h));
-    for i in &meshes {
-        let about = |m: &GpuMesh| (m.key, m.clear.kinds, m.clear.mixed, m.gpu.materials);
-        i.map(|i| (i, about(&res.meshes[i as usize]))).hash(&mut h);
-    }
-    let hit = rt || meshes.iter().flatten().any(|i| res.meshes[*i as usize].clear.kinds != 0);
-    Known { field, meshes, own, sign: h.finish(), hit }
 }
 fn away(l: &Look, ball: &[f32; 4]) -> f32 {
     l.eye.distance(Vec3::from_slice(ball)) - ball[3]
