@@ -82,6 +82,12 @@ impl Moods {
     fn now(&self) -> &str {
         self.layers.last().filter(|l| l.speed >= 0.0).map_or("", |l| &l.name)
     }
+    pub(super) fn is_pinned(&self, key: &str) -> bool {
+        self.pins.keys().any(|p| p.split('.').next() == Some(key))
+    }
+    pub(super) fn unpin(&mut self) {
+        self.pins.clear();
+    }
     pub fn step(&mut self, dt: f32) {
         for l in &mut self.layers {
             l.weight = (l.weight + l.speed * dt).clamp(0.0, 1.0);

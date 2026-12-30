@@ -52,6 +52,12 @@ impl World {
             self.memory.scene = self.setting();
         }
     }
+    pub(crate) fn watch_env(&mut self) {
+        let env = self.setting()["env"].take();
+        if let Some(was) = self.memory.scene.get_mut("env") {
+            *was = env;
+        }
+    }
     pub(super) fn made(&self) -> impl Iterator<Item = (String, &Entity, &Arc<(EntityDesc, Thing)>)> {
         let all = self.entities.iter().filter_map(|e| Some((e, e.saved.as_ref()?)));
         all.enumerate().map(|(n, (e, s))| (format!("+{}", n + 1), e, s))

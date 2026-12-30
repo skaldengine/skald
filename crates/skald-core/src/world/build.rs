@@ -150,6 +150,7 @@ impl World {
             entities: Default::default(),
             fields: vec![],
             scene_name: name.into(),
+            asked: Default::default(),
             time: 0.0,
             dt: 1.0 / 60.0,
             cam: flat.as_ref().map_or_else(|| camera(&scene.camera), |f| f.eye.camera(&f.desc.canvas)),

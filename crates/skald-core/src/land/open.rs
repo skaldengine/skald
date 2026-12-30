@@ -10,7 +10,7 @@ use skald_land::{Flora, Land, LandDesc, Shell, Sources, desc::BiomeDesc};
 use skald_render::{LayerDesc, MaterialDesc, Shade};
 use skald_work::Steps;
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     hash::{DefaultHasher, Hash, Hasher},
     sync::{Arc, Condvar, Mutex, PoisonError},
 };
@@ -23,30 +23,32 @@ struct GroundShader {
 }
 const IDLE: usize = 256 << 20;
 
+type Key = [u64; 2];
+
 struct Kept {
-    key: u64,
+    key: Key,
     last: u64,
     land: Arc<Country>,
 }
 #[derive(Default)]
 pub struct Table {
     done: HashMap<String, Kept>,
-    busy: HashSet<u64>,
+    busy: HashSet<Key>,
     used: HashMap<String, Arc<Used>>,
     turn: u64,
     pub(super) memory: Memory,
 }
 impl Table {
-    fn find(&mut self, name: &str, key: u64) -> Option<Arc<Country>> {
+    fn find(&mut self, name: &str, key: Key) -> Option<Arc<Country>> {
         self.turn += 1;
         let k = self.done.get_mut(name).filter(|k| k.key == key)?;
         k.last = self.turn;
         Some(k.land.clone())
     }
-    fn last(&self, name: &str) -> Option<Arc<Country>> {
-        self.done.get(name).map(|k| k.land.clone())
+    fn last(&self, name: &str) -> Option<(Key, Arc<Country>)> {
+        self.done.get(name).map(|k| (k.key, k.land.clone()))
     }
-    fn keep(&mut self, name: &str, key: u64, land: Arc<Country>) -> Vec<Kept> {
+    fn keep(&mut self, name: &str, key: Key, land: Arc<Country>) -> Vec<Kept> {
         self.turn += 1;
         if let Some(u) = &land.used {
             self.used.insert(name.into(), u.clone());
@@ -69,7 +71,7 @@ fn surplus(mut idle: Vec<(u64, usize, String)>, room: usize) -> Vec<String> {
     idle.into_iter().filter(over).map(|i| i.2).collect()
 }
 pub type Lands = Arc<(Mutex<Table>, Condvar)>;
-struct Busy<'a>(&'a Lands, u64);
+struct Busy<'a>(&'a Lands, Key);
 impl Drop for Busy<'_> {
     fn drop(&mut self) {
         self.0.0.lock().unwrap_or_else(PoisonError::into_inner).busy.remove(&self.1);
@@ -107,9 +109,12 @@ impl Assets {
                 t = self.lands.1.wait(t).unwrap_or_else(PoisonError::into_inner);
             }
         };
-        let d = told.desc()?;
         let old = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner).last(name);
-        let c = Arc::new(self.make_land(name, d, old.as_deref()).with_context(|| format!("lands/{name}.toml"))?);
+        let c = match old {
+            Some((k, old)) if k[0] == key[0] && !old.land.asks_for_plants() => self.replant(&old),
+            old => self.make_land(name, told.desc()?, old.as_ref().map(|o| &*o.1)),
+        };
+        let c = Arc::new(c.with_context(|| format!("lands/{name}.toml"))?);
         let mut t = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner);
         let gone = t.keep(name, key, c.clone());
         drop(t);
@@ -119,24 +124,39 @@ impl Assets {
     pub(crate) fn land_models(&self, name: &str) -> Result<Vec<String>> {
         let known = self.known_land(name)?.0;
         let mut all = known.along.clone();
-        for (b, _) in known.biomes.iter().filter(|b| b.1) {
-            let file = format!("biomes/{b}.toml");
-            let b = BiomeDesc::parse(&self.text(&file)?).with_context(|| file)?;
+        let files: Vec<String> = known.biomes.iter().filter(|b| b.1).map(|b| format!("biomes/{}.toml", b.0)).collect();
+        all.extend(self.biome_models(&files.iter().map(|f| &f[..]).collect::<Vec<_>>())?);
+        Ok(all)
+    }
+    pub fn biome_models(&self, files: &[&str]) -> Result<BTreeSet<String>> {
+        let mut all = BTreeSet::new();
+        for f in files {
+            let b = BiomeDesc::parse(&self.text(f)?).with_context(|| f.to_string())?;
             all.extend(b.plant.into_iter().flat_map(|p| p.models));
             all.extend(b.grass.into_iter().flat_map(|g| g.models));
         }
         Ok(all)
     }
-    fn land_key(&self, k: &Known) -> u64 {
-        let mut h = DefaultHasher::new();
+    fn land_key(&self, k: &Known) -> Key {
+        let (mut h, mut plants) = (DefaultHasher::new(), DefaultHasher::new());
         k.says.hash(&mut h);
         for (b, _) in &k.biomes {
-            self.text(&format!("biomes/{b}.toml")).unwrap_or_default().hash(&mut h);
+            self.text(&format!("biomes/{b}.toml")).unwrap_or_default().hash(&mut plants);
         }
         for f in &k.images {
             crate::assets::stamp(&files::place(&self.game.join("lands"), f)).hash(&mut h);
         }
-        h.finish()
+        [h.finish(), plants.finish()]
+    }
+    fn replant(&self, old: &Country) -> Result<Country> {
+        let mut t = Steps::new();
+        let mut land = old.land.bare();
+        t.done("copy");
+        let flora = Flora::new(&land, |b| self.text(&format!("biomes/{b}.toml")))?;
+        land.plant(&flora);
+        t.done("plants");
+        log::info!("Land {}: new plants on the same ground, {t}", old.name);
+        Ok(old.with_plants(land, flora))
     }
     fn make_land(&self, name: &str, d: LandDesc, old: Option<&Country>) -> Result<Country> {
         let mut t = Steps::new();

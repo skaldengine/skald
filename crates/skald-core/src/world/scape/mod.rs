@@ -3,6 +3,7 @@ mod fall;
 mod foot;
 mod grove;
 pub mod region;
+mod replant;
 mod room;
 mod trunks;
 

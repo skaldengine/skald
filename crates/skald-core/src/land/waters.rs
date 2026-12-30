@@ -10,6 +10,7 @@ const CALM: f32 = 6.0;
 const RAPID: f32 = 0.2;
 const FALL: f32 = 0.75;
 
+#[derive(Clone)]
 pub struct Waters {
     lakes: Vec<WaterDesc>,
     rivers: Vec<(WaterDesc, Vec<f32>)>,

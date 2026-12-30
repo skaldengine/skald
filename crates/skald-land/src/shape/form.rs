@@ -10,6 +10,7 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::Vec2;
 
+#[derive(Clone)]
 enum Kind {
     Hills,
     Mountains,
@@ -25,6 +26,7 @@ enum Kind {
     Image(Heights),
     Strokes(Strokes),
 }
+#[derive(Clone)]
 pub(crate) struct Form {
     pub d: LayerDesc,
     pub mask: Mask,

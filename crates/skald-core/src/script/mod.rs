@@ -107,6 +107,7 @@ pub use net::SharedNet;
 pub use object::{Found, declared, gather};
 pub use presses::{Press, end_presses, watch_presses};
 pub use require::aliases;
+pub use rewind::TooLong;
 pub use search::{Search, listen, searched};
 pub use types::{library, modules, plugin, type_of_component, types};
 pub use vm::{Script, compile, syntax};

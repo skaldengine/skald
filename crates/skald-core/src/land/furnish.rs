@@ -56,6 +56,12 @@ impl Country {
             }
         }
     }
+    pub(crate) fn grow(&self, s: &mut SceneDesc) {
+        let grown = self.flora.kinds.iter().flat_map(|k| &k.desc.models);
+        s.grown = grown.chain(self.flora.grasses.iter().flat_map(|g| &g.desc.models)).cloned().collect();
+        let firm = self.flora.kinds.iter().filter(|k| k.desc.mesh);
+        s.firm = firm.flat_map(|k| &k.desc.models).cloned().collect();
+    }
     pub(crate) fn furnish(&self, a: &Assets, s: &mut SceneDesc) -> Result<()> {
         let base = || EntityDesc { tags: vec!["land".into()], snow: -1.0, ..Default::default() };
         for p in &self.parts {
@@ -89,10 +95,7 @@ impl Country {
                 });
             }
         }
-        let grown = self.flora.kinds.iter().flat_map(|k| &k.desc.models);
-        s.grown = grown.chain(self.flora.grasses.iter().flat_map(|g| &g.desc.models)).cloned().collect();
-        let firm = self.flora.kinds.iter().filter(|k| k.desc.mesh);
-        s.firm = firm.flat_map(|k| &k.desc.models).cloned().collect();
+        self.grow(s);
         self.climate(s)?;
         self.murmur(s);
         s.preload.extend(self.land.desc.ground.iter().map(|g| material(&self.name, &g.name)));

@@ -53,6 +53,7 @@ impl Land {
         all.chain(more).map(|f| f.v.len() * size_of::<f32>()).sum()
     }
 }
+#[derive(Clone)]
 pub struct Land {
     pub desc: LandDesc,
     pub hash: u64,

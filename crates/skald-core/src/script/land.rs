@@ -49,7 +49,10 @@ pub(super) fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
             return bad("world:plants looks at most 100 m far");
         }
         let away = |w: &World| w.scape.as_ref().map(|s| (s.gone.clone(), s.yards().clone())).unwrap_or_default();
-        let (c, (gone, yards)) = attempt(lua, |w| Ok((country(w)?, away(w))))?;
+        let (c, (gone, yards)) = attempt(lua, |w| {
+            w.asked.plants = true;
+            Ok((country(w)?, away(w)))
+        })?;
         let p = at.0.xz();
         let mut all = c.flora.plants(&c.land, p - radius, p + radius, 0.0, &gone);
         all.retain(|q| q.pos.xz().distance(p) <= radius && yards.free(q.pos.xz(), c.flora.crown(q)));

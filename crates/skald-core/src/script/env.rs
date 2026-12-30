@@ -56,7 +56,11 @@ pub(super) struct EnvU;
 impl UserData for EnvU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_meta_method("__index", |lua, _, k: BorrowedStr| {
-            if let Some(v) = with(lua, |w| plain(number_of(&mut w.scene.env, &k)))? {
+            let now = |w: &mut World| {
+                w.asked.env = true;
+                plain(number_of(&mut w.scene.env, &k))
+            };
+            if let Some(v) = with(lua, now)? {
                 return Ok(Value::Number(v.into()));
             }
             let k = &*k;
@@ -67,6 +71,7 @@ impl UserData for EnvU {
             }
         });
         m.add_meta_method("__newindex", |lua, _, (k, v): (BorrowedStr, Value)| {
+            with(lua, |w| w.asked.env = true)?;
             if let Some(v) = given(&v)
                 && attempt(lua, |w| w.set_env_number(&k, v).map_err(err))?
             {
@@ -81,7 +86,11 @@ pub(super) fn names(o: &Map<String, Json>) -> String {
     o.keys().cloned().collect::<Vec<_>>().join(", ")
 }
 pub(super) fn here(lua: &mlua::Lua, k: &str) -> mlua::Result<Value> {
-    let mut e = with(lua, |w| w.env())?;
+    let now = |w: &mut World| {
+        w.asked.env = true;
+        w.env()
+    };
+    let mut e = with(lua, now)?;
     if let Some(v) = plain(number_of(&mut e, k)) {
         return Ok(Value::Number(v.into()));
     }

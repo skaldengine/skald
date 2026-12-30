@@ -6,6 +6,7 @@ mod headless;
 mod install;
 mod link;
 mod lock;
+mod quick;
 mod reload;
 mod server;
 mod world;
@@ -59,6 +60,8 @@ pub struct Dev {
     held: Vec<Request>,
     owed: BTreeSet<String>,
     behind: bool,
+    saved: Vec<String>,
+    slow: Option<usize>,
     game: String,
     project: Option<Project>,
 }
@@ -99,6 +102,8 @@ impl Dev {
             held: vec![],
             owed: BTreeSet::new(),
             behind: false,
+            saved: vec![],
+            slow: None,
             game: game.into(),
             project: None,
         })

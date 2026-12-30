@@ -28,7 +28,8 @@ impl Dev {
         for k in kinds {
             self.install_kind(s, k, &mut o);
         }
-        if !cooked.is_empty() {
+        let had = !cooked.is_empty();
+        if had {
             self.install_art(s, cooked, &mut o);
         }
         o.world |= kinds.contains(&Kind::Anims) && s.error.is_some();
@@ -37,6 +38,11 @@ impl Dev {
             for n in std::mem::take(&mut self.owed) {
                 self.kitchen.start(Art::Model(n), s.e.a.cook.clone());
             }
+        }
+        let saved = std::mem::take(&mut self.saved);
+        let plain = kinds.len() == 1 && kinds.contains(&Kind::World) && !had && !self.behind;
+        if plain && self.quick(s, &saved).unwrap_or(false) {
+            o.world = false;
         }
         if o.world {
             s.e.a.shelf.refresh();

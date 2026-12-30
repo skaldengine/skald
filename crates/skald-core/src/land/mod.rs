@@ -70,6 +70,23 @@ impl Country {
             shells: Arc::new(shells),
         }
     }
+    fn with_plants(&self, land: Land, flora: Flora) -> Self {
+        Self {
+            name: self.name.clone(),
+            near: Carpet::new(land.desc.cell),
+            wide: Carpet::new(land.desc.cell.max(WIDE)),
+            land: Arc::new(land),
+            flora: Arc::new(flora),
+            parts: self.parts.clone(),
+            shells: self.shells.clone(),
+            waters: self.waters.clone(),
+            used: self.used.clone(),
+            hollow: self.hollow,
+        }
+    }
+    pub(crate) fn has_the_ground_of(&self, o: &Self) -> bool {
+        Arc::ptr_eq(&self.shells, &o.shells)
+    }
     pub fn at(&self, p: Vec2) -> f32 {
         self.near.at(&self.land, p)
     }

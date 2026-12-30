@@ -728,9 +728,11 @@ Dev mode records all input since the game started. What happens on a save depend
 | `anims/*.toml` | Replace clips in place, the game carries on |
 | Model, texture | Cook on a background thread, then swap |
 | Sound | Reload |
+| `[env]` in the file of the scene, if no script has read or changed `world.env` | Take the new values into the running world, the game carries on |
+| `biomes/*.toml`, if the scene has no `[nav]` and no `sim` and no script has asked for `world:plants` | Let the new plants grow on the same ground, the game carries on |
 | Everything else in the game folder | Rebuild the world and replay the input recorded since the last scene change, up to the same moment |
 
-The replay may take up to five seconds of computing time. If it takes longer, the scene starts from the beginning. If a file has an error, the last working state keeps running.
+The replay may take up to five seconds of computing time. If it takes longer, the scene starts from the beginning, and as long as there are more than twice as many frames as were possible then, the next change does not try it again. If a file has an error, the last working state keeps running.
 
 ## Sound
 

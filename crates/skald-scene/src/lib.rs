@@ -124,6 +124,7 @@ pub struct SceneDesc {
     pub prefabs: BTreeMap<String, Arc<SceneDesc>>,
     lift: Vec<Lift>,
     pub warnings: Vec<String>,
+    pub text: Arc<str>,
 }
 #[derive(Clone, Debug)]
 struct Lift {

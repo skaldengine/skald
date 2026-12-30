@@ -35,6 +35,7 @@ impl Dev {
         if kinds.is_empty() && cooked.is_empty() {
             return Ok(());
         }
+        self.saved = self.inside(&files);
         let names = self.names(&files, &kinds, &cooked);
         self.apply(s, kinds, cooked, names)
     }
@@ -81,6 +82,11 @@ impl Dev {
     }
     fn races_on(s: &Session, model: &str) -> bool {
         s.e.game.world.borrow().scene.track.as_deref().is_some_and(|t| model_of(t) == model)
+    }
+    fn inside(&self, files: &[PathBuf]) -> Vec<String> {
+        let ours = files.iter().filter(|p| self.files.kind(p).is_some());
+        let name = |p: &PathBuf| self.files.within(p).unwrap_or(p).to_string_lossy().replace('\\', "/");
+        ours.map(name).collect()
     }
     fn names(&self, files: &[PathBuf], kinds: &BTreeSet<Kind>, cooked: &[Cooked]) -> Vec<String> {
         let mut names: Vec<String> = files

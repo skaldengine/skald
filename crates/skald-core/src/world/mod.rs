@@ -121,12 +121,19 @@ use std::{
     sync::Arc,
 };
 
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Asked {
+    pub env: bool,
+    pub plants: bool,
+}
+
 pub struct World {
     pub entities: Things,
     pub tree: Tree,
     pub fields: Vec<Arc<Field>>,
     pub scene: SceneDesc,
     pub scene_name: String,
+    pub(crate) asked: Asked,
     pub weather: Weather,
     pub time: f64,
     pub dt: f32,

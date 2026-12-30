@@ -1,9 +1,14 @@
 use super::Dev;
 use crate::{engine::idle, session::Session};
 use anyhow::Result;
-use skald_core::{script::Game, settings::Settings};
+use skald_core::{
+    script::{Game, TooLong},
+    settings::Settings,
+};
 use skald_work::Steps;
 use std::time::Duration;
+
+const FEW: usize = 60;
 
 impl Dev {
     pub fn world(&mut self, s: &mut Session) -> Result<()> {
@@ -45,16 +50,23 @@ impl Dev {
             t.done("entering");
             return Ok(());
         }
-        let n = s.e.game.replay.frames.len();
-        let g = match s.e.game.resimulate(&s.e.a, n, Duration::from_secs(5)) {
-            Ok(g) => g,
-            Err(e) => {
-                let g = fresh(s, &scene)?;
-                if !format!("{e:#}").contains("takes longer than") {
-                    return Err(e);
+        let (n, ahead) = (s.e.game.replay.frames.len(), s.e.game.frames_to_replay());
+        let g = if self.slow.is_some_and(|k| ahead > k * 2) {
+            log::warn!("{ahead} frames take too long to play again. The scene starts from the beginning.");
+            fresh(s, &scene)?
+        } else {
+            match s.e.game.resimulate(&s.e.a, n, Duration::from_secs(5)) {
+                Ok(g) => {
+                    self.slow = None;
+                    g
                 }
-                log::warn!("{e:#}. The scene starts from the beginning.");
-                g
+                Err(e) => {
+                    let g = fresh(s, &scene)?;
+                    let Some(long) = e.downcast_ref::<TooLong>() else { return Err(e) };
+                    self.slow = Some(long.frames.max(FEW));
+                    log::warn!("{e:#}. The scene starts from the beginning.");
+                    g
+                }
             }
         };
         t.done("world");

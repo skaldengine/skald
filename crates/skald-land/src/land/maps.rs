@@ -78,6 +78,13 @@ fn curve(f: &Field) -> Field {
     f.like(f.v.par_iter().zip(&soft.v).map(|(a, b)| ((a - b) * k).clamp(-1.0, 1.0)).collect())
 }
 impl Land {
+    pub fn bare(&self) -> Self {
+        Self { maps: bare_of(&self.maps), ..self.clone() }
+    }
+    pub fn asks_for_plants(&self) -> bool {
+        let d = &self.desc;
+        d.ground.iter().map(|g| &g.place).chain(d.region.iter().map(|r| &r.place)).any(|p| p.cover.is_some())
+    }
     pub(super) fn find_feet(&self) {
         if self.maps.foot.get().is_none() {
             let _ = self.maps.foot.set(foot(&soil(self)));

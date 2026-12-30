@@ -5,12 +5,24 @@ use crate::{
     net::Trial,
     world::Goto,
 };
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use serde_json::{Map, Value};
 use skald_work::Instant;
 use std::time::Duration;
 
 const LONG: Duration = Duration::from_secs(1);
+
+#[derive(Debug)]
+pub struct TooLong {
+    pub frames: usize,
+    limit: Duration,
+}
+impl std::fmt::Display for TooLong {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "the replay takes longer than {:.0} s", self.limit.as_secs_f32())
+    }
+}
+impl std::error::Error for TooLong {}
 
 impl Game {
     pub fn play(a: &Assets, r: &Replay, frames: usize) -> Result<Self> {
@@ -77,14 +89,19 @@ impl Game {
         let (before, t) = (g.replay.frames.len(), Instant::now());
         let done = g.replay_to(a, &self.replay, frames, limit)?;
         let took = t.elapsed();
+        let n = g.replay.frames.len() - before;
         if took >= LONG {
-            let n = g.replay.frames.len() - before;
             log::info!("{n} frames were played again in {:.1} s", took.as_secs_f32());
         }
-        ensure!(done, "the replay takes longer than {:.0} s", limit.as_secs_f32());
+        if !done {
+            return Err(TooLong { frames: n, limit }.into());
+        }
         g.set_bot(a, self.bot.as_deref())?;
         g.world.borrow_mut().cut = true;
         Ok(g)
+    }
+    pub fn frames_to_replay(&self) -> usize {
+        self.replay.frames.len().saturating_sub(self.mark.frame)
     }
     pub fn rest(&self) {
         self.net.iter().for_each(|n| n.borrow_mut().rest());

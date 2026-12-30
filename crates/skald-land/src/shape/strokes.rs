@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 const CELL: f32 = 32.0;
 
+#[derive(Clone)]
 pub(crate) struct Strokes {
     all: Vec<Stroke>,
     grid: HashMap<(i32, i32), Vec<u32>>,

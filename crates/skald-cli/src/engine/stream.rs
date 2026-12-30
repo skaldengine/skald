@@ -72,6 +72,23 @@ impl Engine {
         }
         self.a.load_infos(models)
     }
+    #[cfg(feature = "dev")]
+    pub fn replant(&mut self, biomes: &[&str]) -> Result<bool> {
+        let models = self.a.biome_models(biomes)?;
+        self.a.load_infos(&models)?;
+        if !self.game.world.borrow_mut().replant(&self.a)? {
+            return Ok(false);
+        }
+        if self.game.world.borrow().scene.grown.iter().any(|m| !self.base.models.contains(m)) {
+            let need = self.a.needs_for(&self.scene, &self.brought)?;
+            self.a.load_infos(&need.models)?;
+            self.suits(&need)?;
+            self.renew_needs(need);
+            self.stock.fill_missing(&mut self.r)?;
+            self.r.res.commit()?;
+        }
+        Ok(true)
+    }
     pub(super) fn follow_scene(&mut self) -> Result<()> {
         let (now, more, moved) = {
             let mut w = self.game.world.borrow_mut();

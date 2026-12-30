@@ -110,8 +110,10 @@ impl SceneDesc {
     }
     pub fn head(a: &Folder, name: &str) -> Result<Self> {
         let file = format!("scenes/{name}.toml");
-        let text = a.text(&file)?;
-        let f = File::new(&file, &text);
+        Self::head_in(&file, &a.text(&file)?)
+    }
+    pub fn head_in(file: &str, text: &str) -> Result<Self> {
+        let f = File::new(file, text);
         let mut t = f.table()?;
         ThingKind::ALL.iter().for_each(|k| drop(t.remove(k.key())));
         let mut s = Self::default();
@@ -124,6 +126,7 @@ impl SceneDesc {
         s.warnings.clone_from(&pre.known.failed);
         let texts = Self::files(a, name).into_iter().map(|file| a.text(&file).map(|text| (file, text)));
         let texts: Vec<(String, String)> = texts.collect::<Result<_>>()?;
+        s.text = texts.first().map(|t| t.1.as_str().into()).unwrap_or_default();
         let mut all = vec![];
         for (file, text) in &texts {
             let f = File::new(file, text);
