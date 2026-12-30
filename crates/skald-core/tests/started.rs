@@ -175,3 +175,39 @@ fn a_start_finds_the_same_files_as_any_other_time() {
         "after the start everything is asked anew"
     );
 }
+fn needed(a: &Assets, name: &str) {
+    let models = a.models_for("s").unwrap();
+    a.ready(&models).unwrap();
+    assert!(models.contains(name) && a.needs(Some("s")).unwrap().models.contains(name));
+    assert!(a.cook.has_mesh(name) && a.cook.mesh(name).unwrap().info.max.x > 6.9);
+}
+#[test]
+fn a_prepared_model_needs_no_raw_file() {
+    let name = "land_valley_0_00000000";
+    let scene = format!("preload = [\"{name}\"]\n");
+    let game_toml = "title = \"t\"\nstart = \"s\"\nload = \"scene\"\n";
+    let files = [("game.toml", game_toml), ("scenes/s.toml", &*scene), ("scripts/s.luau", "")];
+    let shelf = game("bare", &files);
+    let dir = place("bare").join("single");
+    let more = [("materials.toml", ""), ("cache/cooked/font.json", r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#)];
+    for (f, text) in files.into_iter().chain(more) {
+        fs::create_dir_all(dir.join(f).parent().unwrap()).unwrap();
+        fs::write(dir.join(f), text).unwrap();
+    }
+    let (root, own) = skald_core::files::Workspace::of(&dir, &dir);
+    assert!(root.is_single());
+    let single = Assets::open(&root, &own).unwrap();
+    for (a, own) in [(shelf, ""), (single, "single/")] {
+        let out = a.cook.mesh_files(name).1;
+        assert_eq!(out, a.cook.cooked.join(format!("{own}{name}.skm")), "where a land puts its parts");
+        assert!(format!("{:#}", a.needs(Some("s")).unwrap_err()).contains(name), "it is not there yet");
+        prepared(&a, &format!("{own}{name}"), 7.0, 100);
+        needed(&a, name);
+        for opened in [1, 0] {
+            let start = begin(&a);
+            needed(&a, name);
+            a.cook.mesh_info(name).unwrap();
+            assert_eq!(start.opened(), opened);
+        }
+    }
+}
