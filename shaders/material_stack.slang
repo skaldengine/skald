@@ -50,9 +50,9 @@ void stack(inout Work w, VOut v) {
         StackLayer o = row_as<StackLayer, Material>(w.f.materials, w.m.stack + i);
         float k = 1;
         if (o.terms > 0) k = term(o.t0, w, v, height);
-        if (o.terms > 1) k *= term(o.t1, w, v, height);
-        if (o.terms > 2) k *= term(o.t2, w, v, height);
-        if (o.terms > 3) k *= term(o.t3, w, v, height);
+        if (o.terms > 1 && k > .004) k *= term(o.t1, w, v, height);
+        if (o.terms > 2 && k > .004) k *= term(o.t2, w, v, height);
+        if (o.terms > 3 && k > .004) k *= term(o.t3, w, v, height);
         if (k <= .004) continue;
         Layer a = o.a;
         Surf q;

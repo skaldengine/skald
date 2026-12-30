@@ -21,7 +21,7 @@ fn large(m: &MaterialGpu) -> bool {
     m.stack_n > 0 || m.flags & LARGE != 0 || deep(m) || pored(m)
 }
 pub(super) fn mark(m: &mut MaterialGpu) {
-    m.flags = m.flags & !flags::RICH | if needs(m) { flags::RICH } else { 0 };
+    m.flags = m.flags & !flags::RICH | if needs(m) || needs_own(m) { flags::RICH } else { 0 };
 }
 fn deep(m: &MaterialGpu) -> bool {
     let on = |l: &LayerGpu, uv: u32| l.pom > 0.0 && m.flags & uv == 0;
@@ -88,6 +88,11 @@ mod tests {
         m.flags = flags::RICH;
         mark(&mut m);
         assert_eq!(m.flags, 0);
+        for (all, rich) in [(OWN | flags::PAINT, true), (OWN | flags::PLAIN, false)] {
+            m.flags = all;
+            mark(&mut m);
+            assert_eq!(m.flags & flags::RICH != 0, rich, "{all}");
+        }
     }
     #[test]
     fn only_skin_with_pores_needs_it() {

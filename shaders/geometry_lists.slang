@@ -8,7 +8,7 @@ struct Queue {
     uint n;
 };
 struct Lists {
-    Queue q[41];
+    Queue q[QUEUES];
     uint bins[64];
     uint starts[64];
 };

@@ -34,7 +34,7 @@ pub const WATER_UNSEEN: u64 = 1 << 17;
 pub const TRACKS_MARKS: u64 = 1 << 32;
 pub const GEOMETRY_ORDER: u64 = 1 << 37;
 pub const LIGHT_LEAVES: u64 = 1 << 39;
-pub const SAVINGS: [Saving; 29] = [
+pub const SAVINGS: [Saving; 30] = [
     saving(
         DENOISE_GROUP.trailing_zeros(),
         "denoise_group",
@@ -71,6 +71,11 @@ pub const SAVINGS: [Saving; 29] = [
     saving(34, "materials_side", "a surface without uv reads its second side only where that can show"),
     saving(35, "materials_dry", "no noise for snow, wet edges and rain where none of them can reach"),
     saving(38, "materials_own", "a shader of the game runs only where its material is, not on the whole thing"),
+    saving(
+        40,
+        "materials_slim",
+        "a shader of the game takes the large step only where layers, paint, a decal or the ground really are",
+    ),
     saving(36, "geometry_leaf", "the edge of a leaf is cut without looking up its thing, cluster and material"),
     saving(
         GEOMETRY_ORDER.trailing_zeros(),

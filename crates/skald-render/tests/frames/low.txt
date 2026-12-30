@@ -113,7 +113,7 @@ wait for buffers
   run 1x1x1 hzb.slang:hzb
   r32_sfloat 256x128 #1: written -> written
   run counted geometry.slang:gather
-  copy 1168 bytes
+  copy 1184 bytes
 [materials]
   r32_uint 320x180 #1: drawn -> read
   r8g8b8a8_srgb 320x180 #1: read -> written

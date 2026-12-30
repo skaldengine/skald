@@ -235,9 +235,11 @@ impl Geometry {
             let made = |p: &Pipe| pl.get(*p) != vk::Pipeline::null();
             let stuck = self.stuck.filter(|p| self.sticky && made(p));
             let own = self.own.filter(|_| self.mine);
+            let own_large = own.map(|p| p[2]).filter(|p| self.own_large && made(p));
             if let Some([list, ..]) = own {
                 cmd.barrier();
-                cmd.dispatch_px(pl.get(list), &base, t.res[0], t.res[1]);
+                let push = GeoPush { phase: own_large.is_some() as u32, level: t.depth[x.cur].tex, ..base };
+                cmd.dispatch_px(pl.get(list), &push, t.res[0], t.res[1]);
             }
             let both = self.rich && stuck.is_none();
             for r in 0..=both as usize {
@@ -251,9 +253,12 @@ impl Geometry {
             if j.far.at != 0 {
                 cmd.dispatch_px(pl.get(self.far.resolve), &base, t.res[0], t.res[1]);
             }
-            if let Some(p) = own {
+            if let Some([_, slim, _]) = own {
                 cmd.barrier();
-                indirect(cmd, p[1 + (self.own_large && made(&p[2])) as usize], &base, Q_OWN);
+                indirect(cmd, slim, &base, Q_OWN);
+                if let Some(large) = own_large {
+                    indirect(cmd, large, &base, Q_OWN + 1);
+                }
             }
         });
     }
