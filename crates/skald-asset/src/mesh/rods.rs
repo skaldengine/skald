@@ -17,6 +17,7 @@ const MANY: usize = 24;
 const SLIM: f32 = 10.0;
 const TIP: f32 = 0.004;
 const LEFT: f32 = 0.85;
+const HALF: f32 = 0.5;
 const CUTS: usize = 8;
 const STEPS: [usize; 4] = [1, 2, 4, 8];
 const SIDES: usize = 3;
@@ -100,19 +101,25 @@ impl<'a> Rods<'a> {
     }
 
     pub fn lost(&self, from: &[u32], to: &[u32]) -> f32 {
-        if self.all.is_empty() || from.len() > MAX_T * 3 {
+        if self.all.is_empty() {
             return 0.0;
         }
         let areas = |idx: &[u32]| {
-            let mut out: BTreeMap<u32, f32> = BTreeMap::new();
+            let mut out: BTreeMap<u32, (f32, usize)> = BTreeMap::new();
             for t in idx.chunks_exact(3).filter(|t| self.rod(self.fill.part(t)).is_none()) {
-                *out.entry(self.fill.part(t)).or_default() += self.left([t].into_iter(), &[]);
+                let sum = out.entry(self.fill.part(t)).or_default();
+                *sum = (sum.0 + self.left([t].into_iter(), &[]), sum.1 + 1);
             }
             out
         };
         let now = areas(to);
-        let gone = areas(from).into_iter().map(|(k, a)| (a, now.get(&k).copied().unwrap_or(0.0)));
-        gone.filter(|(a, b)| *b < a * LEFT).map(|(a, b)| (a - b).sqrt() * 0.5).fold(0.0, f32::max)
+        let large = |k: u32| self.fill.parts.get(k as usize).is_some_and(|p| p.idx.len() > MAX_T * 3);
+        let gone = areas(from).into_iter().filter_map(|(k, (a, tris))| {
+            let b = now.get(&k).map_or(0.0, |n| n.0);
+            let last = from.len() <= MAX_T * 3 || large(k) && (tris <= MAX_T || b < a * HALF);
+            (last && b < a * LEFT).then(|| (a - b).sqrt() * 0.5)
+        });
+        gone.fold(0.0, f32::max)
     }
 
     fn rod(&self, k: u32) -> Option<&Rod> {

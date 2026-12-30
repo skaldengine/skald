@@ -108,7 +108,17 @@ fn with_a_broom(mut m: RawMesh) -> (RawMesh, f32) {
 #[test]
 fn a_broom_among_loose_twigs_is_lost_only_where_nobody_sees_it() {
     let (raw, full) = with_a_broom(tree(30));
-    let [_, m] = both(&raw);
+    for shift in 0..8 {
+        let mut raw = raw.clone();
+        for (i, v) in raw.vertices.iter_mut().enumerate() {
+            v.pos[i % 3] += ((i * 7 + shift * 13) % 11) as f32 * shift as f32 * 1e-7;
+        }
+        broom_stays(&raw, full, shift);
+    }
+}
+
+fn broom_stays(raw: &RawMesh, full: f32, shift: usize) {
+    let m = made(raw, Care { thick: true, turned: true, rods: true }, true);
     for e in errors(&m) {
         let mut area = 0.0;
         for c in m.clusters.iter().filter(|c| c.in_cut(e)) {
@@ -117,7 +127,10 @@ fn a_broom_among_loose_twigs_is_lost_only_where_nobody_sees_it() {
                 area += if v[0].uv[0] > 0.5 { (b - a).cross(c - a).length() * 0.5 } else { 0.0 };
             }
         }
-        assert!(area + 12.0 * e * e > full * 0.15, "error {e}: {area} of {full} m² are left of the broom");
+        assert!(
+            area + 12.0 * e * e > full * 0.15,
+            "shift {shift}, error {e}: {area} of {full} m² are left of the broom"
+        );
     }
 }
 
