@@ -1,6 +1,6 @@
 use super::{
     R,
-    access::{V3, attempt, table_or, with},
+    access::{V3, amount, attempt, table_or, with},
     component,
     entity::Ent,
     error::{bad, err},
@@ -166,9 +166,9 @@ impl UserData for CamU {
         });
         m.add_method("mirror", |lua, _, o: Option<Table>| mirror(lua, o));
         m.add_method("view", |lua, _, n: usize| attempt(lua, |w| view_number(w, Some(n)).map(|k| CamU(k, false))));
-        m.add_method("hide", |lua, c, (e, on): (AnyUserData, Option<bool>)| {
-            let id = e.borrow::<Ent>()?.0;
-            with(lua, |w| w.panes.hide(id, c.0, on.unwrap_or(true)))
+        m.add_method("hide", |lua, c, (e, on): (AnyUserData, Value)| {
+            let (id, share) = (e.borrow::<Ent>()?.0, share(&on)?);
+            with(lua, |w| w.panes.fade(id, c.0, share))
         });
         m.add_method("focus_on", |lua, c, (who, secs): (Value, Option<f32>)| {
             let secs = secs.unwrap_or(0.0);
@@ -187,6 +187,15 @@ impl UserData for CamU {
             })
         });
         m.add_method("shake", |lua, c, a: f32| with(lua, |w| if c.1 { w.shake(a) } else { w.shake_view(c.0, a) }));
+    }
+}
+fn share(on: &Value) -> R<f32> {
+    match (on, amount(on)) {
+        (Value::Nil | Value::Boolean(true), _) => Ok(1.0),
+        (Value::Boolean(false), _) => Ok(0.0),
+        (_, Some(k)) if (0.0..=1.0).contains(&k) => Ok(k as f32),
+        (_, Some(k)) => bad(format!("cam:hide: {k} is not a share, use 0 (whole) to 1 (gone)")),
+        _ => bad(format!("cam:hide: expected true, false or a share from 0 to 1, got {}", on.type_name())),
     }
 }
 fn value<F: UserDataFields<CamU>, T: FromLua + IntoLua + 'static>(

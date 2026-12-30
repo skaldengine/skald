@@ -7,7 +7,7 @@ use crate::{
     Instance,
     gpu_types::{InstanceGpu, rows},
     res::{Resources, Skinned},
-    view::{I_CLEAR, I_GLASS, I_MOVED, I_PIERCED, I_UNSEEN},
+    view::{I_CLEAR, I_GLASS, I_MOVED, I_PIERCED, I_SHEER, I_UNSEEN},
 };
 use glam::{Mat4, Vec3};
 use skald_gpu::TlasInstance;
@@ -106,7 +106,8 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
     }
     let at = i.spot(l.eye).map_or(i.xform.w_axis.truncate(), |o| o.0);
     let (way, rough) = (l.way(i.mesh, at, scale), rough(i.rt_detail));
-    let see = See { flags, rt: i.rt, casts, way, rough, thin: i.dissolve < 0.0 };
+    let thin = i.dissolve < 0.0 && flags & I_SHEER == 0;
+    let see = See { flags, rt: i.rt, casts, way, rough, thin };
     if let Some(s) = i.skinned {
         let f = &figures.1[s as usize];
         if figures.0[&s].count == 0 {

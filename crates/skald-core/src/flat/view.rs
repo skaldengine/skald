@@ -124,11 +124,13 @@ impl World {
             tiles::paint(&mut e, m, self.clock());
         }
         chain::paint(&mut e);
-        let away = self.hidden_here();
-        for t in self.entities.of(DRAWN).filter(|t| t.is_drawn() && away.binary_search(&t.id).is_err()) {
+        let veil = self.veil_here();
+        for t in self.entities.of(DRAWN).filter(|t| t.is_drawn() && !veil.hides(t.id)) {
             if let Some(s) = &t.sprite {
+                let (from, share) = (e.list.len(), veil.share(t.id));
                 e.who = t.id;
                 paint(&mut e, t, s);
+                e.list[from..].iter_mut().for_each(|s| s.4.tint[3] *= 1.0 - share);
             }
         }
         e.who = 0;

@@ -582,12 +582,29 @@ The engine underneath:
 | `keys2 = ["ArrowUp"]` in [`input.toml`](settings.md#keys-inputtoml) | Keys of a second person at the same keyboard |
 | `cam:split(n, { layout, gap })` | 1 to 4 pictures. `cam:split(1)` ends it |
 | `cam:view(n)` | Camera of picture `n`, with the fields of `cam`. `cam` itself is the first |
-| `cam:view(n):hide(e, on)` | This picture does not show the thing, only its shadow and reflection. Everything below it goes too, and with a [car](cars.md) all of its `things`: wheels, windows, wipers, driver and parts. Its lamps go on shining, and smoke, sparks and dust stay |
+| `cam:view(n):hide(e, on)` | This picture does not show the thing, only its shadow and reflection. Everything below it goes too, and with a [car](cars.md) all of its `things`: wheels, windows, wipers, driver and parts. Its lamps go on shining, and smoke, sparks and dust stay. A number from 0 to 1 instead of `true` fades it by this share, 0 = whole, 1 = gone |
 | `ui:view(n)` | Its `x, y, w, h` |
 | `ui:project(pos, n)`, `ui:ray(x, y, n)` | A place in the world in this picture, and back |
 | `ui:panel(pos, { view = n })` | A panel in the world for one player. Without `view` all see it, and it turns to each of them |
 | `require("skald/panes").all()`, `.inside(n, f)`, `.narrowest()` | The list of pictures, draw into one of them only, and the width of the narrowest one: as long may a line be that stands in all of them |
 | `require("skald/panes").each(f)` | Calls `f{ n, cam, x, y, w, h }` for every picture, and what it draws stays inside. Without a split there is one, so a display written this way works in both cases |
+
+Something between the camera and the car fades the same way. What stands in the way of one player stays whole for the others, and its shadow and its reflections stay whole for everybody. Panes of glass that fade also let more light through in this picture. A thing that is burning away with `dissolve` keeps doing only that.
+
+```lua
+local tree, share = world:find("tree"), { 0, 0, 0, 0 }
+function on_tick(dt)
+    for n = 1, cam.views do
+        local eye = cam:view(n)
+        local way = players.list[n].player.e.pos - eye.pos
+        local far = vector.magnitude(way)
+        local hit = world:ray(eye.pos, vector.normalize(way), far)
+        local wish = if hit and hit.entity == tree then 0.8 else 0
+        share[n] += math.clamp(wish - share[n], -4 * dt, 4 * dt)
+        eye:hide(tree, share[n])
+    end
+end
+```
 
 All hear the same speakers. A sound arrives the way the player closest to it hears it, through walls and around corners, with the echo and the reverberation of the place where this player is. [`open` and `depth`](sound.md#values-of-the-game) are measured for everybody: a sound with a `when` plays as soon as it is met for one of them. If one of two players dives, everything sounds half as if under water.
 

@@ -69,7 +69,8 @@ void shadow_cut_fs(Cut v) {
     Cluster cl = slab(f, mesh(f, i.mesh), c.y).c;
     float2 spot = float2(uint2(v.pos.xy) + sight(pc.level).corner & 1023);
     float n = frac(52.9829189 * frac(dot(spot, float2(.06711056, .00583715))));
-    bool gone = i.dissolve < 0 ? n < -i.dissolve : i.dissolve > 0 && fbm3(v.local * 26, 4) * 1.15 < i.dissolve;
+    float less = (i.flags & I_SHEER) != 0 ? 0 : i.dissolve;
+    bool gone = less < 0 ? n < -less : less > 0 && fbm3(v.local * 26, 4) * 1.15 < less;
     if ((i.flags & I_LAND) == 0) {
         MaterialView m = material(f, i.materials[cl.counts >> 16]);
         if ((m.flags & M_CUT) != 0) {

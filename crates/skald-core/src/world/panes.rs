@@ -32,6 +32,7 @@ pub struct Panes {
     pub layout: Layout,
     pub gap: f32,
     pub unseen: Vec<(u32, u8)>,
+    pub sheer: Vec<(u32, usize, f32)>,
     pub mirror: Option<[f32; 4]>,
     pub now: usize,
     pub shake: [f32; MOST],
@@ -52,19 +53,59 @@ impl Panes {
         *u = if on { *u | bit } else { *u & !bit };
         self.unseen.retain(|u| u.1 != 0);
     }
+    pub fn fade(&mut self, id: u32, view: usize, share: f32) {
+        self.hide(id, view, share >= 1.0);
+        self.sheer.retain(|s| (s.0, s.1) != (id, view));
+        if share > 0.0 && share < 1.0 {
+            self.sheer.push((id, view, share));
+        }
+    }
+    pub(crate) fn forget(&mut self, gone: impl Fn(u32) -> bool) {
+        self.unseen.retain(|u| !gone(u.0));
+        self.sheer.retain(|s| !gone(s.0));
+    }
+}
+pub(crate) struct Veil {
+    away: Vec<u32>,
+    sheer: Vec<(u32, f32)>,
+}
+impl Veil {
+    pub fn hides(&self, id: u32) -> bool {
+        self.away.binary_search(&id).is_ok()
+    }
+    pub fn share(&self, id: u32) -> f32 {
+        self.sheer.binary_search_by_key(&id, |s| s.0).map_or(0.0, |k| self.sheer[k].1)
+    }
+    pub fn ids(&self) -> impl Iterator<Item = u32> + '_ {
+        self.away.iter().copied().chain(self.sheer.iter().map(|s| s.0))
+    }
 }
 impl World {
     pub(crate) fn hidden_here(&self) -> Vec<u32> {
         let mut all = vec![];
         for (id, _) in self.panes.unseen.iter().filter(|u| u.1 >> self.panes.now & 1 == 1) {
-            for one in self.tree.stretch(*id) {
-                all.push(one);
-                let parts = self.car(one).into_iter().flat_map(|v| v.things());
-                all.extend(parts.flat_map(|t| self.tree.stretch(t)));
-            }
+            all.extend(self.with_parts(*id));
         }
         all.sort_unstable();
         all.dedup();
+        all
+    }
+    pub(crate) fn veil_here(&self) -> Veil {
+        let mut sheer = vec![];
+        for (id, _, share) in self.panes.sheer.iter().filter(|s| s.1 == self.panes.now) {
+            sheer.extend(self.with_parts(*id).into_iter().map(|one| (one, *share)));
+        }
+        sheer.sort_unstable_by(|a, b| a.0.cmp(&b.0).then(b.1.total_cmp(&a.1)));
+        sheer.dedup_by_key(|s| s.0);
+        Veil { away: self.hidden_here(), sheer }
+    }
+    fn with_parts(&self, id: u32) -> Vec<u32> {
+        let mut all = vec![];
+        for one in self.tree.stretch(id) {
+            all.push(one);
+            let parts = self.car(one).into_iter().flat_map(|v| v.things());
+            all.extend(parts.flat_map(|t| self.tree.stretch(t)));
+        }
         all
     }
     pub fn split(&mut self, n: usize, layout: Layout, gap: f32) {
