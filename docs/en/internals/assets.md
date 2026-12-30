@@ -54,6 +54,7 @@ The simplifier is good at closed surfaces and bad at everything else. Each of th
 
 - **Windows lets one reader at a time into an open file**, so a pack is opened several times. A thread stays with its handle, because Windows reads ahead only for somebody who reads in order. `crates/skald-files/src/pack.rs`
 - **A virus scanner holds a file that was just written.** Renaming over it is tried again for up to a third of a second. `crates/skald-files/src/replace.rs`
+- **A cooked model says by which rules it was made.** They stand in the key beside it, `cooker/mesh.rs`. `mesh` compares the whole key, `mesh_info` only the version and the source, because it is asked for names and sizes and shall answer at once. What a build packs therefore goes through `mesh`, or a game ships the models of the version before an update.
 - **Temporary names are unique.** With a fixed name two games that cook the same thing take the file away from each other. `crates/skald-files/src/lib.rs`
 - **The mark of a build is written first, the table of contents last.** A build that was interrupted is recognised by the next one and cannot be read by mistake. `crates/skald-files/src/write.rs`
 - **Asking for all drives must not touch them.** A missing network drive answers after seconds. `crates/skald-files/src/personal.rs`

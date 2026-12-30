@@ -1,4 +1,6 @@
 mod server;
+#[cfg(test)]
+mod tests;
 mod web;
 
 use super::texts::{of_scene, shipped};
@@ -189,7 +191,7 @@ pub fn source(n: &str) -> String {
 
 fn cook_models(a: &mut Assets, need: &Needs) -> Result<()> {
     for c in need.models.iter().collect::<Vec<_>>().chunks(6) {
-        apart(c, |m| match a.cook.mesh_info(m)?.bones.is_empty() {
+        apart(c, |m| match a.cook.mesh(m)?.info.bones.is_empty() {
             true => Ok(()),
             false => a.cook.girth(m).map(drop),
         })?;
