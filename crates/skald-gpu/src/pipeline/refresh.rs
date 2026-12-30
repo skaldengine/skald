@@ -63,23 +63,35 @@ impl Pipelines {
         let begin = Instant::now();
         let mut hashes = HashMap::new();
         let (mut todo, sure) = self.todo(&mut hashes)?;
+        let mut done: Vec<Done> = vec![];
+        todo.retain(|t| {
+            let Some(b) = self.stored(t.at, t.print) else { return true };
+            done.push((t.at, t.print, Ok(b)));
+            false
+        });
         let (make, descs, crew): (&Maker, _, _) = (&self.make, &self.descs, &self.crew);
         let most = if make.careful { 1 } else { rayon::current_num_threads() };
         let first = !todo.is_empty() && make.cache.is_new();
         let seconds = todo.iter().map(|t| t.seconds).collect();
         LOAD.begin_shaders(seconds, crew.hands(most).min(todo.len()), sure, first);
-        let mut done: Vec<Done> = vec![];
+        crew.expect(todo.iter().map(|t| descs[t.at].name));
         if !first {
             let known = |t: &Todo| {
                 let b = make.known(&descs[t.at], &hashes).transpose()?;
                 LOAD.found(t.seconds);
+                crew.done(descs[t.at].name);
                 Some((t.at, t.print, b))
             };
-            done = share_out(&Crew::default(), most.min(todo.len()), &todo, known)?;
-            let there: BTreeSet<_> = done.iter().map(|d| d.0).collect();
+            let found = share_out(&Crew::default(), most.min(todo.len()), &todo, known)?;
+            let there: BTreeSet<_> = found.iter().map(|d| d.0).collect();
             todo.retain(|t| !there.contains(&t.at));
+            done.extend(found);
         }
-        let one = |t: &Todo| Some((t.at, t.print, LOAD.shader(t.seconds, || make.build(&descs[t.at], &hashes))));
+        let one = |t: &Todo| {
+            let built = LOAD.shader(t.seconds, || make.build(&descs[t.at], &hashes));
+            crew.done(descs[t.at].name);
+            Some((t.at, t.print, built))
+        };
         done.extend(share_out(crew, most.min(todo.len()), &todo, one)?);
         done.sort_by_key(|d| d.0);
         let mut errs = BTreeSet::new();

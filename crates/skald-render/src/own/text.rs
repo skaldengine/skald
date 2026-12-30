@@ -1,13 +1,13 @@
 mod check;
 mod game;
 
-use super::{Does, Shelf, prove::CHECK};
+use super::{Does, OwnShader, Shelf, part::Part, prove::CHECK};
 use anyhow::Result;
 use check::check;
 use game::game;
 use skald_gpu::Own;
 
-const GAME: &str = "own_game.slang";
+const GAME: &str = Part::All.file();
 const RAYS: [&str; 10] = [
     "cache_update.slang",
     "glass.slang",
@@ -34,35 +34,45 @@ const CULL: [&str; 9] = [
 const DRAW: [&str; 3] = ["ms", "ms_cut", "fs_cut"];
 
 pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
-    own.made.insert(GAME.into(), game(shelf)?);
-    let any = |f: fn(Does) -> bool| shelf.shaders.iter().any(|s| f(s.does));
-    let stick = any(|d| d.decal);
-    let mut head = String::new();
-    for (on, word) in [(stick, "OWN_DECALS"), (any(|d| d.moves), "OWN_MOVES")] {
-        if on {
-            head += &format!("#define {word}\n");
-        }
+    for part in Part::EVERY {
+        own.made.insert(part.file().into(), game(shelf, part)?);
     }
-    let twin = |of: &str| format!("{head}#define OWN\n#include \"{of}\"\n#include \"{GAME}\"\n");
+    let any = |f: fn(Does) -> bool| shelf.shaders.iter().any(|s| f(s.does));
+    let worn = |f: fn(&OwnShader) -> bool| shelf.shaders.iter().any(|s| s.is_worn() && f(s));
+    let stick = any(|d| d.decal);
+    let head = |part: Part| {
+        let moves = worn(|s| s.does.moves) && (part == Part::Things || worn(|s| s.does.moves && s.is_seen()));
+        let words = [(stick, "OWN_DECALS"), (moves, "OWN_MOVES")];
+        words.into_iter().filter(|w| w.0).map(|w| format!("#define {}\n", w.1)).collect::<String>()
+    };
+    let twin =
+        |part: Part, of: &str| format!("{}#define OWN\n#include \"{of}\"\n#include \"{}\"\n", head(part), part.file());
+    let (looks, rayed) = (Part::Looks.file(), Part::Rays.file());
     if stick {
         let step = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_stuck(uint3 id: SV_DispatchThreadID) \
                     {\n    RICH = true;\n    pixel(id);\n}\n";
-        let text = format!("{head}#include \"geometry.slang\"\n#include \"{GAME}\"\n{step}");
+        let (head, file) = (head(Part::Things), Part::Things.file());
+        let text = format!("{head}#include \"geometry.slang\"\n#include \"{file}\"\n{step}");
         own.made.insert("own_stuck.slang".into(), text);
     }
-    let (solid, wet) = (stick || any(|d| d.things()), any(|d| d.water));
-    let rays = stick || any(|d| d.things() && !d.plain);
+    let (solid, wet) = (stick || worn(|_| true), any(|d| d.water));
+    let rays = stick || worn(OwnShader::is_seen);
     if solid {
-        things(own, twin, any(|d| d.moves), any(|d| d.moves || d.holes));
+        let of = |f: &str| twin(Part::Things, f);
+        things(own, of, worn(|s| s.does.moves), worn(|s| s.does.moves || s.does.holes));
         if rays {
             for f in RAYS {
-                own.made.insert(format!("own_{f}"), twin(f));
+                own.made.insert(format!("own_{f}"), twin(Part::Rays, f));
                 own.twins.insert(f.into(), format!("own_{f}"));
             }
         }
     }
     if rays || wet {
-        let of = if rays { twin("water.slang") } else { format!("#include \"water.slang\"\n#include \"{GAME}\"\n") };
+        let of = if rays {
+            twin(Part::Rays, "water.slang")
+        } else {
+            format!("#include \"water.slang\"\n#include \"{rayed}\"\n")
+        };
         own.made.insert("own_water.slang".into(), format!("{}{of}", if wet { "#define OWN_WATER\n" } else { "" }));
         own.twins.insert("water.slang:shade_water".into(), "own_water.slang".into());
     }
@@ -72,7 +82,7 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
         (any(|d| d.ui), "own_ui_step.slang", "ui.slang", ["vs", "fs"]),
     ] {
         if on {
-            own.made.insert(file.into(), twin(of));
+            own.made.insert(file.into(), twin(Part::Looks, of));
             for e in entries {
                 own.twins.insert(format!("{of}:{e}"), file.into());
             }
@@ -81,22 +91,23 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     if any(|d| d.cell) {
         let step = "[shader(\"compute\")] [numthreads(64, 1, 1)]\nvoid own_cells(uint3 id: SV_DispatchThreadID) { \
                     cell_step(id.x); }\n";
-        own.made.insert("own_cells.slang".into(), twin("own_cells_step.slang") + step);
+        own.made.insert("own_cells.slang".into(), twin(Part::Looks, "own_cells_step.slang") + step);
     }
     if any(|d| d.speck) {
         let look = if any(|d| d.particle) { "#define OWN_SPECK_LOOK\n" } else { "" };
         let draw = "[shader(\"vertex\")]\nShown speck_vs(uint n: SV_VertexID) { return speck_corner(n); }\n\
                     [shader(\"fragment\")]\nOver speck_fs(Shown v) { return speck_pixel(v); }\n";
-        own.made.insert("own_specks.slang".into(), format!("{look}{}{draw}", twin("own_specks_step.slang")));
+        own.made
+            .insert("own_specks.slang".into(), format!("{look}{}{draw}", twin(Part::Looks, "own_specks_step.slang")));
     }
     if any(|d| d.screen || d.draw) {
         let step = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid own_screens(uint3 id: SV_DispatchThreadID) { \
                     screen_step(id.xy); }\n";
-        own.made.insert("own_screens.slang".into(), twin("own_screen_step.slang") + step);
+        own.made.insert("own_screens.slang".into(), twin(Part::Looks, "own_screen_step.slang") + step);
     }
     if any(|d| d.light) {
         let of = "#define OWN_LIGHT\n#include \"composite.slang\"\n";
-        own.made.insert("own_composite.slang".into(), format!("{of}#include \"{GAME}\"\n"));
+        own.made.insert("own_composite.slang".into(), format!("{of}#include \"{looks}\"\n"));
     }
     own.made.insert(CHECK.into(), check(any));
     Ok(())
@@ -152,10 +163,54 @@ mod tests {
         }
         assert!(!all.twins.contains_key("water.slang:shade_water"));
         assert!(all.made.values().any(|t| t.contains("resolve_own_large")));
-        let game = &one.made[GAME];
-        let at = game.find("bool own_plain").unwrap();
-        assert_eq!(game[at..].split("\n}").next().unwrap().matches("return true;").count(), 1);
+        let (game, rays) = (&one.made[GAME], &one.made[Part::Rays.file()]);
+        assert!(game.contains("bool own_plain(uint nr) {\n    return nr > 1;\n}"));
+        assert!(game.contains("s_moss::surface") && !rays.contains("s_moss") && rays.contains("s_rust::surface"));
         assert!(!game.contains("#pragma rays"));
+    }
+    fn worn(all: &[(&str, &str, crate::On)]) -> Own {
+        let file = |(name, text, on): &(&str, &str, crate::On)| {
+            let (name, label) = (name.to_string(), format!("shaders/{name}.slang"));
+            (ShaderFile { path: name.clone().into(), name, label, text: None, on: *on }, text.to_string())
+        };
+        Shelf::read(all.iter().map(file).collect()).own().unwrap()
+    }
+    fn changed(a: &Own, b: &Own) -> Vec<String> {
+        let all = Part::EVERY.map(|p| p.file().to_string()).into_iter().chain(b.made.keys().cloned());
+        let all: std::collections::BTreeSet<_> = all.filter(|f| a.made.get(f) != b.made.get(f)).collect();
+        all.into_iter().collect()
+    }
+    #[test]
+    fn a_change_reaches_only_the_programs_that_know_the_shader() {
+        const NONE: crate::On = crate::On { land: false, terrain: false, things: false };
+        const SOIL: crate::On = crate::On { terrain: true, ..NONE };
+        const THING: crate::On = crate::On { things: true, ..NONE };
+        const SEEN: &str = "void surface(inout Surface s, Point p, Values v) {}";
+        const PLAIN: &str = "#pragma rays plain\nvoid surface(inout Surface s, Point p, Values v) {}";
+        const RED: &str = "#pragma rays plain\nvoid surface(inout Surface s, Point p, Values v) { s.color.r = 1; }";
+        const PART: &str = "float4 particle(Particle p, Values v) { return p.color; }";
+        let base = [("rust", SEEN, THING), ("ember", PART, NONE)];
+        let with = |more: (&'static str, &'static str, crate::On)| worn(&[&base[..], &[more]].concat());
+        let before = worn(&base);
+        assert_eq!(changed(&before, &with(("asphalt", PLAIN, NONE))), ["own_game.slang"], "nobody wears it yet");
+        assert_eq!(changed(&before, &with(("asphalt", SEEN, NONE))), ["own_game.slang"]);
+        let road = with(("asphalt", PLAIN, SOIL));
+        let game = |part: Part| part.file().to_string();
+        assert_eq!(changed(&road, &with(("asphalt", RED, SOIL))), [game(Part::All), game(Part::Things)]);
+        assert_eq!(changed(&road, &with(("asphalt", PLAIN, THING))), [game(Part::All), game(Part::Things)]);
+        let seen = with(("asphalt", SEEN, SOIL));
+        assert_eq!(changed(&seen, &with(("asphalt", SEEN, THING))), [game(Part::All), game(Part::Things)]);
+        assert!(changed(&road, &seen).contains(&game(Part::Rays)));
+    }
+    #[test]
+    fn numbers_with_gaps_are_asked_one_after_the_other() {
+        let on = |terrain| crate::On { land: false, terrain, things: true };
+        const SEEN: &str = "void surface(inout Surface s, Point p, Values v) {}";
+        let own = worn(&[("a", SEEN, on(true)), ("b", SEEN, on(false)), ("c", SEEN, on(true))]);
+        let game = &own.made[GAME];
+        let of = |name: &str| game.split(&format!("void own_{name}_of(")).nth(1).unwrap().split("\n}").next().unwrap();
+        assert!(of("thing").contains("switch") && of("surface").contains("case 3:"));
+        assert!(!of("ground").contains("switch") && of("ground").contains("if (nr == 3) own::s_c::surface"));
     }
     #[test]
     fn the_step_of_a_land_knows_only_what_its_grounds_wear() {
@@ -179,10 +234,10 @@ mod tests {
             let names = text.split("own::s_").skip(1).step_by(2);
             names.map(|t| t.split("::").next().unwrap()).collect()
         };
-        assert_eq!(known("surface"), ["meadow", "sand", "moss", "gravel", "wall"]);
-        assert_eq!(known("land"), ["meadow", "moss", "gravel"]);
-        assert_eq!(known("ground"), ["sand", "moss"]);
-        assert_eq!(known("thing"), ["moss", "gravel", "wall"]);
+        assert_eq!(known("surface"), ["gravel", "meadow", "moss", "sand", "wall"]);
+        assert_eq!(known("land"), ["gravel", "meadow", "moss"]);
+        assert_eq!(known("ground"), ["moss", "sand"]);
+        assert_eq!(known("thing"), ["gravel", "moss", "wall"]);
         assert!(own.made["own_land.slang"].contains("resolve_land_own_stuck"));
     }
     #[test]

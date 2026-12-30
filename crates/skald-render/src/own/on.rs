@@ -1,4 +1,4 @@
-use super::Shelf;
+use super::{ShaderFile, Shelf};
 use crate::MaterialDesc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,7 +25,10 @@ impl On {
                 } = true;
             }
         }
-        if on.land || on.terrain || on.things { on } else { Self::ANY }
+        on
+    }
+    pub fn any(self) -> bool {
+        self.land || self.terrain || self.things
     }
     pub(super) fn rank(self) -> u8 {
         match (self.terrain, self.things) {
@@ -36,7 +39,19 @@ impl On {
         }
     }
 }
+impl ShaderFile {
+    pub fn worn(mut self, mats: &[(String, MaterialDesc)]) -> Self {
+        self.on = On::of(&self.name, mats);
+        self
+    }
+}
 impl Shelf {
+    pub fn covers(&self, mats: &[(String, MaterialDesc)]) -> bool {
+        let lacks = |has: On, needs: On| {
+            needs.land && !has.land || needs.terrain && !has.terrain || needs.things && !has.things
+        };
+        !self.shaders.iter().any(|s| lacks(s.on, On::of(s.parts().0, mats)))
+    }
     pub fn suits(&self, mats: &[(String, MaterialDesc)]) -> bool {
         self.shaders.iter().all(|s| s.on == On::of(s.parts().0, mats))
     }
@@ -68,7 +83,7 @@ fn a_shader_stands_only_where_a_material_needs_it() {
         ([false, true, true], 2),
         ([true, false, false], 0),
         ([true, false, true], 3),
-        ([true, true, true], 2),
+        ([false, false, false], 0),
     ];
     assert_eq!(all, want);
 }

@@ -72,6 +72,7 @@ pub(crate) use instances::{Lists, see};
 pub(crate) use levels::{Levels, Turn};
 pub(crate) use mirror::Mirror;
 pub use passes::{Common, Passes, RayPasses};
+pub(crate) use pipes::coming;
 pub(crate) use portraits::Portraits;
 pub use rare::Rare;
 pub(crate) use rays::{Found, Look, One, Rays, See, mark, rough};

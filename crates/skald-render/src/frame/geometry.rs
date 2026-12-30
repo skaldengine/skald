@@ -123,6 +123,9 @@ impl Geometry {
         pl.wake(|| "a landscape".into(), all.flat_map(|p| p.into_iter().take(1 + stuck as usize)))
     }
 
+    pub fn has_land(&self, pl: &Pipelines) -> bool {
+        pl.made(self.land[0]) || self.land_own.is_some_and(|l| pl.made(l[0]))
+    }
     pub fn rare(&self, marked: bool, rich: bool) -> impl Iterator<Item = Pipe> + use<> {
         let [[_, stuck], [large, both]] = self.resolve;
         [(marked, stuck), (rich, large), (marked && rich, both)].into_iter().filter(|p| p.0).map(|p| p.1)

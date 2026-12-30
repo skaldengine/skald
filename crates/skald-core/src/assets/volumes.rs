@@ -7,7 +7,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use skald_asset::thin_volume;
-use skald_render::{MaterialDesc, On, OwnKind, OwnShader, Renderer, ShaderFile, Shelf, VolumeTex};
+use skald_render::{MaterialDesc, OwnKind, OwnShader, Renderer, ShaderFile, Shelf, VolumeTex};
 use std::{borrow::Cow, collections::BTreeSet};
 
 #[derive(Deserialize)]
@@ -144,13 +144,12 @@ impl Assets {
         Ok(all.filter(|m| !m.is_empty()).collect())
     }
     pub(super) fn read_shaders(&self) -> Vec<ShaderFile> {
-        let mut all = self.folder.shaders();
-        if !all.is_empty()
-            && let Ok(mats) = self.materials()
-        {
-            all.iter_mut().for_each(|f| f.on = On::of(&f.name, &mats));
+        let all = self.folder.shaders();
+        let mats = if all.is_empty() { None } else { self.materials().ok() };
+        match mats {
+            Some(mats) => all.into_iter().map(|f| f.worn(&mats)).collect(),
+            None => all,
         }
-        all
     }
     pub fn shelf_for(&self, mats: &[(String, MaterialDesc)]) -> Shelf {
         if mats.iter().any(|(_, m)| m.has_names()) { Shelf::load(&self.shaders()) } else { Shelf::default() }

@@ -226,8 +226,17 @@ impl Engine {
     }
     #[cfg(feature = "dev")]
     pub fn renew_shaders(&mut self) -> Result<()> {
+        self.renew_with(self.a.shaders())
+    }
+    #[cfg(feature = "dev")]
+    pub fn look_ahead(&mut self, files: bool) -> Result<()> {
+        let mats = self.a.materials()?;
+        self.r.look_ahead(&self.a.shaders(), &mats, files)
+    }
+    #[cfg(feature = "dev")]
+    fn renew_with(&mut self, own: Vec<skald_render::ShaderFile>) -> Result<()> {
         let flat = self.game.world.borrow().is_flat();
-        self.r.ready_for(self.a.shaders(), flat, false)?;
+        self.r.ready_for(own, flat, false)?;
         self.r.pipelines.refresh()?;
         self.game.world.borrow_mut().know_shaders(&self.a)
     }
@@ -266,7 +275,7 @@ impl Engine {
         self.renew_needs(need);
         self.stock.fill_missing(&mut self.r)?;
         if !self.r.res.own.shelf.suits(m) {
-            self.renew_shaders()?;
+            self.renew_with(self.a.shaders().into_iter().map(|f| f.worn(m)).collect())?;
         }
         self.r.res.commit()
     }

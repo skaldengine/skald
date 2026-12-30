@@ -223,6 +223,9 @@ impl Studio {
         let Room::Open(e) = &mut self.room else { return Ok(()) };
         let m = e.a.materials()?;
         e.r.res.set_materials(&m)?;
+        if !e.r.res.own.shelf.covers(&m) {
+            e.renew_shaders()?;
+        }
         e.stock.set_materials(&m, &e.a.shelf_for(&m));
         e.replace(Game::still(&e.a, world)?)?;
         self.strike();

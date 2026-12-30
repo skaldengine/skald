@@ -64,6 +64,7 @@ impl Renderer {
     }
     pub fn leave(&self) {
         self.workshop.iter().for_each(|w| w.crew.end());
+        self.ahead.iter().for_each(|a| a.crew.end());
     }
     pub fn receive(&mut self, limit: Duration) -> Result<bool> {
         let end = Instant::now().checked_add(limit);

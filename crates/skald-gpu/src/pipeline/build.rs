@@ -33,6 +33,12 @@ impl Maker {
     }
     pub(super) fn build(&self, d: &PipeDesc, hash: &HashMap<String, u64>) -> Result<Built> {
         let nothing = || format!("{} [{}]: the graphics driver made nothing", d.file, d.name);
+        let turn = self.cache.now.enter((d.clone(), self.print(d, &mut hash.clone())?));
+        if turn.waited
+            && let Some(b) = self.known(d, hash)?
+        {
+            return Ok(b);
+        }
         if !self.cache.answers.load(Relaxed) {
             let _busy = self.cache.busy.read();
             return self.make(d, hash, How { cache: self.cache.raw, known: false })?.with_context(nothing);

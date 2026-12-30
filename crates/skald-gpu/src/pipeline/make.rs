@@ -1,4 +1,4 @@
-use super::{PipeDesc, ShaderPaths, build::Built, cold};
+use super::{PipeDesc, ShaderPaths, build::Built, cold, once::Once};
 use crate::Gpu;
 use anyhow::Result;
 use ash::vk;
@@ -31,6 +31,7 @@ pub(super) struct Cache {
     stored: Mutex<(usize, Instant)>,
     pub busy: RwLock<()>,
     pub answers: AtomicBool,
+    pub now: Once<(PipeDesc, u64)>,
 }
 impl Drop for Cache {
     fn drop(&mut self) {
@@ -40,7 +41,7 @@ impl Drop for Cache {
 impl Cache {
     fn with(gpu: &Arc<Gpu>, raw: vk::PipelineCache, file: PathBuf, size: usize) -> Self {
         let (stored, busy) = (Mutex::new((size, Instant::now())), RwLock::new(()));
-        Self { gpu: gpu.clone(), raw, file, stored, busy, answers: AtomicBool::new(size == 0) }
+        Self { gpu: gpu.clone(), raw, file, stored, busy, answers: AtomicBool::new(size == 0), now: Once::default() }
     }
     pub fn none(gpu: &Arc<Gpu>) -> Self {
         Self::with(gpu, vk::PipelineCache::null(), PathBuf::new(), 0)

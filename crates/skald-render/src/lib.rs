@@ -1,3 +1,4 @@
+mod ahead;
 mod drying;
 mod fields;
 mod frame;
@@ -24,6 +25,7 @@ mod water;
 mod wide;
 mod workshop;
 
+pub use ahead::Awaited;
 pub use drying::Drying;
 pub use fields::{BLOCK as FIELD_BLOCK, Crowd, Dress, Field, Gait, Growth, Looks, MOST_WALKERS, Seed, Walker};
 #[cfg(feature = "web")]

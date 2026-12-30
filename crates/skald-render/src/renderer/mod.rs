@@ -31,6 +31,7 @@ pub struct Renderer {
     pub(crate) hdr: Option<HdrSpace>,
     pub(crate) passes: Solid,
     pub(crate) workshop: Option<crate::workshop::Workshop>,
+    pub(crate) ahead: Option<crate::ahead::Ahead>,
     pub(crate) effects: Option<Effects>,
     pub(crate) flat: Option<Box<Flat>>,
     pub(crate) t: Option<Targets>,
@@ -73,6 +74,7 @@ impl Renderer {
         let r = Self {
             passes: Solid::default(),
             workshop: None,
+            ahead: None,
             effects: None,
             flat: None,
             res: Resources::new(gpu)?,

@@ -17,6 +17,7 @@ impl Pipelines {
             rays: HashMap::new(),
             late: BTreeSet::new(),
             crew: crew.clone(),
+            ready: vec![],
         }
     }
     pub fn whole(&mut self) -> Result<()> {

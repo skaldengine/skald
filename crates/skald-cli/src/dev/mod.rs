@@ -3,6 +3,7 @@ mod apply;
 mod cook;
 mod files;
 mod headless;
+mod hold;
 mod install;
 mod link;
 mod lock;
@@ -60,6 +61,8 @@ pub struct Dev {
     held: Vec<Request>,
     owed: BTreeSet<String>,
     behind: bool,
+    hold: Option<hold::Hold>,
+    waited: Option<f32>,
     saved: Vec<String>,
     slow: Option<usize>,
     game: String,
@@ -102,6 +105,8 @@ impl Dev {
             held: vec![],
             owed: BTreeSet::new(),
             behind: false,
+            hold: None,
+            waited: None,
             saved: vec![],
             slow: None,
             game: game.into(),
@@ -115,7 +120,7 @@ impl Dev {
         self.files.touched()
     }
     pub fn waits(&self) -> bool {
-        !self.files.is_idle() || !self.kitchen.is_idle()
+        !self.files.is_idle() || !self.kitchen.is_idle() || self.hold.is_some()
     }
     pub fn is_settled(&self) -> bool {
         self.files.is_idle()
@@ -143,10 +148,18 @@ impl Dev {
             }
         }
         for r in self.others() {
+            if self.comes_later(&r) {
+                self.held.push(r);
+                continue;
+            }
             self.heard = true;
             let t = Instant::now();
             let answer = commands::run(self, s, &r.cmd, &r.args);
-            r.answer(answer, t);
+            if self.comes_later(&r) {
+                self.held.push(r);
+                continue;
+            }
+            r.answer(answer.map(|v| self.marked(v)), t);
         }
         Ok(self.quit)
     }

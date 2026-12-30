@@ -7,6 +7,7 @@ struct State {
     working: usize,
     calm: Option<usize>,
     ended: bool,
+    left: Vec<&'static str>,
     threads: Vec<Thread>,
 }
 #[derive(Default)]
@@ -46,6 +47,16 @@ impl Crew {
     pub fn end(&self) {
         self.state.lock().ended = true;
         self.news.notify_all();
+    }
+    pub fn left(&self) -> Vec<&'static str> {
+        self.state.lock().left.clone()
+    }
+    pub(super) fn expect(&self, all: impl Iterator<Item = &'static str>) {
+        self.state.lock().left = all.collect();
+    }
+    pub(super) fn done(&self, name: &str) {
+        let left = &mut self.state.lock().left;
+        left.iter().position(|n| *n == name).map(|i| left.remove(i));
     }
     pub(super) fn is_ended(&self) -> bool {
         self.state.lock().ended
@@ -141,6 +152,15 @@ mod tests {
     fn a_calm_crew_never_takes_more_than_half_of_the_cores() {
         assert_eq!([1, 2, 3, 4, 6, 8, 16, 64].map(calm), [1, 1, 1, 2, 3, 4, 4, 4]);
         assert_eq!((Crew::calm(12).hands(12), Crew::calm(12).hands(2), Crew::default().hands(12)), (4, 2, 12));
+    }
+    #[test]
+    fn a_crew_tells_what_is_left() {
+        let crew = Crew::calm(4);
+        assert!(crew.left().is_empty());
+        crew.expect(["lighting", "vs", "vs"].into_iter());
+        crew.done("vs");
+        crew.done("nobody");
+        assert_eq!(crew.left(), ["lighting", "vs"]);
     }
     #[test]
     fn the_others_join_in_as_soon_as_somebody_waits() {

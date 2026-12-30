@@ -18,19 +18,24 @@ impl Dev {
         let t = Instant::now();
         loop {
             self.reload(s)?;
-            if self.files.is_idle() && self.kitchen.is_idle() || t.elapsed() > Duration::from_secs(180) {
+            if self.files.is_idle() && (self.kitchen.is_idle() || self.hold.is_some())
+                || t.elapsed() > Duration::from_secs(180)
+            {
                 return Ok(());
             }
             std::thread::sleep(Duration::from_millis(15));
         }
     }
     pub(super) fn reload(&mut self, s: &mut Session) -> Result<()> {
-        let Some(files) = self.files.settled() else { return Ok(()) };
+        let Some(mut files) = self.files.settled() else { return Ok(()) };
         if self.light {
             self.changed.extend(files.iter().filter(|p| self.files.kind(p).is_some()).cloned());
         }
         let mut kinds: BTreeSet<Kind> = files.iter().filter_map(|p| self.files.kind(p)).collect();
         self.prepare(s, &mut kinds);
+        if self.holds(s, &mut kinds, &mut files) {
+            return Ok(());
+        }
         let cooked = self.kitchen.take();
         if kinds.is_empty() && cooked.is_empty() {
             return Ok(());
@@ -83,7 +88,7 @@ impl Dev {
     fn races_on(s: &Session, model: &str) -> bool {
         s.e.game.world.borrow().scene.track.as_deref().is_some_and(|t| model_of(t) == model)
     }
-    fn inside(&self, files: &[PathBuf]) -> Vec<String> {
+    pub(super) fn inside(&self, files: &[PathBuf]) -> Vec<String> {
         let ours = files.iter().filter(|p| self.files.kind(p).is_some());
         let name = |p: &PathBuf| self.files.within(p).unwrap_or(p).to_string_lossy().replace('\\', "/");
         ours.map(name).collect()

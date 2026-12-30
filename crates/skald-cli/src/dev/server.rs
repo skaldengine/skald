@@ -19,6 +19,7 @@ pub struct Request {
     pub args: Map<String, Value>,
     pub by: Author,
     pub reply: Sender<Value>,
+    pub since: Instant,
 }
 
 #[derive(Clone, Default)]
@@ -80,6 +81,7 @@ fn talk(s: TcpStream, tx: Sender<Request>, token: &str, open: &Open) -> Option<(
             args: j["args"].as_object().cloned().unwrap_or_default(),
             by: serde_json::from_value(j["by"].clone()).unwrap_or_default(),
             reply,
+            since: Instant::now(),
         })
         .ok()?;
         skald_editor::wake::now();
