@@ -125,6 +125,6 @@ impl Model {
     pub fn part(&self, n: usize) -> Result<RayPart> {
         let p = &self.parts[n];
         let b = skald_files::read_range(&self.path, self.start + p.at, p.len as usize)?;
-        RayPart::decode(&b, p.uv, p.min.into(), p.max.into(), p.holes != 0)
+        RayPart::decode(&b, p.uv, p.min.into(), p.max.into(), p.card)
     }
 }

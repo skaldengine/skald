@@ -33,7 +33,8 @@ pub const DENOISE_GROUP: u64 = 1 << 10;
 pub const WATER_UNSEEN: u64 = 1 << 17;
 pub const TRACKS_MARKS: u64 = 1 << 32;
 pub const GEOMETRY_ORDER: u64 = 1 << 37;
-pub const SAVINGS: [Saving; 28] = [
+pub const LIGHT_LEAVES: u64 = 1 << 39;
+pub const SAVINGS: [Saving; 29] = [
     saving(
         DENOISE_GROUP.trailing_zeros(),
         "denoise_group",
@@ -44,6 +45,11 @@ pub const SAVINGS: [Saving; 28] = [
     saving(13, "upscale_group", "a tile of 8 x 8 pixels reads the small picture once and shares it"),
     saving(8, "light_dark", "no ray looks for the sun at night or under a closed cover of clouds"),
     saving(9, "light_sure", "where sun or shadow has been even, every second pixel keeps it for a frame"),
+    saving(
+        LIGHT_LEAVES.trailing_zeros(),
+        "light_leaves",
+        "a leaf that is tiny in the picture stops rays with its whole card, and nothing reads its texture",
+    ),
     saving(14, "fog_rest", "every second cell of the fog rests from its rays for a frame where its past is good"),
     saving(16, "cloud_near", "no look for clouds in front of what is nearer than any cloud can be"),
     saving(19, "composite_lamps", "a look checks the ball around a glowing lamp before its shape"),

@@ -37,6 +37,7 @@ pub struct Near {
     beat: u64,
     pub(crate) balls: Vec<(Vec3, f32)>,
     ends: [f32; 2],
+    whole: bool,
 }
 const ALL: f32 = 1e5;
 impl Near {
@@ -75,6 +76,10 @@ impl Near {
             sorts.extend(beds.map(|b| Sort::plants(b, g, (&k.meshes, &k.own), k.sign, v)));
         }
         let look = Look::new(res, v.cam.pos);
+        if self.whole != look.whole {
+            self.whole = look.whole;
+            patches.iter_mut().for_each(|p| p.fresh = true);
+        }
         let moved = self.at.distance(look.eye);
         if news || moved >= STEP || exact && moved > 0.0 {
             self.at = look.eye;

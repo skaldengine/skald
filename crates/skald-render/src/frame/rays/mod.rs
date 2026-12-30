@@ -28,17 +28,17 @@ pub struct See {
     pub flags: u32,
     pub rt: bool,
     pub casts: bool,
-    pub far: bool,
+    pub way: f32,
     pub rough: f32,
     pub thin: bool,
 }
 impl Rays {
-    fn put(&mut self, x: &Mat4, row: u32, mask: u8, blas: u64, s: &See) {
+    fn put(&mut self, x: &Mat4, row: u32, mask: u8, blas: u64, s: &See, whole: bool) {
         let x = bytemuck::cast(rows(x));
         let new = |mask, far| TlasInstance::new(x, row, mask, blas, far);
         if s.flags & I_GLASS == 0 {
             let open = s.thin || s.flags & I_PIERCED != 0;
-            self.all.push(if open { new(mask, false).open() } else { new(mask, s.far) });
+            self.all.push(if open { new(mask, false).open() } else { new(mask, whole) });
             return;
         }
         let (pure, kinds) = (s.flags & I_CLEAR != 0, (s.flags >> 8 & 7) as u8);
@@ -105,8 +105,8 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
         return;
     }
     let at = i.spot(l.eye).map_or(i.xform.w_axis.truncate(), |o| o.0);
-    let (far, rough) = (l.is_far(i.mesh, at, scale), rough(i.rt_detail));
-    let see = See { flags, rt: i.rt, casts, far, rough, thin: i.dissolve < 0.0 };
+    let (way, rough) = (l.way(i.mesh, at, scale), rough(i.rt_detail));
+    let see = See { flags, rt: i.rt, casts, way, rough, thin: i.dissolve < 0.0 };
     if let Some(s) = i.skinned {
         let f = &figures.1[s as usize];
         if figures.0[&s].count == 0 {
@@ -130,7 +130,7 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
                     place: anchor,
                 });
             }
-            out.own.put(&i.xform, k, 1 | 16, blas.addr, &see);
+            out.own.put(&i.xform, k, 1 | 16, blas.addr, &see, l.is_whole(way, 0.0));
         }
         return;
     }
@@ -138,7 +138,7 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
     if let Some(b) = &m.blas {
         let mut x = i.xform;
         x.w_axis.y -= m.gpu.rt_error;
-        let far = l.is_far(i.mesh, x.w_axis.truncate(), scale);
+        let far = l.is_whole(l.way(i.mesh, x.w_axis.truncate(), scale), 0.0);
         out.own.all.push(TlasInstance::new(bytemuck::cast(rows(&x)), k, 1 | 8 | 32 | 64, b.addr, far));
         return;
     }
@@ -156,8 +156,8 @@ mod tests {
         let mut r = Rays::default();
         for (row, hidden) in [(0, 0), (1, I_UNSEEN)] {
             for (flags, rt) in [(I_GLASS | I_CLEAR | 2 << 8, true), (I_GLASS | 4 << 8, false)] {
-                let s = See { flags: flags | hidden, rt, casts: rt, far: false, rough: 1.0, thin: false };
-                r.put(&Mat4::IDENTITY, row, 1, 7, &s);
+                let s = See { flags: flags | hidden, rt, casts: rt, way: 0.0, rough: 1.0, thin: false };
+                r.put(&Mat4::IDENTITY, row, 1, 7, &s, false);
             }
         }
         let masks: Vec<u32> = r.clear.iter().map(|t| t.id_mask >> 24).collect();

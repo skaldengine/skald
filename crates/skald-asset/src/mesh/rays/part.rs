@@ -21,7 +21,7 @@ pub struct RayPart {
     pub uv: [f32; 4],
     pub min: Vec3,
     pub max: Vec3,
-    pub holes: bool,
+    pub card: f32,
 }
 
 impl RayPart {
@@ -30,7 +30,8 @@ impl RayPart {
         let uv = if tris.is_empty() { [0.0; 4] } else { uv_range(all().map(|v| v.uv)) };
         let (min, max) = all().fold((Vec3::MAX, Vec3::MIN), |(l, h), v| (l.min(v.pos.into()), h.max(v.pos.into())));
         let mut ids: HashMap<[u32; 5], u16> = HashMap::new();
-        let mut p = Self { corners: vec![], tris: vec![], uv, min, max, holes: false };
+        let mut p = Self { corners: vec![], tris: vec![], uv, min, max, card: 0.0 };
+        let (mut cards, mut area) = (0.0, 0.0);
         for t in tris {
             let v = t.v.map(|i| {
                 let c = Corner::pack(&verts[i as usize], g, &uv);
@@ -41,8 +42,15 @@ impl RayPart {
             });
             if v[0] != v[1] && v[1] != v[2] && v[0] != v[2] {
                 p.tris.push(RayTri { v, material: t.m as u16 });
-                p.holes |= cut.get(t.m as usize) == Some(&true);
+                if cut.get(t.m as usize) == Some(&true) {
+                    let [a, b, c] = t.v.map(|i| Vec3::from(verts[i as usize].pos));
+                    let twice = (b - a).cross(c - a).length().max(1e-12);
+                    (cards, area) = (cards + twice * twice.sqrt(), area + twice);
+                }
             }
+        }
+        if area > 0.0 {
+            p.card = cards / area;
         }
         assert!(
             p.corners.len() <= 65536,
@@ -83,7 +91,7 @@ impl RayPart {
         out.extend(col.concat());
         Ok(zstd::bulk::compress(&out, 9)?)
     }
-    pub fn decode(data: &[u8], uv: [f32; 4], min: Vec3, max: Vec3, holes: bool) -> Result<Self> {
+    pub fn decode(data: &[u8], uv: [f32; 4], min: Vec3, max: Vec3, card: f32) -> Result<Self> {
         const BAD: &str = "a ray tracing part of a model is damaged";
         let b = zstd::bulk::decompress(data, 65536 * 24 * 2).context(BAD)?;
         ensure!(b.len() >= 12, BAD);
@@ -103,6 +111,6 @@ impl RayPart {
                 RayTri { v: [last[0], last[1], last[2]], material: last[3] }
             })
             .collect();
-        Ok(Self { corners, tris, uv, min, max, holes })
+        Ok(Self { corners, tris, uv, min, max, card })
     }
 }

@@ -1,4 +1,4 @@
-use super::card::{Frame, card};
+use super::card::card;
 use crate::mesh::{Mesh, Vertex, pack_normal, pack_tangent, unpack_normal};
 use glam::{Vec2, Vec3};
 
@@ -22,6 +22,9 @@ pub(super) fn color(verts: &[Vertex], i: u32) -> [f32; 4] {
 
 impl Blade {
     pub fn of(part: &[u32], verts: &[Vertex], cards: bool) -> Self {
+        if cards && let Some(c) = card(part, verts) {
+            return c;
+        }
         let p = |i: u32| Vec3::from(verts[i as usize].pos);
         let far = |o: Vec3| {
             let further = |a: &u32, b: &u32| p(*a).distance_squared(o).total_cmp(&p(*b).distance_squared(o));
@@ -47,10 +50,6 @@ impl Blade {
             area += (p(t[1]) - p(t[0])).cross(p(t[2]) - p(t[0])).length() * 0.5;
         }
         let (r, e) = if spread[0] >= spread[1] { (a, b) } else { (b, a) };
-        let normal = n.normalize_or(Vec3::Y);
-        if cards && let Some(c) = card(part, verts, &Frame { start: p(a), axis, len, wide }, [r, e], normal) {
-            return c;
-        }
         let uv = || part.iter().map(|i| Vec2::from(verts[*i as usize].uv)).sum::<Vec2>() / part.len() as f32;
         Self {
             root: p(r),
@@ -58,7 +57,7 @@ impl Blade {
             side: wide.try_normalize().unwrap_or_else(|| axis.any_orthonormal_vector()),
             width: area / len,
             err: err.max((area / len * 0.5 - err) * 0.7),
-            normal,
+            normal: n.normalize_or(Vec3::Y),
             ends: [r, e],
             color: [color(verts, r), color(verts, e)],
             uv: cards.then(uv),
@@ -80,6 +79,10 @@ impl Blade {
         b.width *= 2.0;
         b.err *= 0.2;
         b
+    }
+
+    pub fn area(&self) -> f32 {
+        self.width * self.root.distance(self.tip)
     }
 
     pub fn corners(&self) -> [Vec3; 4] {

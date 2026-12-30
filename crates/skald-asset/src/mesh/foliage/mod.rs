@@ -2,6 +2,8 @@ mod blade;
 mod card;
 mod coarse;
 mod merge;
+mod print;
+mod sheet;
 #[cfg(test)]
 mod tests;
 use super::{Cluster, GROW_BLADES, GROW_CARDS, GROW_NOT, MAX_T, MAX_V, Mesh};

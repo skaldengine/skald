@@ -2,6 +2,7 @@
 #include "cluster.slang"
 
 static const uint GROW_CARDS = 1u << 31, GROW_BLADES = 1u << 30;
+static const float SLIM = .4;
 
 float growth(float own, float next) {
     float a = max(1 - own, 0), b = max(next - 1, 0);
@@ -31,12 +32,13 @@ void grow(MeshView m, Slab s, uint k, inout float3 p, inout uint color, inout fl
     float3 e2 = corner_pos(m, corner_at(d, v, mate + 2).pos);
     float wide = max(length(b - a), 1e-6), wide2 = length(b2 - a2);
     if (card) {
-        float more = min(wide2 * length(e2 - b2) / max(wide * length(e - b), 1e-9), 1.6);
-        float3 mid = (a + e) * .5;
-        p = mid + (p - mid) * sqrt(1 + more * both);
+        float len = length(e - b), more = 1 + min(wide2 * length(e2 - b2) / max(wide * len, 1e-9), 1.6) * both;
+        float wider = clamp(len * SLIM / wide, 1, more);
+        float3 mid = (a + e) * .5, side = (b - a) / wide, d = p - mid;
+        p = mid + (d + side * dot(d, side) * (wider - 1)) * sqrt(more / wider);
     } else {
         float len = max(length(e - root), 1e-5);
-        float w = wide + wide2 * length(e2 - (a2 + b2) * .5) / len, s = max(sqrt(w / (len * .4)), 1);
+        float w = wide + wide2 * length(e2 - (a2 + b2) * .5) / len, s = max(sqrt(w / (len * SLIM)), 1);
         p = lerp(p, root + (p - root) * (k == at + 2 ? s : w / (s * wide)), both);
         normal = normalize(lerp(normal, normalize(normal + frame_normal(o.frame) + 1e-5), t) + 1e-6);
     }

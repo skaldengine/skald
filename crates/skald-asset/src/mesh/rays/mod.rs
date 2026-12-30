@@ -11,10 +11,11 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 const PART: usize = 20_000;
-const MOST_LEAVES: usize = 160_000;
-const LEAVES: usize = 2_000;
+const PLANT: usize = 160_000;
+const SMALL_PLANT: usize = 24_000;
 const FINE: f32 = 0.002;
 const STEP: f32 = 3.0;
+const DRAWN: f32 = 4.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RayLevel {
@@ -61,19 +62,20 @@ fn budget(info: &MeshInfo) -> usize {
 
 fn wishes(m: &Mesh) -> Vec<Wish> {
     let (leaves, body): (Vec<_>, Vec<_>) = solid(m).partition(|c| is_leaf(m, c));
+    let all = Kind::new(solid(m));
     let [leaves, body] = [leaves, body].map(|c| Kind::new(c.into_iter()));
     let fine = FINE.min(m.info.radius * 0.004);
-    let least = leaves.fit(fine, (m.info.source_tris / 4).clamp(LEAVES, MOST_LEAVES));
+    let least = all.fit(fine, (m.info.source_tris / 4).clamp(SMALL_PLANT, PLANT));
     let mut e = match (body.0.is_empty(), m.leaves.is_empty()) {
         (true, _) => least,
         (_, true) => body.fit(fine, budget(&m.info)),
         _ => fine,
     };
-    let wish = |e: f32| Wish { error: e, leaves: e.max(least), tris: body.tris(e) + leaves.tris(e.max(least)) };
-    let mut out = vec![wish(e)];
+    let wish = |e: f32, leaf: f32| Wish { error: e, leaves: leaf, tris: body.tris(e) + leaves.tris(leaf) };
+    let mut out = vec![wish(e, least)];
     while out.last().unwrap().tris > 300 && e < m.info.radius * 0.15 {
         e *= STEP;
-        let next = wish(e);
+        let next = wish(e, (e * DRAWN).max(least));
         if next.tris * 10 < out.last().unwrap().tris * 7 {
             out.push(next);
         }

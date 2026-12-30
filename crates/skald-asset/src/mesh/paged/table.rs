@@ -32,7 +32,7 @@ pub struct PartInfo {
     pub len: u32,
     pub verts: u32,
     pub tris: u32,
-    pub holes: u32,
+    pub card: f32,
     pub uv: [f32; 4],
     pub min: [f32; 3],
     pub max: [f32; 3],
@@ -42,7 +42,7 @@ impl PartInfo {
         Self {
             verts: p.corners.len() as u32,
             tris: p.tris.len() as u32,
-            holes: p.holes as u32,
+            card: p.card,
             uv: p.uv,
             min: p.min.into(),
             max: p.max.into(),

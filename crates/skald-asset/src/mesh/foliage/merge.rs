@@ -1,5 +1,8 @@
 use super::blade::Blade;
 
+const MOST: f32 = 1.6;
+const SLIM: f32 = 0.4;
+
 pub(super) struct Merger {
     pub seed: u32,
     pub skinned: bool,
@@ -10,7 +13,10 @@ impl Merger {
         let mut lost = 0;
         let made = all.chunks(2).enumerate().map(|(k, c)| {
             let [a, b] = c else { return c[0] };
-            let second = self.next() & 1 == 0;
+            let (mut second, large, small) = (self.next() & 1 == 0, a.area().max(b.area()), a.area().min(b.area()));
+            if a.card.is_some() && b.card.is_some() && large > small * MOST {
+                second = b.area() < a.area();
+            }
             lost |= 1u32.wrapping_shl(2 * k as u32 + second as u32);
             let (keep, gone) = if second { (a, b) } else { (b, a) };
             if keep.card.is_some() { cards(keep, gone) } else { self.blades(keep, gone) }
@@ -29,7 +35,7 @@ impl Merger {
         let mut m = *k;
         let len = k.root.distance(k.tip);
         let mut w = k.width + o.width * o.root.distance(o.tip) / len.max(1e-5);
-        let (limit, mut grown) = (len * 0.4, 0.0);
+        let (limit, mut grown) = (len * SLIM, 0.0);
         if w > limit {
             let s = (w / limit).sqrt();
             m.tip = m.root + (m.tip - m.root) * s;
@@ -48,11 +54,12 @@ impl Merger {
 
 fn cards(k: &Blade, o: &Blade) -> Blade {
     let mut m = *k;
-    let len = k.root.distance(k.tip);
-    let g = (1.0 + (o.width * o.root.distance(o.tip) / (k.width * len).max(1e-9)).min(1.6)).sqrt();
+    let more = 1.0 + (o.area() / k.area().max(1e-9)).min(MOST);
+    let wide = (k.root.distance(k.tip) * SLIM / k.width.max(1e-9)).clamp(1.0, more);
+    let g = (more / wide).sqrt();
     let c = (k.root + k.tip) * 0.5;
-    (m.root, m.tip, m.width) = (c + (k.root - c) * g, c + (k.tip - c) * g, k.width * g);
-    m.err = k.err.max(o.err).max((m.width * len * g).sqrt() * 0.5);
+    (m.root, m.tip, m.width) = (c + (k.root - c) * g, c + (k.tip - c) * g, k.width * wide * g);
+    m.err = k.err.max(o.err).max((m.area() * 2.0).sqrt() * 0.5);
     m.color = mean_color(k, o);
     m
 }

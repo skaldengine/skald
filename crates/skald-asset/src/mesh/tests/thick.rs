@@ -1,7 +1,7 @@
 use super::{cut, errors};
 use crate::mesh::{
     Mesh, RawMesh, Vertex,
-    hierarchy::{Surface, hierarchy},
+    hierarchy::{Care, Surface, hierarchy},
     holes::open_edges,
     pack_normal,
 };
@@ -77,6 +77,10 @@ fn both(raw: &RawMesh) -> [Mesh; 2] {
 }
 
 pub(super) fn levels(raw: &RawMesh, thick: bool, holes: bool) -> Mesh {
+    made(raw, Care { thick, turned: true }, holes)
+}
+
+pub(super) fn made(raw: &RawMesh, care: Care, holes: bool) -> Mesh {
     let vd = VertexDataAdapter::new(bytemuck::cast_slice(&raw.vertices), size_of::<Vertex>(), 0).unwrap();
     let pos_id = meshopt::generate_position_remap(&vd);
     let (fixed, attrs, weight) = (raw.material_borders(&pos_id), raw.attributes(), raw.weights());
@@ -91,7 +95,7 @@ pub(super) fn levels(raw: &RawMesh, thick: bool, holes: bool) -> Mesh {
         open: &open,
     };
     let mut out = Mesh { vertices: raw.vertices.clone(), ..Default::default() };
-    hierarchy(&raw.indices, 0, &s, thick, &mut out);
+    hierarchy(&raw.indices, 0, &s, care, &mut out);
     out
 }
 

@@ -1,7 +1,7 @@
 use super::{
     MESH_VERSION, Mesh, MeshInfo, RawMesh, Vertex,
     foliage::{Sort, foliage},
-    hierarchy::{Surface, hierarchy},
+    hierarchy::{Care, Surface, hierarchy},
     holes::open_edges,
     parts::{part_size, set_in, tufts},
     ray::add_ray_meshes,
@@ -136,7 +136,7 @@ impl RawMesh {
                 fixed: &fixed,
                 open: &open,
             };
-            hierarchy(&idx, m, &surface, !leafy, out);
+            hierarchy(&idx, m, &surface, Care { thick: !leafy, turned: true }, out);
             if leafy {
                 let less = if size < 1.5 { 0.2 } else { 0.5 };
                 for c in &mut out.clusters[first..] {

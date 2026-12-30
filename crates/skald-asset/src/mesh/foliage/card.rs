@@ -1,74 +1,44 @@
-use super::blade::{Blade, color};
-use crate::mesh::Vertex;
-use glam::{Mat3, Vec2, Vec3};
+use super::{
+    blade::{Blade, color},
+    print::print,
+    sheet::{Sheet, trimmed},
+};
+use crate::mesh::{Vertex, unpack_normal};
+use glam::{Vec2, Vec3};
 
-pub(super) struct Frame {
-    pub start: Vec3,
-    pub axis: Vec3,
-    pub len: f32,
-    pub wide: Vec3,
-}
+const BENT: f32 = 0.35;
+const END: f32 = 0.6;
 
-struct UvMap {
-    u: Vec3,
-    v: Vec3,
-}
-impl UvMap {
-    fn at(&self, s: f32, q: f32) -> Vec2 {
-        Vec2::new(self.u.dot(Vec3::new(1.0, s, q)), self.v.dot(Vec3::new(1.0, s, q)))
-    }
-}
-
-pub(super) fn card(part: &[u32], verts: &[Vertex], f: &Frame, ends: [u32; 2], normal: Vec3) -> Option<Blade> {
-    let side = f.wide.try_normalize()?;
-    let pos = |i: u32| Vec3::from(verts[i as usize].pos);
-    let uv = |i: u32| Vec2::from(verts[i as usize].uv);
-    let used: f32 = part.chunks_exact(3).map(|t| (uv(t[1]) - uv(t[0])).perp_dot(uv(t[2]) - uv(t[0])).abs()).sum();
-    if used < 1e-7 {
-        return None;
-    }
-    let (mut lo, mut hi, mut flat) = (Vec2::MAX, Vec2::MIN, 0.0f32);
-    let up = f.axis.cross(side);
-    let place = |d: Vec3| Vec2::new(d.dot(f.axis) / f.len, d.dot(side) / f.len);
-    let (mut m, mut r) = (Mat3::ZERO, [Vec3::ZERO; 2]);
-    for i in part {
-        let d = pos(*i) - f.start;
-        let c = place(d);
-        (lo, hi, flat) = (lo.min(c), hi.max(c), flat.max(d.dot(up).abs()));
-        let k = Vec3::new(1.0, c.x, c.y);
-        m += Mat3::from_cols(k * k.x, k * k.y, k * k.z);
-        let t = uv(*i);
-        (r[0], r[1]) = (r[0] + k * t.x, r[1] + k * t.y);
-    }
-    if m.determinant().abs() < 1e-9 || hi.y - lo.y < 1e-4 {
-        return None;
-    }
-    let map = UvMap { u: m.inverse() * r[0], v: m.inverse() * r[1] };
-    let diag = map.at(lo.x, lo.y).distance(map.at(hi.x, hi.y)).max(1e-6);
-    let off = part
-        .iter()
-        .map(|i| {
-            let c = place(pos(*i) - f.start);
-            map.at(c.x, c.y).distance(uv(*i)) / diag
-        })
-        .fold(0.0, f32::max);
-    let cross = map.at(0.0, lo.y).distance(map.at(0.0, hi.y)) / diag;
-    if off > 0.10 || off > cross * 0.2 {
-        return None;
-    }
-    let base = f.start + side * (lo.y + hi.y) * 0.5 * f.len;
-    let near = pos(ends[0]).distance_squared(f.start) < pos(ends[1]).distance_squared(f.start);
-    let ends = if near { ends } else { [ends[1], ends[0]] };
+pub(super) fn card(part: &[u32], verts: &[Vertex]) -> Option<Blade> {
+    let s = Sheet::of(part, verts)?;
+    let shown = print(&s.pieces, s.half)?;
+    let (mid, trim) = trimmed(&s.pieces, s.half);
+    let more = s.area / (s.half * trim).element_product() / 4.0;
+    let half = s.half * trim * s.lift * (more / s.lift.element_product()).sqrt();
+    let c = s.mid + s.long * (mid.x * s.half.x) + s.wide * (mid.y * s.half.y);
+    let end = |side: f32| {
+        let far = |c: &&(u32, Vec2)| c.1.x * side >= END;
+        let last = s.corners.iter().max_by(|a, b| (a.1.x * side).total_cmp(&(b.1.x * side))).map_or(part[0], |c| c.0);
+        let (mut sum, mut n) = ([0.0; 4], 0.0);
+        for (i, _) in s.corners.iter().filter(far) {
+            sum.iter_mut().zip(color(verts, *i)).for_each(|(s, c)| *s += c);
+            n += 1.0;
+        }
+        (last, if n > 0.0 { sum.map(|s| s / n) } else { color(verts, last) })
+    };
+    let (root, tip) = (end(-1.0), end(1.0));
+    let normal: Vec3 = part.iter().map(|i| unpack_normal(verts[*i as usize].normal)).sum();
+    let bent = s.depth * (s.depth / (half.y * 2.0)).clamp(BENT, 1.0);
     Some(Blade {
-        root: base + f.axis * lo.x * f.len,
-        tip: base + f.axis * hi.x * f.len,
-        side,
-        width: (hi.y - lo.y) * f.len,
-        err: (flat * 0.35).max(off * f.len * 0.6),
-        normal,
-        ends,
-        color: ends.map(|i| color(verts, i)),
-        uv: Some(map.at(0.5, 0.0)),
-        card: Some([map.at(lo.x, lo.y), map.at(lo.x, hi.y), map.at(hi.x, hi.y), map.at(hi.x, lo.y)]),
+        root: c - s.long * half.x,
+        tip: c + s.long * half.x,
+        side: s.wide,
+        width: half.y * 2.0,
+        err: bent.max((half - s.half).length()).max(shown.off * s.half.length() * 1.2),
+        normal: normal.normalize_or(Vec3::Y),
+        ends: [root.0, tip.0],
+        color: [root.1, tip.1],
+        uv: None,
+        card: Some(shown.uv),
     })
 }

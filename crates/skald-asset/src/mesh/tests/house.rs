@@ -1,5 +1,14 @@
-use super::cut;
-use crate::mesh::{Mesh, RawMesh, Vertex, hierarchy::Surface, holes::hole, pack_normal, unpack_normal};
+use super::{
+    closed::{fence, rock},
+    cut, errors,
+    thick::made,
+};
+use crate::mesh::{
+    Mesh, RawMesh, Vertex,
+    hierarchy::{Care, Surface},
+    holes::hole,
+    pack_normal, unpack_normal,
+};
 use glam::Vec3;
 use meshopt::VertexDataAdapter;
 
@@ -123,6 +132,45 @@ fn corners_that_differ_by_a_rounding_error_are_one() {
     m.join_corners();
     let x: Vec<f32> = m.vertices.iter().map(|v| v.pos[0]).collect();
     assert_eq!(x, [one, one, two + 1e-3, -22.0]);
+}
+
+#[test]
+fn only_corners_at_an_open_edge_are_joined() {
+    let mut m = rock();
+    let (a, b) = (10 * 49 + 20, 10 * 49 + 21);
+    m.vertices[b].pos = m.vertices[a].pos.map(|x| x + 4e-7);
+    let places = |m: &RawMesh| m.vertices.iter().map(|v| v.pos).collect::<Vec<_>>();
+    let before = places(&m);
+    m.join_corners();
+    assert!(places(&m) == before, "a closed surface has no slit that joining could close");
+    let gone = m.indices.chunks_exact(3).position(|t| [a, b].iter().all(|i| t.contains(&(*i as u32)))).unwrap();
+    m.indices.drain(gone * 3..gone * 3 + 3);
+    m.tri_material.remove(gone);
+    m.join_corners();
+    assert_eq!(m.vertices[a].pos, m.vertices[b].pos);
+}
+
+#[test]
+fn turning_corners_to_the_light_changes_no_shape() {
+    let mut walls = house(0);
+    walls.join_corners();
+    walls.clean();
+    for (name, raw) in [("house", walls), ("fence", fence())] {
+        let [plain, right] = [false, true].map(|turned| made(&raw, Care { thick: true, turned }, true));
+        let mut steps = errors(&plain);
+        steps.dedup();
+        let shape = |m: &Mesh, e: f32| {
+            let mut all: Vec<_> = cut(m, e).into_iter().map(|t| t.map(|p| p.map(f32::to_bits))).collect();
+            all.sort_unstable();
+            all
+        };
+        for e in &steps {
+            assert!(shape(&plain, *e) == shape(&right, *e), "{name}: another shape where {e} m are allowed");
+        }
+        let worst = |m: &Mesh| steps.iter().map(|e| turned(m, *e)).fold(0.0, f32::max);
+        assert!(worst(&right) <= worst(&plain), "{name}: {} became {}", worst(&plain), worst(&right));
+        assert!(name != "house" || worst(&plain) > 0.02, "nothing was turned: {}", worst(&plain));
+    }
 }
 
 #[test]

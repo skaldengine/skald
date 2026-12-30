@@ -32,7 +32,7 @@ impl RayGpu {
             vertex_count: p.corners.len() as u32,
             indices: tmp.addr + i,
             tris: p.tris.len() as u32,
-            opaque: !p.holes,
+            opaque: p.card == 0.0,
             once,
         };
         let blas = l.blas(&all.iter().zip(&at).map(geo).collect::<Vec<_>>())?;

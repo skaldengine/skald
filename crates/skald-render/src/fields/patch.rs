@@ -223,8 +223,8 @@ impl Patch {
                 materials: m.gpu.materials,
                 ..bytemuck::Zeroable::zeroed()
             };
-            let far = l.is_far(mesh, x.w_axis.truncate(), scale);
-            let see = See { flags, rt: style.rt, casts: style.rt, far, rough: style.rough, thin: false };
+            let way = l.way(mesh, x.w_axis.truncate(), scale);
+            let see = See { flags, rt: style.rt, casts: style.rt, way, rough: style.rough, thin: false };
             found.parts(l, &One { mesh, x, scale, row: self.rows.len() as u32, who: 0, see }, &mut own);
             self.rows.push(own);
         }

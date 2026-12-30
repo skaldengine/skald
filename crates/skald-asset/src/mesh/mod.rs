@@ -32,4 +32,4 @@ pub use types::*;
 
 const MAX_V: usize = 64;
 const MAX_T: usize = 124;
-pub const MESH_VERSION: u32 = 33;
+pub const MESH_VERSION: u32 = 34;
