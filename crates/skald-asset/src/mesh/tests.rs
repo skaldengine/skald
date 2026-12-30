@@ -7,6 +7,7 @@ mod house;
 mod leaves;
 mod strands;
 mod thick;
+mod tree;
 
 pub(super) fn bumpy(n: u32) -> RawMesh {
     let mut m = RawMesh { materials: vec!["a".into(), "b".into()], ..Default::default() };

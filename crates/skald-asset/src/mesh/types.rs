@@ -80,7 +80,7 @@ pub struct Mesh {
     pub rt_materials: Vec<u32>,
     pub cut: Vec<bool>,
     pub airy: Vec<bool>,
-    pub leafy: bool,
+    pub leaves: Vec<bool>,
     pub extra: std::collections::BTreeMap<String, Vec<u8>>,
     pub morph_of: Vec<u32>,
     pub morphs: Vec<MorphEntry>,

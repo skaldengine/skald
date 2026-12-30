@@ -93,7 +93,7 @@ impl Mesh {
             m.pages.push(PageInfo { size, need: m.needs.len() as u32, needs: n.len() as u32, ..Default::default() });
             m.needs.extend(n);
         }
-        let r = rays(self, &m.grid, &self.cut, &self.airy, self.leafy);
+        let r = rays(self, &m.grid);
         m.levels = r.levels;
         m.info.rt_error = m.levels.first().map_or(0.0, |l| l.error);
         m.parts = r.parts.iter().map(PartInfo::new).collect();
