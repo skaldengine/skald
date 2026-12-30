@@ -1,5 +1,7 @@
 mod cells;
 mod part;
+#[cfg(test)]
+mod tests;
 
 pub use part::{RayPart, RayTri};
 
