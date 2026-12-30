@@ -1,7 +1,7 @@
 import argparse, subprocess, sys, tomllib
 from pathlib import Path
 
-LEAST, SMALL, LESS = 0.05, 0.1, 0.5
+LESS, DOTS = 0.5, 100
 
 
 def marked(game):
@@ -28,24 +28,23 @@ def compare(old, new):
     (errors, before), (_, after) = read(old), read(new)
     if before.keys() != after.keys():
         sys.exit(f"Not the same models: {sorted(before.keys() ^ after.keys())[:5]}")
-    bad = []
-    for key, was in before.items():
-        now, full = after[key], was[0]
-        if full < LEAST:
+    sizes, bad, few = [float(e) for e in errors], [], []
+    for key, (full, *was) in before.items():
+        now = after[key][1:]
+        lost = [((a - b) / e**2, e, a, b) for e, a, b in zip(sizes, was, now) if b < a * LESS]
+        if not lost:
             continue
-        lost = [k for k, (a, b) in enumerate(zip(was, now)) if a > full * SMALL and b < a * LESS]
-        if lost:
-            k = max(lost, key=lambda k: was[k] - now[k])
-            at = "close up" if k == 0 else f"where {errors[k - 1]} m are no longer seen"
-            share = [round(x / full * 100) for x in (was[k], now[k])]
-            bad.append((was[k] - now[k], f"{key[0]}, {key[1]}: {share[0]} % of {full:.1f} m² were left {at}, "
-                        f"now {share[1]} %"))
+        dots, e, a, b = max(lost)
+        line = f"{', '.join(key)}: {a:.2f} of {full:.2f} m² were left where a pixel is {e} m wide, now {b:.2f} m², "
+        (bad if dots >= DOTS else few).append((dots, line + f"{dots:.0f} pixels less"))
     print(f"{len(before)} materials of {len({k[0] for k in before})} models compared")
+    show = lambda all: "".join(f"\n  {line}" for _, line in sorted(all, reverse=True)[:20])
+    if few:
+        print(f"{len(few)} lose more than half, but fewer than {DOTS} pixels. Hardly anybody sees that:{show(few)}")
     if bad:
-        lines = "\n  ".join(line for _, line in sorted(bad, reverse=True))
         sys.exit(f"{len(bad)} lose more than half of what the older version draws far away. Look at them on a card "
-                 f"before you publish:\n  {lines}")
-    print("None loses more than half of what the older version draws far away")
+                 f"before you publish:{show(bad)}")
+    print("No more than that is missing far away" if few else "Nothing is missing far away")
 
 
 def main():
