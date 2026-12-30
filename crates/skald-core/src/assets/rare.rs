@@ -1,7 +1,6 @@
 use super::Assets;
 use crate::scene::SceneDesc;
 use anyhow::Result;
-use skald_land::desc::LayerKind;
 use skald_render::Rare;
 
 impl Assets {
@@ -23,9 +22,6 @@ impl Assets {
         })
     }
     fn is_wet(&self, d: &SceneDesc) -> bool {
-        let land = d.land.as_ref().and_then(|n| self.land_desc(n).ok());
-        land.is_some_and(|l| {
-            l.sea.is_some() || l.layer.iter().any(|l| matches!(l.kind, LayerKind::Lake | LayerKind::River))
-        })
+        d.land.as_ref().is_some_and(|n| self.is_wet_land(n))
     }
 }

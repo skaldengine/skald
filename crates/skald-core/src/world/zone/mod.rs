@@ -11,7 +11,7 @@ use super::{
     plot::{Job, Plot},
 };
 use crate::{
-    assets::{Assets, Height, Needs},
+    assets::{Assets, Height, Needs, Steady},
     scene::{SceneDesc, ZoneDesc},
 };
 use anyhow::Result;
@@ -91,13 +91,13 @@ impl World {
         let now = now || eye.distance(self.eye) > JUMP;
         self.follow_speed(eye, now);
         self.eye = eye;
-        let (mut wet, mut moved) = (false, false);
+        let (mut wet, mut moved, mut same) = (false, false, None);
         for (k, t) in self.turns(now).into_iter().enumerate() {
             let mut s = std::mem::take(&mut self.zones[k].state);
             let first = std::mem::discriminant(&s);
             loop {
                 let before = std::mem::discriminant(&s);
-                s = self.tend(a, k, s, &t, &mut wet)?;
+                s = self.tend(a, k, s, &t, &mut wet, &mut same)?;
                 if !t.now || std::mem::discriminant(&s) == before {
                     break;
                 }
@@ -120,11 +120,20 @@ impl World {
         }
         Ok(())
     }
-    fn tend(&mut self, a: &Assets, k: usize, s: State, t: &Turn, wet: &mut bool) -> Result<State> {
+    fn tend(
+        &mut self,
+        a: &Assets,
+        k: usize,
+        s: State,
+        t: &Turn,
+        wet: &mut bool,
+        same: &mut Option<Arc<Steady>>,
+    ) -> Result<State> {
         let part = if t.now { usize::MAX } else { PORTION };
         Ok(match s {
             State::Away if t.go => {
-                let j = Job::begin(self, a, &self.zones[k].desc)?;
+                let a = a.steady_with(same.get_or_insert_with(Default::default));
+                let j = Job::begin(self, a, &self.zones[k].desc);
                 self.zones[k].need = j.need.clone();
                 State::Coming(j, 0)
             }

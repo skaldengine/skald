@@ -29,15 +29,15 @@ pub(super) struct Job {
     work: Aside<Result<Plot>>,
 }
 impl Job {
-    pub fn begin(w: &World, a: &Assets, z: &ZoneDesc) -> Result<Self> {
+    pub fn begin(w: &World, a: Assets, z: &ZoneDesc) -> Self {
         let need = Arc::new(OnceLock::new());
-        let (a, z, told) = (a.clone(), z.clone(), need.clone());
+        let (z, told) = (z.clone(), need.clone());
         let (chars, land) = (w.chars.clone(), w.height.clone());
         let work = async move {
             let _ = told.set(a.find_needs_of(&z.scene).await?);
             Plot::new(&a, &z, chars, land.as_deref()).await
         };
-        Ok(Self { need, work: aside_in_pieces("zone", work) })
+        Self { need, work: aside_in_pieces("zone", work) }
     }
     pub fn settled(&self) -> impl Future<Output = ()> + Send + use<> {
         self.work.settled()
