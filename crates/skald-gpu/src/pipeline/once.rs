@@ -44,7 +44,9 @@ fn whoever_wants_the_same_waits_and_knows_it() {
             let turn = once.enter(1);
             (turn.waited, inside.load(SeqCst))
         });
-        std::thread::sleep(std::time::Duration::from_millis(30));
+        while !late.is_finished() && !once.free.notify_one() {
+            std::thread::yield_now();
+        }
         inside.store(1, SeqCst);
         drop(first);
         assert_eq!(late.join().unwrap(), (true, 1));
