@@ -9,7 +9,7 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 const PART: usize = 20_000;
-const WOOD: usize = 8_000;
+const MOST_LEAVES: usize = 160_000;
 const LEAVES: usize = 2_000;
 const FINE: f32 = 0.002;
 const STEP: f32 = 3.0;
@@ -53,20 +53,20 @@ impl Kind {
     }
 }
 
-fn budgets(info: &MeshInfo, leafy: bool) -> [usize; 2] {
-    let total = info.source_tris;
-    if leafy {
-        return [WOOD, LEAVES].map(|least| (total / 4).clamp(least, 160_000));
-    }
-    [total.min(if info.radius > 150.0 { 9_000_000 } else { 1_500_000 }), 0]
+fn budget(info: &MeshInfo) -> usize {
+    info.source_tris.min(if info.radius > 150.0 { 9_000_000 } else { 1_500_000 })
 }
 
 fn wishes(m: &Mesh) -> Vec<Wish> {
     let (leaves, body): (Vec<_>, Vec<_>) = solid(m).partition(|c| is_leaf(m, c));
     let [leaves, body] = [leaves, body].map(|c| Kind::new(c.into_iter()));
-    let ([most, few], fine) = (budgets(&m.info, !m.leaves.is_empty()), FINE.min(m.info.radius * 0.004));
-    let least = leaves.fit(fine, few);
-    let mut e = if body.0.is_empty() { least } else { body.fit(fine, most) };
+    let fine = FINE.min(m.info.radius * 0.004);
+    let least = leaves.fit(fine, (m.info.source_tris / 4).clamp(LEAVES, MOST_LEAVES));
+    let mut e = match (body.0.is_empty(), m.leaves.is_empty()) {
+        (true, _) => least,
+        (_, true) => body.fit(fine, budget(&m.info)),
+        _ => fine,
+    };
     let wish = |e: f32| Wish { error: e, leaves: e.max(least), tris: body.tris(e) + leaves.tris(e.max(least)) };
     let mut out = vec![wish(e)];
     while out.last().unwrap().tris > 300 && e < m.info.radius * 0.15 {
