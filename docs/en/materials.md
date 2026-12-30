@@ -618,6 +618,8 @@ The model is prepared again once when the key is added or removed. Models withou
 | `Material 'x': burns.effect` and the name of an effect | The effect is not in `effects/` and not in the library | `skald effect list fire` |
 | `… already exists and holds other materials, choose another name` | `materials/<name>.toml` is there, but has no table of that name | Another name, or write the table yourself |
 | `Material 'x': sticker keeps a thin part in front of the surface behind it. …` | `sticker` stands beside `relief`, `glass` or `veil` | A material of its own for the thin part |
+| `Material 'x': cracks = 2 does not work, it goes from 0 (no tar over the cracks of a road) to 1 (black lines)` | It is a share, not a number of cracks | `cracks = 1` for all of it |
+| A road has too many black lines, or should look new | They are tar over cracks | `cracks = 0.4` in the material with `special = "road"`, 0 for none. The seams between lanes and around patches stay |
 | A badge or a strip flickers or disappears further away | The surface behind it gets coarser and rises above it | [`sticker = true`](#parts-close-above-a-surface) in the material of the part |
 | The stone is a mirror, or black like metal | A layer with `set = ""` has `metal = 1` by default | `metal = 0` |
 | A layer does not appear | One condition is never true: they are multiplied. `edge` needs rounded edges, `picture` a `_mask.png`, colours need vertex colours, `wet` and `snow` weather | Remove one after the other until it shows |

@@ -2,12 +2,12 @@ use super::{
     DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet,
     clear::clear,
     fabric,
-    flags::{CUTOUT, FLESH, FUR, GLASS, SECOND, STICKER, contact, flags, hex, relief, sunk, wear},
+    flags::{CUTOUT, FLESH, FUR, GLASS, SECOND, STICKER, contact, flags, hex, relief, sunk, tarred, wear},
     groom,
     own::PIERCED,
     paint, rich, skin, stack,
 };
-use crate::gpu_types::{LayerGpu, MaterialGpu, PaintGpu};
+use crate::gpu_types::{LayerGpu, MaterialGpu};
 use anyhow::{Result, bail};
 use bytemuck::Zeroable;
 use std::collections::{BTreeMap, HashMap};
@@ -138,7 +138,7 @@ impl Resources {
                 (Some(p), ..) => paint::row(name, p)?,
                 (None, Some(c), _) => fabric::row(name, c, d.bare())?,
                 (None, None, Some(g)) => groom::row(name, g)?,
-                (None, None, None) => PaintGpu::zeroed(),
+                (None, None, None) => tarred(d),
             },
         };
         Ok(if self.gpu.draws_with_rays() { whole } else { sunk(whole) })

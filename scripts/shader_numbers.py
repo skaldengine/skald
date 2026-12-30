@@ -23,6 +23,7 @@ LEAVES = (
     "a leaf with the sun on it",
 )
 SUNS = ("the sun of [sky]", "the painted sun", "the sun behind a cloud")
+CRACKS = ("tar over a crack", "tar where the noise is flat", "tar over a crack far away")
 TURF = ("a thick meadow", "litter that lies flat", "a few blades")
 HOST = """#include <vector>
 #include <cstdio>
@@ -197,8 +198,24 @@ def sun():
     return wrong
 
 
+def road():
+    wrong = []
+    for name, row in zip(CRACKS, numbers("road", len(CRACKS))):
+        wide, other = sorted(r[0] for r in row), [r[1] for r in row]
+        print(f"{name:29}", *(f"{p} %: {wide[p] * 100:.1f} cm" for p in (0, 5, 50, 95, 100)))
+        if name == CRACKS[2]:
+            if abs(sum(wide) / sum(other) - 1) > 0.2:
+                wrong.append(f"{name}: it darkens the road {sum(wide) / sum(other):.2f} times as much as close by")
+            continue
+        if min(other) < 0.99:
+            wrong.append(f"{name}: the line has a gap where only {min(other):.0%} of it is left")
+        if wide[0] < 0.05 or wide[95] > 0.1 or wide[-1] > 0.15:
+            wrong.append(f"{name}: the line is {wide[0] * 100:.0f} to {wide[-1] * 100:.0f} cm wide")
+    return wrong
+
+
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    faults = paint() + water() + turf() + trees() + leaves() + sun()
+    faults = paint() + water() + turf() + trees() + leaves() + sun() + road()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

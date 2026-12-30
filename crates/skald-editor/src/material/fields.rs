@@ -33,6 +33,7 @@ const OWN: &[Line] = &[
     ("contact", "Ground climbs up on it", "Age and weather", Range(0.0, 1.0, "")),
     ("snow", "Snow stays on it", "Age and weather", Range(0.0, 1.0, "")),
     ("rain", "Rain makes it wet", "Age and weather", Range(0.0, 1.0, "")),
+    ("cracks", "Tar over the cracks of a road", "Age and weather", Range(0.0, 1.0, "")),
     ("evergreen", "Stays green in autumn", "Age and weather", Auto),
     ("shader", "Shader of the game", "Own shader", Shader),
     ("values", "Its values", "Own shader", Values),
