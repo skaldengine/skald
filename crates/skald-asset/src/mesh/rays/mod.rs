@@ -11,8 +11,8 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 const PART: usize = 20_000;
-const MOST_LEAVES: usize = 160_000;
-const LEAVES: usize = 2_000;
+const PLANT: usize = 160_000;
+const SMALL_PLANT: usize = 2_000;
 const FINE: f32 = 0.002;
 const STEP: f32 = 3.0;
 
@@ -61,9 +61,10 @@ fn budget(info: &MeshInfo) -> usize {
 
 fn wishes(m: &Mesh) -> Vec<Wish> {
     let (leaves, body): (Vec<_>, Vec<_>) = solid(m).partition(|c| is_leaf(m, c));
+    let all = Kind::new(solid(m));
     let [leaves, body] = [leaves, body].map(|c| Kind::new(c.into_iter()));
     let fine = FINE.min(m.info.radius * 0.004);
-    let least = leaves.fit(fine, (m.info.source_tris / 4).clamp(LEAVES, MOST_LEAVES));
+    let least = all.fit(fine, (m.info.source_tris / 4).clamp(SMALL_PLANT, PLANT));
     let mut e = match (body.0.is_empty(), m.leaves.is_empty()) {
         (true, _) => least,
         (_, true) => body.fit(fine, budget(&m.info)),
