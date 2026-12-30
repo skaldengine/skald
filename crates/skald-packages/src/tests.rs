@@ -98,6 +98,10 @@ fn two_packages_may_not_bring_the_same_thing() {
     assert_eq!(p.clashes().len(), 1);
     d.put("games/g/models/box.skraw", "");
     assert!(p.clashes().is_empty());
+    d.put("packages/a/models/yard/box.skraw", "").put("packages/b/models/yard/tub.skraw", "");
+    assert!(p.clashes().is_empty());
+    d.put("packages/b/models/yard/box.skraw", "");
+    assert!(p.clashes()[0].contains("the model 'yard/box'"), "{:?}", p.clashes());
 }
 #[test]
 fn the_scenes_of_a_package_are_its_examples() {

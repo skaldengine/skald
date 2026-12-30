@@ -210,7 +210,7 @@ These can also be chosen for a single build: `skald build --split scenes --max-s
 
 | `split` | Files |
 |---|---|
-| `"scenes"` | The default. `base.skp` holds what the start scene needs and what several scenes share. Every other scene gets a `scene-<name>.skp` with what only it needs. A new scene is then mostly a new file. |
+| `"scenes"` | The default. `base.skp` holds what the start scene needs and what several scenes share. Every other scene gets a `scene-<name>.skp` with what only it needs, `scene-regions+north.skp` for one in a folder. A new scene is then mostly a new file. |
 | `"kinds"` | `textures.skp`, `models.skp`, `sounds.skp` and `base.skp` for the rest |
 | `"none"` | One `base.skp` |
 | `"single"` | No pack files: everything is inside the program. Only up to 4 GB, because Windows starts nothing larger. Virus scanners may read the whole file before every start, so it suits small games. Signing the program afterwards does not work, because a signature takes the place where the program looks for its pack. |

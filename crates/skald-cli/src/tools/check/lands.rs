@@ -24,6 +24,14 @@ pub fn lands(a: &Assets, err: &mut Errors) {
                 err.insert(at(format!("[[region]] '{}': there is no moods/{}.toml", r.name, r.mood)));
             }
         }
+        let bare = d.volume.iter().find(|v| !v.off).filter(|_| d.ground.is_empty());
+        if let Some(v) = bare.filter(|_| mats.as_ref().is_some_and(|all| !all.contains("rock"))) {
+            err.insert(at(format!(
+                "[[volume]] '{}' is made of the material 'rock', which is missing in materials.toml. Add it there, or \
+                 a [[ground]] with sides = true to the land",
+                v.name
+            )));
+        }
         for s in &d.spline {
             let kerb = s.kerb.iter().map(|k| &k.material);
             let wires = s.place.iter().filter_map(|p| Some(&p.wires.as_ref()?.material));

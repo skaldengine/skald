@@ -2,6 +2,7 @@ use super::{
     MESH_VERSION, Mesh, MeshInfo, RawMesh, Vertex,
     foliage::{Sort, foliage},
     hierarchy::{Surface, hierarchy},
+    holes::open_edges,
     parts::{part_size, tufts},
     ray::add_ray_meshes,
     shrink::{prune, sort_by_need},
@@ -36,6 +37,9 @@ impl Bounds {
 
 impl RawMesh {
     pub fn cook(mut self, cut: &[String], fur: &[String]) -> Result<Mesh> {
+        if self.skin.is_empty() && self.morphs.targets.is_empty() && !self.materials.iter().any(|m| cut.contains(m)) {
+            self.join_corners();
+        }
         self.clean();
         if self.indices.is_empty() {
             bail!("the mesh contains no triangles");
@@ -52,7 +56,8 @@ impl RawMesh {
         let strands: Vec<u32> = loose.iter().map(|l| l.1).collect();
         out.cut = self.materials.iter().map(|m| cut.contains(m)).collect();
         out.airy = (0..self.materials.len() as u32).map(|m| hair.contains(&m)).collect();
-        out.leafy = !loose.is_empty() || out.cut.contains(&true);
+        let leaf = |m: &&u32| strands.contains(m) || out.cut[**m as usize];
+        out.leafy = self.tri_material.iter().filter(leaf).count() * 3 > self.tri_material.len();
         for (parts, m) in loose {
             let cards = cut.contains(&self.materials[m as usize]);
             out.info.cards |= cards;
@@ -105,6 +110,7 @@ impl RawMesh {
         let fixed = self.material_borders(&pos_id);
         let mut loose = vec![];
         let leafy = self.materials.iter().any(|m| cut.contains(m)) && out.skin.is_empty();
+        let open = if leafy || !out.skin.is_empty() { vec![] } else { open_edges(&self.indices, &pos_id) };
         for m in 0..self.materials.len() as u32 {
             let idx = self.of_material(m);
             if idx.is_empty() {
@@ -118,8 +124,15 @@ impl RawMesh {
             let thin = if leafy { (size * 0.1 / 0.35).clamp(0.06, 1.0) } else { 1.0 };
             let weight: Vec<f32> = weight.iter().enumerate().map(|(k, w)| if k < 5 { w * thin } else { *w }).collect();
             let first = out.clusters.len();
-            let surface =
-                Surface { verts: &self.vertices, vd: &vd, attrs, weight: &weight, pos_id: &pos_id, fixed: &fixed };
+            let surface = Surface {
+                verts: &self.vertices,
+                vd: &vd,
+                attrs,
+                weight: &weight,
+                pos_id: &pos_id,
+                fixed: &fixed,
+                open: &open,
+            };
             hierarchy(&idx, m, &surface, !leafy, out);
             if leafy {
                 let less = if size < 1.5 { 0.2 } else { 0.5 };

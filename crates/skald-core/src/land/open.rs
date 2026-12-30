@@ -160,7 +160,7 @@ impl Assets {
         let mut land = Land::after(d, &Sources { read: &read, keep: Some(&shelf) }, old.map(|c| &*c.land))?;
         let flora = Flora::new(&land, |b| self.text(&format!("biomes/{b}.toml")))?;
         land.plant(&flora);
-        let shells: Vec<Shell> = land.volumes.iter().map(|v| land.shell(v)).collect();
+        let shells: Vec<Shell> = land.shells();
         let (parts, used) = model::write(&self.cook, name, &all, &land, &shells)?;
         log::info!("Land {name}: {} m, {} models, {:.2} s", land.desc.size, parts.len(), t.elapsed().as_secs_f32());
         let waters = Waters::new(&land)?;

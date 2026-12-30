@@ -38,7 +38,12 @@ impl Cooker {
         self.packs.allows(&format!("models/{name}.skraw"))?;
         let (raw, out) = self.mesh_files(name);
         let Some(st) = stamp(&raw) else {
-            ensure!(files::exists(&out), "Model '{name}' does not exist. Expected: {}", raw.display());
+            ensure!(
+                files::exists(&out),
+                "Model '{name}' does not exist. Expected: {}{}",
+                raw.display(),
+                self.deeper(name)
+            );
             return Model::open(&out).with_context(|| format!("model '{name}'"));
         };
         let mut key = format!("{MESH_VERSION}-{st}");
@@ -50,7 +55,7 @@ impl Cooker {
             key += &format!("-{}-grow", cut.join(","));
         }
         if cut.is_empty() && !figure {
-            key += "-fill";
+            key += "-fill-joined";
         }
         if figure {
             key += "-strands-close";
@@ -66,12 +71,16 @@ impl Cooker {
         if let Some(f) = &track {
             key += &self.track_key(f);
         }
-        if self.fresh(&out, &key) {
-            return Model::open(&out);
+        let kept = || -> Result<Option<Model>> {
+            let m = if self.fresh(&out, &key) { Some(Model::open(&out)?) } else { None };
+            Ok(m.filter(|m| m.info.rt_error <= m.info.radius * 2.0))
+        };
+        if let Some(m) = kept()? {
+            return Ok(m);
         }
         let _alone = Alone::with(&out);
-        if self.fresh(&out, &key) {
-            return Model::open(&out);
+        if let Some(m) = kept()? {
+            return Ok(m);
         }
         std::fs::create_dir_all(out.parent().unwrap())?;
         let need = std::fs::metadata(&raw).map_or(0, |d| d.len() * 8);

@@ -65,6 +65,10 @@ pub(super) fn missing(from: &[u32], to: &[u32], verts: &[Vertex], pos_id: &[u32]
 }
 
 fn count(idx: &[u32], pos_id: &[u32]) -> usize {
+    pieces(idx, pos_id).into_values().collect::<HashSet<_>>().len().max(1)
+}
+
+pub(super) fn pieces(idx: &[u32], pos_id: &[u32]) -> HashMap<u32, u32> {
     fn root(up: &mut HashMap<u32, u32>, mut i: u32) -> u32 {
         while let Some(&n) = up.get(&i).filter(|n| **n != i) {
             i = n;
@@ -76,9 +80,12 @@ fn count(idx: &[u32], pos_id: &[u32]) -> usize {
     for t in idx.chunks_exact(3) {
         let r = root(&mut up, pos_id[t[0] as usize]);
         for k in 1..3 {
-            let q = root(&mut up, pos_id[t[k] as usize]);
+            let p = pos_id[t[k] as usize];
+            let q = root(&mut up, p);
             up.insert(q, r);
+            up.insert(p, r);
         }
     }
-    up.iter().filter(|(a, b)| a == b).count().max(1)
+    let all: Vec<u32> = up.keys().copied().collect();
+    all.into_iter().map(|p| (p, root(&mut up, p))).collect()
 }

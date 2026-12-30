@@ -27,6 +27,10 @@ pub(super) const PLAIN: u32 = 1 << 26;
 pub(super) const FABRIC: u32 = 1 << 27;
 pub(super) const FLESH: u32 = SKIN | TEETH;
 
+pub fn fits(name: &str, d: &MaterialDesc) -> Result<()> {
+    flags(name, d).map(drop)
+}
+
 pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
     let glazed = d.glass.is_some() || d.veil.is_some() || d.paint.is_some();
     ensure!(

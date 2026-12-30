@@ -851,7 +851,7 @@ Lists the [demo games](demos.md), how large they are and where to get them. They
 
 ### `skald file`
 
-Finds, moves, copies and deletes files of the game and keeps every place right that names them: scenes, prefabs, materials, scripts, `game.toml`, all of it or nothing. What cannot be done, such as a model in a subfolder, is refused before anything changes. Works without a graphics card, also while the editor is open.
+Finds, moves, copies and deletes files of the game and keeps every place right that names them: scenes, prefabs, materials, scripts, `game.toml`, all of it or nothing. What cannot be done, such as a texture in a subfolder, is refused before anything changes. Works without a graphics card, also while the editor is open.
 
 ```sh
 skald file uses model:rock                    # every line that names it
@@ -992,7 +992,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `--at NAME` | Frame this entity: a name, a model, or `model#number` as `describe` and `inspect` print it. `NAME:bone` frames the area around a bone, such as `hero:head`. |
 | `--side` | `oblique` (default), `front`, `back`, `left`, `right`, `top` or an angle in degrees |
 | `--dist` | Distance as a multiple of the size, default 1 |
-| `--cam x,y,z`, `--target x,y,z` | A free camera |
+| `--cam x,y,z`, `--target x,y,z` | A free camera. The picture shows what one would see there: `far`, zones, and mood and weather of a [region](land.md#regions) count from it, not from the player. Wet ground and snow that fell stay as they are where the player is, and scripts go on asking the camera of the game |
 | `--fov` | Field of view, 32 with `--at` |
 | `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](moves.md), the wanted path (yellow) and the path of the recording (magenta), 9 movement since the last frame (colour = direction, full strength at 16 pixels), 10 what is left when the last frame is moved along: black where the movement is right, 11 cells of the light cache with the light they remember (dark red: none yet), 12 how often each cell was measured (blue: new, yellow: settled), 13 the light field, which lights fog, water and particles |
 

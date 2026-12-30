@@ -37,9 +37,10 @@ fn errors(m: &Mesh, airy: &[bool], leafy: bool) -> Vec<(f32, usize)> {
     let mut all: Vec<(f32, f32, usize)> = solid(m, airy).map(|c| (c.lod_error, c.parent_error, c.tris())).collect();
     all.sort_by(|a, b| a.0.total_cmp(&b.0));
     let tris = |e: f32| all.iter().take_while(|c| c.0 <= e).filter(|c| c.1 > e).map(|c| c.2).sum::<usize>();
-    let most = budget(&m.info, leafy);
+    let (most, least) = (budget(&m.info, leafy), tris(f32::MAX.next_down()));
+    let most = if least > most { least + least / 2 } else { most };
     let mut e = FINE.min(m.info.radius * 0.004);
-    while tris(e) > most && e < 1e6 {
+    while tris(e) > most {
         e *= 1.25;
     }
     let mut out = vec![(e, tris(e))];

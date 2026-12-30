@@ -109,11 +109,12 @@ pub(super) fn scan(a: &Assets) -> Found {
             (AssetKind::Texture, "textures", "_base.png"),
             (AssetKind::Sky, "skies", ".hdr"),
         ] {
-            for p in list(&dir.join(sub)) {
-                if let Some(n) = p.file_name().and_then(|n| n.to_str()?.strip_suffix(end)) {
-                    if !n.starts_with("editor_studio") {
-                        add(kind, n, p.clone(), None);
-                    }
+            let home = dir.join(sub);
+            let all = if kind == AssetKind::Model { skald_core::files::walk(&home) } else { list(&home) };
+            for p in all {
+                let name = p.strip_prefix(&home).ok().and_then(|n| n.to_str()?.strip_suffix(end));
+                if let Some(n) = name.filter(|n| !n.starts_with("editor_studio")) {
+                    add(kind, &n.replace('\\', "/"), p.clone(), None);
                 }
             }
         }

@@ -1,0 +1,117 @@
+use super::cut;
+use crate::mesh::{RawMesh, Vertex, hierarchy::Surface, holes::hole, pack_normal};
+use glam::Vec3;
+use meshopt::VertexDataAdapter;
+
+const SIZE: Vec3 = Vec3::new(22.0, 10.0, 11.0);
+
+fn quad(m: &mut RawMesh, p: [Vec3; 4]) {
+    let i = m.vertices.len() as u32;
+    let normal = pack_normal((p[1] - p[0]).cross(p[2] - p[0]).normalize());
+    m.vertices.extend(p.map(|p| Vertex { pos: p.into(), normal, ..Default::default() }));
+    m.indices.extend([i, i + 1, i + 2, i, i + 2, i + 3]);
+    m.tri_material.extend([0, 0]);
+}
+
+fn facade(m: &mut RawMesh, along: Vec3, columns: usize) {
+    let (out, half) = (along.cross(Vec3::Y), SIZE * 0.5);
+    let (long, deep) = (along.abs().dot(SIZE), out.abs().dot(half));
+    let (wide, high) = (long / columns as f32, SIZE.y / 3.0);
+    let at = |x: f32, y: f32, z: f32| along * (x - long * 0.5) + Vec3::Y * y + out * (deep + z);
+    for k in 0..columns * 3 {
+        let (x, y) = ((k % columns) as f32 * wide, (k / columns) as f32 * high);
+        let (x1, y1) = (x + wide, y + high);
+        let (a, b, low, top) = (x + (wide - 1.3) * 0.5, x + (wide + 1.3) * 0.5, y + 0.9, y + 2.6);
+        let mut flat = |x: f32, y: f32, x1: f32, y1: f32, z: f32| {
+            quad(m, [at(x, y, z), at(x1, y, z), at(x1, y1, z), at(x, y1, z)]);
+        };
+        flat(x, y, x1, low, 0.0);
+        flat(x, top, x1, y1, 0.0);
+        flat(x, low, a, top, 0.0);
+        flat(b, low, x1, top, 0.0);
+        flat(a, low, b, top, -0.16);
+        let round = [(a, low), (b, low), (b, top), (a, top)];
+        for i in 0..4 {
+            let ((p, q), (r, s)) = (round[i], round[(i + 1) % 4]);
+            quad(m, [at(p, q, 0.0), at(r, s, 0.0), at(r, s, -0.16), at(p, q, -0.16)]);
+        }
+    }
+}
+
+fn open(tris: &[[[f32; 3]; 3]]) -> f32 {
+    let front: Vec<[Vec3; 3]> = tris
+        .iter()
+        .map(|t| t.map(Vec3::from))
+        .filter(|t| t[0].z + t[1].z + t[2].z > 0.0 && (t[1] - t[0]).cross(t[2] - t[0]).z > 1e-6)
+        .collect();
+    let (mut all, mut open) = (0, 0);
+    for k in 0..100 * 46 {
+        let p = Vec3::new((k % 100) as f32 * 0.21 - 10.4, (k / 100) as f32 * 0.2 + 0.4, 0.0);
+        let inside = |t: &[Vec3; 3]| (0..3).all(|k| (t[(k + 1) % 3] - t[k]).cross(p - t[k]).z > -1e-3);
+        all += 1;
+        open += !front.iter().any(inside) as usize;
+    }
+    open as f32 / all as f32
+}
+
+#[test]
+fn a_house_far_away_has_no_holes_where_its_windows_are() {
+    let mut m = RawMesh { materials: vec!["wall".into()], ..Default::default() };
+    facade(&mut m, Vec3::X, 9);
+    facade(&mut m, Vec3::NEG_X, 9);
+    facade(&mut m, Vec3::Z, 4);
+    facade(&mut m, Vec3::NEG_Z, 4);
+    let (x, y, z) = (SIZE.x * 0.5, SIZE.y, SIZE.z * 0.5);
+    quad(&mut m, [Vec3::new(-x, y, z), Vec3::new(x, y, z), Vec3::new(x, y, -z), Vec3::new(-x, y, -z)]);
+    let m = m.cook(&[], &[]).unwrap();
+    let whole = cut(&m, 0.0);
+    assert_eq!(open(&whole), 0.0);
+    for error in [0.4, 0.8, 1.2, 1.6, 2.0] {
+        let far = cut(&m, error);
+        let open = open(&far);
+        assert!(open < 0.02, "{error} m allowed: {:.1} % open, {} triangles", open * 100.0, far.len());
+    }
+    let last = cut(&m, m.info.radius * 4.0).len();
+    assert!(last * 2 < whole.len(), "{last} of {} triangles from very far away", whole.len());
+}
+
+#[test]
+fn corners_that_differ_by_a_rounding_error_are_one() {
+    let wide = 22.0f32 / 9.0;
+    let (one, two) = (5.0 * wide + wide, 6.0 * wide);
+    assert!(one != two, "the walls of the house meet with a rounding error");
+    let mut m = RawMesh::default();
+    m.vertices.extend([one, two, two + 1e-3, -22.0].map(|x| Vertex { pos: [x, 3.0, 5.5], ..Default::default() }));
+    m.join_corners();
+    let x: Vec<f32> = m.vertices.iter().map(|v| v.pos[0]).collect();
+    assert_eq!(x, [one, one, two + 1e-3, -22.0]);
+}
+
+#[test]
+fn a_hole_is_as_wide_as_what_one_sees_through_it() {
+    let mut m = RawMesh::default();
+    let mut tile = |x: f32, y: f32, z: f32| {
+        let p = Vec3::new(x, y, z);
+        quad(&mut m, [p, p + Vec3::X, p + Vec3::X + Vec3::Y, p + Vec3::Y]);
+    };
+    for k in 0..64 {
+        tile((k % 8) as f32, (k / 8) as f32, 0.0);
+    }
+    tile(3.0, 4.0, -0.1);
+    tile(10.0, 4.0, 0.0);
+    let vd = VertexDataAdapter::new(bytemuck::cast_slice(&m.vertices), size_of::<Vertex>(), 0).unwrap();
+    let pos_id = meshopt::generate_position_remap(&vd);
+    let s = Surface { verts: &m.vertices, vd: &vd, attrs: &[], weight: &[], pos_id: &pos_id, fixed: &[], open: &[] };
+    let of = |tiles: std::ops::Range<usize>| &m.indices[tiles.start * 6..tiles.end * 6];
+    let all = of(0..66);
+    let mut locks = vec![false; m.vertices.len()];
+    let look = |tiles: &[&[u32]], locks: &[bool]| hole(all, &tiles.concat(), &s, locks, 0.2);
+    assert_eq!(look(&[all], &locks), 0.0);
+    assert_eq!(look(&[of(0..35), of(36..66)], &locks), 0.0, "something close behind closes it");
+    assert_eq!(look(&[of(0..64)], &locks), 0.0, "a loose piece that is gone tears nothing");
+    let found = look(&[of(0..35), of(36..64)], &locks);
+    assert!((found - 1.0).abs() < 0.3, "{found}");
+    locks[m.vertices.len() - 1] = true;
+    let found = look(&[of(0..65)], &locks);
+    assert!((found - 1.0).abs() < 0.3, "a pane whose wall lies in the next group is no loose piece: {found}");
+}
