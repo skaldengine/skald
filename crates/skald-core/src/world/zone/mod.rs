@@ -1,6 +1,7 @@
 mod ahead;
 mod face;
 mod scene;
+mod side;
 
 pub(super) use face::Horizon;
 pub use face::ZoneCount;
@@ -11,11 +12,12 @@ use super::{
     plot::{Job, Plot},
 };
 use crate::{
-    assets::{Assets, Height, Needs, Steady},
+    assets::{Assets, Height, Needs},
     scene::{SceneDesc, ZoneDesc},
 };
 use anyhow::Result;
 use face::{FADE, Face};
+use side::Side;
 use skald_work::through;
 use std::sync::{Arc, OnceLock};
 
@@ -91,13 +93,17 @@ impl World {
         let now = now || eye.distance(self.eye) > JUMP;
         self.follow_speed(eye, now);
         self.eye = eye;
-        let (mut wet, mut moved, mut same) = (false, false, None);
-        for (k, t) in self.turns(now).into_iter().enumerate() {
+        let (mut wet, mut moved, mut side) = (false, false, Side::default());
+        let turns = self.turns(now);
+        for (k, t) in turns.iter().enumerate() {
+            if t.now {
+                self.call_side_by_side(a, k, &turns, &mut side);
+            }
             let mut s = std::mem::take(&mut self.zones[k].state);
             let first = std::mem::discriminant(&s);
             loop {
                 let before = std::mem::discriminant(&s);
-                s = self.tend(a, k, s, &t, &mut wet, &mut same)?;
+                s = self.tend(a, k, s, t, &mut wet, &mut side)?;
                 if !t.now || std::mem::discriminant(&s) == before {
                     break;
                 }
@@ -120,26 +126,13 @@ impl World {
         }
         Ok(())
     }
-    fn tend(
-        &mut self,
-        a: &Assets,
-        k: usize,
-        s: State,
-        t: &Turn,
-        wet: &mut bool,
-        same: &mut Option<Arc<Steady>>,
-    ) -> Result<State> {
+    fn tend(&mut self, a: &Assets, k: usize, s: State, t: &Turn, wet: &mut bool, side: &mut Side) -> Result<State> {
         let part = if t.now { usize::MAX } else { PORTION };
         Ok(match s {
-            State::Away if t.go => {
-                let a = a.steady_with(same.get_or_insert_with(Default::default));
-                let j = Job::begin(self, a, &self.zones[k].desc);
-                self.zones[k].need = j.need.clone();
-                State::Coming(j, 0)
-            }
+            State::Away if t.go => self.call_zone(a, k, side),
             State::Coming(j, n) if !t.now && n < PATIENCE => State::Coming(j, n + 1),
             State::Coming(j, _) => {
-                let mut p = j.finish(&self.zones[k].desc)?;
+                let mut p = self.built_zone(a, k, j, side)?;
                 self.arrive(k, &mut p, wet);
                 State::Filling(Box::new(p))
             }

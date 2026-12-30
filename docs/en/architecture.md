@@ -627,7 +627,7 @@ At the start everything that can go side by side does: files, skies and the worl
 
 Meshes are streamed in [pages](#pages). While the game runs, one more thread fetches new models and textures, one at a time and in pieces of at most 8 MB per frame. The game only hooks in what is complete. Texture files store each mip separately, so a coarse version costs only its own bytes. Every twelve frames the engine has looked at all things once and knows for each texture set how many texels can be seen. Sets that are too coarse are fetched again, the worst first, sets that have been finer than necessary for six seconds are replaced by smaller ones.
 
-[Zones](scene-format.md#zone-parts-of-a-large-world) and prepared scenes are built on threads of their own. A zone enters the world a fixed number of frames after it was called, 200 things per frame, so that a recording plays the same way every time.
+[Zones](scene-format.md#zone-parts-of-a-large-world) and prepared scenes are built on threads of their own. A zone enters the world a fixed number of frames after it was called, 200 things per frame, so that a recording plays the same way every time. When the camera jumps, the game waits for the zones around it. Several are then built at the same time, and they enter in the order of the scene file.
 
 A seamless scene change moves the coordinates of everything that lasts from frame to frame: camera history, snow tracks, waves, cloth, footprints, particles. The shaders subtract the sum of these moves before they sample world-space textures and noise.
 
