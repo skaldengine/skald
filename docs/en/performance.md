@@ -159,7 +159,7 @@ skald perf scripts             # the lines of your scripts that cost most
 
 This example shows the format. It is not a benchmark.
 
-A path like `step/characters` means that the part belongs to `step`, so do not add the two. `record/table` prepares what the shaders know about every entity: `figures` places the vertices of characters, `rows` fills the table, `rays` and `copies` choose the ray tracing detail of entities and of scattered copies near the camera, `fields` sends the rows. `allocations` counts how often memory was requested per frame, `kb` how much of it. `other_cores_ms` is what helpers computed at the same time. `waiting_ms` is not work: the processor was waiting for the graphics card.
+A path like `step/characters` means that the part belongs to `step`, so do not add the two. `record/table` prepares what the shaders know about every entity: `hair` finds fur and hair near the camera, `figures` places the vertices of characters, `own shaders` finds what wears a shader of the game, `rows` fills the table, `rays` and `copies` choose the ray tracing detail of entities and of scattered copies near the camera, `bent rays` does so for what a shader moves, `decals` sends decals, `fields` sends the rows. `allocations` counts how often memory was requested per frame, `kb` how much of it. `other_cores_ms` is what helpers computed at the same time. `waiting_ms` is not work: the processor was waiting for the graphics card.
 
 | Part | Work | What helps |
 |---|---|---|

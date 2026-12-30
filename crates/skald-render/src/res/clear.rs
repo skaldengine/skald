@@ -1,4 +1,4 @@
-use super::{MaterialDesc, Once, Resources, glass, looks};
+use super::{MaterialDesc, Once, Resources, any, glass, painted};
 use crate::gpu_types::GlassGpu;
 use anyhow::{Result, ensure};
 use bytemuck::Zeroable;
@@ -13,7 +13,10 @@ impl Resources {
     }
     pub(crate) fn any_clear(&self, v: &crate::View) -> bool {
         let mut asked = Once::default();
-        looks(&v.instances).iter().any(|i| i.paint.as_ref().is_none_or(|p| asked.is_new(i.mesh, p)) && self.is_clear(i))
+        any(&v.instances, |i| i.paint.is_none() && self.meshes[i.mesh as usize].clear.kinds != 0)
+            || painted(&v.instances)
+                .iter()
+                .any(|i| i.paint.as_ref().is_some_and(|p| asked.is_new(i.mesh, p)) && self.is_clear(i))
             || v.fields.iter().any(|f| self.is_clear_field(f))
             || v.growth.as_ref().is_some_and(|g| g.is_clear(self))
     }

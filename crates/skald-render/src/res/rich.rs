@@ -1,4 +1,4 @@
-use super::{Once, Resources, flags, looks, own::OWN};
+use super::{Once, Resources, any, flags, own::OWN, painted};
 use crate::{
     Instance, View,
     gpu_types::{LayerGpu, MaterialGpu},
@@ -59,7 +59,8 @@ impl Resources {
         };
         let far = v.crowd.as_ref().filter(|c| !c.is_empty()).map_or(&[][..], |c| c.dresses());
         far.iter().any(|d| self.mesh_ids.get(&d.model).is_some_and(|i| one(*i, &d.paint)))
-            || looks(things).iter().any(|i| one(i.mesh, &i.paint))
+            || any(things, |i| i.paint.is_none() && mesh(i.mesh))
+            || painted(things).iter().any(|i| one(i.mesh, &i.paint))
     }
     fn wants(&self, name: &str) -> bool {
         self.material_ids.get(name).is_some_and(|i| needs(&self.materials[*i as usize]))

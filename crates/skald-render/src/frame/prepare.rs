@@ -54,17 +54,23 @@ impl Renderer {
         }
         let timing = skald_work::enter("table");
         let things = things(v);
-        let hairy = match &mut self.passes.rays {
-            Some(r) => r.hair.begin(&mut self.pipelines, &self.res, things, &eye, self.quality.hair)?,
-            None => Default::default(),
+        let hairy = {
+            part!("hair");
+            match &mut self.passes.rays {
+                Some(r) => r.hair.begin(&mut self.pipelines, &self.res, things, &eye, self.quality.hair)?,
+                None => Default::default(),
+            }
         };
         let round = self.passes.raster.as_ref().map_or(0.0, |r| r.shadows.figures());
         let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn, round), &hairy, self.n)?;
-        let rich = self.res.is_rich(things, v);
-        let mut grids = self.passes.compute.plan(&self.gpu, v)?;
-        let whole = [&t.hdr[cur], &*t.full.ldr].map(|i| [i.w(), i.h()]);
-        self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
-        let own = self.own.build(&self.res, v, things, &grids, self.n);
+        let (rich, own) = {
+            part!("own shaders");
+            let rich = self.res.is_rich(things, v);
+            let mut grids = self.passes.compute.plan(&self.gpu, v)?;
+            let whole = [&t.hdr[cur], &*t.full.ldr].map(|i| [i.w(), i.h()]);
+            self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
+            (rich, self.own.build(&self.res, v, things, &grids, self.n))
+        };
         let mut lists = std::mem::take(&mut self.lists);
         let has = {
             part!("rows");
@@ -76,13 +82,17 @@ impl Renderer {
         }
         let (inst, rays) = (&lists.table, &mut lists.rays);
         if let Some(r) = &mut self.passes.rays {
+            part!("bent rays");
             r.bend.choose(&self.gpu, &self.res, &eye, rays, now)?;
         }
         if full {
             part!("copies");
             self.fields.near.refresh(&mut self.res, v, now, !self.live);
         }
-        self.passes.decals.record(cmd, &self.res, &v.decals)?;
+        {
+            part!("decals");
+            self.passes.decals.record(cmd, &self.res, &v.decals)?;
+        }
         let (fields, mut low, table, rows) = {
             part!("fields");
             let sheet = |mesh| self.portraits.index(&self.res, mesh);

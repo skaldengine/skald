@@ -36,7 +36,7 @@ pub(crate) use glass::SOLID;
 pub use glass::{GlassDesc, VeilDesc};
 pub use groom::{Channel, GroomDesc, SpotDesc};
 pub use mesh::{GpuMesh, Names};
-pub(crate) use once::{Once, looks};
+pub(crate) use once::{Once, any, painted};
 pub use paint::PaintDesc;
 pub use sheet::Sheet;
 pub use skald_asset::{Reach, Spot};

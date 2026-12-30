@@ -1,4 +1,4 @@
-use crate::{Instance, View, frame::Ctx};
+use crate::{Instance, View, frame::Ctx, res::any};
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
 use skald_draw::{Format, Go, Pass, Plan, Step};
@@ -29,7 +29,7 @@ pub struct Kinds {
 }
 impl Kinds {
     pub fn of(v: &View, rich: bool) -> Self {
-        let stuck = !v.decals.is_empty() || v.instances.iter().any(Instance::is_marked);
+        let stuck = !v.decals.is_empty() || any(&v.instances, Instance::is_marked);
         Self { rich, marked: stuck || v.plan.is_some(), land: v.land.is_some(), far: false }
     }
     fn used(self) -> [bool; ENTRIES.len()] {

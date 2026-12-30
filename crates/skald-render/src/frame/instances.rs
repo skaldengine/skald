@@ -9,7 +9,7 @@ use crate::{
     gpu_types::{InstanceGpu, rows},
     land::LandGpu,
     own::{Rows, flags as own_flags},
-    res::{Clear, GpuMesh, Once, Resources, looks},
+    res::{Clear, GpuMesh, Once, Resources, painted},
     view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_UNSEEN, I_WIND},
 };
 use anyhow::Result;
@@ -61,7 +61,7 @@ pub fn table(
     let mut stickers = HashMap::new();
     beside.begin();
     let land = v.land.as_ref().map(|l| beside.put(Of::Land, &[LandGpu::new(l, res, v.growth.as_ref())]));
-    looks(things).into_iter().for_each(|i| paints.add(beside, res, i));
+    painted(things).into_iter().for_each(|i| paints.add(beside, res, i));
     for d in gather(things.len(), GRAIN * 4, |r, out| out.extend(things[r].iter().filter_map(|i| i.decals.as_ref()))) {
         let who = Arc::as_ptr(d) as usize;
         stickers.entry(who).or_insert_with(|| {

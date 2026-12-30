@@ -2,7 +2,7 @@ use super::{
     Passes,
     raster::{self, Kinds},
 };
-use crate::{Instance, LOOK_HAZE, MaterialDesc, Quality, Renderer, View};
+use crate::{Instance, LOOK_HAZE, MaterialDesc, Quality, Renderer, View, res::any};
 use anyhow::Result;
 use skald_gpu::Pipe;
 
@@ -84,7 +84,7 @@ impl Renderer {
             return self.pipelines.wake(|| "effects, the sky or new materials".into(), all.into_iter());
         }
         let need = Rare {
-            decals: res.has_decals() || !v.decals.is_empty() || v.instances.iter().any(Instance::is_marked),
+            decals: res.has_decals() || !v.decals.is_empty() || any(&v.instances, Instance::is_marked),
             contact: v.env.contact.is_some(),
             rich: res.rich,
             own_rich: res.own_rich,

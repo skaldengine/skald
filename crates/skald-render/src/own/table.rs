@@ -1,13 +1,21 @@
-use super::{Given, Grids, Hook, Kind, OwnLook, OwnMat, Owned, Shade, picture::source, row_name};
+use super::{
+    Given, Grids, Hook, Kind, OwnLook, OwnMat, Owned, Shade,
+    kept::{self, Kept},
+    picture::source,
+    row_name,
+};
 use crate::{
     Instance, View,
-    res::Resources,
+    res::{Resources, any as any_of},
     view::{I_CUT, I_MOVED, I_OWN, I_PIERCED},
 };
+use skald_work::gather;
 use std::{
     collections::{BTreeMap, HashMap},
     sync::Arc,
 };
+
+const GRAIN: usize = 1024;
 
 #[derive(Default)]
 struct Past {
@@ -19,6 +27,7 @@ pub(crate) struct Table {
     at: (u64, f32),
     now: Past,
     before: Past,
+    kept: Kept,
 }
 type When<'a> = (&'a Grids, usize);
 type Key = (u32, usize, usize, usize);
@@ -29,6 +38,8 @@ pub(crate) struct Rows {
     pub land: bool,
     lists: HashMap<Key, u32>,
     owned: HashMap<(u32, usize), Owned>,
+    meshes: Arc<[Owned]>,
+    plain: bool,
     past: HashMap<u32, Arc<Shade>>,
 }
 
@@ -139,11 +150,18 @@ impl Table {
             };
             out.data[id as usize] = [m.nr as f32, first as f32, old as f32, m.reach];
         }
+        if any {
+            out.meshes = self.kept.of(res);
+            out.plain = any_of(things, |i| i.paint.is_none() && kept::of(&out.meshes, i).any);
+        }
+        let len = if any { things.len() } else { 0 };
+        let asking = gather(len, GRAIN, |r, out| out.extend(things[r].iter().filter(|i| kept::asks(i))));
         let mut last: Option<((u32, usize), Owned)> = None;
-        for i in things.iter().filter(|_| any) {
+        for i in asking {
             let who = (i.mesh, at(&i.paint));
             let owned = match last {
                 Some((w, o)) if w == who => o,
+                _ if i.paint.is_none() => kept::of(&out.meshes, i),
                 _ => *out.owned.entry(who).or_insert_with(|| res.owned(worn(res, i))),
             };
             last = Some((who, owned));
@@ -197,10 +215,13 @@ impl Table {
 }
 impl Rows {
     pub fn shown(&self) -> bool {
-        self.owned.values().any(|o| o.any)
+        self.plain || self.owned.values().any(|o| o.any)
     }
     pub fn owned(&self, i: &Instance) -> Owned {
-        self.owned.get(&(i.mesh, at(&i.paint))).copied().unwrap_or_default()
+        match &i.paint {
+            Some(_) => self.owned.get(&(i.mesh, at(&i.paint))).copied().unwrap_or_default(),
+            None => kept::of(&self.meshes, i),
+        }
     }
     pub fn list(&self, i: &Instance) -> u32 {
         let (Some(s), Some(p)) = (&i.shade, self.past.get(&i.id)) else { return 0 };
