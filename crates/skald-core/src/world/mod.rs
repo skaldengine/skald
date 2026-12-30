@@ -121,9 +121,10 @@ use std::{
     sync::Arc,
 };
 
-#[derive(Clone, Copy, Default)]
+#[derive(Default)]
 pub(crate) struct Asked {
-    pub env: bool,
+    pub read: BTreeSet<String>,
+    pub wrote: BTreeSet<String>,
     pub plants: bool,
 }
 

@@ -78,8 +78,54 @@ fn a_new_environment_goes_into_the_running_world() {
     assert_eq!(g.world.borrow().env().fog, 0.4);
 }
 #[test]
+fn what_a_script_writes_stays_and_the_rest_comes_from_the_file() {
+    let scene = SCENE.replace(
+        "fog = 0.1",
+        "fog = 0.1\nwind = 1.0\nexposure = 1.5\ngrade = { vibrance = 0.1, temperature = 6000.0 }",
+    );
+    let script = "world.env.wind = 0.5
+        local seen = world.env.exposure
+        on_tick(function() world.env.grade = { temperature = 5000 } end)";
+    let name = "quick_written";
+    begun(name, script);
+    write(name, "scenes/s.toml", &scene);
+    let (a, g) = anew(name);
+    for (from, to) in [("fog = 0.1", "fog = 0.3"), ("vibrance = 0.1", "vibrance = 0.2")] {
+        write(name, "scenes/s.toml", scene.replace(from, to));
+        assert!(g.world.borrow_mut().renew_env(&a).unwrap(), "{to}");
+        assert_eq!(env(&g), env(&anew(name).1), "{to}");
+        assert_eq!((g.world.borrow().env().wind, g.world.borrow().env().grade.temperature), (0.5, 5000.0));
+    }
+    let g = anew(name).1;
+    for (from, to) in [("wind = 1.0", "wind = 2.0"), ("6000.0", "7000.0"), ("exposure = 1.5", "exposure = 1.0")] {
+        write(name, "scenes/s.toml", scene.replace("vibrance = 0.1", "vibrance = 0.2").replace(from, to));
+        assert!(!g.world.borrow_mut().renew_env(&a).unwrap(), "{to}");
+    }
+}
+#[test]
+fn new_numbers_of_a_ground_leave_the_land_as_it_is() {
+    let land = LAND.replace("material = {}", "material = { set = \"clay\", tint = [1, 1, 1], uv = false }");
+    let name = "quick_tint";
+    begun(name, "");
+    write(name, "lands/l.toml", &land);
+    let (a, g) = anew(name);
+    let stands = |f: &str| g.world.borrow().stands_on(&a, &[f]).unwrap();
+    let before = a.land("l").unwrap();
+    write(name, "lands/l.toml", land.replace("tint = [1, 1, 1]", "tint = [1, 0.5, 0.25], rough = 0.7"));
+    assert!(stands("lands/l.toml") && Arc::ptr_eq(&a.land("l").unwrap(), &before));
+    let soil = a.materials().unwrap().into_iter().find(|m| m.0 == "land_l_soil").unwrap().1;
+    assert_eq!((soil.a.tint, soil.a.rough), ([1.0, 0.5, 0.25], 0.7));
+    assert!(!stands("lands/m.toml") && !stands("scenes/s.toml"), "another file");
+    for (from, to) in [("clay", "sand"), ("uv = false", "uv = true"), ("base = 5", "base = 6")] {
+        write(name, "lands/l.toml", land.replace(from, to));
+        assert!(!stands("lands/l.toml"), "{to}");
+    }
+    write(name, "lands/l.toml", land.replace("uv = false }", "uv = false }\ngrip = 0.5"));
+    assert!(!stands("lands/l.toml"), "the grip is for tyres, not for the picture");
+}
+#[test]
 fn a_script_that_asks_for_the_environment_needs_a_new_world() {
-    for (k, script) in ["local f = world.env.fog", "world.env.fog = 0.5"].iter().enumerate() {
+    for (k, script) in ["local f = world.env.fog", "world.env.fog = 0.5", "world:env_here('fog')"].iter().enumerate() {
         let name = format!("quick_asked_{k}");
         let (a, g) = begun(&name, script);
         write(&name, "scenes/s.toml", SCENE.replace("0.1", "0.3"));

@@ -6,7 +6,10 @@ use super::{
 use crate::{session::Session, tools::types::renew};
 use anyhow::Result;
 use skald_core::script::gather;
-use std::{collections::BTreeSet, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 #[derive(Default)]
 struct Outcome {
@@ -139,6 +142,14 @@ impl Dev {
             false
         });
         cooked
+    }
+    pub(super) fn grounds(&mut self, s: &mut Session) -> Result<()> {
+        let mut all: BTreeMap<_, _> = self.mats.iter().filter(|m| !m.1.ground).cloned().collect();
+        all.extend(s.e.a.materials()?.into_iter().filter(|m| m.1.ground));
+        let all: Vec<_> = all.into_iter().collect();
+        s.e.use_materials(&all)?;
+        self.mats = all;
+        Ok(())
     }
     fn materials(&mut self, s: &mut Session) -> Result<()> {
         let m = s.e.a.materials()?;

@@ -35,7 +35,7 @@ impl Dev {
         let skies = s.e.a.read_skies(|n| !s.e.r.skies.contains_key(n))?;
         s.e.a.upload_basics(&mut s.e.r, &models, skies)?;
         t.done("skies");
-        s.e.use_materials(&self.mats)?;
+        self.grounds(s)?;
         t.done("materials");
         if s.e.game.is_online() {
             s.e.game.script.settle()?;

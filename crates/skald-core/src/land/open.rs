@@ -121,6 +121,11 @@ impl Assets {
         drop(gone);
         Ok(c)
     }
+    pub(crate) fn kept_land(&self, name: &str) -> Result<Option<Arc<Country>>> {
+        let key = self.land_key(&self.known_land(name)?.0);
+        let last = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner).last(name);
+        Ok(last.filter(|l| l.0[0] == key[0]).map(|l| l.1))
+    }
     pub(crate) fn land_models(&self, name: &str) -> Result<Vec<String>> {
         let known = self.known_land(name)?.0;
         let mut all = known.along.clone();

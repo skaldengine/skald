@@ -57,7 +57,7 @@ impl UserData for EnvU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_meta_method("__index", |lua, _, k: BorrowedStr| {
             let now = |w: &mut World| {
-                w.asked.env = true;
+                w.asked.reads(&k);
                 plain(number_of(&mut w.scene.env, &k))
             };
             if let Some(v) = with(lua, now)? {
@@ -71,13 +71,17 @@ impl UserData for EnvU {
             }
         });
         m.add_meta_method("__newindex", |lua, _, (k, v): (BorrowedStr, Value)| {
-            with(lua, |w| w.asked.env = true)?;
+            let number = |w: &mut World, v| {
+                w.asked.writes(&k, &Json::Null);
+                w.set_env_number(&k, v).map_err(err)
+            };
             if let Some(v) = given(&v)
-                && attempt(lua, |w| w.set_env_number(&k, v).map_err(err))?
+                && attempt(lua, |w| number(w, v))?
             {
                 return Ok(());
             }
             let v: Json = lua.from_value(v)?;
+            with(lua, |w| w.asked.writes(&k, &v))?;
             attempt(lua, |w| w.set_env(&k, v).map_err(err))
         });
     }
@@ -87,7 +91,7 @@ pub(super) fn names(o: &Map<String, Json>) -> String {
 }
 pub(super) fn here(lua: &mlua::Lua, k: &str) -> mlua::Result<Value> {
     let now = |w: &mut World| {
-        w.asked.env = true;
+        w.asked.reads(k);
         w.env()
     };
     let mut e = with(lua, now)?;
