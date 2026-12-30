@@ -38,6 +38,10 @@ bool owned(Instance* i, Cluster c) {
         && (!saves(pc.f, T_MATERIALS_OWN) || (i->flags & I_MOVED) != 0
             || (pc.f->materials[i->materials[c.counts >> 16]].flags & M_OWN) != 0);
 }
+float2 blown(InstanceView i, float3 world, float3 local) {
+    if ((i.flags & I_WIND) == 0 || !given(i.rays)) return 0;
+    return world.xz - xform(i.m0, i.m1, i.m2, local).xz;
+}
 static const uint SPLIT = 2;
 void pixel(uint3 id) {
     if (any(id.xy >= pc.size)) return;
@@ -109,10 +113,13 @@ void pixel(uint3 id) {
     }
     Spread s;
     VOut v = surface_at(f, i, m, sl, c, k, id.xy, e, now, old, s);
+    float3 windy = v.world;
 #ifdef OWN
     OWN_SLOT = sl.c.counts >> 16;
     OWN_BASE = calm[0] * s.weight.x + calm[1] * s.weight.y + calm[2] * s.weight.z;
+    windy = OWN_BASE;
 #endif
+    float2 away = raised ? 0 : blown(i, windy, v.local);
     GOut o = shade(v);
     float3 r1 = s.normal[1] - s.normal[0], r2 = s.normal[2] - s.normal[0];
     o.material.x = blunt(f, o.material.x, r1 * s.x.x + r2 * s.x.y, r1 * s.y.x + r2 * s.y.y);
@@ -121,7 +128,7 @@ void pixel(uint3 id) {
     RW[pc.dst[0]][id.xy] = float4(al, o.albedo.a);
     RW[pc.dst[1]][id.xy] = o.normal;
     RW[pc.dst[2]][id.xy] = o.material;
-    RW[pc.dst[3]][id.xy] = float4(o.motion.xy, 0, 0);
+    RW[pc.dst[3]][id.xy] = float4(o.motion.xy, away);
     RW[pc.dst[4]][id.xy] = o.emissive;
     RW[pc.dst[5]][id.xy] = o.motion.z;
 }

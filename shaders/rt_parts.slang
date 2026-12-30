@@ -27,6 +27,7 @@ struct Push {
 
 struct Lit {
     float3 p, v, n, ng;
+    float3 rest;
     float3 nd;
     float3 o;
     float sunk;
@@ -35,6 +36,10 @@ struct Lit {
     float4 mt;
     float a;
 };
+float3 rest_of(uint2 px, float3 p) {
+    float2 away = T2[pc.motion].Load(int3(px, 0)).zw;
+    return p - float3(away.x, -.06 * length(away), away.y);
+}
 bool lit_at(Frame* f, uint2 px, out Lit s) {
     s = {};
     float z = T2[pc.depth].Load(int3(px, 0)).x;
@@ -60,7 +65,8 @@ bool lit_at(Frame* f, uint2 px, out Lit s) {
         if (n > 0) s.lift = f->instances[thing_at(pc.visible, n)].lift;
         if (n > 0 && !ground) ground = (f->instances[thing_at(pc.visible, n)].flags & I_TERRAIN) != 0;
     }
-    s.o = s.p + s.ng * max(lift_at(f, s.dist) + (is_kind(s.mt.w, K_FUR) ? .0065 : 0), s.lift);
+    s.rest = rest_of(px, s.p);
+    s.o = s.rest + s.ng * max(lift_at(f, s.dist) + (is_kind(s.mt.w, K_FUR) ? .0065 : 0), s.lift);
     s.sunk = ground ? sunk : 0;
     s.o.y += s.sunk * 1.05;
     return true;
@@ -77,7 +83,7 @@ float sun_ray(Frame* f, Lit s, uint2 px) {
     float3 so = s.o;
     bool pane = is_kind(s.mt.w, K_PANE);
     if (dot(s.ng, f->sun_dir) < 0 && (pane || abs(s.mt.w - LEAF) < .02))
-        so = s.p - s.ng * (pane ? PANE : lift_at(f, s.dist) + .0015);
+        so = s.rest - s.ng * (pane ? PANE : lift_at(f, s.dist) + .0015);
     float far = (f->air->on & AIR_SKY) != 0 ? 7000 : 300;
     float3 d = normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k));
     if (pit_wall(f, s.p.xz, s.sunk, d) || shadowed(f, so, d, .0005, far, 1)) return 0;
@@ -88,7 +94,8 @@ float pane_side(inout Lit s, inout uint r) {
     if (!is_kind(s.mt.w, K_PANE)) return 1;
     if (rnd(r) < .5) return 2;
     s.p -= s.ng * PANE;
-    s.o = s.p;
+    s.rest -= s.ng * PANE;
+    s.o = s.rest;
     s.n = -s.n;
     s.nd = -s.nd;
     s.ng = -s.ng;
@@ -104,7 +111,7 @@ void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout 
     LampSurf c = face_of(s.p, s.n, s.v, T2[pc.albedo].Load(int3(px, 0)).rgb, s.mt);
     c.nd = s.nd;
     c.channels = channels_at(f, pc.vis, pc.visible, int2(px));
-    lamp_light(f, q, int2(px), c, s.ng, s.o, blue2(f, px, 1), r, diff, spec);
+    lamp_light(f, q, int2(px), c, s.ng, s.rest, s.o, blue2(f, px, 1), r, diff, spec);
     spec = limit(spec, f, 60);
 }
 float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, float own, inout uint r, out float t,

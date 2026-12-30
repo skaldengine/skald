@@ -104,7 +104,7 @@ impl Inner {
         let (hw, hh) = (pw(w), pw(h));
         let mips = hw.max(hh).ilog2() + 1;
         let [noisy, first, water, late] = in_turn(g, want)?;
-        let motion = ImageDesc::d2("motion", if want.rays { vk::Format::R16G16_SFLOAT } else { F16 }, w, h).storage();
+        let motion = ImageDesc::d2("motion", F16, w, h).storage();
         let mask = ImageDesc::d2("mask", MASK, w, h).color();
         let apart = !want.rays && g.menus() != Menus::Rich;
         let hdr = || {

@@ -76,10 +76,9 @@ impl Renderer {
 impl Renderer {
     pub fn movement(&self) -> Result<Vec<[f32; 2]>> {
         let t = self.t.as_ref().context("no frame has been rendered yet")?;
-        let parts = if t.motion.format == skald_gpu::vk::Format::R16G16_SFLOAT { 2 } else { 4 };
-        self.fetch(&t.motion, parts as u64 * 2, |b| {
+        self.fetch(&t.motion, 8, |b| {
             let v: &[u16] = bytemuck::cast_slice(b);
-            v.chunks_exact(parts).map(|m| [m[0], m[1]].map(|h| half::f16::from_bits(h).to_f32())).collect()
+            v.chunks_exact(4).map(|m| [m[0], m[1]].map(|h| half::f16::from_bits(h).to_f32())).collect()
         })
     }
     pub fn water(&self) -> Result<Vec<bool>> {
