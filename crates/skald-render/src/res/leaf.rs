@@ -68,7 +68,7 @@ fn linear(c: u8) -> f32 {
 }
 
 impl Resources {
-    pub(crate) fn leaves<'a>(&'a self, mesh: &'a GpuMesh) -> impl Iterator<Item = Leaf> + 'a {
+    pub(crate) fn leaf_looks<'a>(&'a self, mesh: &'a GpuMesh) -> impl Iterator<Item = Leaf> + 'a {
         (0..mesh.info.cover.len()).filter_map(move |k| self.leaf(mesh, k))
     }
     fn leaf(&self, mesh: &GpuMesh, k: usize) -> Option<Leaf> {
@@ -114,7 +114,7 @@ mod tests {
             let c = (*c >> 1) as u128;
             all << 14 | c << 7 | c
         });
-        (1 << 6 | ends << 7 | 3 << 63).to_le_bytes()
+        (1u128 << 6 | ends << 7 | 3u128 << 63).to_le_bytes()
     }
     fn picture(leaf: [u8; 4], rest: [u8; 4]) -> Texture {
         let cell = |i: usize| block(if i % 4 == 1 && i / 4 < 2 { leaf } else { rest });

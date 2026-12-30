@@ -18,7 +18,7 @@ impl Tuft {
     pub fn of(models: &[String], res: &Resources) -> Option<Self> {
         let of = |m: &String| {
             let m = res.meshes.get(*res.mesh_ids.get(m)? as usize)?;
-            Some(Self::leafy(res.leaves(m), m.max.y - m.min.y))
+            Some(Self::leafy(res.leaf_looks(m), m.max.y - m.min.y))
         };
         let all: Vec<Self> = models.iter().filter_map(of).filter(|t| t.size() > 0.0).collect();
         let n = all.len() as f32;
