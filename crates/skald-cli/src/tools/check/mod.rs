@@ -31,7 +31,7 @@ use std::collections::BTreeSet;
 type Errors = BTreeSet<String>;
 
 pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
-    let mut a = Assets::open(root, game)?;
+    let mut a = Assets::open(root, game)?.steadied();
     let mut err = Errors::new();
     let own = files::walk(&a.game).into_iter().filter(|p| Workspace::is_source(&a.game, p));
     let lua: Vec<_> = own.filter(|p| p.extension().is_some_and(|x| x == "luau")).collect();

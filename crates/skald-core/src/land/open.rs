@@ -1,10 +1,12 @@
-use super::{Country, Used, Waters, keep::Shelf, material, model};
+use super::{
+    Country, Used, Waters,
+    keep::Shelf,
+    known::{Known, Memory},
+    material, model,
+};
 use crate::{assets::Assets, files, scene::SceneDesc};
 use anyhow::{Context, Result, ensure};
-use skald_land::{
-    Flora, Land, LandDesc, Shell, Sources,
-    desc::{BiomeDesc, LayerKind},
-};
+use skald_land::{Flora, Land, LandDesc, Shell, Sources, desc::BiomeDesc};
 use skald_render::{LayerDesc, MaterialDesc, Shade};
 use skald_work::Instant;
 use std::{
@@ -32,6 +34,7 @@ pub struct Table {
     busy: HashSet<u64>,
     used: HashMap<String, Arc<Used>>,
     turn: u64,
+    pub(super) memory: Memory,
 }
 impl Table {
     fn find(&mut self, name: &str, key: u64) -> Option<Arc<Country>> {
@@ -89,25 +92,9 @@ impl Assets {
         }
         Ok(s)
     }
-    pub fn land_files(&self, name: &str) -> Vec<String> {
-        let mut v = vec![format!("lands/{name}.toml")];
-        v.extend(self.below(&format!("lands/{name}"), "toml"));
-        v
-    }
-    pub fn land_desc(&self, name: &str) -> Result<LandDesc> {
-        ensure!(!crate::FLAT, "the land '{name}' is 3D, and this program plays 2D scenes only");
-        self.packs.allows(&format!("lands/{name}.toml"))?;
-        ensure!(
-            self.has(&format!("lands/{name}.toml")),
-            "there is no land '{name}'. Available in lands/: {}",
-            self.list("lands", "toml").join(", ")
-        );
-        let texts = self.land_files(name).into_iter().map(|f| Ok((f.clone(), self.text(&f)?)));
-        LandDesc::parse(&texts.collect::<Result<Vec<_>>>()?)
-    }
     pub fn land(&self, name: &str) -> Result<Arc<Country>> {
-        let d = self.land_desc(name)?;
-        let key = self.land_key(&d);
+        let (known, told) = self.known_land(name)?;
+        let key = self.land_key(&known);
         let _busy = {
             let mut t = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner);
             loop {
@@ -120,6 +107,7 @@ impl Assets {
                 t = self.lands.1.wait(t).unwrap_or_else(PoisonError::into_inner);
             }
         };
+        let d = told.desc()?;
         let old = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner).last(name);
         let c = Arc::new(self.make_land(name, d, old.as_deref()).with_context(|| format!("lands/{name}.toml"))?);
         let mut t = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner);
@@ -129,25 +117,24 @@ impl Assets {
         Ok(c)
     }
     pub(crate) fn land_models(&self, name: &str) -> Result<Vec<String>> {
-        let d = self.land_desc(name)?;
-        let along = d.spline.iter().flat_map(|s| &s.place).map(|p| &p.model).filter(|m| !m.is_empty());
-        let mut all: Vec<String> = along.cloned().collect();
-        for b in d.biome.iter().filter(|b| !b.off) {
-            let file = format!("biomes/{}.toml", b.file);
+        let known = self.known_land(name)?.0;
+        let mut all = known.along.clone();
+        for (b, _) in known.biomes.iter().filter(|b| b.1) {
+            let file = format!("biomes/{b}.toml");
             let b = BiomeDesc::parse(&self.text(&file)?).with_context(|| file)?;
             all.extend(b.plant.into_iter().flat_map(|p| p.models));
             all.extend(b.grass.into_iter().flat_map(|g| g.models));
         }
         Ok(all)
     }
-    fn land_key(&self, d: &LandDesc) -> u64 {
+    fn land_key(&self, k: &Known) -> u64 {
         let mut h = DefaultHasher::new();
-        toml::to_string(d).unwrap_or_default().hash(&mut h);
-        for b in &d.biome {
-            self.text(&format!("biomes/{}.toml", b.file)).unwrap_or_default().hash(&mut h);
+        k.says.hash(&mut h);
+        for (b, _) in &k.biomes {
+            self.text(&format!("biomes/{b}.toml")).unwrap_or_default().hash(&mut h);
         }
-        for l in d.layer.iter().filter(|l| l.kind == LayerKind::Image) {
-            crate::assets::stamp(&files::place(&self.game.join("lands"), &l.file)).hash(&mut h);
+        for f in &k.images {
+            crate::assets::stamp(&files::place(&self.game.join("lands"), f)).hash(&mut h);
         }
         h.finish()
     }
@@ -170,7 +157,7 @@ impl Assets {
     pub(crate) fn land_materials(&self) -> Result<Vec<(String, MaterialDesc)>> {
         let mut out = vec![];
         for n in self.list("lands", "toml") {
-            for g in self.land_desc(&n)?.ground {
+            for g in &self.known_land(&n)?.0.ground {
                 let at = || format!("lands/{n}.toml, [[ground]] '{}', material", g.name);
                 let mut layer = g.material.clone();
                 ensure!(

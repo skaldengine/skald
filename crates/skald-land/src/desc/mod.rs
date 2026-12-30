@@ -15,6 +15,7 @@ pub use spline::{AlongDesc, KerbDesc, Knot, SplineDesc, SplineKind};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+use toml::de::{DeTable, Deserializer};
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
@@ -58,13 +59,18 @@ impl LandDesc {
     pub fn parse(files: &[(String, String)]) -> Result<Self> {
         let mut all: Option<Self> = None;
         for (name, text) in files {
-            let part: Self = toml::from_str(text).with_context(|| name.clone())?;
+            let table = DeTable::parse(text).with_context(|| name.clone())?;
+            let single = table.get_ref().iter().find(|(_, v)| !v.get_ref().is_array()).map(|(k, _)| k.to_string());
+            let part = Self::deserialize(Deserializer::from(table)).map_err(|mut e| {
+                e.set_input(Some(text));
+                e
+            });
+            let part = part.with_context(|| name.clone())?;
             let Some(a) = &mut all else {
                 all = Some(part);
                 continue;
             };
-            let t: toml::Table = toml::from_str(text)?;
-            if let Some(k) = t.iter().find(|(_, v)| !v.is_array()).map(|(k, _)| k) {
+            if let Some(k) = single {
                 bail!("{name}: '{k}' belongs into {}", files[0].0);
             }
             a.layer.extend(part.layer);

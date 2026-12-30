@@ -143,7 +143,7 @@ impl Assets {
         let all = self.effects()?.into_iter().flat_map(|d| d.emitter).map(|e| e.model);
         Ok(all.filter(|m| !m.is_empty()).collect())
     }
-    pub fn shaders(&self) -> Vec<ShaderFile> {
+    pub(super) fn read_shaders(&self) -> Vec<ShaderFile> {
         let mut all = self.folder.shaders();
         if !all.is_empty()
             && let Ok(mats) = self.materials()
