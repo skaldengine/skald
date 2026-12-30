@@ -102,6 +102,18 @@ The renderer starts only the side that the first scene needs, a finished game bo
 - **Closing the game while the driver works ends the process at once**, after saved games, settings and the store were written. Nothing can stop a driver that translates, and the last program alone takes minutes. `skald-cli/src/leave.rs`
 - **Whatever wakes a program names itself**, `Pipelines::wake`. A program that comes late looks like any other pause in a recording, and only reading the code showed that wipers had asked for the decals. `Pipelines::late` lists them for tests.
 
+## What a wood may cost
+
+`quality.masses_ms` once knew one number, the strain: over the limit it rose, first trees became pictures earlier, then all plants were thinned. It never asked whether that helped, so in a wood where it did not, the strain stayed at its worst value: 60 percent of the plants were gone and the pass was as slow as before. `portraits/budget.rs`
+
+- **Three levers, and each has to prove itself.** After a change nothing counts for a second, because limits glide and the times of the card come a few pictures late. Then 0.6 seconds are averaged and compared with the 0.6 seconds before the change. A lever remembers what it would save if used fully, as a logarithm, so steps of different size count alike.
+- **One look is worth as much as it is calm.** Both halves of a look are compared with each other. In a car the wood changes all the time and the halves differ, so one look moves the opinion only a little and several decide. With a camera that stands still one is enough.
+- **The clock of the card is taken out.** `denoise` and `upscale` depend on hardly anything but the size of the picture. A card that gets warm makes them slower too, and the levers are compared by what remains. If the size of the picture or the number of kinds with pictures changed in between, the look says nothing about the lever.
+- **Doubt grows again, by itself.** What brought nothing is tried again after about a minute and a half, for three seconds. If everything that helps is used up and it still takes too long, the weakest lever goes back by a quarter once a minute, to see whether it is still worth it.
+- **A step back needs room.** It is only made after five calm seconds and only if the time that comes back still leaves a tenth free. Otherwise the wood would swing around the limit.
+- **Earlier pictures can cost more than the trees.** The quad of a picture covers the ball around the whole tree, and every pixel of it runs the full search. For a slim tree four of five are empty. At 200 instead of 72 pixels a quad has nearly eight times the area. Pictures are drawn last and write their depth in the shader, so they are only rejected early where something stands in front of the whole ball.
+- **Thinning far plants takes away what is cheap.** It leaves out the farthest ones first, of trees those that are pictures of a few pixels. What costs most, cut-out leaves in many layers close to the camera, stays.
+
 ## Two views of one world
 
 *Scene* and *Game* of the editor share meshes, textures and figures, and each keeps its own memory from picture to picture. The first is in the `Renderer`, the second waits in `Renderer.aside` and is swapped in while it is drawn. `split/aside.rs`

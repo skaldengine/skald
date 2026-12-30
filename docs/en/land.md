@@ -556,7 +556,7 @@ A wood reaches to the horizon because a distant tree is no longer a mesh. While 
 - **The change.** Between about 85 and 72 pixels both stand there, scattered into each other, and the temporal filter makes a soft change of it. Between two directions it is the same.
 - **At first.** Four pictures are taken per frame, one kind after the other, so the first is ready after 16 frames and a wood of 40 kinds after 640. Until then its meshes stay.
 - **Shadows.** Rays hit the coarse meshes they use for all plants. Beyond the distance where these end, a tree darkens its own lower part, so a wood is not suddenly bright inside. Without rays, trees cast [shadows from pictures of themselves](architecture.md#shadows-of-a-wood), and the same happens beyond the last shadow map.
-- **The limit.** If all plants together take longer than [`quality.masses_ms`](performance.md), trees become pictures earlier, up to 200 pixels tall. If that is not enough, fewer plants stand at once.
+- **The limit.** If all plants together take longer than [`quality.masses_ms`](performance.md), the engine tries three ways one after the other: trees become pictures earlier, up to 200 pixels tall, near trees get coarser, down to about half their detail, and fewer plants stand at once, down to 40 percent. It measures what each step brings and keeps only what makes the picture faster. In a wood where thinner grass saves nothing, the grass comes back after a second or two. `eased` in `skald perf` shows [what it found out](performance.md#reading-skald-perf).
 
 `skald perf` counts them under `tree_pictures`. `skald calm --without pictures` shows what they do to the calm of the picture.
 

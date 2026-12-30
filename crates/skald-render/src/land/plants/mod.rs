@@ -55,6 +55,7 @@ impl Key {
 pub struct Shown<'a> {
     pub amount: f32,
     pub share: f32,
+    pub detail: f32,
     pub near: f32,
     pub cut: &'a Arc<HashSet<u64>>,
     pub yards: &'a Arc<Yards>,
@@ -253,6 +254,7 @@ impl Plants {
             limit: [ends(grass, s.near, self.reach[0]), rest[0], rest[1]],
             snow: v.snow_cover.max(v.snow_least),
             amount: s.amount,
+            detail: s.detail,
         }
     }
     fn fell(&mut self, cut: &Arc<HashSet<u64>>) {

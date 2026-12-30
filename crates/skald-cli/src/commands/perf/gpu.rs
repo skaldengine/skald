@@ -17,6 +17,7 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
     let (used, vram) = s.e.gpu.memory();
     let g = s.e.r.res.streaming();
     let [on, near, visible] = s.e.r.lamp_counts();
+    let [pictures, coarser, fewer] = s.e.r.eased().map(|e| e.map(r2));
     let mut j = json!({
         "gpu_ms": r2(sum), "budget_ms": r2(s.budget()), "fps_possible": (1000.0 / sum.max(0.1)).round(),
         "passes": passes, "render": s.e.r.render_size(), "output": s.e.size, "scale": s.e.r.quality.scale,
@@ -26,6 +27,7 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
             "ray_parts": g.ray_parts, "ray_mb": g.ray_bytes >> 20, "lists_full": r2(s.e.r.stats.load),
             "fading": s.e.r.stats.leaving,
             "tree_pictures": s.e.r.stats.cards,
+            "eased": { "pictures": pictures, "coarser": coarser, "fewer": fewer },
         },
         "lights": { "on": on, "near": near, "visible": visible },
         "warnings": warnings(s, sum),

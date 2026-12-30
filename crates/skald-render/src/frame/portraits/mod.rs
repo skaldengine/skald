@@ -80,7 +80,8 @@ impl Renderer {
             return Ok(());
         }
         if self.live && !shared && (v.growth.is_some() || p.is_used()) {
-            p.budget.step(&self.gpu.timings.lock(), self.quality.masses_ms, v.dt);
+            let scene = [(eye.res.x * eye.res.y) as u32, p.sheets.iter().filter(|s| s.shown).count() as u32];
+            p.budget.step(&self.gpu.timings.lock(), self.quality.masses_ms, v.dt, scene);
         }
         p.wish(&mut self.res, v, eye, now, !self.live)?;
         if !p.is_used() {
@@ -93,6 +94,12 @@ impl Renderer {
     }
     pub fn plants_left(&self) -> f32 {
         self.portraits.budget.plants()
+    }
+    pub fn tree_detail(&self) -> f32 {
+        self.portraits.budget.detail()
+    }
+    pub fn eased(&self) -> [[f32; 2]; 3] {
+        self.portraits.budget.state()
     }
     pub fn grass_near(&self) -> f32 {
         if self.gpu.draws_with_rays() { 0.0 } else { self.quality.grass }

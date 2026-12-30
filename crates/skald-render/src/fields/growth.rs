@@ -16,6 +16,7 @@ pub struct Growth {
     pub limit: [f32; 3],
     pub snow: f32,
     pub amount: f32,
+    pub detail: f32,
 }
 impl Growth {
     pub fn soil(&self) -> MutexGuard<'_, Soil> {
@@ -30,7 +31,7 @@ impl Growth {
         let cards = k.mesh != u32::MAX && res.meshes[k.mesh as usize].info.cards;
         KindGpu {
             flags: k.flags | if s.wind { I_WIND } else { 0 },
-            lod_bias: s.detail * if cards { 1.5 } else { 1.0 },
+            lod_bias: s.detail * if cards { 1.5 } else { 1.0 } * if s.wind && !s.grass { self.detail } else { 1.0 },
             far: s.far,
             limit: self.limit[!s.grass as usize],
             amount: if s.grass { self.amount } else { -1.0 },
