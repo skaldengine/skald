@@ -138,7 +138,7 @@ impl RawMesh {
                 fixed: &fixed,
                 open: &open,
             };
-            hierarchy(&idx, m, &surface, Care { thick: !leafy, turned: true }, out);
+            hierarchy(&idx, m, &surface, Care { thick: !leafy, turned: true, rods: true }, out);
             if leafy {
                 let less = if size < 1.5 { 0.2 } else { 0.5 };
                 for c in &mut out.clusters[first..] {

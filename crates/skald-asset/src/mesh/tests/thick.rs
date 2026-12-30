@@ -77,7 +77,7 @@ fn both(raw: &RawMesh) -> [Mesh; 2] {
 }
 
 pub(super) fn levels(raw: &RawMesh, thick: bool, holes: bool) -> Mesh {
-    made(raw, Care { thick, turned: true }, holes)
+    made(raw, Care { thick, turned: true, rods: false }, holes)
 }
 
 pub(super) fn made(raw: &RawMesh, care: Care, holes: bool) -> Mesh {
@@ -188,9 +188,27 @@ pub(super) fn rail() -> RawMesh {
     m
 }
 
+fn tube() -> RawMesh {
+    let mut m = rail();
+    let last = m.vertices.len() as u32 - 12;
+    let lid = |t: &[u32]| t.iter().all(|i| *i < 12) || t.iter().all(|i| *i >= last);
+    m.indices = m.indices.chunks_exact(3).filter(|t| !lid(t)).flatten().copied().collect();
+    m.tri_material = vec![0; m.indices.len() / 3];
+    m
+}
+
 #[test]
 fn a_rail_stays_as_thick() {
-    let raw = rail();
+    stays_as_thick(rail());
+}
+#[test]
+fn a_rail_without_lids_stays_as_thick() {
+    let raw = tube();
+    assert_eq!(rail().tri_material.len() - raw.tri_material.len(), 20, "the lids are gone");
+    stays_as_thick(raw);
+}
+
+fn stays_as_thick(raw: RawMesh) {
     let made = both(&raw);
     same_levels(&made);
     let volume = |t: &[[Vec3; 3]]| t.iter().map(|v| v[0].dot(v[1].cross(v[2])) / 6.0).sum::<f32>();
