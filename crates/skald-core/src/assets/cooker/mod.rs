@@ -6,6 +6,7 @@ mod mesh;
 mod outlook;
 mod shards;
 mod speech;
+mod start;
 mod texture;
 mod track;
 mod weave;
@@ -17,6 +18,7 @@ pub use shards::{ShardNames, shard_name};
 pub(super) use weave::fabrics;
 
 pub use speech::{Take, voice_name};
+pub use start::Start;
 
 use crate::files;
 use crate::files::Workspace;
@@ -43,6 +45,7 @@ pub struct Cooker {
     marked: Arc<Mutex<mesh::Marked>>,
     begun: Arc<Mutex<BTreeMap<String, Arc<texture::Turn>>>>,
     known: Arc<known::Known>,
+    start: start::Slot,
     packs: Packages,
     unsaved: Unsaved,
 }
@@ -69,6 +72,7 @@ impl Cooker {
             marked: Default::default(),
             begun: Default::default(),
             known: Default::default(),
+            start: Default::default(),
             packs: folder.packs.clone(),
             unsaved: folder.unsaved.clone(),
         }
@@ -107,9 +111,18 @@ impl Cooker {
         if is_outlook(name) {
             return (self.outlook_file(name, "skraw"), self.outlook_file(name, "skm"));
         }
-        let raw = self.source(&format!("models/{}.skraw", shards::whole(name).unwrap_or(name)));
+        let rel = format!("models/{}.skraw", shards::whole(name).unwrap_or(name));
+        let out = |raw: &Path| files::place(&self.target(raw), &format!("{name}.skm"));
+        if self.starting().is_some_and(|s| s.has_no_raw(name)) {
+            let raw = files::place(&self.art, &rel);
+            let out = out(&raw);
+            if files::exists(&out) {
+                return (raw, out);
+            }
+        }
+        let raw = self.source(&rel);
         let raw = if raw.is_file() { raw } else { self.track_file(name).unwrap_or(raw) };
-        let out = files::place(&self.target(&raw), &format!("{name}.skm"));
+        let out = out(&raw);
         (raw, out)
     }
     pub(in crate::assets) fn deeper(&self, name: &str) -> String {
