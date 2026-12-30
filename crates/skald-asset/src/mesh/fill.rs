@@ -2,37 +2,35 @@ use super::{Vertex, hierarchy::Surface, parts::loose};
 use glam::Vec3;
 use rayon::prelude::*;
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap},
     sync::OnceLock,
 };
 
 const LARGE: usize = 200_000;
 const ENOUGH: f32 = 0.985;
-const RING: f32 = 0.25;
 const NONE: u32 = u32::MAX;
 
 pub(super) struct Fill<'a> {
-    pub verts: &'a [Vertex],
-    pub pos_id: &'a [u32],
-    pub parts: Vec<Part>,
+    verts: &'a [Vertex],
+    pos_id: &'a [u32],
+    parts: Vec<Part>,
     of: Vec<u32>,
-    pub lo: Vec3,
-    pub hi: Vec3,
+    lo: Vec3,
+    hi: Vec3,
 }
 
-pub(super) struct Part {
-    pub idx: Vec<u32>,
-    pub size: Size,
-    rings: HashMap<u32, Vec3>,
-    pub mid: Vec3,
+struct Part {
+    idx: Vec<u32>,
+    size: Size,
+    mid: Vec3,
     reach: f32,
     deep: f32,
     ways: OnceLock<HashMap<u32, Vec3>>,
 }
 
 #[derive(Clone, Copy, Default)]
-pub(super) struct Size {
-    pub area: f32,
+struct Size {
+    area: f32,
     volume: f32,
     open: Vec3,
 }
@@ -52,13 +50,10 @@ impl Part {
         let (lo, hi) = idx.iter().map(at).fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
         let mid = (lo + hi) * 0.5;
         let reach = idx.iter().map(at).map(|p| p.distance(mid)).fold(0.0, f32::max);
-        let place = |i: u32| at(&i);
-        let rings = rings(&open(&idx, s.pos_id), place, reach * RING)?;
-        let lids = lids(&idx, s.pos_id, &rings);
-        let size = Size::of(corners(&idx, s.verts).chain(lids.iter().map(|l| l.corners(place))), mid);
+        let size = Size::of(corners(&idx, s.verts), mid);
         let deep = size.volume * 2.0 / size.area.max(1e-12);
         let solid = size.open.length() < size.area * 0.01 && deep > reach * 1e-4;
-        solid.then(|| Self { idx, size, rings, mid, reach, deep, ways: OnceLock::new() })
+        (solid && closed(&idx, s.pos_id)).then(|| Self { idx, size, mid, reach, deep, ways: OnceLock::new() })
     }
     fn ways(&self, places: &[u32], s: &Fill) -> HashMap<u32, Vec3> {
         let mut out: HashMap<u32, Vec3> = places.iter().map(|p| (*p, Vec3::ZERO)).collect();
@@ -116,7 +111,7 @@ impl<'a> Fill<'a> {
         }
         n
     }
-    pub fn part(&self, t: &[u32]) -> u32 {
+    fn part(&self, t: &[u32]) -> u32 {
         self.of[self.pos_id[t[0] as usize] as usize]
     }
 
@@ -139,9 +134,7 @@ impl<'a> Fill<'a> {
     fn filled(&self, p: &Part, idx: &[u32], err: f32) -> Vec<(u32, Vec3)> {
         let mine: BTreeSet<u32> = idx.iter().copied().collect();
         let still = || mine.iter().map(|i| (*i, Vec3::from(self.verts[*i as usize].pos))).collect::<Vec<_>>();
-        let lids = lids(idx, self.pos_id, &p.rings);
-        let ends = lids.iter().map(|l| l.corners(|i| self.verts[i as usize].pos.into()));
-        let plain = Size::of(corners(idx, self.verts).chain(ends), p.mid);
+        let plain = Size::of(corners(idx, self.verts), p.mid);
         if plain.area > p.size.area * ENOUGH || plain.volume > p.size.volume * ENOUGH {
             return still();
         }
@@ -155,8 +148,7 @@ impl<'a> Fill<'a> {
             (p.mid + (q - p.mid).clamp_length_max(p.reach)).clamp(self.lo, self.hi)
         };
         let full = |share: f32| {
-            let ends = lids.iter().map(|l| l.corners(|i| at(i, share)));
-            let s = Size::of(idx.chunks_exact(3).map(|t| [0, 1, 2].map(|k| at(t[k], share))).chain(ends), p.mid);
+            let s = Size::of(idx.chunks_exact(3).map(|t| [0, 1, 2].map(|k| at(t[k], share))), p.mid);
             s.area > p.size.area || s.volume > p.size.volume
         };
         let (mut low, mut high) = (0.0, 1.0);
@@ -171,59 +163,11 @@ impl<'a> Fill<'a> {
     }
 }
 
-pub(super) fn corners(idx: &[u32], verts: &[Vertex]) -> impl Iterator<Item = [Vec3; 3]> {
+fn corners(idx: &[u32], verts: &[Vertex]) -> impl Iterator<Item = [Vec3; 3]> {
     idx.chunks_exact(3).map(|t| [0, 1, 2].map(|k| verts[t[k] as usize].pos.into()))
 }
 
-struct Lid {
-    from: u32,
-    to: u32,
-    mid: Vec3,
-}
-impl Lid {
-    fn corners(&self, at: impl Fn(u32) -> Vec3) -> [Vec3; 3] {
-        [at(self.to), at(self.from), self.mid]
-    }
-}
-
-fn lids(idx: &[u32], pos_id: &[u32], rings: &HashMap<u32, Vec3>) -> Vec<Lid> {
-    if rings.is_empty() {
-        return vec![];
-    }
-    let edges = open(idx, pos_id).into_iter();
-    let same = |(from, to): (u32, u32)| {
-        let mid = *rings.get(&from)?;
-        (rings.get(&to) == Some(&mid)).then_some(Lid { from, to, mid })
-    };
-    edges.filter_map(same).collect()
-}
-
-fn rings(edges: &[(u32, u32)], at: impl Fn(u32) -> Vec3, most: f32) -> Option<HashMap<u32, Vec3>> {
-    let next: HashMap<u32, u32> = edges.iter().copied().collect();
-    let ends: HashSet<u32> = edges.iter().map(|e| e.1).collect();
-    if next.len() < edges.len() || ends.len() < edges.len() {
-        return None;
-    }
-    let mut out = HashMap::new();
-    for (first, _) in edges {
-        if out.contains_key(first) {
-            continue;
-        }
-        let (mut ring, mut p) = (vec![*first], *next.get(first)?);
-        while p != *first {
-            ring.push(p);
-            p = *next.get(&p)?;
-        }
-        let mid = ring.iter().map(|i| at(*i)).sum::<Vec3>() / ring.len() as f32;
-        if ring.iter().any(|i| at(*i).distance(mid) > most) {
-            return None;
-        }
-        out.extend(ring.into_iter().map(|i| (i, mid)));
-    }
-    Some(out)
-}
-
-fn open(idx: &[u32], pos_id: &[u32]) -> Vec<(u32, u32)> {
+fn closed(idx: &[u32], pos_id: &[u32]) -> bool {
     let mut turns: HashMap<(u32, u32), i32> = HashMap::new();
     for t in idx.chunks_exact(3) {
         for k in 0..3 {
@@ -231,12 +175,7 @@ fn open(idx: &[u32], pos_id: &[u32]) -> Vec<(u32, u32)> {
             *turns.entry((a.min(b), a.max(b))).or_default() += (a < b) as i32 - (a > b) as i32;
         }
     }
-    let edge = |((a, b), n): ((u32, u32), i32)| {
-        std::iter::repeat_n(if n > 0 { (a, b) } else { (b, a) }, n.unsigned_abs() as usize)
-    };
-    let mut out: Vec<(u32, u32)> = turns.into_iter().flat_map(edge).collect();
-    out.sort_unstable();
-    out
+    turns.values().all(|n| *n == 0)
 }
 
 fn ball(p: Vec3, n: Vec3, most: f32, tris: &[([Vec3; 3], Vec3)]) -> f32 {
