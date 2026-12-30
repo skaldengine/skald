@@ -4,6 +4,7 @@
 #include "land_types.slang"
 #include "math.slang"
 #include "noise.slang"
+#include "wind_way.slang"
 #ifdef OWN
 #include "own_move.slang"
 #endif
@@ -14,10 +15,9 @@ float3 wind(Scene f, float3 w, float amount, float t) {
     float g = vnoise(float3(w.xz * .22 - t * float2(.9, .35), t * .25)) * 2 - .35;
     float b = air(f).gust > 0 ? air(f).gust * (vnoise(float3((w.xz - air(f).drift * 1.6) * .045, 7)) * 2.4 - .5) : 0;
     float s = sin(t * 2.3 + w.x * 1.7 + w.z * 1.1) * .35 + sin(t * 5.1 + w.x * 4.1 + w.y * 3.3) * .16;
-    return float3(.9, -.10, .4) * (g + s + b) * amount * f.wind;
+    return WIND_WAY * (g + s + b) * amount * f.wind;
 }
 
-static const float3 SWAY_WAY = float3(.93, 0, .37);
 static const float2 SWAY_ENDS = float2(-.55, 1.95);
 float sway_most(Scene f, float tall) { return min(tall * .012, .16) * f.wind; }
 float3 sway_by(Scene f, float3 w, float3 at, float tall, float gust, float beat) {

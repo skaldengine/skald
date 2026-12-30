@@ -40,7 +40,7 @@ bool owned(Instance* i, Cluster c) {
 }
 float2 blown(InstanceView i, float3 world, float3 local) {
     if ((i.flags & I_WIND) == 0 || !given(i.rays)) return 0;
-    return world.xz - xform(i.m0, i.m1, i.m2, local).xz;
+    return blown_to(world - xform(i.m0, i.m1, i.m2, local));
 }
 static const uint SPLIT = 2;
 void pixel(uint3 id) {

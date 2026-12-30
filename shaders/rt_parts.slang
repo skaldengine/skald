@@ -13,6 +13,7 @@
 #include "sky.slang"
 #include "trace.slang"
 #include "view.slang"
+#include "wind_way.slang"
 
 struct Push {
     Frame* f;
@@ -37,8 +38,7 @@ struct Lit {
     float a;
 };
 float3 rest_of(uint2 px, float3 p) {
-    float2 away = T2[pc.motion].Load(int3(px, 0)).zw;
-    return p - float3(away.x, -.06 * length(away), away.y);
+    return p - blown_from(T2[pc.motion].Load(int3(px, 0)).zw);
 }
 bool lit_at(Frame* f, uint2 px, out Lit s) {
     s = {};
