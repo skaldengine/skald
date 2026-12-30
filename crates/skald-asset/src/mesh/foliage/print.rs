@@ -61,8 +61,8 @@ fn fitted(pieces: &[Piece], size: Vec2) -> Option<Print> {
     let (pieces, part) = own_box(pieces)?;
     let map = Map::of(&pieces)?;
     let (lo, hi) = bounds(pieces.iter().flat_map(|p| p.uv));
-    let size = lo.distance(hi).max(1e-6);
-    let off = pairs(&pieces).map(|(at, uv)| map.at(at).distance(uv) / size).fold(0.0, f32::max);
+    let across = lo.distance(hi).max(1e-6);
+    let off = pairs(&pieces).map(|(at, uv)| map.at(at).distance(uv) / across).fold(0.0, f32::max);
     let nearest = |edge: &Vec2| {
         let all = pairs(&pieces).map(|(at, uv)| ((at - *edge).length() * 0.5, uv));
         all.min_by(|a, b| a.0.total_cmp(&b.0)).filter(|n| n.0 <= NEAR).map(|n| n.1)
@@ -96,4 +96,20 @@ fn spread(pieces: &[Piece], fill: f32) -> Option<Print> {
     let (sum, uv) = ways.map(|uv| (far(&uv), uv)).min_by(|a, b| a.0.total_cmp(&b.0))?;
     let off = (sum / (pieces.len() * 3) as f32).sqrt() / lo.distance(hi).max(1e-6);
     Some(Print { uv, off })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_slim_leaf_shows_the_part_of_its_picture_that_its_card_covers() {
+        let ends = [Vec2::NEG_X, Vec2::NEG_Y, Vec2::X, Vec2::Y];
+        let piece = |t: [usize; 3]| Piece { at: t.map(|k| ends[k]), uv: t.map(|k| ends[k] * 0.5 + 0.5) };
+        let leaf = [piece([0, 1, 2]), piece([0, 2, 3])];
+        let size = Vec2::new(0.5, 0.05);
+        let half = trimmed(&leaf, size).1;
+        assert!(half.x > 0.95 && half.y < 0.55, "{half}");
+        let uv = print(&leaf, size).unwrap().uv;
+        assert!((uv[2] - uv[0]).distance(half) < 1e-4, "{uv:?} {half}");
+    }
 }
