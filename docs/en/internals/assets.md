@@ -23,6 +23,7 @@ The simplifier is good at closed surfaces and bad at everything else. Each of th
 | Hair keeps the direction of its width | Coarse hair stands on edge and the animal looks bald from afar | `mesh/foliage/blade.rs` |
 | Fur and skin have separate budgets in ray meshes | Ten thousands of hairs take all triangles, nose and collar throw false shadows | `mesh/ray.rs` |
 | Only a mesh whose triangles are leaves for more than a third gets the small budget of a plant for its rays | A house with more than 200 loose window panes counts as a tree, and its shadows come from the coarsest level at any distance | `mesh/cook.rs`, `mesh/rays/` |
+| In the mesh of a plant for rays wood and leaves have a budget and an error of their own. Wood keeps up to 8,000 triangles, or a quarter of the plant if that is more. The error that a model reports is that of the wood | The cards take the whole budget, and the error they need is allowed for the trunk too: 480 of 9,100 triangles are left, it stands up to 20 cm outside of the drawn one and shades it, a long black stripe in the sun. The cards themselves lose nothing, because a merged card keeps the area of both | `mesh/rays/` |
 | Cut-out textures keep their share of opaque points on every level | Trees get bald with distance | `texture/set.rs` |
 
 `mesh/fill.rs` always computes from the original corners, never from the previous level, so nothing can grow from level to level. Three limits hold: no place gets thicker than 1.5 times, no part leaves the sphere around its original, nothing leaves the box of the mesh.
