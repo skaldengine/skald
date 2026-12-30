@@ -92,7 +92,7 @@ impl Texture {
         let full = h.t.size[0].max(h.t.size[1]);
         let skip = skip(full).min(h.t.offsets.len() - 1);
         let all = &h.packed[skip..];
-        let raw = skald_files::read_range(path, at, all.iter().sum::<u64>() as usize)?;
+        let raw = f.part(path, at, all.iter().sum::<u64>() as usize)?;
         let mut data = vec![0u8; (h.bytes - h.t.offsets[skip]) as usize];
         let (mut from, mut to) = (&raw[..], &mut data[..]);
         let mut work = vec![];

@@ -684,7 +684,7 @@ Reverberation from the geometry, sources, ambience and doors: see [Sound](sound.
 
 Places models at random on the terrain or on other things. The same seed always gives the same result.
 
-Without `collide` the copies are not entities: they cost no time on the processor, a scene can have a million of them, and `world:all` does not find them (`world:copies` counts them). With `collide` every copy is an entity with a body.
+Without `collide` the copies are not entities: they cost no time on the processor, a scene can have a million of them, and `world:all` does not find them (`world:copies` counts them). With `collide` every copy is an entity with a body, and a tree never becomes a [picture](land.md#distant-trees) in the distance.
 
 | Key | Default | Meaning |
 |---|---|---|

@@ -1,7 +1,7 @@
 use super::rays::RayGpu;
 use crate::fields::Field;
-use anyhow::Result;
-use skald_asset::{Model, PAGE};
+use anyhow::{Error, Result, anyhow};
+use skald_asset::{Model, PAGE, Replaced};
 use skald_gpu::{Buffer, Gpu, Loader};
 use std::{
     collections::VecDeque,
@@ -150,6 +150,9 @@ fn pages(desk: Shared, tx: Sender<Done>, gpu: Arc<Gpu>, shelf: Shelf) {
     }
 }
 
+fn same(e: &Error) -> Error {
+    e.downcast_ref::<Replaced>().map_or_else(|| anyhow!("{e:#}"), |r| r.clone().into())
+}
 fn parts(desk: Shared, tx: Sender<Done>, mut l: Loader) {
     loop {
         let jobs = {
@@ -190,7 +193,7 @@ fn parts(desk: Shared, tx: Sender<Done>, mut l: Loader) {
         let list: Vec<u32> = jobs.iter().map(|j| j.part).collect();
         let all: Vec<Result<RayGpu>> = match RayGpu::build(&mut l, &model, &list, jobs[0].once) {
             Ok(v) => v.into_iter().map(Ok).collect(),
-            Err(e) => jobs.iter().map(|_| Err(anyhow::anyhow!("{e:#}"))).collect(),
+            Err(e) => jobs.iter().map(|_| Err(same(&e))).collect(),
         };
         for (j, ray) in jobs.into_iter().zip(all) {
             if tx.send(Done::Part { mesh: j.mesh, key: j.key, part: j.part, once: j.once, ray }).is_err() {

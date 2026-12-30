@@ -9,11 +9,12 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use bytemuck::{Pod, Zeroable};
 use serde::{Deserialize, Serialize};
-use skald_files::Grip;
+use skald_files::{Grip, hash};
 use std::{collections::BTreeMap, io::Write, path::Path};
 
 const MAGIC: &[u8; 4] = b"SKMP";
 pub(super) const HEAD: usize = 4 << 10;
+pub(super) const START: usize = 24;
 const SMALL: usize = 64 << 10;
 
 #[repr(C)]
@@ -66,14 +67,15 @@ pub(super) struct Head {
     blocks: BTreeMap<String, Block>,
 }
 impl Head {
-    pub fn read(path: &Path, file: &Grip) -> Result<(Self, u64)> {
+    pub fn read(path: &Path, file: &Grip) -> Result<(Self, [u8; START], u64)> {
         let old = || format!("{}: outdated format, delete the file to cook it again", path.display());
-        let n = file.range(0, 8)?;
-        ensure!(&n[..4] == MAGIC, old());
-        let len = u32::from_le_bytes(n[4..].try_into()?) as usize;
-        let head: Self = serde_json::from_slice(&zstd::decode_all(&file.range(8, len)?[..])?).with_context(old)?;
+        let first: [u8; START] = file.range(0, START)?[..].try_into()?;
+        ensure!(&first[..4] == MAGIC, old());
+        let len = u32::from_le_bytes(first[4..8].try_into()?) as usize;
+        let head = zstd::decode_all(&file.range(START as u64, len)?[..]).with_context(old)?;
+        let head: Self = serde_json::from_slice(&head).with_context(old)?;
         ensure!(head.info.version == MESH_VERSION, old());
-        Ok((head, 8 + len as u64))
+        Ok((head, first, START as u64 + len as u64))
     }
 }
 
@@ -139,21 +141,23 @@ impl Model {
             blocks: s.blocks,
         };
         let head = zstd::bulk::compress(&serde_json::to_vec(&head)?, 6)?;
+        let sum = hash([hash(&head), hash(&s.data)].concat().as_bytes());
+        let first = [&MAGIC[..], &(head.len() as u32).to_le_bytes()[..], &sum.as_bytes()[..START - 8]].concat();
         let tmp = skald_files::beside(path);
         let mut f = std::io::BufWriter::new(std::fs::File::create(&tmp)?);
-        f.write_all(MAGIC)?;
-        f.write_all(&(head.len() as u32).to_le_bytes())?;
+        f.write_all(&first)?;
         f.write_all(&head)?;
         f.write_all(&s.data)?;
         f.into_inner().map_err(|e| e.into_error())?;
         std::fs::rename(tmp, path)?;
-        (self.path, self.start) = (path.into(), 8 + head.len() as u64);
+        (self.path, self.start) = (path.into(), (START + head.len()) as u64);
+        self.first = first[..].try_into()?;
         Ok(self)
     }
 
     pub(super) fn read(path: &Path) -> Result<Self> {
         let file = Grip::new(path, SMALL)?;
-        let (h, start) = Head::read(path, &file)?;
+        let (h, first, start) = Head::read(path, &file)?;
         let raw = |n: &str| -> Result<Vec<u8>> {
             let Some(b) = h.blocks.get(n) else { return Ok(vec![]) };
             let z = file.range(start.saturating_add(b.at), b.len)?;
@@ -194,6 +198,7 @@ impl Model {
             },
             extra,
             path: path.into(),
+            first,
             start,
             info: h.info.clone(),
         };

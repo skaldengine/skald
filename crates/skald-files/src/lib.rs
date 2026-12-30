@@ -91,14 +91,27 @@ pub fn read_range(p: impl AsRef<Path>, offset: u64, len: usize) -> Result<Vec<u8
     let p = p.as_ref();
     match inside(p) {
         Some((k, n)) => k.read_range(&n, offset, len),
-        None => {
-            let f = std::fs::File::open(p).map_err(named(p))?;
-            ends_before(&p.display(), f.metadata().map_err(named(p))?.len(), offset, len)?;
-            let mut b = vec![0; len];
-            disk::read_at(&f, &mut b, offset).map_err(named(p))?;
-            Ok(b)
-        }
+        None => part_of(&std::fs::File::open(p).map_err(named(p))?, p, offset, len),
     }
+}
+pub fn read_same(p: impl AsRef<Path>, start: &[u8], offset: u64, len: usize) -> Result<Option<Vec<u8>>> {
+    let p = p.as_ref();
+    if let Some((k, n)) = inside(p) {
+        return k.read_range(&n, offset, len).map(Some);
+    }
+    let f = std::fs::File::open(p).map_err(named(p))?;
+    let mut now = vec![0; start.len()];
+    match disk::read_at(&f, &mut now, 0) {
+        Ok(()) if now == start => part_of(&f, p, offset, len).map(Some),
+        Err(e) if e.kind() != ErrorKind::UnexpectedEof => Err(named(p)(e)),
+        _ => Ok(None),
+    }
+}
+fn part_of(f: &std::fs::File, p: &Path, offset: u64, len: usize) -> Result<Vec<u8>> {
+    ends_before(&p.display(), f.metadata().map_err(named(p))?.len(), offset, len)?;
+    let mut b = vec![0; len];
+    disk::read_at(f, &mut b, offset).map_err(named(p))?;
+    Ok(b)
 }
 fn ends_before(name: &dyn std::fmt::Display, size: u64, offset: u64, len: usize) -> Result<()> {
     if offset.checked_add(len as u64).is_some_and(|end| end <= size) {
