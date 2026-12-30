@@ -176,12 +176,25 @@ local function any(list, without)
     return false
 end
 
-local px, py, shown = nil, nil, false
-local function pointed(t)
+local JOLT = 6
+function F.mouse()
+    local x, y, awake = nil, nil, false
+    return function(to_x, to_y, keys)
+        if keys or not to_x or not x then
+            x, y, awake = to_x, to_y, false
+            return false
+        end
+        if math.abs(to_x - x) + math.abs(to_y - y) <= (if awake then 0.5 else JOLT) then return false end
+        x, y, awake = to_x, to_y, true
+        return true
+    end
+end
+
+local mouse, shown = F.mouse(), false
+local function pointed(t, keys)
     local x, y = input.pointer_x, input.pointer_y
+    local moved = mouse(x, y, keys) or input:pressed("menu_click")
     if not x then return false end
-    local moved = x ~= px or y ~= py
-    px, py = x, y
     for i = #spots, 1, -1 do
         local s = spots[i]
         if s.layer == t.name and not s.node.disabled and x >= s.left and x <= s.left + s.wide then
@@ -205,10 +218,11 @@ function F.update(real, U)
     end
     if not t then
         held = nil
+        mouse(nil)
         return
     end
-    local over = pointed(t)
     local d = direction()
+    local over = pointed(t, d ~= nil)
     if d ~= held then
         held, repeats = d, 0.38
         if d then F.move(d) end

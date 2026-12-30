@@ -140,7 +140,7 @@ Without `id` a button is known by its place in the tree. When a line above it ap
 
 | Option | |
 |---|---|
-| `modal` | Takes all keys: arrows, stick or `up`/`down`/`left`/`right` choose, `menu_ok` or `use` confirms, `menu_back` and `pause` go back. The mouse pointer appears |
+| `modal` | Takes all keys: arrows, stick or `up`/`down`/`left`/`right` choose, `menu_ok` or `use` confirms, `menu_back` and `pause` go back. The mouse pointer appears. It chooses only when it moves: a mouse that lies still under a layer that opens, or while keys choose, changes nothing until it has moved a few points or is clicked |
 | `pause` | Stops time. When the last such layer closes, `time.scale` has its old value again |
 | `anchor`, `margin`, `x`, `y`, `w` | `"center"`, `"top left"`, `"bottom"` … |
 | `dim` | Darkens the picture behind it |

@@ -1,4 +1,5 @@
 local B = require("skald/menu/base")
+local focus = require("skald/ui/focus")
 local D = require("skald/menu/dialog")
 local E = {}
 
@@ -103,18 +104,17 @@ function E.open(o)
     end
 
     settings:listen("keys")
+    local mouse = focus.mouse()
     function p.update(n)
         local name = settings:heard()
+        local typed = name and name ~= "MouseLeft" or n.x ~= 0 or n.y ~= 0
+        local moved = mouse(input.pointer_x, input.pointer_y, typed)
         if name then
             key(name)
             if B.top() == p then settings:listen("keys") end
             return
         end
-        local x, y = input.pointer_x, input.pointer_y
-        if x and (x ~= p.x or y ~= p.y) then
-            p.x, p.y = x, y
-            p.at = under() or p.at
-        end
+        if moved then p.at = under() or p.at end
         if n.x ~= 0 or n.y ~= 0 then step(n.x, n.y) end
         if n.click then
             click()

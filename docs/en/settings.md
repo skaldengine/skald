@@ -42,7 +42,7 @@ The game starts with its title in front of the running scene, and the hero stand
 
 ## `skald/menu`
 
-All menus work with the mouse, the keyboard and a gamepad, in the language of the player, and with the symbols of the device in use. While one is open, the game gets no input. Except behind a title the game also stands still: `time.scale` is 0 and every running `go` waits.
+All menus work with the mouse, the keyboard and a gamepad, in the language of the player, and with the symbols of the device in use. A mouse that lies still takes nothing away from the keys: it chooses again once it has moved or is clicked. While one is open, the game gets no input. Except behind a title the game also stands still: `time.scale` is 0 and every running `go` waits.
 
 | Function | |
 |---|---|
