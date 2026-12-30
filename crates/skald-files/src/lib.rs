@@ -1,5 +1,6 @@
 mod disk;
 mod format;
+mod grip;
 mod layer;
 mod manifest;
 mod names;
@@ -17,6 +18,7 @@ mod write;
 mod tests;
 
 pub use format::{BLOCK, Entry, is_pack};
+pub use grip::Grip;
 pub use layer::File;
 pub use manifest::{MANIFEST, Manifest, PackId, own_pack, seal};
 pub use names::{check_name, lent, place, reach, stays, within};

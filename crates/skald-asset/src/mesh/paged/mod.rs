@@ -20,11 +20,12 @@ use super::{
 };
 use anyhow::{Context, Result};
 use rayon::prelude::*;
+use skald_files::Grip;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
 };
-use table::Head;
+use table::{HEAD, Head};
 
 pub const PAGE: usize = 128 << 10;
 
@@ -93,7 +94,7 @@ impl Mesh {
             m.pages.push(PageInfo { size, need: m.needs.len() as u32, needs: n.len() as u32, ..Default::default() });
             m.needs.extend(n);
         }
-        let r = rays(self, &m.grid, &self.cut, &self.airy, self.leafy);
+        let r = rays(self, &m.grid);
         m.levels = r.levels;
         m.info.rt_error = m.levels.first().map_or(0.0, |l| l.error);
         m.parts = r.parts.iter().map(PartInfo::new).collect();
@@ -104,7 +105,7 @@ impl Mesh {
 
 impl Model {
     pub fn info(path: &Path) -> Result<MeshInfo> {
-        Ok(Head::read(path)?.0.info)
+        Ok(Head::read(path, &Grip::new(path, HEAD)?)?.0.info)
     }
     pub fn open(path: &Path) -> Result<Self> {
         Self::read(path).with_context(|| format!("{} cannot be used", path.display()))

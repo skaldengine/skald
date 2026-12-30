@@ -63,7 +63,16 @@ An address that differs from pixel to pixel is safe there, so most shaders never
   | NVIDIA | 62.52 ms with a copy at each read, 0.13 ms with one `Private` variable (two tables of 256 `vec3`) | [ANGLE 93dfda3c](https://chromium.googlesource.com/angle/angle/+/93dfda3c5783389e379730ee6458f6e530281b95) |
   | Mesa for Intel and AMD | Constant data of the shader from more than 32 or 16 bytes on, in both forms | `nir_opt_large_constants.c` |
   | AMD, driver of its own | A variable that only constants are stored in becomes a global constant | `LowerConstImmediateStore.cpp` in LLPC |
-  | Intel under Windows | Not published. With a copy at each read it does not find out by itself: a table of 256 and five small ones cost 0.6 to 3.5 ms | Measured on an Arc A750. The new form is **not measured yet** |
+  | Intel under Windows | Not published. With a copy at each read it does not find out by itself: a table of 256 and five small ones cost 0.6 to 3.5 ms | Measured on an Arc A750, see below |
+
+  Two test materials with a table of 256 and five of 6 to 24 entries, `materials` and the whole frame in ms, driver 101.9150, 1080p. The files were rewritten by a script by the same rule, `tables_once` itself was not in that program:
+
+  | Material | A copy at each read | An initializer in `Function` | One `Private` variable | Formulas instead of tables |
+  |---|---|---|---|---|
+  | Reads the tables everywhere | 12.89, frame 17.11 | 5.29, frame 9.48 | 4.24, frame 8.49 | 3.48, frame 7.76 |
+  | Reads them in one stripe of 16, returns before that elsewhere | 5.64, frame 9.88 | 5.08, frame 9.32 | 4.11, frame 8.42 | |
+
+  The pictures are the same. In a large scene without tables in shaders of the game nothing changes (21.88 and 21.84 ms). `denoise` takes 0.03 ms longer in the two test materials with the `Private` form, but not because of it: its files hold no table and are the same to the byte, and it takes as long with the formulas, where no form of a table is in the material. Why it does is not known.
 
   An initializer in `Function` would be valid too, but every function that is not inlined would keep a copy of its own. A buffer would work with every driver, but its address differs in each start, so the driver would compile everything anew each time. `pipeline/tables/`
 - **The largest pipelines start first, on threads of their own.** If they came last, or one after the other on one thread, all other cores would wait for them. The shared threads are not used, because world and models wait for those at the start. `pipeline/mod.rs`

@@ -221,6 +221,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("scatter", "snow", "Look", Range(-1.0, 1.0, "")),
     ("scatter", "wind", "Look", Auto),
     ("scatter", "rt", "Look", Auto),
+    ("scatter", "rt_detail", "Look", Range(0.01, 1.0, "")),
     ("scatter", "far", "Look", Step(1.0, " m")),
     ("scatter", "collide", "Look", Range(0.0, 3.0, " m")),
     ("zone", "scene", "Zone", Auto),

@@ -1,0 +1,70 @@
+name: Models far away
+run-name: Models far away, against ${{ inputs.old || 'v0.3.1' }}
+on:
+  workflow_dispatch:
+    inputs:
+      old:
+        description: Release of Skald whose far models are right
+        default: v0.3.1
+  push:
+    branches: ["ci-*"]
+    paths:
+      - .github/workflows/far-models.yml
+      - scripts/ci/far_models.py
+      - crates/skald-asset/examples/far.rs
+      - crates/skald-asset/src/mesh/**
+      - "!crates/skald-asset/src/mesh/**/tests/**"
+permissions:
+  contents: read
+concurrency:
+  group: far-models-${{ github.ref }}-${{ inputs.old }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+  OLD: ${{ inputs.old || 'v0.3.1' }}
+jobs:
+  far:
+    name: ${{ matrix.game }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [weltenflug, winterwacht, klamm]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          sound: "false"
+          shaders: "false"
+      - name: Both programs
+        run: |
+          git fetch --depth 1 origin tag "$OLD"
+          git worktree add "$RUNNER_TEMP/old" "$OLD"
+          cp crates/skald-asset/examples/far.rs "$RUNNER_TEMP/old/crates/skald-asset/examples/"
+          build="cargo build --release --locked -p skald-asset --example far"
+          (cd "$RUNNER_TEMP/old" && $build) & old=$!
+          $build
+          wait $old
+      - name: The models of the game
+        run: |
+          git clone --depth 1 "https://github.com/skaldengine/$GAME" "$RUNNER_TEMP/game"
+          python3 "$RUNNER_TEMP/game/art/assets.py"
+          rm -rf "$RUNNER_TEMP/game/dist"
+          df -h "$RUNNER_TEMP"
+        env:
+          GAME: ${{ matrix.game }}
+      - name: Is there less left far away?
+        run: |
+          mkdir "$RUNNER_TEMP/far"
+          far=target/release/examples/far
+          python3 scripts/ci/far_models.py measure "$RUNNER_TEMP/old/$far" "$RUNNER_TEMP/game" "$RUNNER_TEMP/far/old.tsv"
+          python3 scripts/ci/far_models.py measure "$PWD/$far" "$RUNNER_TEMP/game" "$RUNNER_TEMP/far/new.tsv"
+          python3 scripts/ci/far_models.py compare "$RUNNER_TEMP/far/old.tsv" "$RUNNER_TEMP/far/new.tsv"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: far-${{ matrix.game }}
+          path: ${{ runner.temp }}/far/*.tsv
+          if-no-files-found: ignore
+          retention-days: 30

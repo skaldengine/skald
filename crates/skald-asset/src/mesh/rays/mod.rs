@@ -1,5 +1,7 @@
 mod cells;
 mod part;
+#[cfg(test)]
+mod tests;
 
 pub use part::{RayPart, RayTri};
 
@@ -9,6 +11,8 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 const PART: usize = 20_000;
+const MOST_LEAVES: usize = 160_000;
+const LEAVES: usize = 2_000;
 const FINE: f32 = 0.002;
 const STEP: f32 = 3.0;
 
@@ -25,45 +29,71 @@ pub struct Rays {
     pub parts: Vec<RayPart>,
 }
 
-fn budget(info: &MeshInfo, leafy: bool) -> usize {
-    let total = info.source_tris;
-    if leafy {
-        return (total / 4).clamp(2_000, 160_000);
-    }
-    total.min(if info.radius > 150.0 { 9_000_000 } else { 1_500_000 })
+struct Wish {
+    error: f32,
+    leaves: f32,
+    tris: usize,
 }
 
-fn errors(m: &Mesh, airy: &[bool], leafy: bool) -> Vec<(f32, usize)> {
-    let mut all: Vec<(f32, f32, usize)> = solid(m, airy).map(|c| (c.lod_error, c.parent_error, c.tris())).collect();
-    all.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let tris = |e: f32| all.iter().take_while(|c| c.0 <= e).filter(|c| c.1 > e).map(|c| c.2).sum::<usize>();
-    let (most, least) = (budget(&m.info, leafy), tris(f32::MAX.next_down()));
-    let most = if least > most { least + least / 2 } else { most };
-    let mut e = FINE.min(m.info.radius * 0.004);
-    while tris(e) > most {
-        e *= 1.25;
+struct Kind(Vec<(f32, f32, usize)>);
+impl Kind {
+    fn new<'a>(of: impl Iterator<Item = &'a Cluster>) -> Self {
+        let mut all: Vec<_> = of.map(|c| (c.lod_error, c.parent_error, c.tris())).collect();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        Self(all)
     }
-    let mut out = vec![(e, tris(e))];
-    while out.last().unwrap().1 > 300 && e < m.info.radius * 0.15 {
+    fn tris(&self, e: f32) -> usize {
+        self.0.iter().take_while(|c| c.0 <= e).filter(|c| c.1 > e).map(|c| c.2).sum()
+    }
+    fn fit(&self, mut e: f32, most: usize) -> f32 {
+        let least = self.tris(f32::MAX.next_down());
+        let most = if least > most { least + least / 2 } else { most };
+        while self.tris(e) > most {
+            e *= 1.25;
+        }
+        e
+    }
+}
+
+fn budget(info: &MeshInfo) -> usize {
+    info.source_tris.min(if info.radius > 150.0 { 9_000_000 } else { 1_500_000 })
+}
+
+fn wishes(m: &Mesh) -> Vec<Wish> {
+    let (leaves, body): (Vec<_>, Vec<_>) = solid(m).partition(|c| is_leaf(m, c));
+    let [leaves, body] = [leaves, body].map(|c| Kind::new(c.into_iter()));
+    let fine = FINE.min(m.info.radius * 0.004);
+    let least = leaves.fit(fine, (m.info.source_tris / 4).clamp(LEAVES, MOST_LEAVES));
+    let mut e = match (body.0.is_empty(), m.leaves.is_empty()) {
+        (true, _) => least,
+        (_, true) => body.fit(fine, budget(&m.info)),
+        _ => fine,
+    };
+    let wish = |e: f32| Wish { error: e, leaves: e.max(least), tris: body.tris(e) + leaves.tris(e.max(least)) };
+    let mut out = vec![wish(e)];
+    while out.last().unwrap().tris > 300 && e < m.info.radius * 0.15 {
         e *= STEP;
-        let n = tris(e);
-        if n * 10 < out.last().unwrap().1 * 7 {
-            out.push((e, n));
+        let next = wish(e);
+        if next.tris * 10 < out.last().unwrap().tris * 7 {
+            out.push(next);
         }
     }
     out
 }
 
-fn solid<'a>(m: &'a Mesh, airy: &'a [bool]) -> impl Iterator<Item = &'a Cluster> {
-    m.clusters.iter().filter(|c| airy.get(c.material() as usize) != Some(&true))
+fn is_leaf(m: &Mesh, c: &Cluster) -> bool {
+    m.leaves.get(c.material() as usize) == Some(&true)
+}
+fn solid(m: &Mesh) -> impl Iterator<Item = &Cluster> {
+    m.clusters.iter().filter(|c| m.airy.get(c.material() as usize) != Some(&true))
 }
 
-pub fn rays(m: &Mesh, grid: &Grid, cut: &[bool], airy: &[bool], leafy: bool) -> Rays {
-    let wish = errors(m, airy, leafy);
-    let split = wish.iter().take_while(|w| w.1 > PART).count();
+pub fn rays(m: &Mesh, grid: &Grid) -> Rays {
+    let wish = wishes(m);
+    let split = wish.iter().take_while(|w| w.tris > PART).count();
     let split = if split > 0 { (split + 1).min(wish.len()) } else { 0 };
     let mut verts = m.vertices.clone();
-    let tris: Vec<Vec<Tri>> = wish.iter().map(|w| level(m, airy, w.0)).collect();
+    let tris: Vec<Vec<Tri>> = wish.iter().map(|w| level(m, w)).collect();
     let (fine, coarse) = tris.split_at(split);
     let mut out = Rays::default();
     if !fine.is_empty() {
@@ -72,11 +102,11 @@ pub fn rays(m: &Mesh, grid: &Grid, cut: &[bool], airy: &[bool], leafy: bool) -> 
         let cells = c.out;
         for (k, w) in wish[..split].iter().enumerate() {
             let of: Vec<&Vec<Tri>> = cells.iter().map(|c| &c[k]).collect();
-            out.push(w.0, of.par_iter().map(|t| RayPart::new(&verts, t, grid, cut)).collect());
+            out.push(w.error, of.par_iter().map(|t| RayPart::new(&verts, t, grid, &m.cut)).collect());
         }
     }
     for (w, t) in wish[split..].iter().zip(coarse) {
-        out.push(w.0, vec![RayPart::new(&verts, t, grid, cut)]);
+        out.push(w.error, vec![RayPart::new(&verts, t, grid, &m.cut)]);
     }
     out
 }
@@ -87,7 +117,7 @@ impl Rays {
         self.parts.extend(parts);
     }
 }
-fn level(m: &Mesh, airy: &[bool], error: f32) -> Vec<Tri> {
-    let cut = solid(m, airy).filter(|c| c.in_cut(error));
+fn level(m: &Mesh, w: &Wish) -> Vec<Tri> {
+    let cut = solid(m).filter(|c| c.in_cut(if is_leaf(m, c) { w.leaves } else { w.error }));
     cut.flat_map(|c| (0..c.tris()).map(|t| Tri { v: m.corners(c, t), m: c.material() })).collect()
 }

@@ -3,8 +3,11 @@ use crate::world::CharDesc;
 use anyhow::{Context, Result, ensure};
 use skald_render::MaterialDesc;
 use skald_scene::SceneDesc;
-use skald_work::{rest, through};
+use skald_work::{alone, rest, through};
 use std::collections::BTreeSet;
+
+const MANY: usize = 64;
+const ONCE: usize = 1024;
 
 #[derive(Default, Debug, PartialEq, Clone)]
 pub struct Needs {
@@ -206,11 +209,13 @@ impl Assets {
         models.extend(self.thrown_models()?);
         self.add_shards(&mut models)?;
         rest().await;
-        for m in &models {
-            match self.models.get(m) {
-                Some(i) => used.extend(i.materials.iter().cloned()),
-                None => used.extend(self.cook.mesh_info(m)?.materials),
-            }
+        let (known, new): (Vec<&String>, Vec<_>) = models.iter().partition(|m| self.models.contains_key(*m));
+        for m in known {
+            used.extend(self.models[m].materials.iter().cloned());
+            rest().await;
+        }
+        for some in new.chunks(if alone() || new.len() < MANY { 1 } else { ONCE }) {
+            used.extend(self.heads(some)?.into_iter().flat_map(|i| i.materials));
             rest().await;
         }
         Ok((models, used))

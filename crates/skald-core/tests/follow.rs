@@ -39,9 +39,7 @@ fn seen(w: &World) -> Vec<String> {
             format!("{} {} {at} {} {:?} {solid:?} {from:?}", e.name, e.model, e.glow, e.parts)
         })
         .collect();
-    v.extend(
-        w.fields.iter().flat_map(|f| f.seeds.iter().map(|s| format!("{:?} {:?} {}", f.looks.models, s.pos, s.scale))),
-    );
+    v.extend(w.fields.iter().flat_map(|f| f.seeds.iter().map(|s| format!("{:?} {:?} {}", f.looks, s.pos, s.scale))));
     v.push(format!("{:?} {:?}", w.scene.light, w.phys.count()));
     v.sort();
     v
@@ -65,6 +63,7 @@ fn a_followed_world_is_a_new_world() {
         SCENE.replace("count = 20", "count = 5"),
         SCENE.replace("count = 20", "count = 5\n[[scatter]]\nmodels = [\"worm\"]\ncount = 7"),
         SCENE.replace("count = 20", "count = 5\ncollide = 0.2"),
+        SCENE.replace("count = 20", "count = 5\nrt_detail = 0.1"),
         SCENE.split("[[place]]").next().unwrap().into(),
         "[[light]]\n".into(),
         SCENE.into(),
@@ -75,6 +74,22 @@ fn a_followed_world_is_a_new_world() {
         let new = Game::world(&a, "s").unwrap();
         assert_eq!(seen(&w), seen(&new), "after\n{t}");
     }
+}
+#[test]
+fn scattered_copies_know_how_fine_their_shape_for_rays_is() {
+    let a = game("follow_rays", &[("scenes/s.toml", SCENE), ("scripts/s.luau", "")]);
+    let copies = |line: &str| {
+        let own = format!("count = 20\n{line}[[scatter]]\nmodels = [\"worm\"]\ncount = 9\ncollide = 0.2\n{line}");
+        publish(&a, &SCENE.replace("count = 20\n", &own));
+        let w = Game::world(&a, "s").unwrap();
+        let solid: Vec<f32> = w.entities.iter().skip(2).filter(|e| e.body.is_some()).map(|e| e.rt_detail).collect();
+        (w.fields.iter().map(|f| f.looks.rt_detail).collect::<Vec<_>>(), solid, seen(&w))
+    };
+    let usual = copies("");
+    assert_eq!(usual, copies("rt_detail = 1\n"));
+    assert!(usual.0 == [1.0] && !usual.1.is_empty() && usual.1.iter().all(|d| *d == 1.0), "{usual:?}");
+    let rough = copies("rt_detail = 0.05\n");
+    assert_eq!((rough.0, rough.1), (vec![0.05], vec![0.05; usual.1.len()]));
 }
 #[test]
 fn what_stays_is_not_made_again() {

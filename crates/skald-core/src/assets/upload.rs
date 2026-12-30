@@ -1,8 +1,9 @@
 use super::{Assets, Load, Needs};
 use crate::scene::SceneDesc;
 use anyhow::{Context, Result};
-use skald_asset::{Format, Texture, apart};
+use skald_asset::{Format, MeshInfo, Texture, apart};
 use skald_render::{LOAD, Renderer};
+use skald_work::{Instant, alone};
 use std::{collections::BTreeSet, sync::Arc};
 
 pub type Skies = Vec<(String, Texture)>;
@@ -124,10 +125,19 @@ impl Assets {
         Ok(())
     }
 
+    pub(crate) fn heads(&self, names: &[&String]) -> Result<Vec<MeshInfo>> {
+        let one = |n: &&String| self.cook.mesh_info(n);
+        if alone() { names.iter().map(one).collect() } else { apart(names, one) }
+    }
     pub fn load_infos(&mut self, models: &BTreeSet<String>) -> Result<()> {
         let new: Vec<_> = models.iter().filter(|m| !self.models.contains_key(*m)).cloned().collect();
-        let t: Vec<_> = apart(&new, |n| self.cook.mesh_info(n))?;
-        for (n, i) in new.into_iter().zip(t) {
+        let begun = Instant::now();
+        let all: Vec<_> = apart(&new, |n| self.cook.mesh_info(n))?;
+        let took = begun.elapsed().as_secs_f32();
+        if took >= 1.0 {
+            log::info!("The files of {} models were opened in {took:.1} s", new.len());
+        }
+        for (n, i) in new.into_iter().zip(all) {
             if let Some(of) = n.strip_suffix("#0") {
                 self.pieces.insert(of.into(), self.cook.cut_from(of));
             }

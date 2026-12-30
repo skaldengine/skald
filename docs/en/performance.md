@@ -92,7 +92,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `lamps` | Choosing a lamp for every pixel | Many lamps that reach the same place | Smaller `range` |
 | `lamp_grid` | Finding out which lamps reach which place, with ray tracing | Hundreds of lamps with a long `range` around the camera. Lamps further away than 1 km cost next to nothing | Smaller `range` |
 | `light cache`, `light field` | Remembered indirect light | Nearly constant | `quality.cache` to compare |
-| `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]`. [`rt_detail`](scene-format.md#entity-a-thing) of 0.05 to 0.1 on trees |
+| `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, [`rt_detail`](scene-format.md#entity-a-thing) of 0.05 to 0.1 on trees. Both keys work in `[[entity]]`, `[[place]]`, `[[scatter]]` and in `[[plant]]` of a [biome](land.md#biomes) |
 | `denoise` | Denoising | Depends only on resolution | `quality.scale` to compare |
 | `characters`, `world (rt)` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
 | `fog` | Volumetric fog | Constant, less when walls are near | |

@@ -96,7 +96,7 @@ impl World {
         if calm.is_empty() {
             return;
         }
-        calm.iter().for_each(|id| drop(r.stirred.remove(id)));
+        r.stirred.retain(|_, n| *n < REST);
         let known = r.houses.clone();
         let now = |id: u32| self.get(id).and_then(|e| self.house(e, &known));
         let new: Vec<_> =

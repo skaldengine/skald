@@ -19,7 +19,10 @@ use anyhow::{Context, Result, ensure};
 use skald_asset::MeshInfo;
 use skald_render::{Camera, MaterialDesc, WaterSet};
 use skald_work::{part, rest, through, within};
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{BTreeSet, HashMap, HashSet},
+    sync::Arc,
+};
 
 pub(super) fn grounds(
     a: &Assets,
@@ -27,14 +30,14 @@ pub(super) fn grounds(
     scape: Option<&Scape>,
 ) -> Result<HashMap<String, Arc<MeshInfo>>> {
     let mut all = a.models.clone();
-    for p in scape.iter().flat_map(|s| &s.country.parts) {
-        if !all.contains_key(&p.model) {
-            all.insert(p.model.clone(), Arc::new(a.cook.mesh_info(&p.model)?));
-        }
-    }
-    for m in all.values_mut() {
+    let parts = scape.iter().flat_map(|s| &s.country.parts).map(|p| &p.model);
+    let new: Vec<&String> = parts.filter(|m| !all.contains_key(*m)).collect::<BTreeSet<_>>().into_iter().collect();
+    let heads = a.heads(&new)?;
+    all.extend(new.into_iter().cloned().zip(heads.into_iter().map(Arc::new)));
+    let soils: HashSet<&str> = mats.iter().filter(|m| m.1.special == "terrain").map(|m| &m.0[..]).collect();
+    for m in all.values_mut().filter(|_| !soils.is_empty()) {
         let [only] = &m.materials[..] else { continue };
-        if mats.iter().any(|(n, d)| n == only && d.special == "terrain") {
+        if soils.contains(&only[..]) {
             Arc::make_mut(m).ground = true;
         }
     }

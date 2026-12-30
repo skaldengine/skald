@@ -496,6 +496,7 @@ far = 70
 | `crown` | from `spacing` and `collide` | Radius of its crown at scale 1. Crowns do not reach into roads, and only a little into paths, fences and walls. Nothing grows through [a house or another large thing](#plants-and-houses) of the scene or of a zone that has a `collider` |
 | `mesh` | false | Collides with its triangles, for rocks |
 | `wind`, `rt` | true | |
+| `rt_detail` | 1 | How fine the mesh is that its shadows, bounced light and reflections are made with, as for [entities](scene-format.md#entity-a-thing). 0.05 to 0.1 is enough for trees |
 | `far` | 200 | Not drawn beyond |
 | `detail` | 1 | 2 = twice as fine from afar, 0.5 = coarser and cheaper. `[[grass]]` has it too |
 | `tint` | `[1, 1, 1]` | |

@@ -1,4 +1,4 @@
-use super::{RawMesh, STILL, Skin, Vertex, pack_tangent, unpack_normal};
+use super::{RawMesh, STILL, Skin, Vertex, leaves::Leaves, pack_tangent, unpack_normal};
 use glam::{IVec3, Vec2, Vec3};
 use std::collections::HashMap;
 
@@ -12,6 +12,7 @@ impl RawMesh {
         if !near.is_normal() {
             return;
         }
+        let leaves = Leaves::new(self);
         let cell = |p: Vec3| (p / (near * CELL)).floor().as_ivec3();
         let mut last: HashMap<IVec3, u32> = HashMap::new();
         let mut before = vec![NONE; self.vertices.len()];
@@ -29,6 +30,7 @@ impl RawMesh {
                 None => before[i] = last.insert(cell(p), i as u32).unwrap_or(NONE),
             }
         }
+        leaves.part(self);
     }
 
     pub(super) fn clean(&mut self) {

@@ -31,6 +31,7 @@ physics = { run = "art/lab/physics/build.py" }
 simulation_land = { run = "art/lab/simulation/land.py" }
 playtest = { run = "art/lab/playtest/make.py" }
 pvp_hall = { run = "art/lab/pvp/hall.py" }
+terrain_patchwork = { run = "art/lab/terrain/patchwork.py" }
 surfaces = { run = "art/lab/surfaces/make.py" }
 surfaces_lacquer = { run = "art/lab/surfaces/lacquer.py" }
 ambient = { run = "art/lab/ambient/house.py" }

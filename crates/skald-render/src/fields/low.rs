@@ -146,8 +146,16 @@ mod tests {
     }
     #[test]
     fn a_block_on_its_way_to_the_card_waits() {
-        let sort =
-            Sort { model: String::new(), far: 40.0, detail: 1.0, wind: true, rt: false, grass: true, reach: 0.0 };
+        let sort = Sort {
+            model: String::new(),
+            far: 40.0,
+            detail: 1.0,
+            wind: true,
+            rt: false,
+            rt_detail: 1.0,
+            grass: true,
+            reach: 0.0,
+        };
         let seeds = (0..BLOCK * 2).map(|i| Seed::new(Vec3::NEG_Z * i as f32 * 0.1, Quat::IDENTITY, 1.0, 0, 0.5));
         let mut s = Soil::new(std::slice::from_ref(&sort));
         s.resize([Some(1.0)].into_iter());

@@ -1,9 +1,6 @@
-version = "0.3.2"
-what = "release 0.3.2"
-old = '(?<![\d.])0\.(?:2\.2|3\.[01])\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
-
-[words]
-SIZE = ""
+version = "0.3.4"
+what = "release 0.3.4"
+old = '(?<![\d.])0\.(?:2\.2|3\.[0-3])\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
 
 [[stays]]
 file = "docs/en/your-own-server.md"
@@ -12,6 +9,14 @@ has = "Use Skald 0.2.2 or newer"
 [[stays]]
 file = ".github/workflows/old-games.yml"
 has = "v0.2.2"
+
+[[stays]]
+file = ".github/workflows/far-models.yml"
+has = "v0.3.1"
+
+[[stays]]
+file = "docs/en/internals/scripts.md"
+has = "In 0.3.2 two twigs that touch"
 
 [[stays]]
 file = ".github/workflows/fresh-windows.yml"

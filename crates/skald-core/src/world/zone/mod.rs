@@ -1,6 +1,7 @@
 mod ahead;
 mod face;
 mod scene;
+mod side;
 
 pub(super) use face::Horizon;
 pub use face::ZoneCount;
@@ -16,7 +17,8 @@ use crate::{
 };
 use anyhow::Result;
 use face::{FADE, Face};
-use skald_work::through;
+use side::Side;
+use skald_work::{Instant, through};
 use std::sync::{Arc, OnceLock};
 
 const PATIENCE: u32 = 150;
@@ -88,24 +90,31 @@ impl World {
             return Ok(());
         }
         let eye = self.seen_from.unwrap_or(self.cam.pos);
-        let now = now || eye.distance(self.eye) > JUMP;
+        let (now, begun) = (now || eye.distance(self.eye) > JUMP, Instant::now());
         self.follow_speed(eye, now);
         self.eye = eye;
-        let (mut wet, mut moved) = (false, false);
-        for (k, t) in self.turns(now).into_iter().enumerate() {
+        let (mut wet, mut moved, mut side) = (false, false, Side::default());
+        let turns = self.turns(now);
+        for (k, t) in turns.iter().enumerate() {
+            if t.now {
+                self.call_side_by_side(a, k, &turns, &mut side);
+            }
             let mut s = std::mem::take(&mut self.zones[k].state);
             let first = std::mem::discriminant(&s);
             loop {
                 let before = std::mem::discriminant(&s);
-                s = self.tend(a, k, s, &t, &mut wet)?;
+                s = self.tend(a, k, s, t, &mut wet, &mut side)?;
                 if !t.now || std::mem::discriminant(&s) == before {
                     break;
                 }
                 let job = if let State::Coming(j, _) = &s { Some(j.settled()) } else { None };
                 if let Some(job) = job {
+                    let t = Instant::now();
                     job.await;
+                    side.waited += t.elapsed();
                 }
             }
+            side.came += (std::mem::discriminant(&s) != first && matches!(s, State::Here(_))) as usize;
             moved |= std::mem::discriminant(&s) != first && matches!(s, State::Here(_) | State::Away);
             self.zones[k].state = s;
         }
@@ -118,19 +127,18 @@ impl World {
         if now && self.base.is_none() {
             self.settle_nav();
         }
+        if let Some(story) = side.story(begun.elapsed()).filter(|_| now) {
+            log::info!("{story}");
+        }
         Ok(())
     }
-    fn tend(&mut self, a: &Assets, k: usize, s: State, t: &Turn, wet: &mut bool) -> Result<State> {
+    fn tend(&mut self, a: &Assets, k: usize, s: State, t: &Turn, wet: &mut bool, side: &mut Side) -> Result<State> {
         let part = if t.now { usize::MAX } else { PORTION };
         Ok(match s {
-            State::Away if t.go => {
-                let j = Job::begin(self, a, &self.zones[k].desc)?;
-                self.zones[k].need = j.need.clone();
-                State::Coming(j, 0)
-            }
+            State::Away if t.go => self.call_zone(a, k, side),
             State::Coming(j, n) if !t.now && n < PATIENCE => State::Coming(j, n + 1),
             State::Coming(j, _) => {
-                let mut p = j.finish(&self.zones[k].desc)?;
+                let mut p = self.built_zone(a, k, j, side)?;
                 self.arrive(k, &mut p, wet);
                 State::Filling(Box::new(p))
             }

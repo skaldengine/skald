@@ -22,6 +22,7 @@ pub struct Sort {
     pub detail: f32,
     pub wind: bool,
     pub rt: bool,
+    pub rt_detail: f32,
     pub grass: bool,
     pub reach: f32,
 }

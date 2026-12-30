@@ -13,11 +13,12 @@ mod played;
 mod rare;
 mod shipped;
 mod speech;
+mod steady;
 mod tables;
 mod upload;
 mod volumes;
 
-pub use cooker::{Cooker, OutlookInfo, ShardNames, Take, is_outlook, shard_name, voice_name};
+pub use cooker::{Cooker, OutlookInfo, ShardNames, Start, Take, is_outlook, shard_name, voice_name};
 pub use faces::Surface;
 pub use grasp::Grasps;
 pub use needs::Needs;
@@ -25,6 +26,7 @@ pub use outlook::Far;
 pub use skald_scene::Height;
 pub use skald_ui::{BuildInfo, Edge, Folder, GameInfo, Load, MaxSize, Split, Unsaved};
 pub use speech::Speech;
+pub(crate) use steady::Steady;
 pub use upload::Skies;
 
 use crate::files::Workspace;
@@ -74,6 +76,7 @@ pub struct Assets {
     pub far: Far,
     outlook: outlook::Outlooks,
     components: Vec<(Option<String>, PathBuf)>,
+    pub(crate) steady: Option<Arc<Steady>>,
 }
 
 impl Deref for Assets {
@@ -125,6 +128,7 @@ impl Assets {
             far: Far::Never,
             outlook: Default::default(),
             components: vec![],
+            steady: None,
         };
         a.desk.settings = Settings::new(&a)?;
         a.desk.settings.flat = a.is_flat_game();
@@ -181,6 +185,7 @@ impl Assets {
             far: Far::Never,
             outlook: Default::default(),
             components: vec![],
+            steady: None,
         }
     }
     pub fn height_map(&self, n: &str) -> Result<Arc<Height>> {
@@ -224,7 +229,7 @@ impl Assets {
         Ok(i)
     }
 
-    pub fn materials(&self) -> Result<Vec<(String, MaterialDesc)>> {
+    fn read_materials(&self) -> Result<Vec<(String, MaterialDesc)>> {
         if crate::FLAT {
             return Ok(vec![]);
         }

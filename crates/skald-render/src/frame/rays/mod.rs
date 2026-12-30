@@ -93,7 +93,7 @@ pub fn things(res: &mut Resources, eye: &Eye, things: &[Instance], skins: &Skins
     }
 }
 
-fn rough(detail: f32) -> f32 {
+pub fn rough(detail: f32) -> f32 {
     if detail.is_finite() { 1.0 / detail.clamp(0.01, 1.0) } else { 1.0 }
 }
 fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins, &[Skinned]), out: &mut Found) {
