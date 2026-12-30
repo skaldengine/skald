@@ -160,7 +160,7 @@ frame 4
   r8g8b8a8_srgb 432x244 #1: read -> written
   r16g16b16a16_unorm 432x244 #1: read -> written
   r8g8b8a8_unorm 432x244 #1: read -> written
-  r16g16_sfloat 432x244 #1: read -> written
+  r16g16b16a16_sfloat 432x244 #1: read -> written
   b10g11r11_ufloat_pack32 432x244 #1: read -> written
   r16_sfloat 432x244 #1: read -> written
   run 54x31x1 geometry.slang:resolve_marked
@@ -168,57 +168,57 @@ frame 4
   r8g8b8a8_srgb 432x244 #1: written -> read
   r16g16b16a16_unorm 432x244 #1: written -> read
   r8g8b8a8_unorm 432x244 #1: written -> read
-  r16g16_sfloat 432x244 #1: written -> read
+  r16g16b16a16_sfloat 432x244 #1: written -> read
   r16_sfloat 432x244 #1: written -> read
   b10g11r11_ufloat_pack32 432x244 #1: written -> read
-  r16g16b16a16_sfloat 432x244 #1: empty -> written
   r16g16b16a16_sfloat 432x244 #2: empty -> written
-  r16g16_sfloat 432x244 #2: empty -> written
+  r16g16b16a16_sfloat 432x244 #3: empty -> written
+  r16g16_sfloat 432x244 #1: empty -> written
   run 54x31x1 lamp_first.slang:lamp_first
 [light (rt)]
   wait for buffers
   run 54x31x1 rt_clear.slang:lighting_clear
 [denoise]
   wait for buffers
-  r16g16b16a16_sfloat 432x244 #1: written -> read
   r16g16b16a16_sfloat 432x244 #2: written -> read
-  r16g16_sfloat 432x244 #2: written -> read
-  r16g16b16a16_sfloat 432x244 #3: empty -> written
+  r16g16b16a16_sfloat 432x244 #3: written -> read
+  r16g16_sfloat 432x244 #1: written -> read
   r16g16b16a16_sfloat 432x244 #4: empty -> written
-  r16g16_sfloat 432x244 #3: empty -> written
+  r16g16b16a16_sfloat 432x244 #5: empty -> written
+  r16g16_sfloat 432x244 #2: empty -> written
   r8g8b8a8_unorm 432x244 #2: read -> written
   run 54x31x1 denoise.slang:temporal
   r8g8b8a8_unorm 432x244 #2: written -> read
-  r16g16b16a16_sfloat 432x244 #3: written -> read
   r16g16b16a16_sfloat 432x244 #4: written -> read
-  r16g16_sfloat 432x244 #3: written -> read
-  r16g16b16a16_sfloat 432x244 #5: read -> written
-  r16g16b16a16_sfloat 432x244 #6: read -> written
-  r16g16_sfloat 432x244 #4: read -> written
-  run 54x31x1 denoise_near.slang:atrous_near
   r16g16b16a16_sfloat 432x244 #5: written -> read
-  r16g16b16a16_sfloat 432x244 #6: written -> read
-  r16g16_sfloat 432x244 #4: written -> read
+  r16g16_sfloat 432x244 #2: written -> read
+  r16g16b16a16_sfloat 432x244 #6: read -> written
   r16g16b16a16_sfloat 432x244 #7: read -> written
-  r16g16b16a16_sfloat 432x244 #8: read -> written
-  r16g16_sfloat 432x244 #5: read -> written
-  run 54x31x1 denoise.slang:atrous
-  r16g16b16a16_sfloat 432x244 #7: written -> read
-  r16g16b16a16_sfloat 432x244 #8: written -> read
-  r16g16_sfloat 432x244 #5: written -> read
-  r16g16b16a16_sfloat 432x244 #3: read -> written
-  r16g16b16a16_sfloat 432x244 #4: read -> written
   r16g16_sfloat 432x244 #3: read -> written
-  run 54x31x1 denoise.slang:atrous
-  r16g16b16a16_sfloat 432x244 #3: written -> read
-  r16g16b16a16_sfloat 432x244 #4: written -> read
+  run 54x31x1 denoise_near.slang:atrous_near
+  r16g16b16a16_sfloat 432x244 #6: written -> read
+  r16g16b16a16_sfloat 432x244 #7: written -> read
   r16g16_sfloat 432x244 #3: written -> read
-  r16g16b16a16_sfloat 432x244 #7: read -> written
   r16g16b16a16_sfloat 432x244 #8: read -> written
-  r16g16_sfloat 432x244 #5: read -> written
+  r16g16b16a16_sfloat 432x244 #9: read -> written
+  r16g16_sfloat 432x244 #4: read -> written
+  run 54x31x1 denoise.slang:atrous
+  r16g16b16a16_sfloat 432x244 #8: written -> read
+  r16g16b16a16_sfloat 432x244 #9: written -> read
+  r16g16_sfloat 432x244 #4: written -> read
+  r16g16b16a16_sfloat 432x244 #4: read -> written
+  r16g16b16a16_sfloat 432x244 #5: read -> written
+  r16g16_sfloat 432x244 #2: read -> written
+  run 54x31x1 denoise.slang:atrous
+  r16g16b16a16_sfloat 432x244 #4: written -> read
+  r16g16b16a16_sfloat 432x244 #5: written -> read
+  r16g16_sfloat 432x244 #2: written -> read
+  r16g16b16a16_sfloat 432x244 #8: read -> written
+  r16g16b16a16_sfloat 432x244 #9: read -> written
+  r16g16_sfloat 432x244 #4: read -> written
   run 54x31x1 denoise.slang:atrous
 [glass light]
-  r16g16_sfloat 432x244 #5: written -> read
+  r16g16_sfloat 432x244 #4: written -> read
   r8g8b8a8_unorm 432x244 #3: read -> written
   run 54x31x1 glass.slang:tint
 [fog]
@@ -245,19 +245,19 @@ frame 4
   run 4x4x1 air_tables.slang:air_far
 [composite]
   r16g16b16a16_sfloat 32x32x32 #1: written -> read
-  r16g16b16a16_sfloat 432x244 #7: written -> read
   r16g16b16a16_sfloat 432x244 #8: written -> read
+  r16g16b16a16_sfloat 432x244 #9: written -> read
   r16g16b16a16_sfloat 160x90x72 #2: written -> read
-  r16g16b16a16_sfloat 432x244 #9: read -> written
-  r16g16_sfloat 432x244 #1: read -> written
+  r16g16b16a16_sfloat 432x244 #10: read -> written
+  r16g16b16a16_sfloat 432x244 #1: read -> written
   r8g8_unorm 432x244 #1: read -> written
   run 54x31x1 composite.slang:composite
 [glass beams]
   run 13x13x1 glass.slang:trace_beams
   run 13x13x1 glass.slang:trace_beams
   wait for buffers
-  r16g16b16a16_sfloat 432x244 #9: written -> drawn
-  draw into r16g16b16a16_sfloat 432x244 #9
+  r16g16b16a16_sfloat 432x244 #10: written -> drawn
+  draw into r16g16b16a16_sfloat 432x244 #10
   draw 55296x1 glass_net.slang:beams_vs + glass_net.slang:beams_fs
   draw 55296x1 glass_net.slang:beams_vs + glass_net.slang:beams_fs
   drawn
@@ -571,11 +571,11 @@ frame 4
   run 64x64x1 water.slang:ripples
 [water]
   r16g16_sfloat 512x512 #1: written -> read
-  r16g16b16a16_sfloat 432x244 #10: empty -> drawn
   r16g16b16a16_sfloat 432x244 #11: empty -> drawn
+  r16g16b16a16_sfloat 432x244 #12: empty -> drawn
   r32g32b32a32_sfloat 432x244 #1: empty -> drawn
   d32_sfloat 432x244 #2: empty -> drawn
-  draw into r16g16b16a16_sfloat 432x244 #10 cleared, r16g16b16a16_sfloat 432x244 #11 cleared, r32g32b32a32_sfloat 432x244 #1 cleared, d32_sfloat 432x244 #2 cleared
+  draw into r16g16b16a16_sfloat 432x244 #11 cleared, r16g16b16a16_sfloat 432x244 #12 cleared, r32g32b32a32_sfloat 432x244 #1 cleared, d32_sfloat 432x244 #2 cleared
   draw counted water.slang:water_vs + water.slang:water_fs
   drawn
   wait for buffers
@@ -585,52 +585,52 @@ frame 4
   r32_sfloat 432x244 #1: read -> written
   run 54x31x1 glass.slang:find
   wait for buffers
-  r16g16b16a16_sfloat 432x244 #9: drawn -> copied from
-  r16g16b16a16_sfloat 432x244 #12: read -> copied to
-  scale r16g16b16a16_sfloat 432x244 #9 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12: copied to -> copied to
-  r16g16b16a16_sfloat 432x244 #12 mip 0: copied to -> copied from
-  scale r16g16b16a16_sfloat 432x244 #12 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12 mip 0: copied from -> copied to
-  r16g16b16a16_sfloat 432x244 #12 mip 1: copied to -> copied from
-  scale r16g16b16a16_sfloat 432x244 #12 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12 mip 1: copied from -> copied to
-  r16g16b16a16_sfloat 432x244 #12 mip 2: copied to -> copied from
-  scale r16g16b16a16_sfloat 432x244 #12 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12 mip 2: copied from -> copied to
-  r16g16b16a16_sfloat 432x244 #12 mip 3: copied to -> copied from
-  scale r16g16b16a16_sfloat 432x244 #12 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12 mip 3: copied from -> copied to
-  r16g16b16a16_sfloat 432x244 #12 mip 4: copied to -> copied from
-  scale r16g16b16a16_sfloat 432x244 #12 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12 mip 4: copied from -> copied to
-  r16g16b16a16_sfloat 432x244 #12 mip 5: copied to -> copied from
-  scale r16g16b16a16_sfloat 432x244 #12 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12 mip 5: copied from -> copied to
-  r16g16b16a16_sfloat 432x244 #12: copied to -> read
+  r16g16b16a16_sfloat 432x244 #10: drawn -> copied from
+  r16g16b16a16_sfloat 432x244 #13: read -> copied to
+  scale r16g16b16a16_sfloat 432x244 #10 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13: copied to -> copied to
+  r16g16b16a16_sfloat 432x244 #13 mip 0: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #13 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13 mip 0: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #13 mip 1: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #13 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13 mip 1: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #13 mip 2: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #13 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13 mip 2: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #13 mip 3: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #13 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13 mip 3: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #13 mip 4: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #13 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13 mip 4: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #13 mip 5: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #13 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13 mip 5: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #13: copied to -> read
   r32_sfloat 432x244 #1: written -> read
-  r16g16b16a16_sfloat 432x244 #13: written -> read
-  r16g16b16a16_sfloat 432x244 #9: copied from -> written
-  r16g16_sfloat 432x244 #1: written -> written
+  r16g16b16a16_sfloat 432x244 #14: written -> read
+  r16g16b16a16_sfloat 432x244 #10: copied from -> written
+  r16g16b16a16_sfloat 432x244 #1: written -> written
   r8_unorm 432x244 #1: written -> written
   r8g8_unorm 432x244 #1: written -> written
-  r16g16b16a16_sfloat 432x244 #14: read -> written
+  r16g16b16a16_sfloat 432x244 #15: read -> written
   run counted glass.slang:shade_glass
-  r16g16b16a16_sfloat 432x244 #9: written -> read
-  r16g16b16a16_sfloat 432x244 #15: empty -> written
+  r16g16b16a16_sfloat 432x244 #10: written -> read
+  r16g16b16a16_sfloat 432x244 #16: empty -> written
   run counted water.slang:keep_dry
-  r16g16b16a16_sfloat 432x244 #10: drawn -> read
   r16g16b16a16_sfloat 432x244 #11: drawn -> read
+  r16g16b16a16_sfloat 432x244 #12: drawn -> read
   r32g32b32a32_sfloat 432x244 #1: drawn -> read
-  r16g16b16a16_sfloat 432x244 #15: written -> read
-  r16g16b16a16_sfloat 432x244 #9: read -> written
-  r16g16_sfloat 432x244 #1: written -> written
+  r16g16b16a16_sfloat 432x244 #16: written -> read
+  r16g16b16a16_sfloat 432x244 #10: read -> written
+  r16g16b16a16_sfloat 432x244 #1: written -> written
   r8g8_unorm 432x244 #1: written -> written
   run counted water.slang:shade_water
 [particles]
-  r16g16b16a16_sfloat 432x244 #9: written -> drawn
+  r16g16b16a16_sfloat 432x244 #10: written -> drawn
   r8g8_unorm 432x244 #1: written -> drawn
-  draw into r16g16b16a16_sfloat 432x244 #9, r8g8_unorm 432x244 #1
+  draw into r16g16b16a16_sfloat 432x244 #10, r8g8_unorm 432x244 #1
   draw 84000x1 river.slang:spray_vs + river.slang:spray_fs
   draw 32400x1 rain.slang:splash_vs + rain.slang:fall_fs
   draw 108000x1 rain.slang:fall_vs + rain.slang:fall_fs
@@ -643,56 +643,56 @@ frame 4
   r32_sfloat 432x244 #1: read -> written
   run 54x31x1 glass.slang:find
   wait for buffers
-  r16g16b16a16_sfloat 432x244 #9: drawn -> copied from
-  r16g16b16a16_sfloat 432x244 #12: read -> copied to
-  scale r16g16b16a16_sfloat 432x244 #9 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12: copied to -> copied to
-  r16g16b16a16_sfloat 432x244 #12 mip 0: copied to -> copied from
-  scale r16g16b16a16_sfloat 432x244 #12 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12 mip 0: copied from -> copied to
-  r16g16b16a16_sfloat 432x244 #12 mip 1: copied to -> copied from
-  scale r16g16b16a16_sfloat 432x244 #12 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12 mip 1: copied from -> copied to
-  r16g16b16a16_sfloat 432x244 #12 mip 2: copied to -> copied from
-  scale r16g16b16a16_sfloat 432x244 #12 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12 mip 2: copied from -> copied to
-  r16g16b16a16_sfloat 432x244 #12 mip 3: copied to -> copied from
-  scale r16g16b16a16_sfloat 432x244 #12 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12 mip 3: copied from -> copied to
-  r16g16b16a16_sfloat 432x244 #12 mip 4: copied to -> copied from
-  scale r16g16b16a16_sfloat 432x244 #12 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12 mip 4: copied from -> copied to
-  r16g16b16a16_sfloat 432x244 #12 mip 5: copied to -> copied from
-  scale r16g16b16a16_sfloat 432x244 #12 into r16g16b16a16_sfloat 432x244 #12
-  r16g16b16a16_sfloat 432x244 #12 mip 5: copied from -> copied to
-  r16g16b16a16_sfloat 432x244 #12: copied to -> read
+  r16g16b16a16_sfloat 432x244 #10: drawn -> copied from
+  r16g16b16a16_sfloat 432x244 #13: read -> copied to
+  scale r16g16b16a16_sfloat 432x244 #10 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13: copied to -> copied to
+  r16g16b16a16_sfloat 432x244 #13 mip 0: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #13 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13 mip 0: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #13 mip 1: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #13 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13 mip 1: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #13 mip 2: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #13 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13 mip 2: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #13 mip 3: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #13 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13 mip 3: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #13 mip 4: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #13 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13 mip 4: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #13 mip 5: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #13 into r16g16b16a16_sfloat 432x244 #13
+  r16g16b16a16_sfloat 432x244 #13 mip 5: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #13: copied to -> read
   r32_sfloat 432x244 #1: written -> read
-  r16g16b16a16_sfloat 432x244 #9: copied from -> written
-  r16g16_sfloat 432x244 #1: written -> written
+  r16g16b16a16_sfloat 432x244 #10: copied from -> written
+  r16g16b16a16_sfloat 432x244 #1: written -> written
   r8_unorm 432x244 #1: written -> written
   r8g8_unorm 432x244 #1: drawn -> written
-  r16g16b16a16_sfloat 432x244 #14: written -> written
+  r16g16b16a16_sfloat 432x244 #15: written -> written
   run counted glass.slang:shade_glass
 [particles]
   r8_unorm 432x244 #1: written -> read
-  r16g16b16a16_sfloat 432x244 #9: written -> drawn
+  r16g16b16a16_sfloat 432x244 #10: written -> drawn
   r8g8_unorm 432x244 #1: written -> drawn
-  draw into r16g16b16a16_sfloat 432x244 #9, r8g8_unorm 432x244 #1
+  draw into r16g16b16a16_sfloat 432x244 #10, r8g8_unorm 432x244 #1
   draw 84000x1 river.slang:spray_vs + river.slang:spray_fs
   draw 32400x1 rain.slang:splash_vs + rain.slang:fall_fs
   draw 108000x1 rain.slang:fall_vs + rain.slang:fall_fs
   draw 3x1 particles.slang:ribbons_vs + particles.slang:ribbons_fs
   drawn
 [dust]
-  r16g16b16a16_sfloat 432x244 #9: drawn -> drawn
+  r16g16b16a16_sfloat 432x244 #10: drawn -> drawn
   r8g8_unorm 432x244 #1: drawn -> drawn
-  draw into r16g16b16a16_sfloat 432x244 #9, r8g8_unorm 432x244 #1
+  draw into r16g16b16a16_sfloat 432x244 #10, r8g8_unorm 432x244 #1
   draw 72000x1 motes.slang:motes_vs + motes.slang:motes_fs
   drawn
 [upscale]
-  r16g16b16a16_sfloat 432x244 #9: drawn -> read
+  r16g16b16a16_sfloat 432x244 #10: drawn -> read
   r8g8_unorm 640x360 #1: written -> read
-  r16g16_sfloat 432x244 #1: written -> read
+  r16g16b16a16_sfloat 432x244 #1: written -> read
   r8g8_unorm 432x244 #1: drawn -> read
   r16g16b16a16_sfloat 640x360 #1: read -> written
   r8g8_unorm 640x360 #2: read -> written

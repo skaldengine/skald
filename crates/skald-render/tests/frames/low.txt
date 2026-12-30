@@ -119,7 +119,7 @@ wait for buffers
   r8g8b8a8_srgb 320x180 #1: read -> written
   r16g16b16a16_unorm 320x180 #1: read -> written
   r8g8b8a8_unorm 320x180 #1: read -> written
-  r16g16_sfloat 320x180 #1: read -> written
+  r16g16b16a16_sfloat 320x180 #1: read -> written
   b10g11r11_ufloat_pack32 320x180 #1: read -> written
   r16_sfloat 320x180 #1: read -> written
   run 40x23x1 geometry.slang:resolve
@@ -128,44 +128,44 @@ wait for buffers
   r8g8b8a8_srgb 320x180 #1: written -> read
   r16g16b16a16_unorm 320x180 #1: written -> read
   r8g8b8a8_unorm 320x180 #1: written -> read
-  r16g16_sfloat 320x180 #1: written -> read
+  r16g16b16a16_sfloat 320x180 #1: written -> read
   r16_sfloat 320x180 #1: written -> read
   b10g11r11_ufloat_pack32 320x180 #1: written -> read
-  r16g16b16a16_sfloat 320x180 #1: empty -> written
   r16g16b16a16_sfloat 320x180 #2: empty -> written
-  r16g16_sfloat 320x180 #2: empty -> written
+  r16g16b16a16_sfloat 320x180 #3: empty -> written
+  r16g16_sfloat 320x180 #1: empty -> written
   run 40x23x1 rt_sparse.slang:lighting_sparse
 [denoise]
   wait for buffers
-  r16g16b16a16_sfloat 320x180 #1: written -> read
   r16g16b16a16_sfloat 320x180 #2: written -> read
-  r16g16_sfloat 320x180 #2: written -> read
-  r16g16b16a16_sfloat 320x180 #3: empty -> written
+  r16g16b16a16_sfloat 320x180 #3: written -> read
+  r16g16_sfloat 320x180 #1: written -> read
   r16g16b16a16_sfloat 320x180 #4: empty -> written
-  r16g16_sfloat 320x180 #3: empty -> written
+  r16g16b16a16_sfloat 320x180 #5: empty -> written
+  r16g16_sfloat 320x180 #2: empty -> written
   r8g8b8a8_unorm 320x180 #2: read -> written
   run 40x23x1 denoise.slang:temporal
   r8g8b8a8_unorm 320x180 #2: written -> read
-  r16g16b16a16_sfloat 320x180 #3: written -> read
   r16g16b16a16_sfloat 320x180 #4: written -> read
-  r16g16_sfloat 320x180 #3: written -> read
-  r16g16b16a16_sfloat 320x180 #5: read -> written
-  r16g16b16a16_sfloat 320x180 #6: read -> written
-  r16g16_sfloat 320x180 #4: read -> written
-  run 40x23x1 denoise_near.slang:atrous_near
   r16g16b16a16_sfloat 320x180 #5: written -> read
-  r16g16b16a16_sfloat 320x180 #6: written -> read
-  r16g16_sfloat 320x180 #4: written -> read
-  r16g16b16a16_sfloat 320x180 #3: read -> written
-  r16g16b16a16_sfloat 320x180 #4: read -> written
-  r16g16_sfloat 320x180 #3: read -> written
-  run 40x23x1 denoise.slang:atrous
-  r16g16b16a16_sfloat 320x180 #3: written -> read
-  r16g16b16a16_sfloat 320x180 #4: written -> read
-  r16g16_sfloat 320x180 #3: written -> read
+  r16g16_sfloat 320x180 #2: written -> read
+  r16g16b16a16_sfloat 320x180 #6: read -> written
   r16g16b16a16_sfloat 320x180 #7: read -> written
+  r16g16_sfloat 320x180 #3: read -> written
+  run 40x23x1 denoise_near.slang:atrous_near
+  r16g16b16a16_sfloat 320x180 #6: written -> read
+  r16g16b16a16_sfloat 320x180 #7: written -> read
+  r16g16_sfloat 320x180 #3: written -> read
+  r16g16b16a16_sfloat 320x180 #4: read -> written
+  r16g16b16a16_sfloat 320x180 #5: read -> written
+  r16g16_sfloat 320x180 #2: read -> written
+  run 40x23x1 denoise.slang:atrous
+  r16g16b16a16_sfloat 320x180 #4: written -> read
+  r16g16b16a16_sfloat 320x180 #5: written -> read
+  r16g16_sfloat 320x180 #2: written -> read
   r16g16b16a16_sfloat 320x180 #8: read -> written
-  r16g16_sfloat 320x180 #5: read -> written
+  r16g16b16a16_sfloat 320x180 #9: read -> written
+  r16g16_sfloat 320x180 #4: read -> written
   run 40x23x1 denoise.slang:atrous
 [fog]
   r32_sfloat 256x128 #1: written -> read
@@ -175,33 +175,33 @@ wait for buffers
   r16g16b16a16_sfloat 96x54x40 #2: read -> written
   run 12x7x1 composite.slang:fog_sum
 [composite]
-  r16g16b16a16_sfloat 320x180 #7: written -> read
   r16g16b16a16_sfloat 320x180 #8: written -> read
-  r16g16_sfloat 320x180 #5: written -> read
+  r16g16b16a16_sfloat 320x180 #9: written -> read
+  r16g16_sfloat 320x180 #4: written -> read
   r16g16b16a16_sfloat 96x54x40 #2: written -> read
-  r16g16b16a16_sfloat 320x180 #9: read -> written
-  r16g16_sfloat 320x180 #1: read -> written
+  r16g16b16a16_sfloat 320x180 #10: read -> written
+  r16g16b16a16_sfloat 320x180 #1: read -> written
   r8g8_unorm 320x180 #1: read -> written
   run 40x23x1 composite.slang:composite
 [particles]
-  r16g16b16a16_sfloat 320x180 #9: written -> drawn
+  r16g16b16a16_sfloat 320x180 #10: written -> drawn
   r8g8_unorm 320x180 #1: written -> drawn
-  draw into r16g16b16a16_sfloat 320x180 #9, r8g8_unorm 320x180 #1
+  draw into r16g16b16a16_sfloat 320x180 #10, r8g8_unorm 320x180 #1
   draw 33600x1 particles.slang:flakes_vs + particles.slang:fs
   drawn
 [upscale]
-  r16g16b16a16_sfloat 320x180 #9: drawn -> read
+  r16g16b16a16_sfloat 320x180 #10: drawn -> read
   r8g8_unorm 640x360 #1: written -> read
-  r16g16_sfloat 320x180 #1: written -> read
+  r16g16b16a16_sfloat 320x180 #1: written -> read
   r8g8_unorm 320x180 #1: drawn -> read
   r16g16b16a16_sfloat 640x360 #1: read -> written
   r8g8_unorm 640x360 #2: read -> written
   run 80x45x1 taa.slang:taa
 [post]
   r16g16b16a16_sfloat 640x360 #1: written -> read
-  r16g16b16a16_sfloat 320x180 #10: empty -> written
+  r16g16b16a16_sfloat 320x180 #11: empty -> written
   run 40x23x1 post.slang:down
-  r16g16b16a16_sfloat 320x180 #10: written -> read
+  r16g16b16a16_sfloat 320x180 #11: written -> read
   r16g16b16a16_sfloat 160x90 #1: empty -> written
   run 20x12x1 post.slang:down
   r16g16b16a16_sfloat 160x90 #1: written -> read

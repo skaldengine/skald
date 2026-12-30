@@ -65,8 +65,8 @@ void ask_neighbours(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, inout Re
     r = best;
 }
 
-void lamp_light(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, float3 o, float2 bl, inout uint seed,
-    bool mirrors, inout float3 diff, inout float3 spec) {
+void lamp_light(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, float3 rest, float3 o, float2 bl,
+    inout uint seed, bool mirrors, inout float3 diff, inout float3 spec) {
     uint at = px.y * uint(f->res.x) + px.x;
     Reservoir r = q.now[at];
     if (!q.plain && r.light >> 16 > 1) ask_neighbours(f, q, px, s, ng, r, seed);
@@ -78,7 +78,7 @@ void lamp_light(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, float3 o, fl
         s.mirrors = mirrors;
         lamp_on(s, l, y, d, g);
         if (lum(d) + lum(g) > 0) {
-            float3 from = s.thin > 0 && dot(ng, y.dir) < 0 ? s.p - (o - s.p) : o;
+            float3 from = s.thin > 0 && dot(ng, y.dir) < 0 ? rest - (o - rest) : o;
             bool hidden = (l.flags & LF_BARE) == 0
                 && (shadowed(f, from, y.dir, .0005, y.free, 1) || touched(f, q.depth, s.p, ng, y.dir, y.free, bl.x));
             if (!hidden) {

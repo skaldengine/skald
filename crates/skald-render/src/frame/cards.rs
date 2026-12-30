@@ -38,12 +38,7 @@ impl Cards {
         let file = "cards.slang";
         let entries = vec![("vs", S::VERTEX), ("fs", S::FRAGMENT)];
         Self {
-            solid: pl.add(solid(
-                "cards",
-                file,
-                entries,
-                vec![F16, MASK, vk::Format::R16G16_SFLOAT, vk::Format::R16_SFLOAT],
-            )),
+            solid: pl.add(solid("cards", file, entries, vec![F16, MASK, F16, vk::Format::R16_SFLOAT])),
             add: pl.add(veil("bright cards", file, ["vs", "add_fs"])),
             keep: pl.compute("bare.slang", "bare"),
             art: Gallery::default(),
