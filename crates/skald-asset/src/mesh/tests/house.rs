@@ -126,6 +126,24 @@ fn corners_that_differ_by_a_rounding_error_are_one() {
 }
 
 #[test]
+fn a_wall_of_many_tiles_that_nearly_touch_stays_closed() {
+    let mut m = RawMesh { materials: vec!["tile".into()], ..Default::default() };
+    let (wide, high) = (SIZE.x / 24.0, SIZE.y / 12.0);
+    for k in 0..24 * 12 {
+        let off = |step: usize| ((k * step) % 7) as f32 * 8e-7;
+        let (x, y) = ((k % 24) as f32 * wide - 11.0 + off(3), (k / 24) as f32 * high + off(2));
+        let at = |x: f32, y: f32| Vec3::new(x, y, 5.5);
+        quad(&mut m, [at(x, y), at(x + wide, y), at(x + wide, y + high), at(x, y + high)], 0);
+    }
+    assert!(m.has_leaves(), "before anything is joined the tiles are as loose as leaves");
+    let m = m.cook(&[], &[]).unwrap();
+    for error in [0.1, 0.4, 0.8, 1.2, 2.0] {
+        let far = cut(&m, error);
+        assert!(open(&far) < 0.02, "{error} m allowed: {:.1} % open, {} triangles", open(&far) * 100.0, far.len());
+    }
+}
+
+#[test]
 fn a_hole_is_as_wide_as_what_one_sees_through_it() {
     let mut m = RawMesh::default();
     let mut tile = |x: f32, y: f32, z: f32| {

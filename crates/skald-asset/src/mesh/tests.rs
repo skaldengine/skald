@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 mod closed;
 mod house;
+mod leaves;
 mod strands;
 mod thick;
 

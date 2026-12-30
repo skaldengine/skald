@@ -8,6 +8,9 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
+const SOLID: &str = "-fill-leaves";
+const FACING: &str = "-fill-facing";
+
 #[derive(Default)]
 pub struct Marked {
     stand: Vec<(PathBuf, Option<String>)>,
@@ -56,7 +59,7 @@ impl Cooker {
             key += &format!("-{}-grow", cut.join(","));
         }
         if cut.is_empty() && !figure {
-            key += "-fill-facing";
+            key += SOLID;
         }
         if figure {
             key += "-strands-close";
@@ -85,6 +88,16 @@ impl Cooker {
         }
         std::fs::create_dir_all(out.parent().unwrap())?;
         let need = std::fs::metadata(&raw).map_or(0, |d| d.len() * 8);
+        if key.contains(SOLID)
+            && track.is_none()
+            && self.fresh(&out, &key.replace(SOLID, FACING))
+            && !with_room(need / 2, || RawMesh::load(&raw))?.has_leaves()
+        {
+            self.done(&out, &key)?;
+            if let Some(m) = kept()? {
+                return Ok(m);
+            }
+        }
         let (m, tris, clusters, t) = with_room(need, || -> Result<_> {
             let t = Instant::now();
             let mut r = track.as_ref().map_or_else(|| RawMesh::load(&raw), |f| self.raw_track(f))?;
