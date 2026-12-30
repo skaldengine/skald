@@ -17,7 +17,6 @@ mod raw;
 mod ray;
 mod rays;
 mod reach;
-mod rods;
 mod shrink;
 #[cfg(test)]
 mod tests;
@@ -34,4 +33,4 @@ pub use types::*;
 
 const MAX_V: usize = 64;
 const MAX_T: usize = 124;
-pub const MESH_VERSION: u32 = 39;
+pub const MESH_VERSION: u32 = 40;
