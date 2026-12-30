@@ -15,7 +15,7 @@ use glam::{Mat3, Mat4, Vec2, Vec3};
 use std::{collections::HashMap, sync::Arc};
 pub use swatch::{Dab, Swatch};
 
-pub const OUTLOOK_VERSION: u32 = 1;
+pub const OUTLOOK_VERSION: u32 = 2;
 
 #[derive(Clone, Debug)]
 pub struct Layer {

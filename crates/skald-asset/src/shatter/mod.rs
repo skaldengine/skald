@@ -21,7 +21,7 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use solid::{Solid, from_mesh, refine, to_mesh};
 
-pub const SHATTER_VERSION: u32 = 3;
+pub const SHATTER_VERSION: u32 = 4;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Shard {
