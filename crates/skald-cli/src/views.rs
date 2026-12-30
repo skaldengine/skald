@@ -43,9 +43,12 @@ pub fn load(a: &Assets) -> Result<Vec<Picture>> {
         all.iter().try_for_each(|p| skald_files::check_name(&p.name)).context("pictures.toml")?;
         return Ok(all);
     }
-    let one =
-        |scene: &String, at: f32| Picture { name: format!("{scene} {at} s"), ui: true, ..Picture::plain(scene, at) };
-    Ok(a.list("scenes", "toml").iter().flat_map(|s| [1.0, 4.0, 10.0].map(|t| one(s, t))).collect())
+    let one = |scene: &String, at: f32| Picture {
+        name: format!("{} {at} s", scene.replace('/', " ")),
+        ui: true,
+        ..Picture::plain(scene, at)
+    };
+    Ok(a.played().iter().flat_map(|s| [1.0, 4.0, 10.0].map(|t| one(s, t))).collect())
 }
 pub fn some(a: &Assets, only: Option<&str>) -> Result<Vec<Picture>> {
     let mut all = load(a)?;

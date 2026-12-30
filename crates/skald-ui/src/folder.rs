@@ -85,11 +85,10 @@ impl Folder {
     }
 
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
-        let mut v = self.unsaved.list(dir, ext, self.packs.list(dir, ext));
-        if dir == "scenes" {
-            v.retain(|n| !self.left_out.contains(n));
+        if dir == "scenes" && ext == "toml" {
+            return self.scenes();
         }
-        v
+        self.unsaved.list(dir, ext, self.packs.list(dir, ext))
     }
     pub fn shaders(&self) -> Vec<ShaderFile> {
         let one = |name: String| {

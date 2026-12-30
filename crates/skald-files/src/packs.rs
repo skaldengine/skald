@@ -101,7 +101,7 @@ impl Packs {
         self.packs().any(|p| p.id() == id)
     }
     pub fn has_scene(&self, name: &str) -> bool {
-        let own = format!("scene-{name}");
+        let own = crate::scene_pack(name);
         let needs = |w: &&Wanted| !w.group.starts_with("scene-") || w.group == own;
         self.wanted.iter().filter(needs).all(|w| self.has(&w.id))
     }

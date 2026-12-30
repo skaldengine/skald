@@ -1,18 +1,22 @@
+mod bricks;
 mod mouth;
 mod nets;
+mod room;
+mod shell;
 mod skin;
 
 pub use nets::Shell;
+pub(crate) use room::gather;
 
 use crate::{
     desc::{VolumeDesc, VolumeKind},
     land::{Land, Use},
-    noise::{hash, smooth},
+    noise::hash,
     tile::{QUADS, SIDE},
 };
 use anyhow::Result;
 use glam::{Vec2, Vec3, Vec3Swizzles};
-use mouth::{INNER, Mouth, OUTER};
+use mouth::{INNER, Mouth};
 
 #[derive(Clone, Debug)]
 pub struct Volume {
@@ -22,6 +26,7 @@ pub struct Volume {
     pub hi: Vec3,
     seed: u32,
     mouth: Mouth,
+    with: Vec<usize>,
 }
 const RIM: f32 = 1.6;
 
@@ -38,9 +43,9 @@ impl Volume {
             let r = Vec3::new(r, r * d.tall.max(0.2), r);
             (lo, hi) = (lo.min(c - r), hi.max(c + r));
         }
-        let mut v = Self { desc: d.clone(), points, lo, hi, seed, mouth: Mouth::default() };
+        let mut v = Self { desc: d.clone(), points, lo, hi, seed, mouth: Mouth::default(), with: vec![] };
         if v.hollow() {
-            v.mouth = Mouth::new(lo.xz(), hi.xz(), |p| v.opens(p.extend(ground(p)).xzy()));
+            v.mouth = Mouth::new(&v, |p| v.over(p) && v.opens(p.extend(ground(p)).xzy()));
             for p in v.mouth.around() {
                 let p = p.extend(ground(p)).xzy();
                 (v.lo, v.hi) = (v.lo.min(p - 1.0), v.hi.max(p + 1.0));
@@ -51,12 +56,15 @@ impl Volume {
     pub fn hollow(&self) -> bool {
         self.desc.kind == VolumeKind::Cave
     }
+    fn lone(&self) -> bool {
+        self.points.len() == 1 || self.desc.kind == VolumeKind::Rock
+    }
     fn tube(&self, p: Vec3) -> f32 {
         let tall = self.desc.tall.max(0.2);
         let flat = |v: Vec3| Vec3::new(v.x, v.y / tall, v.z);
         let q = flat(p);
         let (mut d, mut near, mut floor) = (f32::MAX, f32::MAX, f32::MIN);
-        let single = self.points.len() == 1 || self.desc.kind == VolumeKind::Rock;
+        let single = self.lone();
         let count = if single { self.points.len() } else { self.points.len() - 1 };
         for i in 0..count {
             let a = self.points[i];
@@ -86,6 +94,10 @@ impl Volume {
     pub fn away(&self, p: Vec2) -> f32 {
         if self.hollow() { self.mouth.away(p) } else { f32::MAX }
     }
+    pub(crate) fn beside(&self, p: Vec3) -> f32 {
+        let far = self.away(p.xz());
+        if far < 1e5 { far.max(self.tube(p)) } else { far }
+    }
     pub fn floor(&self, p: Vec2) -> Option<f32> {
         if !self.hollow() || p.cmplt(self.lo.xz()).any() || p.cmpgt(self.hi.xz()).any() {
             return None;
@@ -111,9 +123,13 @@ impl Volume {
     pub fn opens(&self, p: Vec3) -> bool {
         self.hollow() && p.cmpge(self.lo).all() && p.cmple(self.hi).all() && self.tube(p) < -0.05
     }
-    fn solid(&self, p: Vec3, ground: f32) -> f32 {
-        let t = self.tube(p);
-        if self.hollow() { soft_min(ground, t, self.desc.soft * 0.5) } else { -soft_min(-ground, t, self.desc.soft) }
+    fn under(&self, p: Vec2, y: f32) -> Option<f32> {
+        if !self.hollow() || p.cmplt(self.lo.xz()).any() || p.cmpgt(self.hi.xz()).any() {
+            return None;
+        }
+        const STEP: f32 = 0.05;
+        let down = (1..).map(|k| y - k as f32 * STEP);
+        down.take_while(|y| *y > self.lo.y && self.tube(Vec3::new(p.x, *y, p.y)) < 0.0).last()
     }
 }
 fn soft_min(a: f32, b: f32, k: f32) -> f32 {
@@ -141,7 +157,11 @@ fn fbm3(p: Vec3, seed: u32) -> f32 {
 
 impl Land {
     pub fn den(&self, p: Vec2) -> Option<f32> {
-        self.volumes.iter().find_map(|v| v.floor(p))
+        let mut y = self.volumes.iter().find_map(|v| v.floor(p))?;
+        while let Some(low) = self.volumes.iter().find_map(|v| v.under(p, y)) {
+            y = low;
+        }
+        Some(y)
     }
     pub fn open(&self, p: Vec2) -> bool {
         let near = |v: &&Volume| p.cmpge(v.lo.xz()).all() && p.cmple(v.hi.xz()).all() && v.hollow();
@@ -176,101 +196,7 @@ impl Land {
             .map(|f| f as u32)
             .collect()
     }
-    pub fn shell(&self, v: &Volume) -> Shell {
-        let cell = v.desc.cell.clamp(0.15, 4.0);
-        let size = ((v.hi - v.lo) / cell).ceil().as_ivec3() + 3;
-        let (nx, nz) = (size.x as usize, size.z as usize);
-        let at = |i: usize, k: usize| v.lo.xz() + (Vec2::new(i as f32, k as f32) - 1.0) * cell;
-        let h: Vec<f32> = (0..nx * nz).map(|q| self.height(at(q % nx, q / nx), cell, Use::Walk)).collect();
-        let steep = |i: usize, k: usize| {
-            let g = |a: usize, b: usize, c: usize, d: usize| h[b * nx + a] - h[d * nx + c];
-            let (x0, x1, z0, z1) = (i.saturating_sub(1), (i + 1).min(nx - 1), k.saturating_sub(1), (k + 1).min(nz - 1));
-            let s = Vec2::new(g(x1, k, x0, k), g(i, z1, i, z0)) / (2.0 * cell);
-            1.0 / (1.0 + s.length_squared()).sqrt()
-        };
-        let slant: Vec<f32> = (0..nx * nz).map(|q| steep(q % nx, q / nx)).collect();
-        let flat = |p: Vec2| {
-            let q = ((p - v.lo.xz()) / cell + 1.0).round().clamp(Vec2::ZERO, Vec2::new(nx as f32, nz as f32) - 1.0);
-            slant[q.y as usize * nx + q.x as usize]
-        };
-        let ground = |i: usize, k: usize, y: f32| (h[k * nx + i] - y) * slant[k * nx + i];
-        let solid = |i: usize, j: usize, k: usize| {
-            let p = v.lo + (Vec3::new(i as f32, j as f32, k as f32) - 1.0) * cell;
-            v.solid(p, ground(i, k, p.y))
-        };
-        let grid = [size.x as usize, size.y as usize, size.z as usize];
-        let mut shell = nets::shell(grid, v.lo - cell, cell, solid);
-        let keep: Vec<bool> = shell
-            .points
-            .iter()
-            .map(|p| {
-                let far = v.tube(*p);
-                if v.hollow() {
-                    let h = self.height(p.xz(), cell, Use::Walk);
-                    let ground = far > 0.05 && (h - p.y).abs() * flat(p.xz()) < cell * 0.6;
-                    return if ground { v.mouth.away(p.xz()) < OUTER } else { far < RIM };
-                }
-                p.y - self.height(p.xz(), cell, Use::Walk) > -0.35 && far < v.desc.soft + 0.3
-            })
-            .collect();
-        shell.retain(&keep);
-        for (p, n) in shell.points.iter_mut().zip(&shell.normals).filter(|_| v.hollow()) {
-            let edge = smooth(INNER - 0.5, OUTER - 0.4, v.mouth.away(p.xz()));
-            if v.tube(*p) > 0.05 {
-                *p -= *n * 0.12 * edge;
-            }
-        }
-        for p in shell.points.iter_mut().filter(|_| !v.hollow()) {
-            let h = self.height(p.xz(), self.desc.cell, Use::Draw);
-            let far = v.tube(*p);
-            if (p.y - h).abs() < 0.3 && far > 0.0 {
-                let edge = smooth(0.0, v.desc.soft.max(0.2), far);
-                p.y = p.y + (h - 0.03 - p.y) * edge - 0.04 * edge;
-            }
-        }
-        shell
-    }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::{LandDesc, Sources};
-    fn land(volume: &str) -> Land {
-        let t = format!(
-            "size = 256\ngrid = 2\nbase = 20\n[[layer]]\nkind = \"peak\"\nat = [0, 0]\nradius = 90\nheight = 40\n{volume}"
-        );
-        let d = LandDesc::parse(&[("a".into(), t)]).unwrap();
-        Land::new(d, &Sources { read: &|_| anyhow::bail!("none"), keep: None }).unwrap()
-    }
-    #[test]
-    fn a_cave_opens_the_hill() {
-        let l =
-            land("[[volume]]\nkind = \"cave\"\nrough = 0.2\nrows = \"\"\"\n0 24 80 3\n0 25 40 4\n0 25 10 5\n\"\"\"");
-        let v = &l.volumes[0];
-        let s = l.shell(v);
-        assert!(s.points.len() > 500, "{}", s.points.len());
-        let under = s.points.iter().any(|p| p.xz().distance(Vec2::new(0.0, 12.0)) < 1.0 && p.y < 24.0);
-        let above = s.points.iter().any(|p| p.xz().distance(Vec2::new(0.0, 12.0)) < 1.0 && p.y > 26.0);
-        assert!(under && above);
-        let floor = l.den(Vec2::new(0.0, 12.0)).unwrap();
-        assert!(
-            (v.room(Vec2::new(0.0, 12.0)).unwrap()[0] - floor).abs() < 0.1 && l.den(Vec2::new(30.0, 12.0)).is_none()
-        );
-        assert!((50..90).any(|z| l.open(Vec2::new(0.0, z as f32))));
-        assert!(!l.open(Vec2::new(0.0, 10.0)) && !l.open(Vec2::new(40.0, 60.0)));
-        let wrong = |t: &&[u32; 3]| {
-            let [a, b, c] = t.map(|i| s.points[i as usize]);
-            let n = (b - a).cross(c - a);
-            n.length() > 1e-6 && n.normalize().dot(s.normals[t[0] as usize]) < -0.2
-        };
-        assert!(s.tris.iter().filter(wrong).count() * 200 < s.tris.len());
-    }
-    #[test]
-    fn an_arch_stands_above_the_ground() {
-        let l = land("[[volume]]\nkind = \"arch\"\nrows = \"\"\"\n60 18 -60 3\n70 34 -66 2.5\n80 18 -72 3\n\"\"\"");
-        let s = l.shell(&l.volumes[0]);
-        assert!(s.points.iter().any(|p| p.y > 34.0));
-        assert!(!l.open(Vec2::new(70.0, -66.0)));
-    }
-}
+mod tests;

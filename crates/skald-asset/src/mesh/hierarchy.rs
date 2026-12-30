@@ -1,9 +1,16 @@
-use super::{Cluster, MAX_T, MAX_V, Mesh, Vertex, fill::Fill, parts::missing};
+use super::{Cluster, MAX_T, MAX_V, Mesh, Vertex, fill::Fill, holes::hole, parts::missing};
 use glam::Vec3;
 use meshopt::{SimplifyOptions, VertexDataAdapter};
 use rayon::prelude::*;
 
 const FEW: usize = 10;
+const SEEN: f32 = 3.0;
+
+struct Fewer {
+    idx: Vec<u32>,
+    err: f32,
+    torn: bool,
+}
 
 pub(super) struct Surface<'a> {
     pub verts: &'a [Vertex],
@@ -12,6 +19,7 @@ pub(super) struct Surface<'a> {
     pub weight: &'a [f32],
     pub pos_id: &'a [u32],
     pub fixed: &'a [bool],
+    pub open: &'a [bool],
 }
 
 #[derive(Clone)]
@@ -166,10 +174,15 @@ fn borders(level: &[Node], groups: &[Vec<usize>], s: &Surface) -> Vec<bool> {
 }
 
 fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure: bool) -> Option<Coarse> {
-    let mut err = 0.0;
+    let mid = |n: &Node| Vec3::new(n.sphere[0], n.sphere[1], n.sphere[2]);
+    let c = group.iter().map(|n| mid(n)).sum::<Vec3>() / group.len() as f32;
+    let radius = group.iter().map(|n| c.distance(mid(n)) + n.sphere[3]).fold(0.0, f32::max);
     let base = SimplifyOptions::Sparse | SimplifyOptions::ErrorAbsolute;
-    let mut less = |how| {
-        meshopt::simplify_with_attributes_and_locks(
+    let open = !figure && merged.iter().any(|i| s.open.get(s.pos_id[*i as usize] as usize) == Some(&true));
+    let (prune, rough) = (base | SimplifyOptions::Prune, SimplifyOptions::Permissive);
+    let less = |how: SimplifyOptions| -> Option<Fewer> {
+        let mut err = 0.0;
+        let idx = meshopt::simplify_with_attributes_and_locks(
             merged,
             s.vd,
             s.attrs,
@@ -180,23 +193,29 @@ fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure:
             f32::MAX,
             how,
             Some(&mut err),
-        )
+        );
+        if idx.is_empty() || idx.len() as f32 > merged.len() as f32 * 0.85 {
+            return None;
+        }
+        if how.contains(rough) {
+            err = err.max(group[0].sphere[3] * 0.012);
+        }
+        let hole = if open { hole(merged, &idx, s, locks, err * 2.0) } else { 0.0 };
+        let seen = (hole * SEEN).min(radius * 0.5);
+        Some(Fewer { idx, err: err.max(seen), torn: seen > err })
     };
-    let enough = |r: &[u32]| !r.is_empty() && r.len() as f32 <= merged.len() as f32 * 0.85;
-    let mut r = less(if figure { base } else { base | SimplifyOptions::Prune });
-    if !enough(&r) && !figure {
-        r = less(base | SimplifyOptions::Prune | SimplifyOptions::Permissive);
-        err = err.max(group[0].sphere[3] * 0.012);
+    let mut best = less(if figure { base } else { prune });
+    if best.is_none() && !figure {
+        best = less(prune | rough);
     }
-    if !enough(&r) {
-        return None;
+    let mut best = best?;
+    if best.torn {
+        best = less(base | rough).filter(|o| o.err < best.err).unwrap_or(best);
     }
+    let Fewer { idx: r, mut err, .. } = best;
     if figure {
         err = err.max(missing(merged, &r, s.verts, s.pos_id));
     }
-    let mid = |n: &Node| Vec3::new(n.sphere[0], n.sphere[1], n.sphere[2]);
-    let c = group.iter().map(|n| mid(n)).sum::<Vec3>() / group.len() as f32;
-    let radius = group.iter().map(|n| c.distance(mid(n)) + n.sphere[3]).fold(0.0, f32::max);
     let err = group.iter().map(|n| n.err).fold(err, f32::max) * 1.0001 + 1e-7;
     Some(Coarse { parts: split(&r, s.vd), sphere: [c.x, c.y, c.z, radius], err, moved: vec![] })
 }

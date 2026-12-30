@@ -24,6 +24,16 @@ impl Scape {
         let here = self.country.land.regions(at.xz()).filter(|r| !all[r.0].mood.is_empty());
         here.map(|(i, k)| (all[i].mood.as_str(), k)).collect()
     }
+    pub(crate) fn ruler(&self) -> Option<usize> {
+        self.places.first().and_then(|p| p.ruler)
+    }
+    pub(crate) fn ruler_at(&self, at: Vec3) -> Option<usize> {
+        let all = &self.country.land.desc.region;
+        if all.iter().all(|r| r.weather.is_none()) {
+            return None;
+        }
+        self.country.land.regions(at.xz()).find(|(i, k)| *k >= 0.5 && all[*i].weather.is_some()).map(|r| r.0)
+    }
     pub fn names(&self, at: Vec3) -> Vec<&str> {
         let mut v: Vec<_> = self.country.land.regions(at.xz()).filter(|r| r.1 >= 0.5).collect();
         v.sort_by(|a, b| b.1.total_cmp(&a.1));

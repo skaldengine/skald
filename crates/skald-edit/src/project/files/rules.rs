@@ -78,6 +78,11 @@ impl Project {
             bail!("A {title} has to stay in the folder {dir}/, only there the engine finds it")
         };
         ensure!(
+            shelf.named != Some(Named::Scene) || !rest.contains('/') || folder,
+            "A scene cannot be moved into a folder here yet. Move {from} and its script yourself and write the new \
+             name, such as 'regions/north', wherever the scene is named"
+        );
+        ensure!(
             shelf.nested || !rest.contains('/') || folder,
             "The engine looks for each {title} directly in {dir}/, not in folders inside of it"
         );

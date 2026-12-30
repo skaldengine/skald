@@ -2,6 +2,8 @@ use super::*;
 use glam::Vec3;
 use std::collections::HashMap;
 
+mod closed;
+mod house;
 mod strands;
 mod thick;
 
@@ -192,6 +194,22 @@ fn any_set_of_pages_gives_a_whole_surface() {
     }
 }
 
+#[test]
+fn a_house_with_many_loose_panes_keeps_its_triangles_for_rays() {
+    let mut house = bumpy(60);
+    house.materials.push("pane".into());
+    for k in 0..300 {
+        let (at, i) = (Vec3::new((k % 20) as f32 * 0.5, 1.0, (k / 20) as f32 * 0.6), house.vertices.len() as u32);
+        for [x, z] in [[0.0, 0.0], [0.0, 0.4], [0.3, 0.0], [0.3, 0.4]] {
+            let pos = (at + Vec3::new(x, 0.0, z)).into();
+            house.vertices.push(Vertex { pos, normal: pack_normal(Vec3::Y), ..Default::default() });
+        }
+        house.indices.extend([i, i + 1, i + 2, i + 2, i + 1, i + 3]);
+        house.tri_material.extend([2, 2]);
+    }
+    let m = saved(&house.cook(&[], &[]).unwrap(), "panes");
+    assert!(m.info.rt_error <= 0.002, "{:?}", m.levels);
+}
 #[test]
 fn ray_levels_cover_everything() {
     let m = saved(&bumpy(300).cook(&[], &[]).unwrap(), "rays");

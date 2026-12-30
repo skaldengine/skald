@@ -37,6 +37,7 @@ pub static SHELVES: &[Shelf] = &[
         dir: "models",
         title: "model",
         ends: &[".skraw", ".glb"],
+        nested: true,
         asset: "model",
         keys: &["model", "models", "model.name", "stand_in", "preload"],
         calls: &[("world:copies", 0), ("model", 0)],
@@ -239,7 +240,8 @@ mod tests {
         assert_eq!(split("sprites/cave/city_n.png"), Some(("sprite", ("cave/city", "_n.png"))));
         assert_eq!(split("sprites/cave/far_n.png"), Some(("sprite", ("cave/far_n", ".png"))));
         assert_eq!(split("prefabs/yard/cart.toml"), Some(("prefab", ("yard/cart", ".toml"))));
-        assert_eq!(split("models/old/rock.skraw"), None);
+        assert_eq!(split("models/old/rock.skraw"), Some(("model", ("old/rock", ".skraw"))));
+        assert_eq!(split("textures/old/wall_norm.png"), None);
         assert_eq!(split("models/rock.blend"), None);
         assert_eq!(split("notes.txt"), None);
     }

@@ -2,6 +2,7 @@ use super::{cut, errors};
 use crate::mesh::{
     Mesh, RawMesh, Vertex,
     hierarchy::{Surface, hierarchy},
+    holes::open_edges,
     pack_normal,
 };
 use glam::Vec3;
@@ -11,13 +12,13 @@ use std::collections::{HashMap, HashSet};
 const ROWS: u32 = 12;
 type Tris = Vec<[Vec3; 3]>;
 
-struct Blade {
+pub(super) struct Blade {
     axes: [Vec3; 3],
     sheet: bool,
     bent: bool,
 }
 
-fn grass() -> (RawMesh, Vec<Blade>) {
+pub(super) fn grass() -> (RawMesh, Vec<Blade>) {
     let mut m = RawMesh { materials: vec!["grass".into()], ..Default::default() };
     let mut blades = vec![];
     for b in 0..200u32 {
@@ -72,20 +73,34 @@ fn grass() -> (RawMesh, Vec<Blade>) {
 }
 
 fn both(raw: &RawMesh) -> [Mesh; 2] {
+    [false, true].map(|thick| levels(raw, thick, true))
+}
+
+pub(super) fn levels(raw: &RawMesh, thick: bool, holes: bool) -> Mesh {
     let vd = VertexDataAdapter::new(bytemuck::cast_slice(&raw.vertices), size_of::<Vertex>(), 0).unwrap();
     let pos_id = meshopt::generate_position_remap(&vd);
     let (fixed, attrs, weight) = (raw.material_borders(&pos_id), raw.attributes(), raw.weights());
-    let s = Surface { verts: &raw.vertices, vd: &vd, attrs: &attrs, weight: &weight, pos_id: &pos_id, fixed: &fixed };
-    [false, true].map(|thick| {
-        let mut out = Mesh { vertices: raw.vertices.clone(), ..Default::default() };
-        hierarchy(&raw.indices, 0, &s, thick, &mut out);
-        out
-    })
+    let open = if holes { open_edges(&raw.indices, &pos_id) } else { vec![] };
+    let s = Surface {
+        verts: &raw.vertices,
+        vd: &vd,
+        attrs: &attrs,
+        weight: &weight,
+        pos_id: &pos_id,
+        fixed: &fixed,
+        open: &open,
+    };
+    let mut out = Mesh { vertices: raw.vertices.clone(), ..Default::default() };
+    hierarchy(&raw.indices, 0, &s, thick, &mut out);
+    out
+}
+
+pub(super) fn sums(m: &Mesh) -> Vec<(u32, f32, f32)> {
+    m.clusters.iter().map(|c| (c.counts, c.lod_error, c.parent_error)).collect()
 }
 
 fn same_levels([plain, thick]: &[Mesh; 2]) {
-    let of = |m: &Mesh| -> Vec<_> { m.clusters.iter().map(|c| (c.counts, c.lod_error, c.parent_error)).collect() };
-    assert!(of(plain) == of(thick), "keeping things thick must not change triangles or errors");
+    assert!(sums(plain) == sums(thick), "keeping things thick must not change triangles or errors");
 }
 
 fn area(t: &[[Vec3; 3]]) -> f32 {
@@ -141,7 +156,7 @@ fn blades_never_outgrow_the_original() {
     }
 }
 
-fn rail() -> RawMesh {
+pub(super) fn rail() -> RawMesh {
     let mut m = RawMesh { materials: vec!["iron".into()], ..Default::default() };
     let (rings, sides) = (240u32, 12u32);
     for r in 0..=rings {

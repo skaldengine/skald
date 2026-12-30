@@ -144,6 +144,22 @@ Tables in single brackets exist once, tables in double brackets as often as you 
 | `[[accept]]` | Findings that are meant to be | [Below](#accept-a-finding-that-is-meant-to-be) |
 | `[canvas]`, `[[layer]]`, `[[map]]`, `[[link]]`, `[[pool]]`, `[[air]]` | Only in 2D | [2D games](2d.md#canvas) |
 
+### Scenes in folders
+
+The name of a scene is its path below `scenes/`: `scenes/regions/north.toml` is the scene `regions/north`, with the script `scripts/regions/north.luau`. So a world of many regions does not need them all in one folder:
+
+```toml
+[[zone]]
+scene = "regions/north"         # scenes/regions/north.toml
+size = [240, 240]
+```
+
+- Models work the same way: `models/houses/barn.skraw` is `model = "houses/barn"`. The folder `models/outlook/` belongs to the engine.
+- Two files of the same name in different folders are two different things, `old/north` and `regions/north`. None of them hides the other. A name without its folder, `scene = "north"` or `model = "barn"`, is an error that lists the names it could mean.
+- `skald build` and `skald check` treat such a scene like any other. `leave_out` takes the whole name, `"regions/north"`.
+- If a scene has the name of the folder, `scenes/regions.toml`, then everything in the folder is [a part of that scene](#a-scene-in-several-files) and no scene of its own. A zone that names such a part is an error.
+- Names that begin with a [package](packages.md#which-file-counts) of the game mean its scenes, `lamps/demo`. A file `scenes/lamps/demo.toml` of the game counts before them.
+
 ### A scene in several files
 
 A long scene is easier to work with in parts. Next to `scenes/<name>.toml` a folder `scenes/<name>/` may hold any number of further files, also in subfolders. All of them together are one scene:
@@ -758,7 +774,7 @@ stand_in = "village_far"        # coarse model for the distance
 
 | Key | Default | Meaning |
 |---|---|---|
-| `scene` | required | A file in `scenes/`. The same file may be used by several zones if nothing in it has a name. |
+| `scene` | required | A file in `scenes/`, also [in a folder](#scenes-in-folders). The same file may be used by several zones if nothing in it has a name. |
 | `pos` | `[0, 0, 0]` | |
 | `size` | required | |
 | `near` | 150 | The zone comes when the camera is closer to its edge than this, in metres. It goes at 1.2 times the distance plus 20 m. |

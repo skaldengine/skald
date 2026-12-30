@@ -189,6 +189,18 @@ fn what_is_deleted_lies_in_the_trash_and_comes_back() {
     assert_eq!(all(&g), before);
 }
 #[test]
+fn a_model_moves_into_a_folder_and_takes_the_folder_into_its_name() {
+    let (g, mut p) = game("files_deeper");
+    let plan = to(&p, "models/rock.skraw", "models/old/rock.skraw");
+    assert!(plan.refusals.is_empty(), "{:?}", plan.refusals);
+    p.carry_out(&plan).unwrap();
+    assert_eq!(g.read("models/old/rock.skraw"), "raw rock");
+    assert!(g.read("scenes/s.toml").contains("models = [\"old/rock\", \"fir\"]"));
+    assert!(g.read("prefabs/yard/cart.toml").contains("model = \"old/rock\""));
+    p.undo().unwrap();
+    assert!(g.read("scenes/s.toml") == START && g.game().join("models/rock.skraw").exists());
+}
+#[test]
 fn what_would_break_the_game_is_refused_and_nothing_changes() {
     let (g, mut p) = game("files_no");
     let before = all(&g);
@@ -197,7 +209,8 @@ fn what_would_break_the_game_is_refused_and_nothing_changes() {
         assert!(plan.refusals.iter().any(|r| r.contains(part)), "{from} to {new}: {:?}", plan.refusals);
     };
     says(&p, "models/rock.skraw", "props/rock.skraw", "has to stay in the folder models/");
-    says(&p, "models/rock.skraw", "models/old/rock.skraw", "not in folders inside");
+    says(&p, "textures/wall_base.png", "textures/old/wall_base.png", "not in folders inside");
+    says(&p, "scenes/s.toml", "scenes/regions/s.toml", "write the new name");
     says(&p, "models/rock.skraw", "models/rock.glb", "has to end with .skraw");
     says(&p, "models/rock.skraw", "models/fir.skraw", "There is already a model called fir");
     says(&p, "models/rock.skraw", "models/FIR.skraw", "already");

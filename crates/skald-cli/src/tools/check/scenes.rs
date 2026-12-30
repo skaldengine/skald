@@ -14,6 +14,7 @@ pub fn models(a: &mut Assets, all: bool, err: &mut Errors) -> bool {
             (vec![], false)
         }
     };
+    err.extend(mats.iter().filter_map(|(n, d)| skald_render::fits(n, d).err()).map(|e| format!("{e:#}")));
     if all && !mats.is_empty() {
         let miss = a.all_models().and_then(|m| a.lacks(&m)).unwrap_or_default();
         if !miss.is_empty() {
@@ -53,7 +54,7 @@ pub fn scenes(a: &Assets, sounds: &Sounds, err: &mut Errors) {
         Ok(i) => i.sounds().for_each(|n| sounds.check(n, "impacts.toml", err)),
         Err(e) => drop(err.insert(format!("{e:#}"))),
     }
-    let runs: Vec<(Vec<String>, Vec<String>)> = crew::all(&all, usual(), |s, seat| {
+    let runs: Vec<(Vec<String>, Vec<String>)> = crew::all(&a.played(), usual(), |s, seat| {
         let mut played = vec![];
         let wrong = play(a, s, seat, &mut played).unwrap_or_else(|e| vec![format!("Scene '{s}': {e:#}")]);
         (wrong, played)

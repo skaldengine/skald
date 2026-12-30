@@ -1,7 +1,36 @@
 use super::{RawMesh, STILL, Skin, Vertex, pack_tangent, unpack_normal};
-use glam::{Vec2, Vec3};
+use glam::{IVec3, Vec2, Vec3};
+use std::collections::HashMap;
+
+const SAME: f32 = 1e-6;
+const CELL: f32 = 64.0;
+const NONE: u32 = u32::MAX;
 
 impl RawMesh {
+    pub(super) fn join_corners(&mut self) {
+        let near = self.vertices.iter().flat_map(|v| v.pos).fold(0.0, |a: f32, x| a.max(x.abs())) * SAME;
+        if !near.is_normal() {
+            return;
+        }
+        let cell = |p: Vec3| (p / (near * CELL)).floor().as_ivec3();
+        let mut last: HashMap<IVec3, u32> = HashMap::new();
+        let mut before = vec![NONE; self.vertices.len()];
+        for i in 0..self.vertices.len() {
+            let p = Vec3::from(self.vertices[i].pos);
+            let (lo, hi) = (cell(p - near), cell(p + near));
+            let cells = (lo.x..=hi.x)
+                .flat_map(|x| (lo.y..=hi.y).flat_map(move |y| (lo.z..=hi.z).map(move |z| IVec3::new(x, y, z))));
+            let known = cells.filter_map(|c| last.get(&c).copied()).find_map(|k| {
+                let mut all = std::iter::successors(Some(k), |k| Some(before[*k as usize]).filter(|k| *k != NONE));
+                all.find(|k| Vec3::from(self.vertices[*k as usize].pos).distance(p) <= near)
+            });
+            match known {
+                Some(k) => self.vertices[i].pos = self.vertices[k as usize].pos,
+                None => before[i] = last.insert(cell(p), i as u32).unwrap_or(NONE),
+            }
+        }
+    }
+
     pub(super) fn clean(&mut self) {
         self.morphs.tidy();
         self.weld();
