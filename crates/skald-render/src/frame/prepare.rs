@@ -1,5 +1,5 @@
 use super::{
-    Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things,
+    LIGHT_LEAVES, Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things,
     weather::Weather,
 };
 use crate::{Renderer, View, gpu_types::InstanceGpu};
@@ -40,6 +40,7 @@ impl Renderer {
         self.res.sync(cmd);
         self.want(v)?;
         self.start_afresh();
+        self.res.exact_leaves = self.off() & LIGHT_LEAVES != 0;
         self.far_trees(v, &eye, now)?;
         let t = self.t.as_ref().context("there are no render targets")?;
         let cur = (self.n & 1) as usize;

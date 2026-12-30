@@ -11,6 +11,7 @@ use crate::{
 use glam::{Mat4, Vec3};
 
 const EXACT: f32 = 14.0;
+const SMALL: f32 = 150.0;
 const COARSE: f32 = 0.4;
 const FINE: f32 = 0.2;
 
@@ -19,13 +20,17 @@ pub struct Look<'a> {
     pub meshes: &'a [GpuMesh],
     pub eye: Vec3,
     pub rough: f32,
+    pub whole: bool,
 }
 impl<'a> Look<'a> {
     pub fn new(res: &'a Resources, eye: Vec3) -> Self {
-        Self { meshes: &res.meshes, eye, rough: res.stream.rough() }
+        Self { meshes: &res.meshes, eye, rough: res.stream.rough(), whole: !res.exact_leaves }
     }
-    pub fn is_far(&self, mesh: u32, at: Vec3, scale: f32) -> bool {
-        at.distance(self.eye) - self.meshes[mesh as usize].gpu.sphere[3] * scale > EXACT
+    pub fn way(&self, mesh: u32, at: Vec3, scale: f32) -> f32 {
+        at.distance(self.eye) - self.meshes[mesh as usize].gpu.sphere[3] * scale
+    }
+    pub fn is_whole(&self, way: f32, card: f32) -> bool {
+        self.whole && way > EXACT.max(card * SMALL)
     }
 }
 pub struct One {
@@ -58,6 +63,8 @@ impl Found {
         for (_, p) in &self.used[from..] {
             let Some(r) = &m.rays[*p as usize].ray else { continue };
             let mut x = o.x;
+            let card = m.model.as_ref().map_or(0.0, |m| m.parts[*p as usize].card);
+            let whole = l.is_whole(o.see.way, card * o.scale);
             let error = m.model.as_ref().map_or(0.0, |m| error_of(m, *p));
             if terrain || error > COARSE {
                 x.w_axis.y -= error;
@@ -76,14 +83,14 @@ impl Found {
             if own.rays == 0 {
                 (own.rays, own.rt_first) = (r.data.addr, 0);
                 self.own.movable.extend(moves.then(|| movable(self.own.all.len(), o.row)));
-                self.own.put(&x, o.row, mask, r.blas.addr, &o.see);
+                self.own.put(&x, o.row, mask, r.blas.addr, &o.see, whole);
                 continue;
             }
             let row = self.rows.len() as u32;
             let rt_first = row.wrapping_sub(o.row);
             self.rows.push(InstanceGpu { flags: own.flags | I_UNSEEN, rays: r.data.addr, rt_first, ..*own });
             self.more.movable.extend(moves.then(|| movable(self.more.all.len(), row)));
-            self.more.put(&x, row, mask, r.blas.addr, &o.see);
+            self.more.put(&x, row, mask, r.blas.addr, &o.see, whole);
         }
     }
     pub fn tidy(&mut self) {
@@ -117,18 +124,26 @@ mod tests {
     use bytemuck::Zeroable;
     #[test]
     fn more_parts_know_how_far_behind_their_thing_they_are() {
-        let see = See { flags: 0, rt: true, casts: true, far: false, rough: 1.0, thin: false };
+        let see = See { flags: 0, rt: true, casts: true, way: 0.0, rough: 1.0, thin: false };
         let mut f = Found::default();
-        f.own.put(&Mat4::IDENTITY, 2, 1, 7, &see);
+        f.own.put(&Mat4::IDENTITY, 2, 1, 7, &see, false);
         for k in 0..2u32 {
             f.rows.push(InstanceGpu { rt_first: k.wrapping_sub(2), ..InstanceGpu::zeroed() });
-            f.more.put(&Mat4::IDENTITY, k, 1, 8, &see);
+            f.more.put(&Mat4::IDENTITY, k, 1, 8, &see, false);
         }
         let (mut table, mut out) = (vec![InstanceGpu::zeroed(); 5], Rays::default());
         f.pour(&mut table, &mut out);
         let ids: Vec<u32> = out.all.iter().map(|r| r.id_mask & 0xff_ffff).collect();
         assert_eq!((ids, table.len()), (vec![2, 5, 6], 7));
         assert_eq!((table[5].rt_first, table[6].rt_first), (3, 4));
+    }
+    #[test]
+    fn a_leaf_is_a_whole_card_only_where_the_card_is_small_in_the_picture() {
+        let mut l = Look { meshes: &[], eye: Vec3::ZERO, rough: 1.0, whole: true };
+        assert_eq!([10.0, 15.0].map(|way| l.is_whole(way, 0.02)), [false, true]);
+        assert_eq!([15.0, 140.0, 160.0].map(|way| l.is_whole(way, 1.0)), [false, false, true]);
+        l.whole = false;
+        assert!(!l.is_whole(1e4, 0.02));
     }
     #[test]
     fn a_part_is_ordered_once_and_as_urgent_as_its_nearest_user() {

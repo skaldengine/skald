@@ -12,9 +12,10 @@ use serde::{Deserialize, Serialize};
 
 const PART: usize = 20_000;
 const PLANT: usize = 160_000;
-const SMALL_PLANT: usize = 2_000;
+const SMALL_PLANT: usize = 24_000;
 const FINE: f32 = 0.002;
 const STEP: f32 = 3.0;
+const DRAWN: f32 = 4.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RayLevel {
@@ -70,11 +71,11 @@ fn wishes(m: &Mesh) -> Vec<Wish> {
         (_, true) => body.fit(fine, budget(&m.info)),
         _ => fine,
     };
-    let wish = |e: f32| Wish { error: e, leaves: e.max(least), tris: body.tris(e) + leaves.tris(e.max(least)) };
-    let mut out = vec![wish(e)];
+    let wish = |e: f32, leaf: f32| Wish { error: e, leaves: leaf, tris: body.tris(e) + leaves.tris(leaf) };
+    let mut out = vec![wish(e, least)];
     while out.last().unwrap().tris > 300 && e < m.info.radius * 0.15 {
         e *= STEP;
-        let next = wish(e);
+        let next = wish(e, (e * DRAWN).max(least));
         if next.tris * 10 < out.last().unwrap().tris * 7 {
             out.push(next);
         }
