@@ -1,3 +1,4 @@
+use super::Rare;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Blend, Kind, Pipe, PipeDesc, Pipelines, vk};
 
@@ -94,6 +95,12 @@ pub(super) fn stuck(pl: &mut Pipelines) -> Option<Pipe> {
 pub(super) fn land_own(pl: &mut Pipelines) -> Option<[Pipe; 2]> {
     let [plain, stuck] = ["resolve_land_own", "resolve_land_own_stuck"].map(|e| later(pl, "own_land.slang", e));
     Some([plain?, stuck?])
+}
+pub(crate) fn coming(pl: &mut Pipelines, r: Rare, land: bool) {
+    let large = own(pl).filter(|_| r.own_rich || r.decals || r.contact).map(|o| o[2]);
+    let sticky = stuck(pl).filter(|_| r.decals);
+    let ground = land_own(pl).filter(|_| land).into_iter().flat_map(|l| l.into_iter().take(1 + r.decals as usize));
+    pl.soon(large.into_iter().chain(sticky).chain(ground));
 }
 fn later(pl: &mut Pipelines, file: &'static str, entry: &'static str) -> Option<Pipe> {
     pl.own().made.contains_key(file).then(|| pl.later(PipeDesc::compute(file, entry)))

@@ -231,6 +231,11 @@ impl Engine {
         self.r.pipelines.refresh()?;
         self.game.world.borrow_mut().know_shaders(&self.a)
     }
+    #[cfg(feature = "dev")]
+    pub fn look_ahead(&mut self, files: bool) -> Result<()> {
+        let mats = self.a.materials()?;
+        self.r.look_ahead(&self.a.shaders(), &mats, files)
+    }
     pub fn arriving(&self) -> bool {
         self.stock.arriving()
     }

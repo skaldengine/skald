@@ -54,6 +54,9 @@ impl Dev {
         errors.extend(s.e.game.script.faults());
         self.id += 1;
         let mut rep = json!({"id": self.id, "files": files, "errors": errors, "ms": ms().round()});
+        if let Some(s) = self.waited.take() {
+            rep["shaders_s"] = json!(r2(s));
+        }
         if blind {
             rep["picture"] = json!(unseen::none());
         }

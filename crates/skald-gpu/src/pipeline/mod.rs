@@ -8,10 +8,12 @@ mod desc;
 mod fork;
 mod make;
 mod needs;
+mod once;
 pub(crate) mod order;
 mod own;
 mod pushed;
 mod rays;
+mod ready;
 mod refresh;
 mod shader;
 mod stand_in;
@@ -64,10 +66,12 @@ pub struct Pipelines {
     rays: HashMap<usize, Rays>,
     late: BTreeSet<&'static str>,
     crew: Arc<Crew>,
+    ready: Vec<ready::Ready>,
 }
 
 impl Drop for Pipelines {
     fn drop(&mut self) {
+        self.forget();
         let all = self.raw.iter().map(|r| r.1).filter(|p| *p != vk::Pipeline::null());
         all.for_each(|p| self.make.gpu.destroy_pipeline(p));
     }
@@ -90,6 +94,7 @@ impl Pipelines {
             rays: HashMap::new(),
             late: BTreeSet::new(),
             crew: Default::default(),
+            ready: vec![],
         }
     }
     pub fn add(&mut self, d: PipeDesc) -> Pipe {

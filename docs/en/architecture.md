@@ -723,7 +723,7 @@ Dev mode records all input since the game started. What happens on a save depend
 
 | Changed file | Effect |
 |---|---|
-| Shader | Recompile what includes it, replace the pipelines |
+| Shader | Compile what includes it beside the running game, then replace the pipelines. See below |
 | `materials.toml` | New material table |
 | `anims/*.toml` | Replace clips in place, the game carries on |
 | Model, texture | Cook on a background thread, then swap |
@@ -732,6 +732,8 @@ Dev mode records all input since the game started. What happens on a save depend
 | `biomes/*.toml`, if the scene has no `[nav]` and no `sim` and no script has asked for `world:plants` | Let the new plants grow on the same ground, the game carries on |
 | Numbers in the `material` of a `[[ground]]` in the land of the scene, such as `tint` or `rough` | New material table, the land stays as it is and the game carries on |
 | Everything else in the game folder | Rebuild the world and replay the input recorded since the last scene change, up to the same moment |
+
+**New shaders are made beside the running game.** The graphics driver may need minutes for one program. Meanwhile the old programs, materials and world stay, and every command is answered. Everything that was saved with the shader and needs it is held back and goes in at once when all programs are there: shaders, `materials.toml` and what follows them. If only shaders are held back, scenes, scripts and sounds still go in at once. A file saved again replaces the programs nobody needs any more. `skald change` waits up to 45 seconds and then says under `waiting` which programs are missing. All other answers carry `waiting` too, so that nobody takes the old picture for the new one. `Renderer::look_ahead` makes the programs, `dev/hold.rs` holds the files back.
 
 The replay may take up to five seconds of computing time. If it takes longer, the scene starts from the beginning, and as long as there are more than twice as many frames as were possible then, the next change does not try it again. If a file has an error, the last working state keeps running.
 
