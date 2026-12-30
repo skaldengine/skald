@@ -271,23 +271,27 @@ frame 4
 [waves]
   wait for buffers
   r32_sfloat 432x244 #1: written -> read
+  copy 64 bytes
+  wait for buffers
+  run 1x1x1 water_cover.slang:water_cover
+  wait for buffers
   r32g32b32a32_sfloat 256x256 #1: copied from -> written
   r32g32b32a32_sfloat 256x256 #2: copied from -> written
   r32g32b32a32_sfloat 256x256 #3: copied from -> written
   r32g32b32a32_sfloat 256x256 #4: copied from -> written
   r32g32b32a32_sfloat 256x256 #5: copied from -> written
   r32g32b32a32_sfloat 256x256 #6: copied from -> written
-  run 32x32x1 water.slang:spectrum
-  run 32x32x1 water.slang:spectrum
-  run 32x32x1 water.slang:spectrum
+  run counted water.slang:spectrum
+  run counted water.slang:spectrum
+  run counted water.slang:spectrum
   wait for buffers
-  run 256x1x1 water.slang:fft
-  run 256x1x1 water.slang:fft
-  run 256x1x1 water.slang:fft
+  run counted water.slang:fft
+  run counted water.slang:fft
+  run counted water.slang:fft
   wait for buffers
-  run 256x1x1 water.slang:fft
-  run 256x1x1 water.slang:fft
-  run 256x1x1 water.slang:fft
+  run counted water.slang:fft
+  run counted water.slang:fft
+  run counted water.slang:fft
   wait for buffers
   r32g32b32a32_sfloat 256x256 #1: written -> copied from
   r16g16b16a16_sfloat 256x256 #2: read -> copied to
@@ -572,7 +576,7 @@ frame 4
   r32g32b32a32_sfloat 432x244 #1: empty -> drawn
   d32_sfloat 432x244 #2: empty -> drawn
   draw into r16g16b16a16_sfloat 432x244 #10 cleared, r16g16b16a16_sfloat 432x244 #11 cleared, r32g32b32a32_sfloat 432x244 #1 cleared, d32_sfloat 432x244 #2 cleared
-  draw 237606x1 water.slang:water_vs + water.slang:water_fs
+  draw counted water.slang:water_vs + water.slang:water_fs
   drawn
   wait for buffers
   d32_sfloat 432x244 #2: drawn -> read
@@ -612,17 +616,17 @@ frame 4
   r8g8_unorm 432x244 #1: written -> written
   r16g16b16a16_sfloat 432x244 #14: read -> written
   run counted glass.slang:shade_glass
-  r16g16b16a16_sfloat 432x244 #9: written -> copied from
-  r16g16b16a16_sfloat 432x244 #15: empty -> copied to
-  scale r16g16b16a16_sfloat 432x244 #9 into r16g16b16a16_sfloat 432x244 #15
+  r16g16b16a16_sfloat 432x244 #9: written -> read
+  r16g16b16a16_sfloat 432x244 #15: empty -> written
+  run counted water.slang:keep_dry
   r16g16b16a16_sfloat 432x244 #10: drawn -> read
   r16g16b16a16_sfloat 432x244 #11: drawn -> read
   r32g32b32a32_sfloat 432x244 #1: drawn -> read
-  r16g16b16a16_sfloat 432x244 #15: copied to -> read
-  r16g16b16a16_sfloat 432x244 #9: copied from -> written
+  r16g16b16a16_sfloat 432x244 #15: written -> read
+  r16g16b16a16_sfloat 432x244 #9: read -> written
   r16g16_sfloat 432x244 #1: written -> written
   r8g8_unorm 432x244 #1: written -> written
-  run 54x31x1 water.slang:shade_water
+  run counted water.slang:shade_water
 [particles]
   r16g16b16a16_sfloat 432x244 #9: written -> drawn
   r8g8_unorm 432x244 #1: written -> drawn
