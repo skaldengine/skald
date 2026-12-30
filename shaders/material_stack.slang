@@ -11,7 +11,7 @@ struct StackLayer {
     float sharp, amount, coat;
     uint flags;
     uint terms;
-    float lip;
+    float lip, far;
     Term t0, t1, t2, t3;
 };
 
@@ -46,8 +46,11 @@ void stack(inout Work w, VOut v) {
         float k = contact_share(w.f, v.world.xz, view(w.f.contact).size.y);
         if (h.x > NO_GROUND) height = lerp(height, v.world.y - h.x, k);
     }
+    float seen = sight(w.f, w.dist);
     for (uint i = 0; i < w.m.stack_n; i++) {
         StackLayer o = row_as<StackLayer, Material>(w.f.materials, w.m.stack + i);
+        if (o.far > 0) o.amount *= smoothstep(o.far, o.far * .8, seen);
+        if (o.far > 0 && o.amount <= 0) continue;
         float k = 1;
         if (o.terms > 0) k = term(o.t0, w, v, height);
         if (o.terms > 1 && k > .004) k *= term(o.t1, w, v, height);

@@ -38,9 +38,11 @@ void behind_all(Scene f, uint2 px) {
     put(px, c, float3(motion_of(f, uv, mul(f.vp_prev, float4(d, 0))), 0), float4(0));
 }
 
-bool is_rich(Scene f, InstanceView i, uint2 seen) {
+bool is_rich(Scene f, InstanceView i, uint2 seen, uint2 px) {
     Cluster c = slab_drawn(f, mesh(f, i.mesh), seen).c;
-    return (material(f, i.materials[c.counts >> 16]).flags & (M_RICH | M_OWN)) == M_RICH;
+    MaterialView m = material(f, i.materials[c.counts >> 16]);
+    if ((m.flags & (M_RICH | M_OWN)) != M_RICH) return false;
+    return m.ends <= 0 || !saves(f, T_MATERIALS_SLIM) || layered(f, m.ends, px, front_at(px));
 }
 
 void pixel(uint2 px) {
@@ -56,7 +58,7 @@ void pixel(uint2 px) {
     uint2 seen = visible_at((n - 1) >> 7);
     InstanceView i = instance(f, thing_of(seen));
     if ((i.flags & I_LAND) != 0) return;
-    if (split && is_rich(f, i, seen) != RICH) return;
+    if (split && is_rich(f, i, seen, px) != RICH) return;
     CHANNELS = i.channels;
     PLANT = (i.flags & I_WIND) != 0;
     Spread s;

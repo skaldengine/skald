@@ -236,15 +236,16 @@ impl Geometry {
             let stuck = self.stuck.filter(|p| self.sticky && made(p));
             let own = self.own.filter(|_| self.mine);
             let own_large = own.map(|p| p[2]).filter(|p| self.own_large && made(p));
+            let deep = GeoPush { level: t.depth[x.cur].tex, ..base };
             if let Some([list, ..]) = own {
                 cmd.barrier();
-                let push = GeoPush { phase: own_large.is_some() as u32, level: t.depth[x.cur].tex, ..base };
+                let push = GeoPush { phase: own_large.is_some() as u32, ..deep };
                 cmd.dispatch_px(pl.get(list), &push, t.res[0], t.res[1]);
             }
             let both = self.rich && stuck.is_none();
             for r in 0..=both as usize {
                 let pipe = stuck.unwrap_or(self.resolve[r][self.marked as usize]);
-                cmd.dispatch_px(pl.get(pipe), &GeoPush { phase: 2 * both as u32, ..base }, t.res[0], t.res[1]);
+                cmd.dispatch_px(pl.get(pipe), &GeoPush { phase: 2 * both as u32, ..deep }, t.res[0], t.res[1]);
             }
             if x.v.land.is_some() {
                 let p = self.soil.of(self.land_own, self.land).find(made).unwrap_or(self.land[0]);

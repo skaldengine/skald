@@ -74,7 +74,7 @@ pub const SAVINGS: [Saving; 31] = [
     saving(
         40,
         "materials_slim",
-        "a shader of the game takes the large step only where layers, paint, a decal or the ground really are",
+        "the large step only where layers have not ended, and for a shader of the game also paint, a decal or the ground",
     ),
     saving(36, "geometry_leaf", "the edge of a leaf is cut without looking up its thing, cluster and material"),
     saving(

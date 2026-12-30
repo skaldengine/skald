@@ -33,7 +33,7 @@ gpu! { pub struct MaterialGpu {
     a: LayerGpu, b: LayerGpu, c: LayerGpu, emissive: [f32; 3], flags: u32, mean: [f32; 3], mean_rough: f32,
     mean_metal: f32, sss: f32, folds: f32, sparkle: f32, blend_sharp: f32,
     snow_scale: f32, glow_mask: f32, wear: f32, moss: f32, contact: f32, vary: f32, stack: u32, stack_n: u32,
-    relief: f32, pane: f32, rain: f32, glass: GlassGpu, paint: PaintGpu,
+    relief: f32, pane: f32, rain: f32, ends: f32, glass: GlassGpu, paint: PaintGpu,
 } }
 gpu! {
 pub struct GlassGpu {
@@ -59,7 +59,7 @@ pub struct GroomGpu {
 gpu! { pub struct TermGpu { by: u32, from: f32, scale: f32, size: f32 } }
 gpu! {
 pub struct StackGpu {
-    a: LayerGpu, sharp: f32, amount: f32, coat: f32, flags: u32, terms: u32, lip: f32,
+    a: LayerGpu, sharp: f32, amount: f32, coat: f32, flags: u32, terms: u32, lip: f32, far: f32,
     term: [TermGpu; 4],
 } }
 const _: () = assert!(size_of::<StackGpu>() <= size_of::<MaterialGpu>());

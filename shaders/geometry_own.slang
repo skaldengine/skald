@@ -22,7 +22,7 @@ bool under_decal(Frame* f, uint2 px) {
 }
 bool needs_large(Frame* f, Instance* i, Material* m, uint2 px) {
     if (pc.phase == 0) return false;
-    if (!saves(f, T_MATERIALS_SLIM) || (m->flags & M_RICH) != 0 || (i->flags >> 16 & 31) != 0) return true;
+    if (!saves(f, T_MATERIALS_SLIM) || layered_at(m, px) || (i->flags >> 16 & 31) != 0) return true;
     if (i->skinned != nullptr) return false;
     return f->contact != nullptr && m->contact > 0 && (i->flags & I_WIND) == 0 || under_decal(f, px);
 }

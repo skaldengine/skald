@@ -22,6 +22,8 @@ fn large(m: &MaterialGpu) -> bool {
 }
 pub(super) fn mark(m: &mut MaterialGpu) {
     m.flags = m.flags & !flags::RICH | if needs(m) || needs_own(m) { flags::RICH } else { 0 };
+    let bare = MaterialGpu { stack_n: 0, ..*m };
+    m.ends = if needs(&bare) || needs_own(&bare) { 0.0 } else { m.ends };
 }
 fn deep(m: &MaterialGpu) -> bool {
     let on = |l: &LayerGpu, uv: u32| l.pom > 0.0 && m.flags & uv == 0;
@@ -93,6 +95,16 @@ mod tests {
             mark(&mut m);
             assert_eq!(m.flags & flags::RICH != 0, rich, "{all}");
         }
+    }
+    #[test]
+    fn only_a_material_that_is_plain_without_its_layers_ends_with_them() {
+        let of = |flags| {
+            let mut m = MaterialGpu { flags, stack_n: 2, ends: 25.0, ..MaterialGpu::zeroed() };
+            mark(&mut m);
+            (m.flags & flags::RICH != 0, m.ends)
+        };
+        assert_eq!([of(0), of(OWN), of(OWN | flags::PLAIN)], [(true, 25.0); 3]);
+        assert_eq!([of(flags::PAINT), of(OWN | flags::FABRIC), of(flags::PLAIN)], [(true, 0.0); 3]);
     }
     #[test]
     fn only_skin_with_pores_needs_it() {
