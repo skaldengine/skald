@@ -1,5 +1,5 @@
 use super::{
-    MAX_V,
+    MAX_T, MAX_V,
     facing::packed,
     fill::{Fill, Part, corners},
     foliage::by_place,
@@ -28,6 +28,7 @@ pub(super) struct Rods<'a> {
     all: Vec<Option<Rod>>,
     mids: Vec<Vec3>,
     stands: Vec<f32>,
+    stood: Vec<bool>,
 }
 
 struct Rod {
@@ -82,11 +83,36 @@ impl<'a> Rods<'a> {
             all.clear();
         }
         let mids = fill.parts.iter().map(|p| p.mid).collect();
-        Self { fill, vd, all, mids, stands: fill.parts.iter().map(|p| p.size.area).collect() }
+        let stands = fill.parts.iter().map(|p| p.size.area).collect();
+        Self { fill, vd, all, mids, stands, stood: vec![false; fill.parts.len()] }
     }
 
     pub fn stand(&mut self, new: &[(u32, f32)]) {
-        new.iter().for_each(|(k, area)| self.stands[*k as usize] = *area);
+        for (k, area) in new {
+            (self.stands[*k as usize], self.stood[*k as usize]) = (*area, *area > 0.0);
+        }
+    }
+
+    pub fn apart(&self, from: &[u32]) -> Option<Vec<u32>> {
+        let stood = |t: &[u32]| self.stood.get(self.fill.part(t) as usize) == Some(&true);
+        let any = !self.all.is_empty() && from.chunks_exact(3).any(stood);
+        any.then(|| from.chunks_exact(3).filter(|t| !stood(t)).flatten().copied().collect())
+    }
+
+    pub fn lost(&self, from: &[u32], to: &[u32]) -> f32 {
+        if self.all.is_empty() || from.len() > MAX_T * 3 {
+            return 0.0;
+        }
+        let areas = |idx: &[u32]| {
+            let mut out: BTreeMap<u32, f32> = BTreeMap::new();
+            for t in idx.chunks_exact(3).filter(|t| self.rod(self.fill.part(t)).is_none()) {
+                *out.entry(self.fill.part(t)).or_default() += self.left([t].into_iter(), &[]);
+            }
+            out
+        };
+        let now = areas(to);
+        let gone = areas(from).into_iter().map(|(k, a)| (a, now.get(&k).copied().unwrap_or(0.0)));
+        gone.filter(|(a, b)| *b < a * LEFT).map(|(a, b)| (a - b).sqrt() * 0.5).fold(0.0, f32::max)
     }
 
     fn rod(&self, k: u32) -> Option<&Rod> {

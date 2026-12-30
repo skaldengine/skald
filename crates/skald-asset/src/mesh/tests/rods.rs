@@ -65,6 +65,62 @@ fn many_thin_branches_keep_their_area_on_every_level() {
     assert!(sum(&rods) as f32 <= sum(&plain) as f32 * 1.1, "{} triangles, before {}", sum(&rods), sum(&plain));
 }
 
+fn with_a_broom(mut m: RawMesh) -> (RawMesh, f32) {
+    let (root, before) = (Vec3::Y * 0.5, m.vertices.len() as u32);
+    let uv = [1.0, 0.0];
+    let mut put = |p: Vec3, n: Vec3| {
+        m.vertices.push(Vertex { pos: p.into(), normal: pack_normal(n), uv, color: [255; 4], ..Default::default() });
+        m.vertices.len() as u32 - 1
+    };
+    let top = put(root, Vec3::Y);
+    for b in 0..40 {
+        let (sin, cos) = (b as f32 * 2.4).sin_cos();
+        let lean = 0.1 + (b % 8) as f32 * 0.03;
+        let way = Vec3::new(cos * lean, -1.0, sin * lean).normalize();
+        let side = way.cross(Vec3::Z).normalize();
+        let up = side.cross(way);
+        let long = 0.4 + (b % 5) as f32 * 0.025;
+        let mut last = [top; SIDES as usize];
+        for r in 1..=12 {
+            let ring: [u32; SIDES as usize] = std::array::from_fn(|s| {
+                let (sin, cos) = (s as f32 / SIDES as f32 * TAU).sin_cos();
+                let n = side * cos + up * sin;
+                put(root + way * long * r as f32 / 12.0 + n * 0.004, n)
+            });
+            for (s, t) in (0..SIDES as usize).map(|s| (s, (s + 1) % SIDES as usize)) {
+                if r > 1 {
+                    m.indices.extend([last[s], ring[s], last[t]]);
+                }
+                m.indices.extend([last[t], ring[s], ring[t]]);
+            }
+            last = ring;
+        }
+    }
+    m.tri_material = vec![0; m.indices.len() / 3];
+    let area = |t: &[u32]| {
+        let [a, b, c] = [0, 1, 2].map(|k| Vec3::from(m.vertices[t[k] as usize].pos));
+        (b - a).cross(c - a).length() * 0.5
+    };
+    let full: f32 = m.indices.chunks_exact(3).filter(|t| t[0] >= before).map(area).sum();
+    (m, full)
+}
+
+#[test]
+fn a_broom_among_loose_twigs_is_lost_only_where_nobody_sees_it() {
+    let (raw, full) = with_a_broom(tree(30));
+    let [_, m] = both(&raw);
+    for e in errors(&m) {
+        let mut area = 0.0;
+        for c in m.clusters.iter().filter(|c| c.in_cut(e)) {
+            for v in (0..c.tris()).map(|t| m.corners(c, t).map(|i| m.vertices[i as usize])) {
+                let [a, b, c] = v.map(|v| Vec3::from(v.pos));
+                area += if v[0].uv[0] > 0.5 { (b - a).cross(c - a).length() * 0.5 } else { 0.0 };
+            }
+        }
+        assert!(area + 12.0 * e * e > full * 0.15, "error {e}: {area} of {full} m² are left of the broom");
+    }
+}
+
 #[test]
 fn a_few_thin_parts_stay_as_they_were() {
     let [plain, rods] = both(&tree(10));

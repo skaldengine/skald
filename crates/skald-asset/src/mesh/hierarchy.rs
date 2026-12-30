@@ -81,11 +81,15 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, care: Care, out: &mu
             .map(|g| {
                 let from: Vec<u32> = g.iter().flat_map(|m| level[*m].idx.iter().copied()).collect();
                 let nodes: Vec<&Node> = g.iter().map(|m| &level[*m]).collect();
-                let mut made = coarser(&nodes, &from, &locks, s, figure);
+                let plain = rods.apart(&from);
+                let some = plain.as_ref().unwrap_or(&from);
+                let mut made = coarser(&nodes, some, &locks, s, figure);
                 if let Some(c) = &mut made {
-                    c.moved = fill.group(&from, &c.idx(), &all, c.err);
+                    let to = c.idx();
+                    c.err = c.err.max(rods.lost(some, &to) * 1.0001);
+                    c.moved = fill.group(some, &to, &all, c.err);
                 }
-                rods.instead(&from, &all, made.as_ref(), around(&nodes)).or(made)
+                rods.instead(&from, &all, made.as_ref(), around(&nodes)).or(made.filter(|_| plain.is_none()))
             })
             .collect();
         let size = |l: &[Node]| l.iter().map(|n| n.idx.len()).sum::<usize>();
@@ -206,6 +210,9 @@ fn around(group: &[&Node]) -> ([f32; 4], f32) {
 }
 
 fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure: bool) -> Option<Coarse> {
+    if merged.is_empty() {
+        return None;
+    }
     let (sphere, before) = around(group);
     let radius = sphere[3];
     let base = SimplifyOptions::Sparse | SimplifyOptions::ErrorAbsolute;
