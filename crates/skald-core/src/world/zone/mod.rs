@@ -18,7 +18,7 @@ use crate::{
 use anyhow::Result;
 use face::{FADE, Face};
 use side::Side;
-use skald_work::through;
+use skald_work::{Instant, through};
 use std::sync::{Arc, OnceLock};
 
 const PATIENCE: u32 = 150;
@@ -90,7 +90,7 @@ impl World {
             return Ok(());
         }
         let eye = self.seen_from.unwrap_or(self.cam.pos);
-        let now = now || eye.distance(self.eye) > JUMP;
+        let (now, begun) = (now || eye.distance(self.eye) > JUMP, Instant::now());
         self.follow_speed(eye, now);
         self.eye = eye;
         let (mut wet, mut moved, mut side) = (false, false, Side::default());
@@ -109,9 +109,12 @@ impl World {
                 }
                 let job = if let State::Coming(j, _) = &s { Some(j.settled()) } else { None };
                 if let Some(job) = job {
+                    let t = Instant::now();
                     job.await;
+                    side.waited += t.elapsed();
                 }
             }
+            side.came += (std::mem::discriminant(&s) != first && matches!(s, State::Here(_))) as usize;
             moved |= std::mem::discriminant(&s) != first && matches!(s, State::Here(_) | State::Away);
             self.zones[k].state = s;
         }
@@ -123,6 +126,9 @@ impl World {
         self.tend_water(wet || more, now || first)?;
         if now && self.base.is_none() {
             self.settle_nav();
+        }
+        if let Some(story) = side.story(begun.elapsed()).filter(|_| now) {
+            log::info!("{story}");
         }
         Ok(())
     }

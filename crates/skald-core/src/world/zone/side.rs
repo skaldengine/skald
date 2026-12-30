@@ -4,10 +4,12 @@ use crate::{
     world::plot::{Job, Plot},
 };
 use anyhow::Result;
-use std::sync::Arc;
+use skald_work::Instant;
+use std::{sync::Arc, time::Duration};
 
 const MOST: usize = 8;
 const SHARE: u64 = 512 << 20;
+const LONG: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
 pub(super) struct Side {
@@ -15,8 +17,17 @@ pub(super) struct Side {
     room: Option<usize>,
     begun: Vec<usize>,
     next: usize,
+    pub came: usize,
+    pub waited: Duration,
 }
 impl Side {
+    pub fn story(&self, took: Duration) -> Option<String> {
+        let (all, waited, room) = (took.as_secs_f32(), self.waited.as_secs_f32(), self.room.unwrap_or(1));
+        (took >= LONG).then(|| {
+            let came = format!("{} zones came at once in {all:.1} s", self.came);
+            format!("{came}, {waited:.1} s of it waiting until they were built, at most {room} side by side")
+        })
+    }
     fn room(&mut self) -> usize {
         *self.room.get_or_insert_with(|| match skald_work::is_serial() {
             true => 1,
@@ -62,14 +73,18 @@ impl World {
         }
     }
     pub(super) fn built_zone(&mut self, a: &Assets, k: usize, j: Job, side: &mut Side) -> Result<Plot> {
-        let stands = is_same(&j.land, &self.height);
+        let (stands, t) = (is_same(&j.land, &self.height), Instant::now());
         let p = j.finish(&self.zones[k].desc)?;
+        side.waited += t.elapsed();
         if stands || p.height.is_some() || !side.begun.contains(&k) {
             return Ok(p);
         }
         side.room = Some(1);
         let State::Coming(j, _) = self.call_zone(a, k, side) else { return Ok(p) };
-        j.finish(&self.zones[k].desc)
+        let t = Instant::now();
+        let p = j.finish(&self.zones[k].desc);
+        side.waited += t.elapsed();
+        p
     }
 }
 
@@ -86,6 +101,15 @@ mod tests {
         assert_eq!(fitting(7, gb), 2, "little memory");
         assert_eq!(fitting(7, 0), 1);
         assert_eq!(fitting(0, u64::MAX), 1, "a single thread");
+    }
+    #[test]
+    fn only_a_long_jump_is_told() {
+        let s = Side { room: Some(8), came: 46, waited: Duration::from_millis(61_240), ..Default::default() };
+        assert_eq!(s.story(Duration::from_millis(900)), None);
+        let long = s.story(Duration::from_millis(70_900)).unwrap();
+        let want =
+            "46 zones came at once in 70.9 s, 61.2 s of it waiting until they were built, at most 8 side by side";
+        assert_eq!(long, want);
     }
     #[test]
     fn a_jump_calls_the_next_ones_in_their_order() {
