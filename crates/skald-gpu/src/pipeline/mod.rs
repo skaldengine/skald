@@ -15,6 +15,7 @@ mod rays;
 mod refresh;
 mod shader;
 mod stand_in;
+pub(crate) mod tables;
 #[cfg(test)]
 mod tests;
 

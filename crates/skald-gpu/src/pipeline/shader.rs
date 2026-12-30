@@ -1,4 +1,4 @@
-use super::{OWN, PipeDesc, Pipelines, ShaderPaths, needs::refused, order::types_first};
+use super::{OWN, PipeDesc, Pipelines, ShaderPaths, needs::refused, order::types_first, tables::tables_once};
 use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use rayon::prelude::*;
@@ -99,7 +99,8 @@ impl ShaderPaths {
         if !skald_files::exists(&out) {
             self.compile(file, entry, stage, &out)?;
         }
-        Ok(types_first(ash::util::read_spv(&mut Cursor::new(skald_files::read(out)?))?))
+        let code = ash::util::read_spv(&mut Cursor::new(skald_files::read(out)?))?;
+        Ok(tables_once(types_first(code)))
     }
     fn compile(&self, file: &str, entry: &str, stage: vk::ShaderStageFlags, out: &Path) -> Result<()> {
         ensure!(
