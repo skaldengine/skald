@@ -1,13 +1,15 @@
 #pragma once
 #include "brdf.slang"
 #include "lamp_shape.slang"
+#include "leaf_light.slang"
 
 struct LampSurf {
     float3 p, n, v;
     float3 nd;
     float a;
     float matt, blank;
-    bool leaf, eye, paint;
+    bool eye, paint;
+    float thin;
     float metal, base;
     uint channels;
 };
@@ -17,7 +19,7 @@ void lamp_on(LampSurf s, Light l, Ray2Lamp r, out float3 diff, out float3 spec) 
     diff = 0;
     spec = 0;
     float k = facing(l, s.p, s.n, r.dir);
-    if (s.leaf) k = k * .8 + .45 * saturate(-dot(s.n, r.dir)) + .04;
+    k += s.thin * (.45 * saturate(-dot(s.n, r.dir)) + .04 - .2 * k);
     if (k <= 0) return;
     float3 e = r.e * k;
     float nl = saturate(dot(s.n, r.dir));
@@ -42,7 +44,7 @@ LampSurf face_of(float3 p, float3 n, float3 v, float3 alb, float4 m) {
     s.a = max(m.x * m.x, .002);
     s.matt = max(lum(alb) * (1 - m.y), .08);
     s.blank = lum(env_brdf(lerp(float3(.04), alb, m.y), m.x, max(dot(n, v), .02)));
-    s.leaf = abs(m.w - LEAF) < .02;
+    s.thin = abs(m.w - LEAF) < .02 ? leaf_thin(m.z) : 0;
     s.eye = is_kind(m.w, K_EYE);
     s.paint = is_kind(m.w, K_PAINT);
     s.metal = m.y;

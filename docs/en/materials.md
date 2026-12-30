@@ -479,6 +479,27 @@ skald --game mygame material new wheat --like grain --color 0.60,0.42,0.16
 
 Cloth and fields side by side: `skald recipe surfaces_fabric`.
 
+## Light through leaves
+
+A leaf in front of the sun glows, because part of the light goes through it. For materials with `cutout`, `sss` says how much.
+
+```toml
+[beech_leaves]
+a = { set = "beech_leaves", uv = true }
+cutout = true
+sss = 0.6
+```
+
+| `sss` | Light through it | For |
+|---|---|---|
+| 0 | None | Wire mesh, signs, dead bark |
+| 0.1–0.2 | A quarter to two fifths of an ordinary leaf | Needles of spruce, fir and pine, thick evergreen leaves |
+| 0.3–0.4 | Three fifths to three quarters | Dry leaves, reed, moss |
+| 0.6 | An ordinary leaf. `skald import` writes this | Beech, maple, grass, ferns |
+| 1 | A quarter more than that | Young leaves in spring, petals |
+
+The colour comes from the leaf itself, a little stronger than on its front: green stays green and an autumn leaf stays orange. If a tree looks yellow against the sun, its texture or its `tint` is yellow. The sun and lamps follow the same value, and so do the pictures that stand for distant trees. What goes through is missing on the front, so a thin leaf is up to a quarter darker there. In rain a leaf with `sss` takes up less water than cloth or earth.
+
 ## Car paint
 
 Paint is two surfaces on top of each other: a base coat with colour and metal flakes that shines softly, and above it a clear coat that mirrors sharply. An ordinary material has one roughness and cannot do both.
@@ -554,6 +575,7 @@ The clear coat takes the reflection ray every pixel has anyway, the base coat ta
 | `ground` counts from the wrong height | Without `[env.contact]` it counts from the origin of the model | Add the empty table |
 | The key `moss` or `wear` seems to belong to a layer | It stands below `[[x.layers]]`, so TOML puts it there | Keys of the material above the first `[[x.layers]]` |
 | Nothing climbs up on a thing | The ground is not `special = "terrain"`, or the thing is one of the exceptions above | `contact = 1` in its material |
+| Leaves glow against the sun, or do not | `sss` of the material with `cutout`: 0.1 to 0.2 for needles, 0.6 for leaves | [Light through leaves](#light-through-leaves) |
 | `wear` does nothing | Cloth, paint, `cutout`, `fur` and every `special` never wear | Layers |
 | Bricks run upwards | The layer uses UVs that lie that way | Without `uv` the engine lays them level |
 | A thing with `relief` stays flat at its edges | Its normals are hard there, and at such places the surface stays where it is | Smooth normals, or `depth` |

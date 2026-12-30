@@ -15,6 +15,13 @@ MOST = {
     "a slim tree from above": 0.65,
     "a round tree from above": 0.9,
 }
+LEAVES = (
+    "a green leaf before the sun",
+    "an autumn leaf before the sun",
+    "needles before the sun",
+    "a green leaf before a lamp",
+    "a leaf with the sun on it",
+)
 TURF = ("a thick meadow", "litter that lies flat", "a few blades")
 HOST = """#include <vector>
 #include <cstdio>
@@ -129,6 +136,26 @@ def trees():
     return wrong
 
 
+def leaves():
+    wrong = []
+    for name, row in zip(LEAVES, numbers("leaf", len(LEAVES))):
+        light, hue = [r[0] for r in row], [r[1] for r in row]
+        print(f"{name:29}", *(f"sss {s / 100}: {light[s]:.0%} ({hue[s]:.2f})" for s in (0, 10, 25, 40, 60, 80, 100)))
+        front = name == LEAVES[-1]
+        if not front and light[0] > 0:
+            wrong.append(f"{name}: light shines through although sss is 0")
+        if not front and any(b <= a for a, b in zip(light, light[1:])):
+            wrong.append(f"{name}: a larger sss does not let more light through")
+        if abs(light[60] - 1) > 0.08:
+            wrong.append(f"{name}: with the usual sss of 0.6 it is {light[60]:.0%} as bright as it used to be")
+        if front and max(abs(x - 1) for x in light) > 0.15:
+            wrong.append(f"{name}: sss changes how bright it is from the front")
+        shift = max(hue) if "autumn" not in name else 1 / min(hue)
+        if shift > 1.02:
+            wrong.append(f"{name}: the light through it has another colour than the leaf")
+    return wrong
+
+
 def turf():
     wrong, seen = [], {}
     for name, row in zip(TURF, numbers("turf", len(TURF))):
@@ -154,6 +181,6 @@ def turf():
 
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    faults = paint() + water() + turf() + trees()
+    faults = paint() + water() + turf() + trees() + leaves()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

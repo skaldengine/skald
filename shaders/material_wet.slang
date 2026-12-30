@@ -15,7 +15,7 @@ bool wet_swash(inout Work w, VOut v) {
     float wet = smoothstep(.10, -.02, over - pit * .16) * smoothstep(.0, .45, d.w - (w.s.height - .3) * .35 - pit * .2);
     if (wet <= .01) return true;
     float film = wet * smoothstep(.75, 1, d.w);
-    float3 dark = w.s.base * lerp(float3(1), float3(.36, .38, .41), wet * (w.sss > .3 ? .5 : 1));
+    float3 dark = w.s.base * lerp(float3(1), float3(.36, .38, .41), wet * (is_soft(w) ? .5 : 1));
     w.s.base = dark;
     w.s.rough = lerp(w.s.rough, lerp(.22 + .35 * w.s.rough * w.s.rough, .07, film), wet);
     w.sparkle *= 1 - wet;
@@ -34,7 +34,7 @@ void wet_shore(inout Work w, VOut v) {
     float edge = w.f.water_area.w, high = v.world.y - water_at(w.f, v.world.xz);
     if (SPARE_DRY && high >= edge * 1.7) return;
     float over = high - (vnoise(v.place * 2.7) - .3) * edge;
-    float wet = smoothstep(edge, 0, over) * (w.sss > .3 ? .4 : 1);
+    float wet = smoothstep(edge, 0, over) * (is_soft(w) ? .4 : 1);
     if (wet > .01) {
         w.s.base *= lerp(1, .42, wet);
         w.s.rough = lerp(w.s.rough, .20 + .3 * w.s.rough * w.s.rough, wet);
@@ -55,7 +55,7 @@ void wet_falls(inout Work w, VOut v) {
         float z = (vnoise(v.place * float3(1.3, .25, 1.3)) - .5) * 2.4 + (vnoise(v.place * 4.1) - .5) * .8;
         float wetness = max(smoothstep(1.7, .2, max(u, deep - 1.8) + z) * smoothstep(.6, -.2, h),
                          smoothstep(6.5, 2, length(r) + z) * .85)
-            * (w.sss > .3 ? .35 : 1);
+            * (is_soft(w) ? .35 : 1);
         if (wetness <= .01) continue;
         w.s.base *= lerp(1, .40, wetness);
         w.s.rough = lerp(w.s.rough, .10 + .28 * w.s.rough, wetness);
@@ -70,7 +70,7 @@ void wet_body(inout Work w, VOut v) {
     float wet = soaked(w.i) * smoothstep(.05, -.07, v.world.y - w.i.wet.y + hem);
     if (wet <= .01) return;
     wet = saturate(wet * 1.5 - (1 - wet) * v.color.r * .5);
-    bool dense = w.sss > .3 || w.s.metal > .5 || (w.m.flags & M_PAINT) != 0;
+    bool dense = is_soft(w) || w.s.metal > .5 || (w.m.flags & M_PAINT) != 0;
     w.s.base *= lerp(1, dense ? .82 : .46, wet);
     w.s.rough = lerp(w.s.rough, dense ? .16 + .22 * w.s.rough : .24 + .30 * w.s.rough, wet);
     w.sparkle *= 1 - wet;

@@ -136,7 +136,7 @@ void weathered(inout Work w, VOut v) {
         return;
     }
     float patch = vnoise_seen(v.place * 1.9, px * 1.9) * .6 + vnoise_seen(v.place * 7, px * 7) * .4;
-    wetness = saturate(wetness * 1.55 - (1 - wetness) * (patch * .8 + (w.s.height - .5) * .5)) * (w.sss > .3 ? .35 : 1);
+    wetness = saturate(wetness * 1.55 - (1 - wetness) * (patch * .8 + (w.s.height - .5) * .5)) * (is_soft(w) ? .35 : 1);
     wetness *= w.m.rain;
     if (wetness > .01) {
         soak(w, wetness);

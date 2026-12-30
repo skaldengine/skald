@@ -3,6 +3,7 @@
 #include "composite_face.slang"
 #include "common.slang"
 #include "fur_light.slang"
+#include "leaf_light.slang"
 #include "math.slang"
 #include "noise.slang"
 #include "pane_kind.slang"
@@ -18,10 +19,12 @@ struct Pixel {
 };
 
 float3 leaf(Scene f, Pixel s, float3 alb, float nl) {
-    float3 through = s.albedo * float3(1.55, 1.30, .42) + s.albedo.g * float3(.03, .03, 0);
+    float thin = leaf_thin(s.sss);
+    float3 through = leaf_tone(s.albedo) * thin;
     float behind = saturate(-nl) * .62 + .08;
     float against = 1 + .8 * pow(saturate(dot(-s.v, f.sun_dir)), 6);
-    return (alb * .8 * saturate(nl) + through * behind * against) * f.sun_color * s.sun * (.35 + .65 * s.ao) / PI;
+    float3 c = alb * (1 - .2 * thin) * saturate(nl) + through * behind * against;
+    return c * f.sun_color * s.sun * (.35 + .65 * s.ao) / PI;
 }
 float3 snow(Scene f, Pixel s, float3 alb, float nl, float3 sun) {
     float w = s.sss * .45;

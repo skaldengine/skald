@@ -814,14 +814,14 @@ snow = 0.0
 | `blend` | 3.0 | Sharpness of the edge between `a` and `b`. The edge follows the height of the textures. |
 | `emissive` | `[0, 0, 0]` | Emitted light, multiplied by the entity's `glow` |
 | `glow_mask` | 0 | 1 = glow only where the texture mask allows it, −1 = by the random value in the vertex colours |
-| `sss` | 0 | How far light enters the surface: snow, ice, skin, wax |
+| `sss` | 0 | How far light enters the surface: snow, ice, skin, wax. With `cutout` how much light [shines through the leaf](materials.md#light-through-leaves): 0 none, 0.6 an ordinary leaf, 1 a thin one |
 | `sparkle` | 0 | Ice crystals that flash from single angles |
 | `pane` | 0 | 0–1: a cloudy pane, for example frosted glass, oiled paper or thin cloth. You cannot see through it, but this share of the light on the other side arrives scattered. Such a window lights the room behind it like a large lamp. The pane may be up to 40 cm thick. |
 | `snow` | 1 | How readily snow stays, 0 or less = never |
 | `rain` | 1 | 0–1: how much rain and puddles change its look. 0 = it stays as it is, for a surface that is already painted wet. See [what gets wet](weather.md#what-gets-wet-and-white). Not on the ground of a [land](land.md) |
 | `evergreen` | false | Leaves that keep their colour in [autumn](weather.md#weather) |
 | `two_sided` | false | For thin sheets such as leaves and flags |
-| `cutout` | false | The picture `<set>_alpha.png` cuts out the shape, white stays and black is a hole, and light shines through: leaves, grass, ferns. `skald import` sets it. |
+| `cutout` | false | The picture `<set>_alpha.png` cuts out the shape, white stays and black is a hole: leaves, grass, ferns, wire mesh. With `sss` light shines through. `skald import` sets it. |
 | `cloth` | false | Soft sheen at grazing angles |
 | `fabric` | – | Values of [fabric](materials.md#fabric): threads, fuzz, hanging folds. Includes `cloth`, needs no textures |
 | `burns` | – | Values of [fire](materials.md#fire): it catches fire, passes it on and turns black. `burns = {}` = like wood |
