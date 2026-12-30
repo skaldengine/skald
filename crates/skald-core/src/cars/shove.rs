@@ -45,7 +45,7 @@ impl World {
     }
     pub fn twist(&mut self, id: u32, j: Vec3) {
         match self.rolling(id) {
-            Some(g) => g.shove(id, "a torque on", &[j], |c| c.twist(j)),
+            Some(g) => g.shove(id, "a torque on", &[j], |c| c.swirl(j)),
             None => self.phys.twist(id, j),
         }
     }

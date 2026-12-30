@@ -193,9 +193,9 @@ impl Car {
     pub fn kick(&mut self, j: Vec3, at: Option<Vec3>) {
         let arm = at.map_or(Vec3::ZERO, |a| a - self.s.pos.as_vec3());
         self.s.vel += j / self.desc.mass;
-        self.twist(arm.cross(j));
+        self.swirl(arm.cross(j));
     }
-    pub fn twist(&mut self, j: Vec3) {
+    pub fn swirl(&mut self, j: Vec3) {
         self.s.spin += self.s.rot * (self.s.rot.inverse() * j / self.fixed.inertia);
     }
     pub fn shift_to(&mut self, origin: Vec3, rot: Quat) {
