@@ -8,6 +8,7 @@ use game::game;
 use skald_gpu::Own;
 
 const GAME: &str = Part::All.file();
+const LAND: &str = "land.slang";
 const RAYS: [&str; 10] = [
     "cache_update.slang",
     "glass.slang",
@@ -42,7 +43,7 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     let stick = any(|d| d.decal);
     let road = asks_road(&own.made[Part::Things.file()]);
     let head = |part: Part| {
-        let moves = worn(|s| s.does.moves) && (part == Part::Things || worn(|s| s.does.moves && s.is_seen()));
+        let moves = worn(|s| s.does.moves && part.pierces(s));
         let words = [(stick, "OWN_DECALS"), (moves, "OWN_MOVES"), (road && part == Part::Things, "OWN_ROAD")];
         words.into_iter().filter(|w| w.0).map(|w| format!("#define {}\n", w.1)).collect::<String>()
     };
@@ -59,7 +60,7 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     let (solid, wet) = (stick || worn(|_| true), any(|d| d.water));
     let rays = stick || worn(OwnShader::is_seen);
     if solid {
-        let of = |f: &str| twin(Part::Things, f);
+        let of = |f: &str| twin(if f == LAND { Part::Land } else { Part::Things }, f);
         things(own, of, worn(|s| s.does.moves), worn(|s| s.does.moves || s.does.holes));
         if rays {
             for f in RAYS {
@@ -127,7 +128,7 @@ fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) 
              {on};\n    land_pixel(id);\n}}\n"
         )
     });
-    own.made.insert("own_land.slang".into(), twin("land.slang") + &land.concat());
+    own.made.insert("own_land.slang".into(), twin(LAND) + &land.concat());
     if cut {
         own.made.insert("own_draw.slang".into(), twin("geometry.slang"));
         for e in DRAW {
@@ -252,6 +253,39 @@ mod tests {
         assert_eq!(known("ground"), ["moss", "sand"]);
         assert_eq!(known("thing"), ["gravel", "moss", "wall"]);
         assert!(own.made["own_land.slang"].contains("resolve_land_own_stuck"));
+    }
+    #[test]
+    fn one_more_number_on_a_thing_leaves_the_step_of_a_land_alone() {
+        const MEADOW: &str = "struct Values { float3 tint = float3(1); float wet; }\n\
+                              void surface(inout Surface s, Point p, Values v) { s.color = v.tint * v.wet; }";
+        let on = |land| crate::On { land, terrain: false, things: !land };
+        let lamp = |head: &str, n: usize| -> String {
+            let all: String = (0..n).map(|k| format!("    float n{k} = {k};\n")).collect();
+            format!(
+                "{head}struct Values {{\n{all}}}\nvoid surface(inout Surface s, Point p, Values v) {{ s.glow = v.n{}; \
+                 }}\nfloat3 move(Point p, Values v) {{ return v.n0; }}\n",
+                n - 1
+            )
+        };
+        for head in ["", "#pragma rays plain\n"] {
+            let with = |n: usize| worn(&[("meadow", MEADOW, on(true)), ("lamp", &lamp(head, n), on(false))]);
+            let before = with(12);
+            for n in [13, 16, 17] {
+                let now = with(n);
+                let changed = changed(&before, &now);
+                assert!(changed.contains(&Part::Things.file().into()), "{n}: {changed:?}");
+                assert!(changed.iter().all(|f| !f.contains("land")), "{n}: {changed:?}");
+                let rows = |space: &str| {
+                    let text = now.made[GAME].split(&format!("namespace {space} ")).nth(1).unwrap();
+                    text.split("} }\n").next().unwrap().matches("r = f->own[at + ").count()
+                };
+                assert_eq!((rows("s_lamp"), rows("s_meadow")), (n, 2), "one row for each value");
+            }
+            let land = &before.made[Part::Land.file()];
+            assert!(land.contains("s_meadow::surface") && !land.contains("s_lamp"));
+            assert!(before.made["own_land.slang"].contains(Part::Land.file()));
+            assert!(!before.made["own_land.slang"].contains("OWN_MOVES"));
+        }
     }
     #[test]
     fn a_piece_of_the_interface_has_a_step_of_its_own() {
