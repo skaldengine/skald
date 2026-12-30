@@ -36,7 +36,10 @@ impl Bounds {
 }
 
 impl RawMesh {
-    pub fn cook(mut self, cut: &[String], fur: &[String]) -> Result<Mesh> {
+    pub fn cook(self, cut: &[String], fur: &[String]) -> Result<Mesh> {
+        self.cook_with(cut, fur, &[])
+    }
+    pub fn cook_with(mut self, cut: &[String], fur: &[String], stickers: &[String]) -> Result<Mesh> {
         if self.skin.is_empty() && self.morphs.targets.is_empty() && !self.materials.iter().any(|m| cut.contains(m)) {
             self.join_corners();
         }
@@ -51,7 +54,7 @@ impl RawMesh {
             Mesh { vertices: self.vertices.clone(), skin: std::mem::take(&mut self.skin), ..Default::default() };
         let morph = out.take_morphs(&mut self);
 
-        let loose = self.solids(cut, &attrs, &weight, &mut out)?;
+        let loose = self.solids(cut, stickers, &attrs, &weight, &mut out)?;
         let floor = if loose.is_empty() { 14_000 } else { 2_000 };
         let hair: Vec<u32> = loose.iter().map(|l| l.1).filter(|m| fur.contains(&self.materials[*m as usize])).collect();
         let strands: Vec<u32> = loose.iter().map(|l| l.1).collect();
@@ -105,6 +108,7 @@ impl RawMesh {
     fn solids(
         &self,
         cut: &[String],
+        stickers: &[String],
         attrs: &[f32],
         weight: &[f32],
         out: &mut Mesh,
@@ -113,15 +117,17 @@ impl RawMesh {
         let pos_id = meshopt::generate_position_remap(&vd);
         let fixed = self.material_borders(&pos_id);
         let mut loose = vec![];
-        let leafy = self.materials.iter().any(|m| cut.contains(m)) && out.skin.is_empty();
+        let leafy = self.materials.iter().any(|m| cut.contains(m) && !stickers.contains(m)) && out.skin.is_empty();
         let open = if leafy || !out.skin.is_empty() { vec![] } else { open_edges(&self.indices, &pos_id) };
         for m in 0..self.materials.len() as u32 {
             let idx = self.of_material(m);
             if idx.is_empty() {
                 continue;
             }
+            let sticks = stickers.contains(&self.materials[m as usize]);
+            let leafy = leafy && !sticks;
             let panes = |p: &Vec<Vec<u32>>| !leafy && out.skin.is_empty() && set_in(p, &pos_id, &fixed);
-            if let Some(parts) = tufts(&idx, &pos_id).filter(|p| !panes(p)) {
+            if let Some(parts) = tufts(&idx, &pos_id).filter(|p| !sticks && !panes(p)) {
                 loose.push((parts, m));
                 continue;
             }
@@ -138,7 +144,7 @@ impl RawMesh {
                 fixed: &fixed,
                 open: &open,
             };
-            hierarchy(&idx, m, &surface, Care { thick: !leafy, turned: true, rods: true }, out);
+            hierarchy(&idx, m, &surface, Care { thick: !leafy && !sticks, turned: true, rods: !sticks, sticks }, out);
             if leafy {
                 let less = if size < 1.5 { 0.2 } else { 0.5 };
                 for c in &mut out.clusters[first..] {

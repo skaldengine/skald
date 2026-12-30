@@ -4,6 +4,7 @@ use anyhow::{Result, bail, ensure};
 
 pub(super) const CUTOUT: u32 = 4096;
 pub(super) const GLASS: u32 = 1 << 14;
+pub(super) const STICKER: u32 = 1 << 18;
 pub(super) const FUR: u32 = 1 << 19;
 pub(super) const GROOM: u32 = 1 << 15;
 pub(super) const SECOND: u32 = 4;
@@ -61,6 +62,11 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         "Material '{name}': rain = {} does not work, it goes from 0 (stays dry) to 1 (gets wet)",
         d.rain
     );
+    ensure!(
+        !d.sticker || relief(d) == 0.0 && d.glass.is_none() && d.veil.is_none(),
+        "Material '{name}': sticker keeps a thin part in front of the surface behind it. It goes together neither \
+         with relief nor with glass or veil"
+    );
     let mut flags = 0;
     for (on, f) in [
         (d.a.uv, UV_A),
@@ -68,6 +74,7 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         (d.b.is_some() && !["runes", "skin"].contains(&d.special.as_str()), SECOND),
         (d.two_sided || d.cutout || d.fur, 8),
         (d.cutout, CUTOUT),
+        (d.sticker, STICKER),
         (d.snow <= 0.0, 128),
         (d.woven(), 256),
         (d.glass.is_some() || d.veil.is_some(), GLASS),
@@ -177,6 +184,17 @@ mod tests {
     fn only_a_surface_that_asks_for_it_keeps_its_size_in_metres() {
         let of = |metres| flags("wall", &MaterialDesc { metres, ..Default::default() }).unwrap() & METRES;
         assert_eq!([of(false), of(true)], [0, METRES]);
+    }
+    #[test]
+    fn a_sticker_is_neither_glass_nor_made_of_relief() {
+        let plain = MaterialDesc { sticker: true, ..Default::default() };
+        assert_eq!(flags("badge", &plain).unwrap() & STICKER, STICKER);
+        assert_eq!(flags("badge", &Default::default()).unwrap() & STICKER, 0);
+        let raised = MaterialDesc { a: LayerDesc { relief: 0.02, ..Default::default() }, ..plain.clone() };
+        let clear = MaterialDesc { glass: Some(Default::default()), ..plain };
+        for d in [raised, clear] {
+            assert!(flags("badge", &d).unwrap_err().to_string().starts_with("Material 'badge': sticker keeps"));
+        }
     }
     #[test]
     fn rain_wets_a_surface_wholly_in_part_or_not_at_all() {

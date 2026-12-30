@@ -546,6 +546,23 @@ One material serves for cars of every colour: `tint = [r, g, b, 1]` of the [enti
 
 The clear coat takes the reflection ray every pixel has anyway, the base coat takes the one for bounced light. Paint therefore costs no additional rays. In a view filled by one painted car, all materials together take 0.9 ms (1920×1080, Arc A750).
 
+## Parts close above a surface
+
+Badges, trim strips, number plates, lines along a door: parts of a model that lie a few millimetres above a larger surface. From a distance the engine draws both with fewer triangles, and then the larger surface may rise above the small part and swallow it. `sticker = true` in the material of the small part prevents that:
+
+```toml
+[badge]
+sticker = true
+a = { set = "", tint = [0.9, 0.9, 0.9, 1], rough = 0.2, metal = 1 }
+```
+
+- **It stays in front.** The part counts as nearer to the camera than it is, by 2 mm up close, by about one and a half pixels further away and by 10 cm at most. Its place in the picture, its size and its light stay the same.
+- **It does not get lost.** A strip or a letter loses triangles far away like everything else, but goes only when it is smaller than a pixel. Loose letters are not taken for leaves.
+
+Give the part a material of its own, because the key counts for everything that wears the material. If a thing swaps the material with [`paint`](scene-format.md#entity-a-thing), the other one needs the key as well. Leave out the faces on the inner side of a part: on a sheet thinner than 10 cm, those of a sticker on the other side could show through far away. In mirrors and other reflections only the second half holds, there a part can still sink in. `sticker` does not go together with `relief`, `glass` or `veil`.
+
+The model is prepared again once when the key is added or removed. Models without it stay as they are. A part with the key is moved for each corner that is drawn. Models without it pay one comparison per corner.
+
 ## Check it
 
 | Question | |
@@ -576,6 +593,8 @@ The clear coat takes the reflection ray every pixel has anyway, the base coat ta
 | `Material 'x': burns.after has to be above 0, it is 0` | | `after = 0.1` for something that goes up at once |
 | `Material 'x': burns.effect` and the name of an effect | The effect is not in `effects/` and not in the library | `skald effect list fire` |
 | `… already exists and holds other materials, choose another name` | `materials/<name>.toml` is there, but has no table of that name | Another name, or write the table yourself |
+| `Material 'x': sticker keeps a thin part in front of the surface behind it. …` | `sticker` stands beside `relief`, `glass` or `veil` | A material of its own for the thin part |
+| A badge or a strip flickers or disappears further away | The surface behind it gets coarser and rises above it | [`sticker = true`](#parts-close-above-a-surface) in the material of the part |
 | The stone is a mirror, or black like metal | A layer with `set = ""` has `metal = 1` by default | `metal = 0` |
 | A layer does not appear | One condition is never true: they are multiplied. `edge` needs rounded edges, `picture` a `_mask.png`, colours need vertex colours, `wet` and `snow` weather | Remove one after the other until it shows |
 | It appears where it should not | `from` and `to` are the wrong way round: at `from` it is absent | Exchange them |

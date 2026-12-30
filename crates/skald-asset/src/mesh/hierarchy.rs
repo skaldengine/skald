@@ -1,4 +1,11 @@
-use super::{Cluster, MAX_T, MAX_V, Mesh, Vertex, facing::Facing, fill::Fill, holes::hole, parts::missing, rods::Rods};
+use super::{
+    Cluster, MAX_T, MAX_V, Mesh, Vertex,
+    facing::Facing,
+    fill::Fill,
+    holes::hole,
+    parts::{gone, missing},
+    rods::Rods,
+};
 use glam::Vec3;
 use meshopt::{SimplifyOptions, VertexDataAdapter};
 use rayon::prelude::*;
@@ -27,6 +34,7 @@ pub(super) struct Care {
     pub thick: bool,
     pub turned: bool,
     pub rods: bool,
+    pub sticks: bool,
 }
 
 #[derive(Clone)]
@@ -83,7 +91,7 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, care: Care, out: &mu
                 let nodes: Vec<&Node> = g.iter().map(|m| &level[*m]).collect();
                 let plain = rods.apart(&from);
                 let some = plain.as_ref().unwrap_or(&from);
-                let mut made = coarser(&nodes, some, &locks, s, figure);
+                let mut made = coarser(&nodes, some, &locks, s, [figure, care.sticks]);
                 if let Some(c) = &mut made {
                     let to = c.idx();
                     c.err = c.err.max(rods.lost(some, &to) * 1.0001);
@@ -209,7 +217,13 @@ fn around(group: &[&Node]) -> ([f32; 4], f32) {
     ([c.x, c.y, c.z, radius], group.iter().map(|n| n.err).fold(0.0, f32::max))
 }
 
-fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure: bool) -> Option<Coarse> {
+fn coarser(
+    group: &[&Node],
+    merged: &[u32],
+    locks: &[bool],
+    s: &Surface,
+    [figure, sticks]: [bool; 2],
+) -> Option<Coarse> {
     if merged.is_empty() {
         return None;
     }
@@ -242,17 +256,21 @@ fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure:
         let seen = (hole * SEEN).min(radius * 0.5);
         Some(Fewer { idx, err: err.max(seen), torn: seen > err })
     };
-    let mut best = less(if figure { base } else { prune });
-    if best.is_none() && !figure {
+    let whole = figure || sticks;
+    let mut best = less(if whole { base } else { prune });
+    if best.is_none() && !whole {
         best = less(prune | rough);
     }
     let mut best = best?;
-    if best.torn {
+    if best.torn && !sticks {
         best = less(base | rough).filter(|o| o.err < best.err).unwrap_or(best);
     }
     let Fewer { idx: r, mut err, .. } = best;
     if figure {
         err = err.max(missing(merged, &r, s.verts, s.pos_id));
+    }
+    if sticks {
+        err = err.max(gone(merged, &r, s.verts, s.pos_id));
     }
     let err = err.max(before) * 1.0001 + 1e-7;
     Some(Coarse { parts: split(&r, s.vd), sphere, err, moved: vec![], stands: vec![] })

@@ -16,9 +16,11 @@ pub(super) fn bare(res: &Resources, model: &str) -> KindGpu {
     let m = id.map(|i| &res.meshes[i as usize]);
     let clear = m.map_or(0, |m| crate::frame::see(m.clear));
     let own = m.map_or_else(Default::default, |m| res.owned(m.material_names.iter()));
+    let cut = if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 };
+    let sticks = if m.is_some_and(|m| m.sticks) { crate::view::I_STICKER } else { 0 };
     KindGpu {
         mesh: id.unwrap_or(u32::MAX),
-        flags: if m.is_some_and(|m| m.cut) { crate::view::I_CUT } else { 0 } | clear | crate::own::flags(own),
+        flags: cut | sticks | clear | crate::own::flags(own),
         lod_bias: 1.0,
         far: 0.0,
         limit: 1.0,

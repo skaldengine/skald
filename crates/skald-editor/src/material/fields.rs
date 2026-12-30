@@ -16,6 +16,7 @@ const OWN: &[Line] = &[
     ("blend", "Edge between base and second", "Look", Range(0.1, 20.0, "")),
     ("two_sided", "Visible from both sides", "Look", Auto),
     ("cutout", "Picture cuts out the shape", "Look", Auto),
+    ("sticker", "Thin part that stays in front", "Look", Auto),
     ("cloth", "Cloth", "Look", Auto),
     ("fur", "Fur", "Look", Auto),
     ("grain", "Wood grain along each beam", "Look", Auto),
