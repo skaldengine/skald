@@ -1,6 +1,6 @@
-version = "0.3.2"
-what = "release 0.3.2"
-old = '(?<![\d.])0\.(?:2\.2|3\.[01])\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
+version = "0.3.3"
+what = "release 0.3.3"
+old = '(?<![\d.])0\.(?:2\.2|3\.[0-2])\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
 
 [words]
 SIZE = ""

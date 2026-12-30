@@ -68,7 +68,7 @@ impl Cooker {
         Model::open(&self.mesh_files(name).1).with_context(|| format!("piece '{name}'"))
     }
     pub(super) fn shard_info(&self, name: &str) -> Result<MeshInfo> {
-        Model::info(&self.mesh_files(name).1).with_context(|| format!("piece '{name}'"))
+        self.head(&self.mesh_files(name).1).with_context(|| format!("piece '{name}'"))
     }
     pub fn beside_mesh(&self, name: &str) -> Vec<(PathBuf, String)> {
         let all = ["shards", "girth", "weave", "look"].map(|e| (self.beside(name, e), format!("{name}.{e}")));

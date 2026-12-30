@@ -2,6 +2,7 @@ use super::{Assets, Load};
 use crate::files;
 use anyhow::{Result, bail};
 use skald_scene::SceneDesc;
+use skald_work::gather;
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Assets {
@@ -14,11 +15,10 @@ impl Assets {
         if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
     }
     fn no_models(&self, models: &BTreeSet<String>) -> Vec<String> {
-        models
-            .iter()
-            .filter(|m| !self.cook.has_mesh(m))
-            .map(|m| format!("model '{m}'{}", self.cook.deeper(m)))
-            .collect()
+        let all: Vec<&String> = models.iter().collect();
+        let there = gather(all.len(), 64, |part, out| out.extend(all[part].iter().map(|m| self.cook.has_mesh(m))));
+        let miss = all.into_iter().zip(there).filter(|m| !m.1);
+        miss.map(|(m, _)| format!("model '{m}'{}", self.cook.deeper(m))).collect()
     }
     pub fn lacks(&self, models: &BTreeSet<String>) -> Result<Vec<String>> {
         if crate::FLAT {

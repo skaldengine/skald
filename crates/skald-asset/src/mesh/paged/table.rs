@@ -9,9 +9,12 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use bytemuck::{Pod, Zeroable};
 use serde::{Deserialize, Serialize};
+use skald_files::Grip;
 use std::{collections::BTreeMap, io::Write, path::Path};
 
 const MAGIC: &[u8; 4] = b"SKMP";
+pub(super) const HEAD: usize = 4 << 10;
+const SMALL: usize = 64 << 10;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, Debug, PartialEq)]
@@ -63,24 +66,15 @@ pub(super) struct Head {
     blocks: BTreeMap<String, Block>,
 }
 impl Head {
-    pub fn read(path: &Path) -> Result<(Self, u64)> {
+    pub fn read(path: &Path, file: &Grip) -> Result<(Self, u64)> {
         let old = || format!("{}: outdated format, delete the file to cook it again", path.display());
-        let n = skald_files::read_range(path, 0, 8)?;
+        let n = file.range(0, 8)?;
         ensure!(&n[..4] == MAGIC, old());
         let len = u32::from_le_bytes(n[4..].try_into()?) as usize;
-        let head = zstd::decode_all(&skald_files::read_range(path, 8, len)?[..])?;
-        let v: Version = serde_json::from_slice(&head)?;
-        ensure!(v.info.version == MESH_VERSION, old());
-        Ok((serde_json::from_slice(&head).with_context(old)?, 8 + len as u64))
+        let head: Self = serde_json::from_slice(&zstd::decode_all(&file.range(8, len)?[..])?).with_context(old)?;
+        ensure!(head.info.version == MESH_VERSION, old());
+        Ok((head, 8 + len as u64))
     }
-}
-#[derive(Deserialize)]
-struct Version {
-    info: OnlyVersion,
-}
-#[derive(Deserialize)]
-struct OnlyVersion {
-    version: u32,
 }
 
 const OWN: [&str; 15] = [
@@ -158,10 +152,11 @@ impl Model {
     }
 
     pub(super) fn read(path: &Path) -> Result<Self> {
-        let (h, start) = Head::read(path)?;
+        let file = Grip::new(path, SMALL)?;
+        let (h, start) = Head::read(path, &file)?;
         let raw = |n: &str| -> Result<Vec<u8>> {
             let Some(b) = h.blocks.get(n) else { return Ok(vec![]) };
-            let z = skald_files::read_range(path, start.saturating_add(b.at), b.len)?;
+            let z = file.range(start.saturating_add(b.at), b.len)?;
             let v = packed::unpack(&z, b.raw)?;
             ensure!(v.len() == b.raw, "the block '{n}' is damaged");
             Ok(v)

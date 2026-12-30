@@ -130,6 +130,6 @@ impl Cooker {
                 k.starts_with(&format!("{MESH_VERSION}-{st}")) && k.contains("-cloth") == self.cloth(name).is_some()
             })
         });
-        if old { Ok(self.mesh(name)?.info) } else { Model::info(&out).or_else(|_| Ok(self.mesh(name)?.info)) }
+        if old { Ok(self.mesh(name)?.info) } else { self.head(&out).or_else(|_| Ok(self.mesh(name)?.info)) }
     }
 }
