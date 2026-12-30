@@ -9,7 +9,8 @@ def marked(game):
     for f in [*sorted((game / "materials").glob("*.toml")), game / "materials.toml"]:
         if f.is_file():
             known.update(tomllib.loads(f.read_text("utf8")))
-    return [",".join(n for n, m in known.items() if isinstance(m, dict) and m.get(k) is True) for k in ("cutout", "fur")]
+    names = lambda key: ",".join(n for n, m in known.items() if isinstance(m, dict) and m.get(key) is True)
+    return [names("cutout"), names("fur")]
 
 
 def measure(program, game, out):
