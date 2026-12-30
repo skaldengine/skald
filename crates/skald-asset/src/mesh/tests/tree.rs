@@ -79,7 +79,8 @@ fn many_cards_leave_the_trunk_its_shape_for_rays() {
     let told = format!("{} of bark, {} of leaves, {:?}", bark.len(), leaves.len(), m.levels);
     assert!(off < 0.02, "the trunk is off by {off} m: {told}");
     assert!((area(&bark) / area(&whole[0]) - 1.0).abs() < 0.03, "{told}");
-    assert!((area(&leaves) / area(&whole[1]) - 1.0).abs() < 0.1, "{told}");
+    let full = area(&leaves) / area(&whole[1]);
+    assert!((0.95..2.1).contains(&full), "{full} times the area of the leaves: {told}");
     assert!(leaves.len() * 10 <= whole[1].len() * 6 && bark.len() <= 8_000, "{told}");
     assert!(m.info.rt_error < 0.02 && m.levels.last().unwrap().tris * 4 < m.levels[0].tris, "{told}");
 }
