@@ -40,6 +40,11 @@ Pane pane_at(Frame* f, uint id, uint prim, float2 bc) {
     s.n = xform_n(s.i->m0, s.i->m1, s.i->m2, n);
     return s;
 }
+float texels(Pane s, float area, float px) {
+    float per = s.m->a.tile, det = s.u1.x * s.u2.y - s.u2.x * s.u1.y;
+    if ((s.m->flags & M_UV_A) != 0) per *= sqrt(abs(det) / max(area, 1e-9));
+    return clamp(1 / max(px * per, 1e-5), 8, 4096);
+}
 float4 stain(Pane s, float px) {
     float3 t = lerp(float3(1), s.i->tint.rgb, s.i->tint.a);
     if (s.m->glass.textured == 0) return float4(t, 0);

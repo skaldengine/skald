@@ -35,3 +35,4 @@ static const uint T_GLASS_DETAIL = 1u << 27;
 static const uint T_GLASS_COLOURS = 1u << 28;
 static const uint T_GLASS_REST = 1u << 29;
 static const uint T_GLASS_MIRROR = 1u << 30;
+static const uint2 T_GLASS_UNSEEN = uint2(0, 1u << 9);

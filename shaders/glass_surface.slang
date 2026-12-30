@@ -103,9 +103,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px, bool fine = true) {
     if (fine && px < .0015) n += scratch(s.g, a.lp) * smoothstep(.0015, .0003, px);
     Layer l = a.m->a;
     float2 u1 = a.u1, u2 = a.u2;
-    float det = u1.x * u2.y - u2.x * u1.y, per = l.tile;
-    if ((a.m->flags & M_UV_A) != 0) per *= sqrt(abs(det) / max(length(cross(e1, e2)) * sq(i->scale), 1e-9));
-    float wide = clamp(1 / max(px * per, 1e-5), 8, 4096);
+    float det = u1.x * u2.y - u2.x * u1.y, wide = texels(a, length(cross(e1, e2)) * sq(i->scale), px);
     float4 c = stain(a, wide);
     s.col = c.rgb;
     s.lead = c.w;
