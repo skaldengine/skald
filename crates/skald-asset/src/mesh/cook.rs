@@ -45,6 +45,7 @@ impl RawMesh {
             bail!("the mesh contains no triangles");
         }
         let bounds = Bounds::of(&self.vertices);
+        let cover = self.cover(bounds.max - bounds.min);
         let (attrs, weight) = self.surface();
         let mut out =
             Mesh { vertices: self.vertices.clone(), skin: std::mem::take(&mut self.skin), ..Default::default() };
@@ -93,6 +94,7 @@ impl RawMesh {
             rt_error,
             rt_far,
             need,
+            cover,
             morph,
             cards: out.info.cards,
             ground: false,

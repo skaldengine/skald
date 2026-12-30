@@ -7,6 +7,7 @@ use skald_gpu::{Image, ImageDesc, Loader, vk};
 pub struct TexSet {
     pub ids: [u32; 3],
     pub mean: [f32; 3],
+    pub solid: f32,
     pub mean_rough: f32,
     pub mean_metal: f32,
     pub px: u32,
@@ -31,6 +32,7 @@ impl TexSet {
         Self {
             ids,
             mean: [t[0].mean[0], t[0].mean[1], t[0].mean[2]],
+            solid: t[0].mean[3],
             mean_rough: t[2].mean[1],
             mean_metal: t[2].mean[2],
             px: t[0].size[0].max(t[0].size[1]),

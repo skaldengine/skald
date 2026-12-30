@@ -9,6 +9,7 @@ mod rock;
 mod sight;
 mod slots;
 mod stream;
+mod tuft;
 
 pub(crate) use look::LandGpu;
 pub use look::{GroundLook, LandLook, TurfLook};

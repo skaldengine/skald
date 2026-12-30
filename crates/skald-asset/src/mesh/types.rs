@@ -60,6 +60,8 @@ pub struct MeshInfo {
     pub rt_far: u32,
     pub need: Vec<(f32, u32)>,
     #[serde(default)]
+    pub cover: Vec<[f32; 2]>,
+    #[serde(default)]
     pub morph: Option<MorphInfo>,
 }
 impl MeshInfo {

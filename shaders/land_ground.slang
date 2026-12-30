@@ -84,11 +84,12 @@ float land_ground(inout Work w, VOut v, View<LandLook> l, float part[8], float m
         if (i == 1) q = saturate(q + torn * q * (1 - q));
         if (i > 0 && !peeks(w.s.height, q, 1 / g.x)) continue;
         Surf s = land_layer(m.a, w, p, g.z > 0);
+        float light = lum(s.base) / max(lum(m.mean), 1e-3);
         if (g.z > 0) land_rock(s, p, w.n, foot_of(w.wx, w.wy));
 #ifdef OWN
         float3 glow = own_ground(w, v.world, l.ids[k[i]], s);
 #endif
-        float turf = far_turf(s, w, l, k[i]);
+        float turf = far_turf(s, w, l, k[i], light);
         float t = i == 0 ? 1 : height_blend(w.s.height, s.height, q, 1 / g.x);
         if (i == 0)
             w.s = s;

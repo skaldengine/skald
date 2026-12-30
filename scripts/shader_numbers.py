@@ -9,6 +9,7 @@ OPTIONS = "-entry numbers -stage compute -target cpp -warnings-disable 39001,410
 STEPS = 101
 COVERS = [f"{cover} in {place} surroundings" for cover in ("dirt", "film", "steel") for place in ("dark", "bright")]
 ROWS = ("houses without a gap", "a gap between two houses", "the end of the row", "houses behind the river")
+TURF = ("a thick meadow", "litter that lies flat", "a few blades")
 HOST = """#include <vector>
 #include <cstdio>
 #include "numbers.cpp"
@@ -107,8 +108,29 @@ def water():
     return wrong
 
 
+def turf():
+    wrong, seen = [], {}
+    for name, row in zip(TURF, numbers("turf", len(TURF))):
+        covers, contrast = [r[0] for r in row], [r[1] for r in row]
+        seen[name] = covers
+        print(f"{name:29}", *(f"{m} m: {covers[m - 2]:.0%} ({contrast[m - 2]:.2f})" for m in (5, 10, 20, 30, 60, 100)))
+        jump = max(abs(a - b) for a, b in zip(covers, covers[1:]))
+        if jump > 0.08:
+            wrong.append(f"{name}: within one metre it covers {jump:.0%} more, which draws a ring")
+        if min(contrast) < 1.6:
+            wrong.append(f"{name}: of a contrast of 3 on the ground only {min(contrast):.2f} is left")
+    meadow, litter, few = (seen[n] for n in TURF)
+    if meadow[58] < 0.9:
+        wrong.append(f"a thick meadow covers only {meadow[58]:.0%} of the ground at 60 m")
+    if max(litter) > 0.75 or litter[18] > 0.6:
+        wrong.append(f"litter covers {litter[18]:.0%} at 20 m and up to {max(litter):.0%}")
+    if few[28] > 0.4:
+        wrong.append(f"a few blades cover {few[28]:.0%} of the ground at 30 m")
+    return wrong
+
+
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    faults = paint() + water()
+    faults = paint() + water() + turf()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))
