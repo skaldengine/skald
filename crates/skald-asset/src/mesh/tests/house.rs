@@ -1,19 +1,19 @@
 use super::cut;
-use crate::mesh::{RawMesh, Vertex, hierarchy::Surface, holes::hole, pack_normal};
+use crate::mesh::{Mesh, RawMesh, Vertex, hierarchy::Surface, holes::hole, pack_normal, unpack_normal};
 use glam::Vec3;
 use meshopt::VertexDataAdapter;
 
 const SIZE: Vec3 = Vec3::new(22.0, 10.0, 11.0);
 
-fn quad(m: &mut RawMesh, p: [Vec3; 4]) {
+fn quad(m: &mut RawMesh, p: [Vec3; 4], material: u32) {
     let i = m.vertices.len() as u32;
     let normal = pack_normal((p[1] - p[0]).cross(p[2] - p[0]).normalize());
     m.vertices.extend(p.map(|p| Vertex { pos: p.into(), normal, ..Default::default() }));
     m.indices.extend([i, i + 1, i + 2, i, i + 2, i + 3]);
-    m.tri_material.extend([0, 0]);
+    m.tri_material.extend([material; 2]);
 }
 
-fn facade(m: &mut RawMesh, along: Vec3, columns: usize) {
+fn facade(m: &mut RawMesh, along: Vec3, columns: usize, pane: u32) {
     let (out, half) = (along.cross(Vec3::Y), SIZE * 0.5);
     let (long, deep) = (along.abs().dot(SIZE), out.abs().dot(half));
     let (wide, high) = (long / columns as f32, SIZE.y / 3.0);
@@ -23,7 +23,8 @@ fn facade(m: &mut RawMesh, along: Vec3, columns: usize) {
         let (x1, y1) = (x + wide, y + high);
         let (a, b, low, top) = (x + (wide - 1.3) * 0.5, x + (wide + 1.3) * 0.5, y + 0.9, y + 2.6);
         let mut flat = |x: f32, y: f32, x1: f32, y1: f32, z: f32| {
-            quad(m, [at(x, y, z), at(x1, y, z), at(x1, y1, z), at(x, y1, z)]);
+            let material = if z < 0.0 { pane } else { 0 };
+            quad(m, [at(x, y, z), at(x1, y, z), at(x1, y1, z), at(x, y1, z)], material);
         };
         flat(x, y, x1, low, 0.0);
         flat(x, top, x1, y1, 0.0);
@@ -33,7 +34,7 @@ fn facade(m: &mut RawMesh, along: Vec3, columns: usize) {
         let round = [(a, low), (b, low), (b, top), (a, top)];
         for i in 0..4 {
             let ((p, q), (r, s)) = (round[i], round[(i + 1) % 4]);
-            quad(m, [at(p, q, 0.0), at(r, s, 0.0), at(r, s, -0.16), at(p, q, -0.16)]);
+            quad(m, [at(p, q, 0.0), at(r, s, 0.0), at(r, s, -0.16), at(p, q, -0.16)], 0);
         }
     }
 }
@@ -54,22 +55,59 @@ fn open(tris: &[[[f32; 3]; 3]]) -> f32 {
     open as f32 / all as f32
 }
 
+fn house(pane: u32) -> RawMesh {
+    let mut m = RawMesh { materials: vec!["wall".into(), "pane".into()], ..Default::default() };
+    facade(&mut m, Vec3::X, 9, pane);
+    facade(&mut m, Vec3::NEG_X, 9, pane);
+    facade(&mut m, Vec3::Z, 4, pane);
+    facade(&mut m, Vec3::NEG_Z, 4, pane);
+    let (x, y, z) = (SIZE.x * 0.5, SIZE.y, SIZE.z * 0.5);
+    quad(&mut m, [Vec3::new(-x, y, z), Vec3::new(x, y, z), Vec3::new(x, y, -z), Vec3::new(-x, y, -z)], 0);
+    m
+}
+
+fn turned(m: &Mesh, error: f32) -> f32 {
+    let (mut all, mut wrong) = (0.0, 0.0);
+    for c in m.clusters.iter().filter(|c| c.in_cut(error)) {
+        for v in (0..c.tris()).map(|t| m.corners(c, t).map(|i| m.vertices[i as usize])) {
+            let p = v.map(|v| Vec3::from(v.pos));
+            let n = (p[1] - p[0]).cross(p[2] - p[0]);
+            let off = v.iter().any(|v| unpack_normal(v.normal).dot(n.normalize_or_zero()) < 0.5);
+            all += n.length();
+            wrong += if off { n.length() } else { 0.0 };
+        }
+    }
+    wrong / all
+}
+
+#[test]
+fn many_panes_of_their_own_material_are_no_leaves() {
+    let (mut m, one) = (house(1), house(1));
+    for k in 1..4 {
+        let first = m.vertices.len() as u32;
+        let moved = |v: &Vertex| Vertex { pos: [v.pos[0] + 40.0 * k as f32, v.pos[1], v.pos[2]], ..*v };
+        m.vertices.extend(one.vertices.iter().map(moved));
+        m.indices.extend(one.indices.iter().map(|i| i + first));
+        m.tri_material.extend(&one.tri_material);
+    }
+    let m = m.cook(&[], &[]).unwrap();
+    for error in [0.4, 0.8, 1.2, 1.6, 2.0] {
+        let far = open(&cut(&m, error));
+        assert!(far < 0.02, "{error} m allowed: {:.1} % open", far * 100.0);
+    }
+}
+
 #[test]
 fn a_house_far_away_has_no_holes_where_its_windows_are() {
-    let mut m = RawMesh { materials: vec!["wall".into()], ..Default::default() };
-    facade(&mut m, Vec3::X, 9);
-    facade(&mut m, Vec3::NEG_X, 9);
-    facade(&mut m, Vec3::Z, 4);
-    facade(&mut m, Vec3::NEG_Z, 4);
-    let (x, y, z) = (SIZE.x * 0.5, SIZE.y, SIZE.z * 0.5);
-    quad(&mut m, [Vec3::new(-x, y, z), Vec3::new(x, y, z), Vec3::new(x, y, -z), Vec3::new(-x, y, -z)]);
-    let m = m.cook(&[], &[]).unwrap();
+    let m = house(0).cook(&[], &[]).unwrap();
     let whole = cut(&m, 0.0);
     assert_eq!(open(&whole), 0.0);
     for error in [0.4, 0.8, 1.2, 1.6, 2.0] {
         let far = cut(&m, error);
         let open = open(&far);
         assert!(open < 0.02, "{error} m allowed: {:.1} % open, {} triangles", open * 100.0, far.len());
+        let turned = turned(&m, error);
+        assert!(turned < 0.02, "{error} m allowed: {:.1} % of the walls are lit from the side", turned * 100.0);
     }
     let last = cut(&m, m.info.radius * 4.0).len();
     assert!(last * 2 < whole.len(), "{last} of {} triangles from very far away", whole.len());
@@ -92,7 +130,7 @@ fn a_hole_is_as_wide_as_what_one_sees_through_it() {
     let mut m = RawMesh::default();
     let mut tile = |x: f32, y: f32, z: f32| {
         let p = Vec3::new(x, y, z);
-        quad(&mut m, [p, p + Vec3::X, p + Vec3::X + Vec3::Y, p + Vec3::Y]);
+        quad(&mut m, [p, p + Vec3::X, p + Vec3::X + Vec3::Y, p + Vec3::Y], 0);
     };
     for k in 0..64 {
         tile((k % 8) as f32, (k / 8) as f32, 0.0);

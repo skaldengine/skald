@@ -21,6 +21,11 @@ pub(super) fn tufts(idx: &[u32], pos_id: &[u32]) -> Option<Vec<Vec<u32>>> {
     (parts.len() > 200 && small).then_some(parts)
 }
 
+pub(super) fn set_in(parts: &[Vec<u32>], pos_id: &[u32], fixed: &[bool]) -> bool {
+    let held = |p: &&Vec<u32>| p.iter().all(|i| fixed[pos_id[*i as usize] as usize]);
+    parts.iter().filter(held).count() * 2 > parts.len()
+}
+
 pub(super) fn loose(idx: &[u32], pos_id: &[u32]) -> Vec<Vec<u32>> {
     fn root(up: &mut [u32], mut i: u32) -> u32 {
         while up[i as usize] != i {

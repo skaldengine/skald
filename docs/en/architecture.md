@@ -740,7 +740,7 @@ Films, tests and `skald listen` run the same mixer without a device, step by ste
 
 ## Assets and formats
 
-Source files are looked up in the game folder, then in `cache/art`, then in `assets`. Cooked files are in `cache/cooked/<game>` if they come from the game folder, otherwise in `cache/cooked`. A cooked file is reused as long as the format version, size and modification time of its source match.
+Source files are looked up in the game folder, then in `cache/art`, then in `assets`. Cooked files are in `cache/cooked/<game>` if they come from the game folder, otherwise in `cache/cooked`. A cooked file is reused as long as the format version, size and modification time of its source match. When an update changes the rules for models, `skald build` and whatever draws a model cook it once more. `skald check` reads only names and sizes and is content with the older one.
 
 ### `.skraw`: source mesh
 
