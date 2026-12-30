@@ -35,6 +35,7 @@ impl Sower {
             detail: g.detail,
             wind: true,
             rt: false,
+            rt_detail: 1.0,
             grass: true,
             reach: 0.3,
         };
@@ -44,6 +45,7 @@ impl Sower {
             detail: k.detail,
             wind: k.wind,
             rt: k.rt,
+            rt_detail: k.rt_detail,
             grass: false,
             reach: k.berth(),
         };
@@ -99,4 +101,23 @@ fn shade(d: &PlantDesc, hue: f32, variation: f32) -> Option<[f32; 3]> {
     let (warm, light) = ((hue * 2.0 - 1.0) * d.vary, ((variation * 5.37).fract() * 2.0 - 1.0) * d.vary);
     let c = mix * (1.0 + 0.4 * light) * Vec3::new(1.0 + 0.35 * warm, 1.0 + 0.1 * warm, 1.0 - 0.4 * warm);
     Some(c.max(Vec3::ZERO).to_array())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use skald_land::{Sources, desc::LandDesc};
+    #[test]
+    fn a_plant_says_how_fine_its_shape_for_rays_is() {
+        let text = "size = 256\nbase = 5\n[[ground]]\nname = \"meadow\"\nmaterial = {}\n[[biome]]\nfile = \"wood\"\n";
+        let wood = "[[plant]]\nname = \"fir\"\nmodels = [\"a\", \"b\"]\nrt_detail = 0.05\n\
+                    [[plant]]\nname = \"bush\"\nmodels = [\"c\"]\n[[grass]]\nmodels = [\"g\"]\n";
+        let desc = LandDesc::parse(&[("lands/l.toml".into(), text.into())]).unwrap();
+        let land = Land::new(desc, &Sources { read: &|_| anyhow::bail!("no files"), keep: None }).unwrap();
+        let flora = Flora::new(&land, |_| Ok(wood.into())).unwrap();
+        let sorts = Sower::new(Arc::new(land), Arc::new(flora)).sorts();
+        let mut all: Vec<_> = sorts.iter().map(|s| (s.model.as_str(), s.rt_detail)).collect();
+        all.sort_by_key(|s| s.0);
+        assert_eq!(all, [("a", 0.05), ("b", 0.05), ("c", 1.0), ("g", 1.0)]);
+    }
 }

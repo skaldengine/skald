@@ -38,6 +38,7 @@ pub struct ScatterDesc {
     pub wind: bool,
     pub collide: f32,
     pub rt: bool,
+    pub rt_detail: f32,
     pub far: f32,
 }
 impl Default for ScatterDesc {
@@ -71,6 +72,7 @@ impl Default for ScatterDesc {
             wind: false,
             collide: 0.0,
             rt: true,
+            rt_detail: 1.0,
             far: 0.0,
         }
     }

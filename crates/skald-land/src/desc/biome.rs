@@ -52,6 +52,8 @@ pub struct PlantDesc {
     pub wind: bool,
     #[serde(default = "yes")]
     pub rt: bool,
+    #[serde(default = "one")]
+    pub rt_detail: f32,
     #[serde(default = "far")]
     pub far: f32,
     #[serde(default = "one")]

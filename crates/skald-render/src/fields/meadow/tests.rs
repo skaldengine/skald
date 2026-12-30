@@ -61,8 +61,16 @@ fn a_house_hides_only_what_is_under_it() {
 }
 #[test]
 fn a_block_knows_how_far_it_is_seen() {
-    let sort =
-        |far: f32, grass: bool| Sort { model: "fir".into(), far, detail: 1.0, wind: true, rt: true, grass, reach: 1.0 };
+    let sort = |far: f32, grass: bool| Sort {
+        model: "fir".into(),
+        far,
+        detail: 1.0,
+        wind: true,
+        rt: true,
+        rt_detail: 1.0,
+        grass,
+        reach: 1.0,
+    };
     let one = |kind: usize| Seed::new(Vec3::ZERO, Quat::IDENTITY, 1.0, kind, 0.5);
     let s = Soil::new(&[sort(60.0, true), sort(300.0, false), sort(90.0, false)]);
     assert_eq!(s.far(&[one(0), one(0)]), -60.0);

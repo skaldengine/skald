@@ -74,7 +74,7 @@ pub(crate) use mirror::Mirror;
 pub use passes::{Common, Passes, RayPasses};
 pub(crate) use portraits::Portraits;
 pub use rare::Rare;
-pub(crate) use rays::{Found, Look, One, Rays, See, mark};
+pub(crate) use rays::{Found, Look, One, Rays, See, mark, rough};
 pub use sieve::Counts;
 pub use snap::SNAP;
 pub use targets::{Inner, RayImages, Targets, Want};

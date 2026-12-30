@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     I_WIND, View,
-    frame::{Found, Look, One, Rays, See, see},
+    frame::{Found, Look, One, Rays, See, rough, see},
     gpu_types::{InstanceGpu, rows},
     own::{self, Owned},
     view::{I_MOVED, I_UNSEEN},
@@ -92,11 +92,14 @@ impl<'a> Sort<'a> {
     }
     fn style(&self, kind: u16) -> Style {
         match self.field {
-            Some(Field { looks: l, .. }) => Style { far: l.far, uneven: 0.6, sight: 0.0, wind: l.wind, rt: l.rt },
+            Some(Field { looks: l, .. }) => {
+                Style { far: l.far, uneven: 0.6, sight: 0.0, wind: l.wind, rt: l.rt, rough: rough(l.rt_detail) }
+            }
             None => {
                 let s = &self.sorts[kind as usize];
                 let sight = if s.grass { 0.0 } else { s.far };
-                Style { far: s.far * self.limit, uneven: far::uneven(s.far), sight, wind: s.wind, rt: s.rt }
+                let (far, uneven) = (s.far * self.limit, far::uneven(s.far));
+                Style { far, uneven, sight, wind: s.wind, rt: s.rt, rough: rough(s.rt_detail) }
             }
         }
     }
@@ -108,6 +111,7 @@ struct Style {
     sight: f32,
     wind: bool,
     rt: bool,
+    rough: f32,
 }
 
 #[derive(Default)]
@@ -220,7 +224,7 @@ impl Patch {
                 ..bytemuck::Zeroable::zeroed()
             };
             let far = l.is_far(mesh, x.w_axis.truncate(), scale);
-            let see = See { flags, rt: style.rt, casts: style.rt, far, rough: 1.0, thin: false };
+            let see = See { flags, rt: style.rt, casts: style.rt, far, rough: style.rough, thin: false };
             found.parts(l, &One { mesh, x, scale, row: self.rows.len() as u32, who: 0, see }, &mut own);
             self.rows.push(own);
         }
@@ -230,5 +234,50 @@ impl Patch {
             shelf.give(self.seat.take());
             self.seat = shelf.take(self.rows.len());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Looks;
+    #[test]
+    fn copies_and_plants_say_how_rough_rays_may_see_them() {
+        let sort = |rt_detail: f32| meadow::Sort {
+            model: "fir".into(),
+            far: 90.0,
+            detail: 1.0,
+            wind: true,
+            rt: true,
+            rt_detail,
+            grass: false,
+            reach: 1.0,
+        };
+        let sorts = [sort(1.0), sort(0.05)];
+        let rough = |field: Option<&Field>, kind: u16| {
+            let s = Sort {
+                key: 0,
+                seeds: &[],
+                blocks: &[],
+                most: &[],
+                field,
+                sorts: &sorts,
+                kinds: &[],
+                limit: 1.0,
+                seen: 1.0,
+                far: 0.0,
+                all: None,
+                meshes: &[],
+                own: &[],
+                sign: 0,
+                snow: 0.0,
+                least: 0.0,
+            };
+            s.style(kind).rough
+        };
+        let field = |looks: Looks| Field::new(looks, vec![], &[]);
+        assert_eq!([0, 1].map(|k| rough(None, k)), [1.0, 20.0]);
+        assert_eq!(rough(Some(&field(Looks::default())), 0), 1.0);
+        assert_eq!(rough(Some(&field(Looks { rt_detail: 0.05, ..Default::default() })), 0), 20.0);
     }
 }

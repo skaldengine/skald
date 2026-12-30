@@ -716,6 +716,7 @@ Without `collide` the copies are not entities: they cost no time on the processo
 | `wind` | false | |
 | `collide` | 0 | Collision radius at scale 1, 0 = none. The collider is an upright capsule. |
 | `rt` | true | Visible to rays. Turn it off for grass and small debris. |
+| `rt_detail` | 1 | How fine the mesh for rays is, as for [entities](#entity-a-thing). 0.05 to 0.1 is enough for trees. |
 | `far` | 0 | The copies thin out up to this distance in metres, beyond it there are none. 0 = no limit |
 
 ```toml

@@ -75,13 +75,19 @@ impl Seed {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Looks {
     pub models: Vec<String>,
     pub snow: f32,
     pub far: f32,
     pub wind: bool,
     pub rt: bool,
+    pub rt_detail: f32,
+}
+impl Default for Looks {
+    fn default() -> Self {
+        Self { models: vec![], snow: 0.0, far: 0.0, wind: false, rt: false, rt_detail: 1.0 }
+    }
 }
 #[derive(Clone)]
 pub struct Field {

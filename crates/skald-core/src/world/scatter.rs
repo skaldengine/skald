@@ -49,7 +49,8 @@ impl World {
         if all.is_empty() {
             return None;
         }
-        let looks = Looks { models: s.models.clone(), snow: s.snow, far: s.far, wind: s.wind, rt: s.rt };
+        let (models, rt_detail) = (s.models.clone(), s.rt_detail);
+        let looks = Looks { models, snow: s.snow, far: s.far, wind: s.wind, rt: s.rt, rt_detail };
         let sizes: Vec<f32> = s.models.iter().map(|m| self.reach_of(m)).collect();
         let seeds = all.par_iter().map(|p| Seed::new(p.pos, p.rot, p.scale, p.model, p.variation)).collect();
         let field = Field::new(looks, seeds, &sizes);
@@ -90,7 +91,8 @@ impl World {
         (e.pos, e.rot, e.scale) = (p.pos, p.rot, Vec3::splat(p.scale));
         e.snow = s.snow * (0.55 + 0.6 * p.variation);
         e.far = s.far * (0.4 + 0.6 * p.variation);
-        (e.wind, e.variation, e.rt) = (s.wind, p.variation, s.rt);
+        (e.wind, e.variation) = (s.wind, p.variation);
+        (e.rt, e.rt_detail) = (s.rt, s.rt_detail);
         e.prev = e.xform();
         e.body = Some(Body { desc: d.clone(), mass: 0.0, on: true, at: (e.pos, e.rot, e.scale), rode: (e.pos, e.rot) });
         self.phys.fixed(id, d, "", p.pos, Quat::IDENTITY, Vec3::splat(p.scale))
