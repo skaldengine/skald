@@ -12,7 +12,7 @@ LIFT = [
     {"await": "The game is up to date"}, {"settle": 120}, {"miss": "The game could not be loaded"},
 ]
 
-NOTHING = "Nothing selected. Click something in the picture or in the hierarchy"
+NOTHING = "Nothing selected"
 OPEN = [
     {"settle": 60}, {"await": NOTHING}, {"settle": 120}, {"wait": 300},
     {"miss": "Bring the game up to date"}, {"miss": "The game could not be loaded"},
