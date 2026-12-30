@@ -4,7 +4,6 @@ mod known;
 mod model;
 mod open;
 mod states;
-mod steps;
 mod waters;
 
 pub use known::Reads;

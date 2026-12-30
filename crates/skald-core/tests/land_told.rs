@@ -1,8 +1,8 @@
 #[allow(dead_code)]
 mod support;
 
-use skald_core::{assets::Assets, land::Reads, script::Game};
-use std::{fs::File, sync::Arc};
+use skald_core::{assets::Assets, files::Workspace, land::Reads, script::Game};
+use std::{fs::File, sync::Arc, time::Duration};
 use support::{game, place, run};
 
 const LAND: &str = "size = 256\nbase = 5\nhorizon = 0\n[[ground]]\nname = \"soil\"\nmaterial = { set = \"clay\" }\n";
@@ -120,4 +120,67 @@ fn many_zones_read_the_description_once() {
     run(&mut g, &a, 500);
     let (came, [texts, parsed]) = (here(&g), since(&a, before));
     assert!(came > 0 && parsed == 0 && texts as usize <= ZONES, "{came} zones came, {texts} texts, {parsed} parsed");
+}
+#[test]
+fn lists_are_held_for_one_reload_and_no_longer() {
+    let mut a = game("told_held", &[("lands/l.toml", LAND)]);
+    let write = |set: &str| write("told_held", "lands/l.toml", LAND.replace("clay", set));
+    let lists = a.hold_lists();
+    let inner = a.hold_lists();
+    assert_eq!(sets(&a), "land_l_soil clay");
+    write("sand");
+    drop(inner);
+    assert_eq!(sets(&a), "land_l_soil clay", "one reload sees one state");
+    a.reread().unwrap();
+    assert_eq!(sets(&a), "land_l_soil sand", "other packages, other lists");
+    let copy = a.clone();
+    drop(lists);
+    write("rock");
+    assert_eq!((sets(&a), sets(&copy)), ("land_l_soil rock".into(), "land_l_soil rock".into()));
+}
+#[test]
+fn a_reload_ends_like_a_fresh_start_and_does_not_read_the_land_for_every_zone() {
+    let zone = |k: usize| format!("[[zone]]\nscene = \"yard\"\npos = [{}, 5, 90]\nsize = [2, 2]\nnear = 40\n", 80 + k);
+    let scene = |fov: u32| {
+        let zones: String = (0..ZONES).map(|k| zone(k % 4)).collect();
+        format!("land = \"l\"\n[camera]\npos = [80, 9, 90]\nfov = {fov}\n{zones}")
+    };
+    let files = [
+        ("game.toml", "title = \"t\"\nstart = \"s\"\nload = \"scene\"\n"),
+        ("lands/l.toml", LAND),
+        ("shaders/ink.slang", INK),
+        ("scenes/s.toml", &scene(50)[..]),
+        ("scenes/yard.toml", YARD),
+        ("scripts/s.luau", "function tick() cam.pos += v3(0.1, 0, 0) end"),
+    ];
+    let mut a = game("told_reload", &files);
+    let mut old = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut old, &a, 5);
+    write("told_reload", "scenes/s.toml", scene(70));
+
+    let before = a.land_reads();
+    let lists = a.hold_lists();
+    a.reread().unwrap();
+    a.models_for("s").unwrap();
+    let mats = a.materials().unwrap();
+    a.needs_with("s", &[], &mats).unwrap();
+    let zones: Vec<String> = old.world.borrow().zones.iter().map(|z| z.desc.scene.clone()).collect();
+    zones.iter().for_each(|z| drop(a.needs_with(z, &[], &mats).unwrap()));
+    let new = old.resimulate(&a, 5, Duration::MAX).unwrap();
+    drop(lists);
+    let [texts, parsed] = since(&a, before);
+    assert!((texts as usize) < ZONES / 2 && parsed == 0, "{texts} texts, {parsed} parsed");
+
+    let mut b = Assets::open(&Workspace::flat(place("told_reload")), "t").unwrap();
+    b.models = a.models.clone();
+    let mut fresh = Game::new(&b, "s", Default::default()).unwrap();
+    run(&mut fresh, &b, 5);
+    let state = |g: &Game| {
+        let w = g.world.borrow();
+        let all = w.entities.iter().map(|e| format!("{} {:?} {:?} {:?}", e.id, e.pos, e.rot, w.whence(e)));
+        (w.zone_count().here, w.cam.fov, format!("{:?}", w.cam.pos), all.collect::<Vec<_>>())
+    };
+    assert_eq!(state(&new), state(&fresh));
+    assert_eq!(state(&new).0, ZONES);
+    assert_ne!(state(&new).1, state(&old).1, "the change has arrived");
 }

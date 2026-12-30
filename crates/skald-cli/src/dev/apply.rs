@@ -11,6 +11,7 @@ use crate::{
 };
 use anyhow::Result;
 use serde_json::{Value, json};
+use skald_work::Steps;
 use std::{collections::BTreeSet, time::Instant};
 
 struct Snapshot {
@@ -33,14 +34,17 @@ impl Dev {
         cooked: Vec<Cooked>,
         files: Vec<String>,
     ) -> Result<()> {
-        let t = Instant::now();
+        let (t, mut steps) = (Instant::now(), Steps::new());
         let ms = || t.elapsed().as_secs_f32() * 1000.0;
         let blind = s.e.gpu.is_paper();
         let visual = !self.light && !blind && (!cooked.is_empty() || kinds.iter().any(|k| *k != Kind::Sound));
         let before = if visual { drawn(self.snapshot(s))?.ok() } else { None };
+        steps.done("picture before");
         let mut errors = self.install(s, &kinds, cooked);
+        steps.done("change");
         s.banner = (!errors.is_empty()).then(|| errors.join("\n"));
         let after = if visual { Some(drawn(self.snapshot(s))?) } else { None };
+        steps.done("picture after");
         if let Some(Err(why)) = &after
             && !errors.contains(why)
         {
@@ -60,6 +64,9 @@ impl Dev {
         std::fs::write(self.dir.join("change.json"), serde_json::to_vec_pretty(&rep)?)?;
         if errors.is_empty() {
             log::info!("Reloaded: {text} ({:.0} ms)", ms());
+            if steps.is_long() {
+                log::info!("The reload took {steps}");
+            }
         } else {
             errors.iter().for_each(|e| log::error!("{e}"));
         }

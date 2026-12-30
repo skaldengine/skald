@@ -201,6 +201,7 @@ impl Assets {
     pub fn reread(&mut self) -> Result<()> {
         self.folder.reread()?;
         self.cook.repack(self.folder.packs.clone());
+        self.forget_lists();
         Ok(())
     }
     pub fn characters(&self) -> Result<Vec<String>> {
