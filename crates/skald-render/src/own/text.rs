@@ -1,7 +1,7 @@
 mod check;
 mod game;
 
-use super::{Does, Shelf, prove::CHECK};
+use super::{Does, Shelf, parse::asks_road, prove::CHECK};
 use anyhow::Result;
 use check::check;
 use game::game;
@@ -37,8 +37,9 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     own.made.insert(GAME.into(), game(shelf)?);
     let any = |f: fn(Does) -> bool| shelf.shaders.iter().any(|s| f(s.does));
     let stick = any(|d| d.decal);
+    let road = shelf.sources.values().any(|(t, _)| asks_road(t));
     let mut head = String::new();
-    for (on, word) in [(stick, "OWN_DECALS"), (any(|d| d.moves), "OWN_MOVES")] {
+    for (on, word) in [(stick, "OWN_DECALS"), (any(|d| d.moves), "OWN_MOVES"), (road, "OWN_ROAD")] {
         if on {
             head += &format!("#define {word}\n");
         }
@@ -156,6 +157,13 @@ mod tests {
         let at = game.find("bool own_plain").unwrap();
         assert_eq!(game[at..].split("\n}").next().unwrap().matches("return true;").count(), 1);
         assert!(!game.contains("#pragma rays"));
+    }
+    #[test]
+    fn only_a_shader_that_asks_for_marks_reads_them() {
+        const PLAIN: &str = "void surface(inout Surface s, Point p, Values v) { s.rough = 1; } // p.rubber";
+        const ROAD: &str = "void surface(inout Surface s, Point p, Values v) { s.color *= 1 - p.rubber; }";
+        let reads = |all| own(all).made["own_resolve.slang"].contains("#define OWN_ROAD");
+        assert!(!reads([PLAIN; 2]) && reads([PLAIN, ROAD]));
     }
     #[test]
     fn the_step_of_a_land_knows_only_what_its_grounds_wear() {

@@ -21,6 +21,8 @@ struct Point {
     float3 at;
     bool ray;
     bool back;
+    float rubber;
+    float dry;
 
     float3 rest;
     float3 tangent, across;

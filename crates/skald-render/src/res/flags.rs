@@ -95,8 +95,8 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         "teeth" => TEETH,
         "eye" => EYE,
         "hair" => HAIR,
-        "road" if d.b.is_some() => ROAD,
-        "road" => bail!("Material '{name}': special = \"road\" needs a layer b, the rubber on the road"),
+        "road" if d.b.is_some() || d.shader.is_some() => ROAD,
+        "road" => bail!("Material '{name}': special = \"road\" needs a layer b, the rubber on the road, or a shader"),
         x => bail!(
             "Material '{name}': unknown special '{x}'. Allowed: terrain, runes, gem, ember, mountain, skin, teeth, \
              eye, hair, road, paint"
@@ -187,6 +187,15 @@ mod tests {
             let says = of(wrong).unwrap_err().to_string();
             assert!(says.starts_with("Material 'road': rain = ") && says.contains("from 0 (stays dry) to 1"), "{says}");
         }
+    }
+    #[test]
+    fn a_road_needs_its_rubber_or_a_shader() {
+        let of = |d: MaterialDesc| flags("road", &MaterialDesc { special: "road".into(), ..d });
+        assert!(of(MaterialDesc::default()).unwrap_err().to_string().contains("or a shader"));
+        let shader = of(MaterialDesc { shader: Some("asphalt".into()), ..Default::default() }).unwrap();
+        assert_eq!(shader & (ROAD | OWN | SECOND), ROAD | OWN);
+        let layer = of(MaterialDesc { b: Some(LayerDesc::default()), ..Default::default() }).unwrap();
+        assert_eq!(layer & (ROAD | OWN | SECOND), ROAD | SECOND);
     }
     #[test]
     fn only_terrain_ages_unless_told_otherwise() {

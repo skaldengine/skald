@@ -5,6 +5,7 @@ macro_rules! files {
 }
 pub const READY: &[(&str, &str)] = files!(
     "afterimage",
+    "asphalt",
     "bricks",
     "circuit",
     "comic",

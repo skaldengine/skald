@@ -40,7 +40,7 @@ void object(inout Work w, VOut v) {
     if (RICH && (w.m.flags & M_FABRIC) != 0) fabric_base(w, v);
     float crag = 0;
     if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) crag = mountain(w, v);
-    if ((w.m.flags & M_ROAD) != 0) road(w, v);
+    if ((w.m.flags & M_ROAD) != 0 && (w.m.flags & M_LAYER_B) != 0) road(w, v);
     if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
     if (RICH && w.m.stack_n > 0) stack(w, v);
 #ifdef OWN

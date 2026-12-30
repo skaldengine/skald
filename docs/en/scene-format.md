@@ -850,7 +850,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `runes` | Engraved blade. Layer `b` holds the engraving mask, `glow` lets light run along it. |
 | `gem` | Refracting stone with inner light |
 | `ember` | Glowing cracks that move slowly |
-| `road` | A race track: layer `b` is the rubber that tyres leave on it while the game runs. See [Racing](racing.md) |
+| `road` | A race track: layer `b` is the rubber that tyres leave on it while the game runs. With a `shader` it may be missing, [the shader gets the marks](shaders.md#on-a-race-track). See [Racing](racing.md) |
 | `skin`, `eye`, `hair`, `teeth` | See [Faces](faces.md#materials) |
 | `paint` | Lacquered metal: soft base coat with flakes below a mirroring clear coat, see [Car paint](materials.md#car-paint) |
 
