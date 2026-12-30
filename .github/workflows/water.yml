@@ -8,6 +8,7 @@ on:
       - scripts/ci/draw_water.py
       - crates/skald-render/src/frame/water/**
       - shaders/water*.slang
+      - crates/skald-gpu/src/pipeline/tables/**
 permissions:
   contents: read
 concurrency:
@@ -42,6 +43,8 @@ jobs:
             tests-Linux-${{ steps.tools.outputs.rust }}-
       - run: python3 scripts/ci/stamp.py restore
       - run: cargo build --locked --profile fast -p skald-cli
+      - name: A shader with tables, before and after
+        run: cargo test --locked --profile fast -p skald-gpu tables -- --nocapture
       - name: Pictures
         run: |
           pip install --break-system-packages numpy pillow

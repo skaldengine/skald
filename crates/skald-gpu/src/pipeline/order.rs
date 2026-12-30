@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-const HEAD: usize = 5;
+pub(crate) const HEAD: usize = 5;
 const FORWARD: u32 = 39;
 const FUNCTION: u32 = 54;
 

@@ -83,6 +83,7 @@ impl Code {
                 op::CALL => c.calls.entry(w[3]).or_default().push(i),
                 op::RETURN_VALUE => c.returns.entry(inside).or_default().push(w[1]),
                 op::STORE => c.stores.push((w[1], w[2])),
+                op::VARIABLE if w.len() > 4 => c.stores.push((w[2], w[4])),
                 _ => {}
             }
             c.starts.push(i);
