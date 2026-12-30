@@ -7,6 +7,7 @@ const CROWN: f32 = 3.0;
 const ERRORS: [f32; 7] = [1e-3, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6];
 const CELL: f32 = 0.25;
 const EDGE: f32 = 0.02;
+const BENDS: u32 = 8;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Shape {
@@ -16,6 +17,7 @@ enum Shape {
     Folded,
     Mirrored,
     Bent,
+    Blade,
 }
 use Shape::*;
 
@@ -72,7 +74,16 @@ fn crown(shape: Shape) -> Crown {
             });
         };
         let mut tris: Vec<[u32; 3]> = vec![];
-        if shape == Trimmed {
+        if shape == Blade {
+            for i in 0..=BENDS {
+                let t = i as f32 / BENDS as f32 * 2.0 - 1.0;
+                let bend = (1.0 - t * t) * 0.35;
+                for v in [-0.06, 0.06] {
+                    add(mid + long * t + side * (bend + v) + high * bend, Vec2::new((t + 1.0) * 0.5, 0.3 + bend + v));
+                }
+            }
+            tris.extend((0..BENDS).flat_map(|i| [[i * 2, i * 2 + 1, i * 2 + 2], [i * 2 + 1, i * 2 + 3, i * 2 + 2]]));
+        } else if shape == Trimmed {
             let line = shape.outline();
             line.iter().for_each(|c| add(mid + long * c.x + side * c.y, (*c + 1.0) * 0.5));
             tris.extend((1..line.len() as u32 - 1).map(|i| [0, i, i + 1]));
@@ -143,7 +154,7 @@ fn look(m: &Mesh, crown: &Crown, error: f32) -> Seen {
 #[test]
 fn a_merged_card_keeps_its_area_its_picture_and_its_place() {
     let mut wrong = vec![];
-    for shape in [Flat, Doubled, Trimmed, Folded, Mirrored, Bent] {
+    for shape in [Flat, Doubled, Trimmed, Folded, Mirrored, Bent, Blade] {
         let crown = crown(shape);
         let m = crown.raw.clone().cook(&["leaf".into()], &[]).unwrap();
         let mut last = usize::MAX;
@@ -160,6 +171,21 @@ fn a_merged_card_keeps_its_area_its_picture_and_its_place() {
     let all: Vec<String> =
         wrong.iter().map(|(good, s)| format!("{} {s}", if *good { "good " } else { "WRONG" })).collect();
     assert!(wrong.iter().all(|w| w.0), "\n{}", all.join("\n"));
+}
+
+#[test]
+fn a_bent_blade_stays_long_and_keeps_its_bend_nearby() {
+    let crown = crown(Blade);
+    let m = crown.raw.clone().cook(&["leaf".into()], &[]).unwrap();
+    assert_eq!(level(&m, 0.02).len(), CARDS * BENDS as usize * 2, "a blade that bends by 3 cm is still bent at 2 cm");
+    let tris = level(&m, 0.05);
+    assert_eq!(tris.len(), CARDS * 2);
+    let edge =
+        |t: &[Vertex; 3]| (0..3).map(|k| Vec3::from(t[k].pos).distance(t[(k + 1) % 3].pos.into())).fold(0.0, f32::max);
+    let long = |p: &[Vertex]| Vec3::from(p[0].pos).distance(p[BENDS as usize * 2].pos.into());
+    let mean = tris.iter().map(edge).sum::<f32>() / tris.len() as f32;
+    let was = crown.raw.vertices.chunks_exact(BENDS as usize * 2 + 2).map(long).sum::<f32>() / CARDS as f32;
+    assert!((0.85..1.15).contains(&(mean / was)), "{mean} m long, the blades of the model {was} m");
 }
 
 #[test]

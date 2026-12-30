@@ -77,7 +77,7 @@ pub(super) fn bounds(points: impl Iterator<Item = Vec2>) -> (Vec2, Vec2) {
     points.fold((Vec2::MAX, Vec2::MIN), |(l, h), p| (l.min(p), h.max(p)))
 }
 
-pub(super) fn trimmed(pieces: &[Piece]) -> (Vec2, Vec2) {
+pub(super) fn trimmed(pieces: &[Piece], size: Vec2) -> (Vec2, Vec2) {
     let (lo, hi) = bounds(pieces.iter().flat_map(|p| p.at));
     let (half, all) = ((hi - lo) * 0.5, pieces.iter().map(Piece::area).sum::<f32>());
     let fill = all / (half.x * half.y * 4.0).max(1e-12);
@@ -85,7 +85,10 @@ pub(super) fn trimmed(pieces: &[Piece]) -> (Vec2, Vec2) {
         return ((lo + hi) * 0.5, half);
     }
     let mean = pieces.iter().map(|p| (p.at[0] + p.at[1] + p.at[2]) * (p.area() / 3.0)).sum::<Vec2>() / all.max(1e-12);
-    let half = half * fill.sqrt();
+    let real = half * size;
+    let even = real.min_element() / real.max_element().max(1e-12) * 0.5;
+    let less = if real.x >= real.y { Vec2::new(even, 1.0 - even) } else { Vec2::new(1.0 - even, even) };
+    let half = half * Vec2::new(fill.powf(less.x), fill.powf(less.y));
     (mean.clamp(lo + half, hi - half), half)
 }
 

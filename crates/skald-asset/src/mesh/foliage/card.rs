@@ -11,8 +11,8 @@ const END: f32 = 0.6;
 
 pub(super) fn card(part: &[u32], verts: &[Vertex]) -> Option<Blade> {
     let s = Sheet::of(part, verts)?;
-    let shown = print(&s.pieces)?;
-    let (mid, trim) = trimmed(&s.pieces);
+    let shown = print(&s.pieces, s.half)?;
+    let (mid, trim) = trimmed(&s.pieces, s.half);
     let more = s.area / (s.half * trim).element_product() / 4.0;
     let half = s.half * trim * s.lift * (more / s.lift.element_product()).sqrt();
     let c = s.mid + s.long * (mid.x * s.half.x) + s.wide * (mid.y * s.half.y);
@@ -28,13 +28,13 @@ pub(super) fn card(part: &[u32], verts: &[Vertex]) -> Option<Blade> {
     };
     let (root, tip) = (end(-1.0), end(1.0));
     let normal: Vec3 = part.iter().map(|i| unpack_normal(verts[*i as usize].normal)).sum();
-    let bent = s.depth.max((half - s.half).length()) * BENT;
+    let bent = s.depth * (s.depth / (half.y * 2.0)).clamp(BENT, 1.0);
     Some(Blade {
         root: c - s.long * half.x,
         tip: c + s.long * half.x,
         side: s.wide,
         width: half.y * 2.0,
-        err: bent.max(shown.off * s.half.length() * 1.2),
+        err: bent.max((half - s.half).length()).max(shown.off * s.half.length() * 1.2),
         normal: normal.normalize_or(Vec3::Y),
         ends: [root.0, tip.0],
         color: [root.1, tip.1],

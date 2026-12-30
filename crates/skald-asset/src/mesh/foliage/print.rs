@@ -10,25 +10,26 @@ pub(super) struct Print {
     pub off: f32,
 }
 
-pub(super) fn print(pieces: &[Piece]) -> Option<Print> {
+pub(super) fn print(pieces: &[Piece], size: Vec2) -> Option<Print> {
     let used = |p: &[Piece]| p.iter().map(|p| p.print().abs()).sum::<f32>();
     if used(pieces) < 1e-7 * 0.5 {
         return None;
     }
-    if let Some(p) = fitted(pieces) {
+    if let Some(p) = fitted(pieces, size) {
         return Some(p);
     }
     let (right, left): (Vec<Piece>, Vec<Piece>) = pieces.iter().partition(|p| p.print() >= 0.0);
     let main = if used(&right) >= used(&left) { right } else { left };
     let largest = main.iter().max_by(|a, b| a.print().abs().total_cmp(&b.print().abs()))?;
-    fitted(&main).or_else(|| spread(&main, 0.5)).or_else(|| fitted(&[*largest])).or_else(|| spread(&main, 0.0))
+    let part = || spread(&main, 0.5).or_else(|| fitted(&[*largest], size)).or_else(|| spread(&main, 0.0));
+    fitted(&main, size).or_else(part)
 }
 
-fn own_box(pieces: &[Piece]) -> Option<Vec<Piece>> {
+fn own_box(pieces: &[Piece]) -> Option<(Vec<Piece>, Vec2)> {
     let (lo, hi) = bounds(pieces.iter().flat_map(|p| p.at));
     let (mid, half) = ((lo + hi) * 0.5, (hi - lo) * 0.5);
     let put = |p: &Piece| Piece { at: p.at.map(|a| (a - mid) / half), uv: p.uv };
-    (half.min_element() > 1e-5).then(|| pieces.iter().map(put).collect())
+    (half.min_element() > 1e-5).then(|| (pieces.iter().map(put).collect(), half))
 }
 fn pairs(pieces: &[Piece]) -> impl Iterator<Item = (Vec2, Vec2)> {
     pieces.iter().flat_map(|p| p.at.into_iter().zip(p.uv))
@@ -56,8 +57,8 @@ impl Map {
     }
 }
 
-fn fitted(pieces: &[Piece]) -> Option<Print> {
-    let pieces = own_box(pieces)?;
+fn fitted(pieces: &[Piece], size: Vec2) -> Option<Print> {
+    let (pieces, part) = own_box(pieces)?;
     let map = Map::of(&pieces)?;
     let (lo, hi) = bounds(pieces.iter().flat_map(|p| p.uv));
     let size = lo.distance(hi).max(1e-6);
@@ -68,7 +69,7 @@ fn fitted(pieces: &[Piece]) -> Option<Print> {
     };
     let found: Vec<Vec2> = EDGES.iter().filter_map(nearest).collect();
     let uv = <[Vec2; 4]>::try_from(found).unwrap_or_else(|_| {
-        let (mid, half) = trimmed(&pieces);
+        let (mid, half) = trimmed(&pieces, size * part);
         EDGES.map(|e| map.at(mid + e * half).clamp(lo, hi))
     });
     let shown = (uv[2] - uv[0]).perp_dot(uv[3] - uv[1]).abs() * 0.5;
@@ -77,7 +78,7 @@ fn fitted(pieces: &[Piece]) -> Option<Print> {
 }
 
 fn spread(pieces: &[Piece], fill: f32) -> Option<Print> {
-    let pieces = own_box(pieces)?;
+    let (pieces, _) = own_box(pieces)?;
     let (lo, hi) = bounds(pieces.iter().flat_map(|p| p.uv));
     let used: f32 = pieces.iter().map(|p| p.print().abs()).sum();
     if used < (hi - lo).element_product() * fill {
