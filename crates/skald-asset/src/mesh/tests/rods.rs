@@ -212,3 +212,33 @@ fn far_branches_are_thin_hang_on_the_tree_and_leave_the_trunk_alone() {
     }
     assert!(twigs > 1000 && alone * 100 <= twigs, "{alone} of {twigs} twigs float in the air");
 }
+
+#[test]
+fn wind_moves_the_corners_of_a_far_branch_as_much_as_the_places_they_stand_at() {
+    let mut raw = RawMesh { materials: vec!["bark".into()], ..Default::default() };
+    for b in 0..60 {
+        let (root, long) = (Vec3::Y * (1.0 + b as f32 * 0.1), 1.0 + (b % 5) as f32 * 0.4);
+        tube(&mut raw, b as f32, root, way(b), [long, 0.8], [0.011, 0.0055]);
+    }
+    for (i, v) in raw.vertices.iter_mut().enumerate() {
+        v.color[3] = (i as u32 % (RINGS * SIDES) / SIDES * 17) as u8;
+    }
+    raw.indices.clear();
+    for (b, r, s) in (0..60).flat_map(|b| (0..3).flat_map(move |r| (0..3).map(move |s| (b, r, s)))) {
+        let at = |r: u32, s: u32| b * RINGS * SIDES + r * 5 * SIDES + s % 3 * 2;
+        raw.indices.extend([at(r, s), at(r + 1, s), at(r, s + 1), at(r, s + 1), at(r + 1, s), at(r + 1, s + 1)]);
+    }
+    raw.tri_material = vec![0; raw.indices.len() / 3];
+    let m = made(&raw, Care { thick: true, turned: true, rods: true, sticks: false }, true);
+    let mut between = 0;
+    for c in m.clusters.iter().filter(|c| c.lod_error < 0.4) {
+        for v in (0..c.tris()).flat_map(|t| m.corners(c, t)).map(|i| m.vertices[i as usize]) {
+            let b = v.uv[0] as u32;
+            let t = (Vec3::from(v.pos) - Vec3::Y * (1.0 + b as f32 * 0.1)).dot(way(b)) / (1.0 + (b % 5) as f32 * 0.4);
+            let blows = v.color[3] as f32 / 255.0;
+            assert!((blows - t).abs() < 0.1, "error {}: branch {b} blows by {blows} at {t} of its length", c.lod_error);
+            between += usize::from((t - 0.5).abs() < 0.1);
+        }
+    }
+    assert!(between > 0, "no rod has a corner between the rings of its branch, so this tests nothing");
+}
