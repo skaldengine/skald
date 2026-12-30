@@ -1,4 +1,4 @@
-use super::{I_HELD, I_TERRAIN, Instance, MAX_INST, View};
+use super::{I_HELD, I_TERRAIN, Instance, MAX_INST, Still, View};
 use glam::Vec3;
 
 pub fn nearest(all: &mut Vec<Instance>, eye: Vec3, most: usize) -> Option<Vec<u32>> {
@@ -27,6 +27,7 @@ impl View {
         let (had, most) = (self.instances.len(), (MAX_INST as usize).saturating_sub(ground.len()));
         if let Some(rows) = nearest(&mut self.instances, self.cam.pos, most) {
             self.left_out += (had - self.instances.len()) as u32;
+            self.still = Still::default();
             self.effects.batches.retain_mut(|b| {
                 let bound = b.thing > 0;
                 if bound {

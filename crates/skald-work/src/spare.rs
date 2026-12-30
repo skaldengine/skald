@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const KEPT: usize = 2;
 
-pub struct Spare<T>(Arc<Mutex<Vec<Vec<T>>>>);
+pub struct Spare<T>(Arc<Mutex<Vec<T>>>);
 
 impl<T> Default for Spare<T> {
     fn default() -> Self {
@@ -14,16 +14,16 @@ impl<T> Clone for Spare<T> {
         Self(self.0.clone())
     }
 }
-impl<T> Spare<T> {
-    fn all(&self) -> MutexGuard<'_, Vec<Vec<T>>> {
+impl<T: Default> Spare<T> {
+    fn all(&self) -> MutexGuard<'_, Vec<T>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
-    pub fn take(&self) -> Vec<T> {
+    pub fn take(&self) -> T {
         self.all().pop().unwrap_or_default()
     }
-    pub fn give(&self, v: Vec<T>) {
+    pub fn give(&self, v: T) {
         let mut all = self.all();
-        if all.len() < KEPT && v.capacity() > 0 {
+        if all.len() < KEPT {
             all.push(v);
         }
     }
@@ -34,7 +34,7 @@ mod tests {
     use super::*;
     #[test]
     fn a_list_comes_back() {
-        let s = Spare::default();
+        let s = Spare::<Vec<i32>>::default();
         assert!(s.take().is_empty());
         let v = vec![1; 100];
         let at = v.as_ptr() as usize;
@@ -43,7 +43,6 @@ mod tests {
         let v: Vec<i32> = s.take();
         assert_eq!((v.as_ptr() as usize, v.len()), (at, 100));
         (0..5).for_each(|_| s.give(vec![1]));
-        s.give(vec![]);
         assert_eq!(s.all().len(), KEPT);
     }
 }

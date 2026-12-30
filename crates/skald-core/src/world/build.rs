@@ -233,6 +233,7 @@ impl World {
             pictures: a.lamp_pictures(),
             chars: HashMap::new(),
             spare: Default::default(),
+            slots: Default::default(),
             next: 1,
             unwired: vec![],
             others: Default::default(),

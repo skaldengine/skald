@@ -2,7 +2,7 @@ use super::Engine;
 use crate::crash::Seen;
 use anyhow::Result;
 use skald_gpu::Swapchain;
-use skald_render::{Camera, FlatView, Overlay, Renderer, View};
+use skald_render::{Camera, FlatView, Instance, Overlay, Renderer, Still, View};
 use skald_work::{Clock, Part};
 use std::{
     sync::{Arc, Mutex, atomic::Ordering},
@@ -16,6 +16,7 @@ struct Drawn {
     flat: Shown,
     turn: Option<Instant>,
 }
+type Things = (Vec<Instance>, Still);
 pub type Shown = Option<(Camera, Box<FlatView>)>;
 #[derive(Default)]
 pub struct Aside {
@@ -145,7 +146,7 @@ impl Engine {
             let r = drawn(&mut self.r, &mut s, size, swap, top);
             let v = &mut s.views[0];
             self.flat = v.flat.take().map(|f| (v.cam, f));
-            spare.give(std::mem::take(&mut v.instances));
+            give_back(&spare, v);
             tell();
             self.snapped();
             return r;
@@ -157,7 +158,7 @@ impl Engine {
             let result = drawn(r, &mut s, size, Some(&window), None);
             tell();
             let v = &mut s.views[0];
-            spare.give(std::mem::take(&mut v.instances));
+            give_back(&spare, v);
             let flat = v.flat.take().map(|f| (v.cam, f));
             drop((s, window));
             let waited = gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
@@ -167,6 +168,12 @@ impl Engine {
             *out.lock().unwrap_or_else(|e| e.into_inner()) = Some(d);
         });
         Ok(false)
+    }
+}
+
+fn give_back(spare: &skald_work::Spare<Things>, v: &mut View) {
+    if v.instances.capacity() > 0 {
+        spare.give((std::mem::take(&mut v.instances), std::mem::take(&mut v.still)));
     }
 }
 

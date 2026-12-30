@@ -8,6 +8,12 @@ use std::{collections::HashMap, iter::once};
 
 impl World {
     pub fn view(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> View {
+        self.seen(mesh, slot, None)
+    }
+    pub fn view_known(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>, moves: u64) -> View {
+        self.seen(mesh, slot, Some(moves))
+    }
+    fn seen(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>, moves: Option<u64>) -> View {
         if crate::FLAT {
             return self.dressed(self.plain());
         }
@@ -22,9 +28,9 @@ impl World {
         self.guide_lines(&mut ribbons);
         let (env, air) = self.air();
         let snowfall = env.snowfall;
-        let (instances, left_out) = {
+        let (instances, still, left_out) = {
             part!("things");
-            self.instances(mesh, slot)
+            self.instances(mesh, slot, moves)
         };
         self.dressed(View {
             cam,
@@ -51,6 +57,7 @@ impl World {
                 self.fx.view(&Scenery { cams: &cams, share: 1.0 - self.desk.fewer[1], wind: self.wind(), row: &row })
             },
             instances,
+            still,
             left_out,
             volumes: self.fx.volumes(cam.pos, &|p| self.wind_at(p)),
             ribbons,

@@ -18,6 +18,7 @@ mod frill;
 mod instance;
 mod plan;
 mod room;
+mod still;
 mod volumes;
 
 pub use air::*;
@@ -40,6 +41,7 @@ pub use frill::Frill;
 pub use instance::*;
 pub use plan::*;
 pub use room::Room;
+pub use still::Still;
 pub use volumes::*;
 
 use crate::{
@@ -59,6 +61,7 @@ pub struct View {
     pub time: f32,
     pub dt: f32,
     pub instances: Vec<Instance>,
+    pub still: Still,
     pub left_out: u32,
     pub fields: Vec<Arc<Field>>,
     pub shades: Arc<BTreeMap<String, crate::Shade>>,

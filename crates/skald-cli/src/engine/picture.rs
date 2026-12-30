@@ -3,7 +3,7 @@ use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
 use skald_gpu::Swapchain;
-use skald_render::{Camera, FLOWS, I_HELD, I_UNSEEN, Overlay, View};
+use skald_render::{Camera, FLOWS, I_HELD, I_UNSEEN, Overlay, Still, View};
 use skald_work::part;
 use std::time::Duration;
 
@@ -111,6 +111,7 @@ impl Engine {
             v.fade = 1.0;
             v.cam.roll = 0.0;
             v.instances.iter_mut().for_each(|i| i.flags &= !I_UNSEEN);
+            v.still = Still::default();
             w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0], 0);
         }
         v.cards = w.cards(&v.cam);
@@ -172,12 +173,13 @@ impl Engine {
         let mut w = self.game.world.borrow_mut();
         let (mesh, slots) = (&self.r.res.mesh_ids, &self.slots.map);
         if !eye.free() {
-            return w.view(mesh, slots);
+            return w.view_known(mesh, slots, self.r.res.moves());
         }
         let mut cam = w.cam;
         eye.turn(&mut cam);
         let mut v = w.view_from(&cam, mesh, slots);
         v.instances.retain(|i| i.flags & I_HELD == 0);
+        v.still = Still::default();
         v
     }
     fn other_views(&self, first: &View) -> Vec<View> {
@@ -187,7 +189,7 @@ impl Engine {
             w.look_through(k);
             let mut v = match w.is_flat() {
                 true => View { flat: w.flat_view(None, 1.0, w.pane_size(k, self.size)), ..flat_like(first, w.cam) },
-                false => w.view(&self.r.res.mesh_ids, &self.slots.map),
+                false => w.view_known(&self.r.res.mesh_ids, &self.slots.map, self.r.res.moves()),
             };
             v.cards = w.cards(&v.cam);
             w.look_through(k);
@@ -253,6 +255,7 @@ impl Engine {
 fn rest(v: &mut View) {
     v.cut = false;
     v.instances.iter_mut().for_each(|i| i.prev = i.xform);
+    v.still = Still::default();
 }
 fn flat_like(v: &View, cam: Camera) -> View {
     View { cam, time: v.time, dt: v.dt, fade: v.fade, backdrop: v.backdrop, ..Default::default() }

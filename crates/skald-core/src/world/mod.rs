@@ -44,6 +44,7 @@ mod shade_water;
 mod shoot;
 mod sight;
 mod slide;
+mod slots;
 mod spawn;
 mod speech;
 mod stance;
@@ -210,7 +211,8 @@ pub struct World {
     pub fires: Fires,
     pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
-    pub spare: skald_work::Spare<skald_render::Instance>,
+    pub spare: skald_work::Spare<(Vec<skald_render::Instance>, skald_render::Still)>,
+    slots: slots::Slots,
     next: u32,
     pub unwired: Vec<u32>,
     pub others: Others,

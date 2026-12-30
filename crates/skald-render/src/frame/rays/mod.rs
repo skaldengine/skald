@@ -77,6 +77,9 @@ pub fn things(res: &mut Resources, eye: &Eye, things: &[Instance], skins: &Skins
     each_with(&mut work, 1, |c, (found, table)| {
         let from = c * GRAIN;
         for (k, (i, own)) in things[from..].iter().zip(table.iter_mut()).enumerate() {
+            if i.skinned.is_none() {
+                (own.rays, own.rt_first) = (0, 0);
+            }
             thing(&look, i, (from + k) as u32, own, (skins, skinned), found);
         }
         found.tidy();

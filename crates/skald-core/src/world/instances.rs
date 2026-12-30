@@ -1,10 +1,15 @@
-use super::{Entity, World, lens::Gaze};
+use super::{
+    Entity, World,
+    lens::Gaze,
+    slots::{Apart, Slot},
+    things::still::Sort,
+};
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
 use skald_asset::MeshInfo;
-use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, KEYED, MAX_INST, nearest};
+use skald_render::{I_HELD, I_LAMP, I_TERRAIN, I_UNSEEN, I_WIND, Instance, KEYED, MAX_INST, Still, nearest};
 use skald_work::{each_with, gather, part};
-use std::collections::HashMap;
+use std::{collections::HashMap, ops::Range};
 
 const CHUNK: usize = 1024;
 
@@ -18,19 +23,31 @@ struct Shown<'a> {
 }
 
 impl World {
-    pub(super) fn instances(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> (Vec<Instance>, u32) {
-        let all: &[Entity] = &self.entities;
-        let shown = gather(all.len(), CHUNK, |r, out| self.shown(&all[r], mesh, slot, out));
+    pub(super) fn instances(
+        &self,
+        mesh: &HashMap<String, u32>,
+        slot: &HashMap<u32, u32>,
+        moves: Option<u64>,
+    ) -> (Vec<Instance>, Still, u32) {
+        let white = self.scene.weather.is_some().then(|| self.weather_here().cover());
+        let away = self.hidden_here();
+        let key = moves.map(|m| (m, white.map(f32::to_bits), self.scene.env.snow_cover.to_bits()));
+        let apart = self.apart(&away);
+        let (slots, epoch) = self.slots(mesh, key, &apart);
+        let still = Still { epoch, stamps: slots.iter().map(|s| s.stamp).collect() };
+        let shown = gather(self.entities.len(), CHUNK, |r, out| self.shown(r, &apart, (mesh, slot), out));
         let split = |s: &Shown| self.wrecks.of(s.e).is_some() || self.wrecks.cracked(s.e).is_some();
         let whole = self.wrecks.list.is_empty() && self.wrecks.dents.is_empty();
         let (broken, shown): (Vec<_>, Vec<_>) =
             if whole { (vec![], shown) } else { shown.into_iter().partition(split) };
         let gaze = self.any_held().then(|| self.gaze(self.panes.now));
-        let white = self.scene.weather.is_some().then(|| self.weather_here().cover());
-        let away = self.hidden_here();
-        let mut out = self.spare.take();
-        out.resize_with(shown.len(), || Instance::new(0, Mat4::IDENTITY));
-        each_with(&mut out, CHUNK / 4, |k, i| *i = self.placed(&shown[k], gaze.as_ref(), white, &away));
+        let (mut out, old) = self.spare.take();
+        out.resize_with(slots.len() + shown.len(), || Instance::new(0, Mat4::IDENTITY));
+        each_with(&mut out, CHUNK / 4, |k, i| match slots.get(k) {
+            Some(_) if still.is_same(&old, k) => {}
+            Some(s) => *i = self.placed(&self.standing(s, mesh), None, white, &away),
+            None => *i = self.placed(&shown[k - slots.len()], gaze.as_ref(), white, &away),
+        });
         for s in &broken {
             let like = self.placed(s, gaze.as_ref(), white, &away);
             if let Some(w) = self.wrecks.of(s.e) {
@@ -45,19 +62,42 @@ impl World {
         }
         out.extend(self.fx.pieces.show(mesh));
         let had = out.len();
-        nearest(&mut out, self.cam.pos, MAX_INST as usize);
+        let all = nearest(&mut out, self.cam.pos, MAX_INST as usize).is_none();
         let left_out = (had - out.len()) as u32;
-        (out, left_out)
+        (out, if all { still } else { Still::default() }, left_out)
+    }
+    fn apart(&self, away: &[u32]) -> Apart {
+        let sorted = |mut all: Vec<u32>| {
+            all.sort_unstable();
+            all.dedup();
+            all
+        };
+        let broken = self.wrecks.list.keys().chain(self.wrecks.dents.keys());
+        Apart {
+            ids: sorted(broken.chain(self.cloths.list.keys()).copied().collect()),
+            changed: sorted(self.keys.ids().chain(away.iter().copied()).collect()),
+        }
+    }
+    fn standing(&self, s: &Slot, mesh: &HashMap<String, u32>) -> Shown<'_> {
+        let e = &self.entities[s.at];
+        let (mesh, model) = (mesh[&e.model], self.models.get(&e.model).map(|m| &**m));
+        Shown { e, mesh, skinned: None, size: 1.0, faint: 0.0, model }
     }
     fn shown<'a>(
         &'a self,
-        all: &'a [Entity],
-        mesh: &HashMap<String, u32>,
-        slot: &HashMap<u32, u32>,
+        range: Range<usize>,
+        apart: &Apart,
+        (mesh, slot): (&HashMap<String, u32>, &HashMap<u32, u32>),
         out: &mut Vec<Shown<'a>>,
     ) {
+        let all = &self.entities;
+        let own = |i: &usize| match all.sort_at(*i) {
+            Sort::Other => true,
+            Sort::Plain(_) => apart.has(all.id_at(*i)),
+            Sort::Nothing => false,
+        };
         let (mut name, mut known) = ("", None);
-        for e in all {
+        for e in range.filter(own).map(|i| &all[i]) {
             if e.model != name {
                 name = &e.model;
                 known = mesh.get(name).map(|m| (*m, self.models.get(name).map(|m| &**m)));

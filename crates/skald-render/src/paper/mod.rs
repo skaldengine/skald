@@ -26,6 +26,8 @@ mod shapes;
 mod stage;
 #[cfg_attr(not(test), allow(dead_code))]
 mod state;
+#[cfg(test)]
+mod steady;
 mod strict;
 mod submit;
 mod table;

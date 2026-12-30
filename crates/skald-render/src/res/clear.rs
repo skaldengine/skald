@@ -13,7 +13,8 @@ impl Resources {
     }
     pub(crate) fn any_clear(&self, v: &crate::View) -> bool {
         let mut asked = Once::default();
-        any(&v.instances, |i| i.paint.is_none() && self.meshes[i.mesh as usize].clear.kinds != 0)
+        let meshes = &self.meshes[..];
+        any(&v.instances, |i| i.paint.is_none() && meshes[i.mesh as usize].clear.kinds != 0)
             || painted(&v.instances)
                 .iter()
                 .any(|i| i.paint.as_ref().is_some_and(|p| asked.is_new(i.mesh, p)) && self.is_clear(i))

@@ -3,6 +3,7 @@ use super::{
     decals,
     figures::Skins,
     rays::{Found, Rays},
+    steady::{Steady, plain},
 };
 use crate::{
     Camera, I_TERRAIN, Instance, View,
@@ -17,15 +18,12 @@ use bytemuck::Zeroable;
 use glam::Vec3;
 use skald_gpu::Cmd;
 use skald_work::{each_with, gather};
-use std::{
-    collections::HashMap,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering::Relaxed},
-    },
-};
+use std::{collections::HashMap, sync::Arc};
 
-const GRAIN: usize = 256;
+pub(super) const GRAIN: usize = 256;
+const STUCK: u8 = 1;
+const FLESH: u8 = 2;
+const THIN: u8 = 4;
 
 pub struct Scene<'a> {
     pub things: &'a [Instance],
@@ -38,6 +36,7 @@ pub(crate) struct Lists {
     pub rays: Rays,
     pub found: Vec<Found>,
     pub beside: Beside,
+    pub steady: Steady,
 }
 
 pub struct About {
@@ -55,7 +54,7 @@ pub fn table(
     skins: &Skins,
     own: &Rows,
 ) -> Result<About> {
-    let (Lists { table: into, beside, .. }, c) = (lists, &v.cam);
+    let (Lists { table: into, beside, steady, .. }, c) = (lists, &v.cam);
     let (meshes, skinned) = (&res.meshes, &res.skinned);
     let mut paints = Paints { meshes, asked: Once::default(), base: 0, known: HashMap::new() };
     let mut stickers = HashMap::new();
@@ -117,20 +116,23 @@ pub fn table(
         }
     };
     into.resize(things.len(), InstanceGpu::zeroed());
-    let [stuck, flesh, thin] = [false; 3].map(AtomicBool::new);
-    each_with(into, GRAIN, |k, row| {
-        *row = entry(&things[k]);
-        note(&stuck, row.flags >> DECALS_AT & 31 != 0 && things[k].is_marked());
-        note(&flesh, meshes[row.mesh as usize].flesh);
-        note(&thin, row.dissolve < 0.0);
+    let before = steady.turn(res, c, &v.still, things.len());
+    let mut work: Vec<_> = into.chunks_mut(GRAIN).zip(&mut steady.notes).collect();
+    each_with(&mut work, 1, |c, (rows, note)| {
+        if before.stays(&v.still, c, rows.len(), **note) {
+            return;
+        }
+        let own = &things[c * GRAIN..][..rows.len()];
+        **note = plain(own);
+        for (i, row) in own.iter().zip(rows.iter_mut()) {
+            *row = entry(i);
+            let stuck = row.flags >> DECALS_AT & 31 != 0 && i.is_marked();
+            let bits = [(stuck, STUCK), (meshes[row.mesh as usize].flesh, FLESH), (row.dissolve < 0.0, THIN)];
+            **note |= bits.iter().filter(|b| b.0).fold(0, |a, b| a | b.1);
+        }
     });
-    Ok(About { stuck: stuck.into_inner(), flesh: flesh.into_inner(), thin: thin.into_inner() })
-}
-
-fn note(to: &AtomicBool, on: bool) {
-    if on && !to.load(Relaxed) {
-        to.store(true, Relaxed);
-    }
+    let notes = steady.notes.iter().fold(0, |a, n| a | n);
+    Ok(About { stuck: notes & STUCK != 0, flesh: notes & FLESH != 0, thin: notes & THIN != 0 })
 }
 
 fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {

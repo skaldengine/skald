@@ -79,7 +79,7 @@ impl Sight {
         let groups = parts.chunks(GROUP).map(|c| Part::around(c.iter().flat_map(ends), Vec3::ZERO)).collect();
         Self { parts, groups, rows: rows.len(), far: d.far }
     }
-    pub fn boxes(&self, p: &Piece) -> impl Iterator<Item = [Vec3; 2]> {
+    pub fn boxes(&self, p: Piece) -> impl Iterator<Item = [Vec3; 2]> {
         let (from, to) = (p.first as usize / ROWS, (p.end() as usize).div_ceil(ROWS));
         let own = if self.is_river() { from..to.min(self.parts.len()) } else { 0..self.parts.len() };
         self.parts[own].iter().map(|p| [p.mid, p.half])

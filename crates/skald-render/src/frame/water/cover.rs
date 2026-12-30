@@ -100,7 +100,7 @@ impl Cover {
 }
 fn stretches(sight: &[Sight], all: &[Drawn]) -> Vec<Stretch> {
     let of = |(k, d): (usize, &Drawn)| {
-        let boxes = sight[d.water].boxes(&d.piece);
+        let boxes = sight[d.water].boxes(d.piece);
         boxes.map(move |[mid, half]| Stretch { mid: mid.into(), piece: k as u32, half: half.into(), pad: 0 })
     };
     all.iter().enumerate().flat_map(of).collect()

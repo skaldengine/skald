@@ -133,6 +133,7 @@ impl World {
     pub fn know_models(&mut self, a: &Assets) -> Result<()> {
         let mats = a.materials()?;
         self.models = grounds(a, &mats, self.scape.as_deref())?;
+        self.slots.forget();
         let shaders = self.shades.renew(a, &mats);
         self.decal_materials = mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect();
         self.fires.learn(crate::world::fires::kinds(&mats, &self.effects)?);

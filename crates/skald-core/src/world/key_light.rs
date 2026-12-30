@@ -42,6 +42,9 @@ impl Keys {
     pub(super) fn inherit(&mut self, old: &mut Keys, ids: &[(u32, u32)]) {
         self.now = ids.iter().filter_map(|i| Some((i.1, old.now.remove(&i.0)?))).collect();
     }
+    pub(super) fn ids(&self) -> impl Iterator<Item = u32> {
+        self.now.keys().copied()
+    }
     pub(super) fn meets(&self, e: &Entity) -> bool {
         self.now.contains_key(&e.id)
     }

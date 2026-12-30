@@ -1,4 +1,5 @@
 mod list;
+pub(super) mod still;
 mod ties;
 mod words;
 
@@ -51,6 +52,8 @@ pub struct Things {
     ids: Vec<u32>,
     words: Words,
     ties: Vec<u8>,
+    still: Vec<u64>,
+    strange: bool,
 }
 impl Things {
     #[inline]
@@ -73,6 +76,7 @@ impl Things {
     }
     pub(crate) fn begin(&mut self) {
         self.rest();
+        self.stamp_strangers();
         let old = NOW | BEFORE;
         let (mut k, mut moved) = (0, 0);
         while let Some(i) = self.scan(k, old) {
@@ -80,6 +84,7 @@ impl Things {
             moved += (m & NOW != 0) as usize;
             let own = if m & NOW != 0 {
                 self.words.renew(i, &self.all[i]);
+                self.still[i] = still::stamp(&self.all[i]);
                 what(&self.all[i]) | BEFORE
             } else {
                 m & !old
@@ -143,6 +148,7 @@ impl Things {
 
     pub fn push(&mut self, e: Entity) {
         self.mark.push(what(&e) | NOW | ROUND);
+        self.still.push(0);
         self.ties.push(ties::fresh(&e));
         self.words.push(&e);
         self.ids.push(e.id);
@@ -150,6 +156,8 @@ impl Things {
     }
     pub(super) fn push_as(&mut self, e: Entity, mark: What) {
         self.mark.push(mark);
+        self.still.push(0);
+        self.strange = true;
         self.ties.push(ties::known(&e));
         self.words.push(&e);
         self.ids.push(e.id);
@@ -158,16 +166,18 @@ impl Things {
     pub fn reserve(&mut self, n: usize) {
         self.all.reserve(n);
         self.mark.reserve(n);
+        self.still.reserve(n);
         self.ties.reserve(n);
         self.ids.reserve(n);
     }
     pub fn retain(&mut self, mut keep: impl FnMut(&Entity) -> bool) {
         let (mut i, mut kept) = (0, 0);
         let (mark, ids, words, ties) = (&mut self.mark, &mut self.ids, &mut self.words, &mut self.ties);
+        let still = &mut self.still;
         self.all.retain(|e| {
             let on = keep(e);
             if on {
-                (mark[kept], ids[kept], ties[kept]) = (mark[i], ids[i], ties[i]);
+                (mark[kept], ids[kept], ties[kept], still[kept]) = (mark[i], ids[i], ties[i], still[i]);
                 words.shift(i, kept);
                 kept += 1;
             }
@@ -175,12 +185,14 @@ impl Things {
             on
         });
         mark.truncate(kept);
+        still.truncate(kept);
         ties.truncate(kept);
         ids.truncate(kept);
         words.truncate(kept);
     }
     pub fn remove(&mut self, i: usize) -> Entity {
         self.mark.remove(i);
+        self.still.remove(i);
         self.ties.remove(i);
         self.ids.remove(i);
         self.words.remove(i);
@@ -211,18 +223,17 @@ impl Things {
         self.ties.iter_mut().for_each(ties::spoil);
         self.all.iter_mut()
     }
-    pub(crate) fn lent(&mut self) -> &mut [Entity] {
-        &mut self.all
-    }
     pub(crate) fn truncate(&mut self, n: usize) {
         self.all.truncate(n);
         self.mark.truncate(n);
+        self.still.truncate(n);
         self.ties.truncate(n);
         self.ids.truncate(n);
         self.words.truncate(n);
     }
     pub(super) fn take(&mut self) -> impl Iterator<Item = (Entity, What)> + use<> {
         self.ids.clear();
+        self.still.clear();
         self.ties.clear();
         self.words.truncate(0);
         std::mem::take(&mut self.all).into_iter().zip(std::mem::take(&mut self.mark))
