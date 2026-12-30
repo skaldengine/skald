@@ -108,7 +108,7 @@ A rough guide:
 | Key | Default | Meaning |
 |---|---|---|
 | `kind` | `"point"` | See above |
-| `pos` | `[0, 0, 0]` | Metres, from the origin of the object. In the older form the default is `[0, 1, 0]`, and in `[[light]]` it is the place in the world. In a [2D scene](2d.md) two numbers, a third is the height in front of the plane |
+| `pos` | `[0, 0, 0]` | Metres, from the origin of the object. In the older form, and in `world:spawn` of a script, the default is `[0, 1, 0]`, and in `[[light]]` it is the place in the world. In a [2D scene](2d.md) two numbers, a third is the height in front of the plane |
 | `dir` | `[0, -1, 0]` | Where it shines, of any length but 0. The direction turns with the object. |
 | `target` | – | Instead of `dir`: a point in the world it aims at. It is a place in the world, so the lamp keeps aiming at it while the thing moves |
 | `roll` | 0 | Turns rectangles, rods and pictures around `dir`, in degrees. Without it, the width is horizontal. A rod with `roll = 90` stands upright. |
@@ -248,6 +248,15 @@ lantern:light(false)                                    -- remove it
 lantern.power = 0                                       -- off, but still there
 hero.channels = { 1, 2 }
 lantern:attach(hero, "hand_r")                          -- carry it
+```
+
+**Write `pos` into a lamp that a script makes.** Without it, the lamp of `world:spawn{ light = { … } }`, and the one that `e:light{ … }` or `e.power` gives to a thing that had none, sits 1 m above the origin of the thing, as in the older form of a scene. `attach` moves the thing, and the lamp stays 1 m above it. A lamp made with `e:add("light", { … })` sits at the origin.
+
+```lua
+local tail = world:spawn{
+    light = { kind = "rect", pos = v3(0, 0, 0), dir = v3(0, 0, 1), size = { 0.3, 0.1 }, color = { 1, 0, 0 }, power = 5 },
+}
+tail:attach(car, nil, v3(0.6, 0.8, 2.1))               -- the lamp is where the offset says
 ```
 
 The table changes only the keys that are in it. `lantern:light{ kind = "point" }` on a lamp that had `outer` and `texture` keeps both. Setting `lantern.power` on a thing without a lamp gives it one with the defaults.
@@ -406,6 +415,7 @@ To try a value without opening the file, `skald scene set lamp light.power 12` w
 |---|---|---|
 | No light at all | The scene is bright and exposed for the sun | Look with `--debug 4`. If the lamp shows there, lower `sun_strength` and `sky` or raise `power` |
 | No light, also not with `--debug 4` | The source sits inside a model without gaps, or 1 m above the thing because `pos` was left out | Move `pos`, or give it a `gap` as large as the housing |
+| The glow in fog, or the reflection on a wet road, stands above the lamp | A script made the lamp without `pos`, so it sits 1 m above the thing it is attached to. What seems to be the lamp is only the glowing model | `pos = v3(0, 0, 0)` in the `light`. `skald query NAME` shows where the lamp is |
 | The light goes through a wall | `shadow = false` at the lamp, `rt = false` at the wall, or a `gap` that reaches through it | Remove the key, make `gap` smaller |
 | The light ends in a visible edge | `range` is too small for this `power` | Raise `range`, or lower `power` |
 | The light is orange although nothing says so | That is the default of `color` | `kelvin = 4000`, or `color = [1, 1, 1]` |
