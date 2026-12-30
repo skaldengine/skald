@@ -29,9 +29,11 @@ bool is_hidden<D: IDepths>(D depths, Lens l, float3 mid, float3 half) {
     float2 px = (hi - lo) * float2(l.size);
     float mip = ceil(log2(max(max(px.x, px.y) / STEPS, 1)));
     if (any(hi <= lo) || mip >= l.mips) return false;
-    uint2 steps = max(uint2(ceil(px / exp2(mip))), 1);
-    float far = 1;
-    for (uint y = 0; y <= steps.y; y++)
-        for (uint x = 0; x <= steps.x; x++) far = min(far, depths.farthest(lerp(lo, hi, float2(x, y) / steps), mip));
-    return l.near / near < far;
+    float2 dots = float2(max(l.size >> uint(mip), 1));
+    uint2 first = uint2(lo * dots), last = uint2(min(hi * dots, dots - 1));
+    float depth = l.near / near;
+    for (uint y = first.y; y <= last.y; y += 2)
+        for (uint x = first.x; x <= last.x; x += 2)
+            if (depths.farthest(float2(x + 1, y + 1) / dots, mip) <= depth) return false;
+    return true;
 }
