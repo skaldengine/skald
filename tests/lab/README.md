@@ -21,3 +21,5 @@ Everything in `models` comes out of `skald model new`: `python art/lab/models/st
 The vans, lorries, bicycles and traffic lights of `vehicle_traffic` and `vehicle_two` come from `python art/lab/vehicle/traffic.py`, in half a minute and with numpy alone.
 
 The light lab makes its own hall, lamps and projector pictures: run `things.py`, `hall.py` and `pictures.py` in `art/lab/light/`.
+
+The scene `patchwork` is a large world of 120 zones on a land with a very long description. `python art/lab/terrain/patchwork.py` writes both in a second, `--rows 900000` makes the description as long as that of a hand painted country of several kilometres (22 MB). Without it the scene is an empty landscape.
