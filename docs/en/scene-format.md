@@ -189,7 +189,7 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `sun_strength` | 1.5 | 0 turns it off |
 | `sun_size` | 1.2 | Apparent diameter in degrees. Larger gives softer shadows. |
 | `moon` | true | Draw a moon instead of a sun disc |
-| `sun_disc` | 1 | Brightness of that disc in the sky. 0 = none, for a `sky_image` whose sun is already painted. The light stays. |
+| `sun_disc` | 1 | Brightness of that disc in the sky. 0 = none, for a `sky_image` whose sun is already painted. The light stays. The disc is far brighter than white, so it only looks dimmer at values below about 0.02. Under [`[sky]`](weather.md) it applies to the sun, not to the moon. Clouds in front of the sun dim the disc and turn its edge into a soft glow, the more the thicker they are. |
 | `zenith` | `[0.030, 0.060, 0.135]` | Sky colour overhead |
 | `horizon` | `[0.16, 0.24, 0.36]` | Sky colour at the horizon, also tints the fog unless it has a `fog_color` of its own |
 | `sky` | 1.0 | Brightness of the sky and its light |

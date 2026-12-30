@@ -43,13 +43,18 @@ float3 moon_disc(Scene f, float3 d, out float w) {
     float3 e = to_stars(a, n);
     return float3(1, .96, .88) * bright * moon_face(e) * lerp(.42, 5.5, a.night) * w;
 }
+bool sun_shows(Scene f) { return dot(air(f).sun_dir, f.sun_dir) > .999; }
+float sun_far(Scene f, float3 d) { return length(d - air(f).sun_dir) / max(f.sun_radius, 1e-4); }
+float3 sun_arriving(Scene f, float3 d) { return air(f).sun_light * light_through(air(f), eye_r(f), d.y); }
+float3 sun_bright(Scene f, float3 light) { return light * 45 * f.sun_disc; }
+float3 sun_disc(Scene f, float3 light, float c) {
+    float3 rim = pow(float3(max(1 - c * c, 1e-3)), float3(.20, .27, .36));
+    return sun_bright(f, light) * rim * smoothstep(1.04, .96, c);
+}
 float3 sun_disc(Scene f, float3 d) {
-    float s = f.sun_radius, c = length(d - air(f).sun_dir) / max(s, 1e-4);
-    if (c > 1.4 || dot(d, air(f).sun_dir) < 0) return 0;
-    float r = saturate(1 - c * c);
-    float3 rim = pow(float3(max(r, 1e-3)), float3(.20, .27, .36));
-    float3 l = air(f).sun_light * light_through(air(f), eye_r(f), d.y);
-    return l * rim * 45 * smoothstep(1.04, .96, c);
+    float c = sun_far(f, d);
+    if (c > 1.4 || f.sun_disc <= 0) return 0;
+    return sun_disc(f, sun_arriving(f, d), c);
 }
 float3 sky_behind(Scene f, float3 d) {
     AirView a = air(f);
@@ -58,5 +63,5 @@ float3 sky_behind(Scene f, float3 d) {
     float w;
     float3 c = moon_disc(f, d, w);
     if (a.stars > .001) c += milky_way(f, d) * a.stars * .020 * (1 - w);
-    return c * tr + (dot(a.sun_dir, f.sun_dir) > .999 ? sun_disc(f, d) : float3(0));
+    return c * tr + (sun_shows(f) ? sun_disc(f, d) : float3(0));
 }

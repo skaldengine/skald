@@ -1,6 +1,7 @@
 #pragma once
 #include "math.slang"
 #include "noise.slang"
+#include "sun_glow.slang"
 
 float3 sky_map(Scene f, float3 d, float mip) {
     float2 uv = float2(azimuth(d) / (2 * PI) + .5, saturate(acos(clamp(d.y, -1, 1)) / PI));
@@ -22,13 +23,18 @@ float3 sky_base(Scene f, float3 d) {
     if (f.sky_img != NONE || (view(f.air).on & (AIR_SKY | AIR_CLOUDS)) != 0) return sky_map(f, d, 3.5);
     return sky_paint(f, d);
 }
-float3 sky_open(Scene f, float3 d, bool stars) {
+float3 photo_disc(Scene f, float3 d) {
+    if (f.sky_img == NONE || f.moon >= .5) return 0;
+    return f.sun_color * f.sun_disc * 6 * smoothstep(.99994, .99998, saturate(dot(d, f.sun_dir)));
+}
+float3 sky_open(Scene f, float3 d, bool stars, out float cloud) {
+    cloud = 0;
     if (f.sky_img != NONE) {
         float3 c = sky_photo(f, d, stars ? 0 : 2);
         float s = saturate(dot(d, f.sun_dir));
         if (stars && f.moon < .5)
-            c += f.sun_color * f.sun_disc
-                * (6 * smoothstep(.99994, .99998, s) + .50 * pow(s, 6000) + .11 * pow(s, 700) + .030 * pow(s, 60));
+            c += photo_disc(f, d) + f.sun_color * f.sun_disc
+                * (.50 * pow(s, 6000) + .11 * pow(s, 700) + .030 * pow(s, 60));
         return c;
     }
     float3 c = sky_paint(f, d);
@@ -64,22 +70,33 @@ float3 sky_open(Scene f, float3 d, bool stars) {
         float3 cc = lerp(f.sky_zenith * .55 + f.sky_horizon * .30,
                         f.sky_horizon * .9 + f.sun_color * .055 * (1 - f.moon * .7), lit)
             * f.sky_intensity;
-        c = lerp(c, cc, cl * .85);
+        cloud = cl * .85;
+        c = lerp(c, cc, cloud);
     }
     if (d.y < 0) c = lerp(c, f.sky_horizon * f.sky_intensity * .35, saturate(-d.y * 4));
     return c;
+}
+float3 sky_open(Scene f, float3 d, bool stars) {
+    float cloud;
+    return sky_open(f, d, stars, cloud);
 }
 float3 sky_full(Scene f, float3 d, bool stars) {
     if (!stars && (view(f.air).on & AIR_SKY) != 0) return sky_map(f, d, 0);
     return sky_open(f, d, stars);
 }
-float3 sky_in_view(Scene f, float3 d) {
-    float3 c = sky_full(f, d, true) * f.sky_look;
+float painted_far(Scene f, float3 d) { return length(d - f.sun_dir) / .034; }
+float3 painted_bright(Scene f) { return f.sun_color * (f.moon != 0 ? .85 : 14) * f.sun_disc; }
+float3 painted_disc(Scene f, float3 d) {
     float s = dot(d, f.sun_dir);
-    if (s > .9994 && f.sun_disc > 0) {
-        float r = saturate((s - .9994) / .0006);
-        float cr = f.moon != 0 ? lerp(.22, 1, smoothstep(.34, .60, fbm3(d * 70, 5))) : 1;
-        c += f.sun_color * smoothstep(0, .10, r) * cr * (f.moon != 0 ? .85 : 14) * f.sun_disc;
-    }
-    return c;
+    if (s <= .9994 || f.sun_disc <= 0) return 0;
+    float r = saturate((s - .9994) / .0006);
+    float cr = f.moon != 0 ? lerp(.22, 1, smoothstep(.34, .60, fbm3(d * 70, 5))) : 1;
+    return painted_bright(f) * smoothstep(0, .10, r) * cr;
+}
+float3 sky_in_view(Scene f, float3 d) {
+    float cloud;
+    float3 c = sky_open(f, d, true, cloud) * f.sky_look, disc = painted_disc(f, d);
+    if (cloud > 0 && f.moon == 0 && (air(f).on & AIR_CLOUDS) == 0)
+        disc = sun_spread(disc, painted_bright(f), painted_far(f, d), 1 - cloud);
+    return c + disc;
 }

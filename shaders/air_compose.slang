@@ -4,6 +4,7 @@
 #include "far_air.slang"
 #include "night.slang"
 #include "rainbow.slang"
+#include "sun_veil.slang"
 
 float4 clouds_here(Frame* f, float2 uv, float t, out float far) {
     far = t;
@@ -49,7 +50,7 @@ float2 through_air(Frame* f, float2 uv, float3 d, float t, inout float3 c) {
                 s.rgb = s.rgb * l.a + l.rgb * (1 - s.a);
             } else
                 s.rgb = lerp(s.rgb, f->sky_horizon * f->sky_intensity * (1 - s.a), 1 - exp(-far / 38000));
-            c = c * s.a + max(s.rgb, 0);
+            c = (sky ? through_clouds(f, d, c, s.a) : c * s.a) + max(s.rgb, 0);
         }
     }
     c = max(c + rainbow(f, d, sky ? 6000 : t), 0);

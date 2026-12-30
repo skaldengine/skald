@@ -22,6 +22,7 @@ LEAVES = (
     "a green leaf before a lamp",
     "a leaf with the sun on it",
 )
+SUNS = ("the sun of [sky]", "the painted sun", "the sun behind a cloud")
 TURF = ("a thick meadow", "litter that lies flat", "a few blades")
 HOST = """#include <vector>
 #include <cstdio>
@@ -179,8 +180,25 @@ def turf():
     return wrong
 
 
+def sun():
+    wrong = []
+    for name, row in zip(SUNS, numbers("sun", len(SUNS))):
+        print(f"{name:29}", *(f"{s} %: {row[s][0]:.3g} ({row[s][1]:.2f})" for s in (0, 10, 35, 50, 75, 90, 100)))
+        if name != SUNS[-1]:
+            if any(abs(now - then) > 1e-3 for now, then in row):
+                wrong.append(f"{name}: sun_disc does not say how bright the disc is")
+            continue
+        if any(b[0] <= a[0] for a, b in zip(row, row[1:])):
+            wrong.append(f"{name}: more light through the cloud does not make it brighter")
+        if abs(row[-1][0] - 1) > 1e-3 or row[-1][1] > 1e-3:
+            wrong.append(f"{name}: where no cloud is, the disc has changed")
+        if min(edge for _, edge in row[1:61]) < 0.7:
+            wrong.append(f"{name}: the disc keeps a hard edge behind a cloud that takes away 40 %")
+    return wrong
+
+
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    faults = paint() + water() + turf() + trees() + leaves()
+    faults = paint() + water() + turf() + trees() + leaves() + sun()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))
