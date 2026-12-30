@@ -182,8 +182,9 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 |---|---|
 | `track` | Distance between the two wheels, m |
 | `radius`, `width`, `wheel_mass` | Of one wheel: m, m, kg |
-| `wheel` | Model, its axle lies along x and its outside faces +x. It is turned for the other side |
-| `caliper` | Model that steers and springs but does not turn |
+| `wheel` | Model, its axle lies along x and its outside faces +x. It is turned by 180° for the left side |
+| `caliper` | Model that steers and springs but does not turn. It is turned for the other side as well, so one behind the axle on the right lies before it on the left |
+| `wheel_left`, `caliper_left` | Models for the left side, so that writing reads the right way round and a caliper lies on the same side of its axle. They are used as they are and not turned: the outside faces −x. Without them the left side shows the model of the right one, turned. Not with [`[lean]`](#lean) |
 | `tyre` | `road`, `sport`, `semi`, `slick`, `rain`, `gravel`, `offroad`, `kart`, `truck`, `bike`, `bicycle`, `belt`, or one of the game's [own](#tyres) |
 | `spring` | N/mm at the wheel |
 | `damping` | `[pressing in, letting out]`, 1 = critical. Fast bumps are damped less, as in a real damper |

@@ -108,8 +108,9 @@ impl World {
         let mut wheels = [0; 4];
         let mut calipers = [0; 4];
         for i in (0..4).filter(|i| make.desc.lean.is_none() || i % 2 == 0) {
-            wheels[i] = extra(&ends[i / 2].wheel)?;
-            calipers[i] = extra(&ends[i / 2].caliper)?;
+            let left = i % 2 == 0;
+            wheels[i] = extra(ends[i / 2].shown(true, left))?;
+            calipers[i] = extra(ends[i / 2].shown(false, left))?;
         }
         let cabin = Cabin::new(&make.desc, &mut extra)?;
         let belts = Belts::new(&make.desc, &mut extra)?;
