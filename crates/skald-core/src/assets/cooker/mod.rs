@@ -1,5 +1,6 @@
 mod alone;
 mod girth;
+mod known;
 mod lamp;
 mod mesh;
 mod outlook;
@@ -41,6 +42,7 @@ pub struct Cooker {
     kept: PathBuf,
     marked: Arc<Mutex<mesh::Marked>>,
     begun: Arc<Mutex<BTreeMap<String, Arc<texture::Turn>>>>,
+    known: Arc<known::Known>,
     packs: Packages,
     unsaved: Unsaved,
 }
@@ -66,6 +68,7 @@ impl Cooker {
             cooked,
             marked: Default::default(),
             begun: Default::default(),
+            known: Default::default(),
             packs: folder.packs.clone(),
             unsaved: folder.unsaved.clone(),
         }

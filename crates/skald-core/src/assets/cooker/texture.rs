@@ -62,17 +62,17 @@ impl Cooker {
         files::check_name(name)?;
         self.packs.allows(&format!("textures/{name}_base.png"))?;
         let (dir, outs) = self.set_files(name);
-        let st: Vec<_> = ["base", "norm", "orm", "height", "mask", "alpha"]
-            .iter()
-            .filter_map(|k| stamp(&dir.join(format!("{name}_{k}.png"))))
-            .collect();
-        if st.is_empty() && !files::exists(&outs[0]) {
+        let state = self.set_state(name);
+        if state.is_none() && !files::exists(&outs[0]) {
             if make::basic_set(&self.made.join("textures"), name)? {
                 return self.set_source(name);
             }
             bail!("Texture set '{name}' does not exist. Expected: {}", dir.join(format!("{name}_base.png")).display());
         }
-        Ok((dir, outs, (!st.is_empty()).then(|| format!("{TEX_VERSION}-{}", st.join("-")))))
+        if let Some(s) = &state {
+            self.known.read(format!("textures/{name}"), s);
+        }
+        Ok((dir, outs, state.map(|s| format!("{TEX_VERSION}-{s}"))))
     }
     pub fn set_fit(&self, name: &str, top: u32) -> Result<([Texture; 3], u32)> {
         let (dir, outs, key) = self.set_source(name)?;

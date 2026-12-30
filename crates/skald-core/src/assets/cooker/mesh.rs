@@ -46,6 +46,7 @@ impl Cooker {
             );
             return Model::open(&out).with_context(|| format!("model '{name}'"));
         };
+        self.known.read(format!("models/{name}"), &st);
         let mut key = format!("{MESH_VERSION}-{st}");
         let (mats, figure) = RawMesh::head(&raw).unwrap_or_default();
         let dirs = self.packs.dirs().chain([self.game.as_path()]);
@@ -111,6 +112,7 @@ impl Cooker {
         }
         let (raw, out) = self.mesh_files(name);
         let old = stamp(&raw).is_some_and(|st| {
+            self.known.read(format!("models/{name}"), &st);
             !std::fs::read_to_string(out.with_extension("key")).is_ok_and(|k| {
                 k.starts_with(&format!("{MESH_VERSION}-{st}")) && k.contains("-cloth") == self.cloth(name).is_some()
             })

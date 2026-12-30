@@ -47,6 +47,7 @@
 - Files from a web page may not start on Linux until one allows it. `skald-cli/src/tools/build/mod.rs`
 - A folder on the network that does not answer would stop the window every three seconds, so it is asked beside. `skald-editor/src/projects/mod.rs`
 - **Windows does not rename a folder while a file in it is open**, and a virus scanner opens every new one. Three seconds were too short for a package of 20 files and a slow scanner, so the finished folder is tried for 30. Whoever loads it can stop meanwhile. `skald-fetch/src/disk.rs`
+- **Windows reports a change of a file with two names (a hard link) late.** Written through one name, the folder of the other hears nothing until the file is next opened there, and that was the engine cooking the model: the dev mode took it for a change and started the scene again. So it remembers size and time of what was read, and a report without a difference counts for nothing. Reading an ordinary file reports nothing. `skald-core/src/assets/cooker/known.rs`
 - Git may check files out with `\r\n`. They are always written with `\n`. `skald-edit/src/effect.rs`
 - The C++ parts are compiled with `NDEBUG`. Without it they run all inner checks, and every check carries the path of its source file. `.cargo/config.toml`
 

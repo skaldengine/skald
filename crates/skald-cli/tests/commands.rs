@@ -18,6 +18,8 @@ mod late_material;
 mod mcp;
 #[path = "commands/playing.rs"]
 mod playing;
+#[path = "commands/touched.rs"]
+mod touched;
 #[path = "commands/upgrade.rs"]
 mod upgrade;
 

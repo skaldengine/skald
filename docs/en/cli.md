@@ -181,7 +181,7 @@ skald play --host --room --name Ada
 
 ### `skald dev`
 
-The same options, plus `--headless`. Every saved file appears in the running game at once. While it runs, it accepts the [live commands](#live-commands) below.
+The same options, plus `--headless`. Every saved file appears in the running game at once. A model or texture is only read again when the size or the time of its file has changed, not when somebody has merely touched it. While it runs, it accepts the [live commands](#live-commands) below.
 
 With `--headless` there is no window. The engine starts paused, draws only when a command or a changed file asks for it, and keeps the resolution fixed. Only one dev mode can run per project.
 

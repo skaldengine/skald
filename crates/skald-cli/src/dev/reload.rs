@@ -39,6 +39,11 @@ impl Dev {
         self.apply(s, kinds, cooked, names)
     }
     fn prepare(&mut self, s: &mut Session, kinds: &mut BTreeSet<Kind>) {
+        kinds.retain(|k| match k {
+            Kind::Art(Art::Model(n)) => s.e.a.cook.is_new_model(n),
+            Kind::Art(Art::Set(n)) => s.e.a.cook.is_new_set(n),
+            _ => true,
+        });
         if kinds.contains(&Kind::Fabrics) {
             let cloths = Self::cloths(s);
             if !cloths.is_empty() {
