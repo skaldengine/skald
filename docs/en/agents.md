@@ -274,7 +274,7 @@ The answer to a change says in `review` what becomes of it. `open`: it counts, a
 | | Why |
 |---|---|
 | Commands that only read | Nothing changes |
-| `set`, `eval`, `settings`, `press`, `rewind` and what else counts in the running game only | It is gone after a reload, and no file knows about it. Whoever wants to keep such a value writes it into the file, and that asks |
+| `set`, `eval`, `settings`, `press`, `rewind` and what else counts in the running game only | No file knows about it, and what `set` changed in the scene is gone after a reload. Whoever wants to keep such a value writes it into the file, and that asks |
 | What goes into `cache/`, such as pictures and reports | It is not part of the game |
 
 With *Review afterwards* all of this stands in the list, also files that a command made, changed or took away. *Reject* brings the files back as they were.

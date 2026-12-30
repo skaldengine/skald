@@ -5,6 +5,7 @@ use super::{
 use crate::{dev::Dev, session::Session};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
+use skald_core::input::Replay;
 use skald_gpu::{EXTRAS, extra};
 
 pub const SET: Command = Command::new(
@@ -21,7 +22,12 @@ fn show_or_set(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let key = a.need_text("key")?;
     let v = a.get("value").map(|v| v.as_str().map_or_else(|| v.clone(), parse));
     let old = set(d, s, key, v.clone())?;
-    let note = "Lasts only until the file is loaded again. Write it into the file to keep it.";
+    let note = match key.split('.').next() {
+        Some("time" | "quality" | "feature") => {
+            "No file sets this, so loading one does not end it. Set it back to 'old'."
+        }
+        _ => "Lasts only until the file is loaded again. Write it into the file to keep it.",
+    };
     Ok(match v {
         Some(v) => json!({"key": key, "old": old, "new": v, "note": note}),
         None => json!({"key": key, "value": old}),
@@ -30,6 +36,9 @@ fn show_or_set(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
 
 const FLAT: &str = "this scene is not 2D, it has no [canvas]";
 
+fn try_out(s: &mut Session, code: &str) -> Result<()> {
+    s.e.game.eval(&Replay::tried(code)).map(drop)
+}
 pub fn set(d: &mut Dev, s: &mut Session, key: &str, new: Option<Value>) -> Result<Value> {
     let p: Vec<&str> = key.split('.').collect();
     match p[0] {
@@ -55,14 +64,14 @@ fn env(s: &mut Session, key: &str, path: &[&str], new: Option<Value>) -> Result<
     let mut j = serde_json::to_value(&s.e.game.world.borrow().scene.env)?;
     let old = dig(&mut j, path, None, key)?;
     if let Some(v) = new {
-        s.e.game.eval(&format!("world:env_pin(\"{}\", {})", path.join("."), lua(&v, false)))?;
+        try_out(s, &format!("world:env_pin(\"{}\", {})", path.join("."), lua(&v, false)))?;
     }
     Ok(old)
 }
 fn sky(s: &mut Session, key: &str, field: &str, new: Option<Value>) -> Result<Value> {
     let old = dig(&mut s.e.game.world.borrow().sky_json()?, &[field], None, key)?;
     if let Some(v) = new {
-        s.e.game.eval(&format!("world.sky.{field} = {}", lua(&v, false)))?;
+        try_out(s, &format!("world.sky.{field} = {}", lua(&v, false)))?;
     }
     Ok(old)
 }
@@ -71,7 +80,7 @@ fn weather(s: &mut Session, field: &str, new: Option<Value>) -> Result<Value> {
     if let Some(v) = new {
         let state = field == "state";
         let code = if state { format!("world.weather:set({v}, 0)") } else { format!("world.weather.{field} = {v}") };
-        s.e.game.eval(&code)?;
+        try_out(s, &code)?;
     }
     Ok(parse(&old))
 }
@@ -90,7 +99,7 @@ fn canvas(s: &mut Session, key: &str, path: &[&str], new: Option<Value>) -> Resu
     let set = new.is_some();
     let old = dig(&mut j, path, new, key)?;
     if set {
-        s.e.game.eval(&format!("canvas:set{{ {} = {} }}", path[0], lua(&j[path[0]], false)))?;
+        try_out(s, &format!("canvas:set{{ {} = {} }}", path[0], lua(&j[path[0]], false)))?;
     }
     Ok(old)
 }
@@ -104,7 +113,7 @@ fn layer(s: &mut Session, key: &str, name: &str, field: &str, new: Option<Value>
         dig(&mut serde_json::to_value(l)?, &[field], None, key)?
     };
     if let Some(v) = new {
-        s.e.game.eval(&format!("canvas:layer({name:?}, {{ {field} = {} }})", lua(&v, false)))?;
+        try_out(s, &format!("canvas:layer({name:?}, {{ {field} = {} }})", lua(&v, false)))?;
     }
     Ok(old)
 }
@@ -188,7 +197,7 @@ fn entity(s: &mut Session, key: &str, name: &str, field: &str, new: Option<Value
         if field == "tint" {
             tint(&mut v, &old);
         }
-        s.e.game.eval(&format!("world:find({name:?}).{field} = {}", lua(&v, true)))?;
+        try_out(s, &format!("world:find({name:?}).{field} = {}", lua(&v, true)))?;
     }
     Ok(old)
 }
@@ -201,7 +210,7 @@ fn shade(s: &mut Session, key: &str, name: &str, field: &str, new: Option<Value>
         json!(e.shade.as_ref().and_then(|s| s.get(field)))
     };
     if let Some(v) = new {
-        s.e.game.eval(&format!("world:find({name:?}):shade{{ {field} = {} }}", lua(&v, false)))?;
+        try_out(s, &format!("world:find({name:?}):shade{{ {field} = {} }}", lua(&v, false)))?;
     }
     Ok(old)
 }

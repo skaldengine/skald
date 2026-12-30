@@ -4,6 +4,8 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Map, Value};
 use std::{path::Path, sync::Arc};
 
+const TRIED: &str = "\n-- skald set";
+
 #[derive(Clone, Default)]
 pub struct Replay {
     pub seed: u64,
@@ -15,6 +17,15 @@ pub struct Replay {
     pub actions: Arc<Actions>,
 }
 impl Replay {
+    pub fn tried(code: &str) -> String {
+        format!("{code}{TRIED}")
+    }
+    pub fn has_tried(&self, what: impl Fn(&str) -> bool) -> bool {
+        self.evals.iter().any(|e| e.1.strip_suffix(TRIED).is_some_and(&what))
+    }
+    pub fn drop_tried(&mut self) {
+        self.evals.iter_mut().filter(|e| e.1.ends_with(TRIED)).for_each(|e| e.1.clear());
+    }
     pub fn head(&self) -> String {
         let mut s = format!("skald-replay 1 {} {}\n", self.seed, self.scene);
         if !self.store.is_empty() {

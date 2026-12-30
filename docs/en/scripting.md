@@ -370,7 +370,7 @@ Read only:
 | `world:compute("ripples", { hit = v3(0, 0, 1) })` | Values for a [`[[compute]]`](shaders.md#memory) of the scene. An empty table gives those of the scene back |
 | `world:cell("ripples", x, y)` | The four numbers in a [cell](shaders.md#reading-cells-from-a-script) of a `[[compute]]`, as they were a few frames ago. `nil` until the graphics card has answered |
 | `world:screen("ink", 1, 2)` | Fade a [`[[screen]]`](shaders.md#the-whole-picture) of the scene to this strength in so many seconds. With a table instead of the number: its values. Returns the present strength |
-| `e:attach(other, where, offset, rot)` | Hang the entity on another one |
+| `e:attach(other, where, offset, rot)` | Hang the entity on another one. A lamp made by a script needs [`pos` in its `light`](lights.md#in-scripts), otherwise it stays 1 m above the offset |
 | `e:attach_like(body, like, own)` | Hang it on `body` the way `like` hangs on `own`: for a copy of something made of parts, such as a ghost car |
 | `e:turn_to(x, y, z, w)` | Turn it, as a quaternion |
 | `e:detach()` | |

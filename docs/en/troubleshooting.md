@@ -195,7 +195,7 @@ The errors that only scripts have are listed in [Scripting](scripting.md#when-so
 
 **A key does nothing.** `Unknown action '…'. Allowed: …` names those that exist. If the action exists, the player may have given it another key: `cache/settings-<game>.toml` keeps such changes in dev mode, and deleting it restores the defaults. `skald press jump` presses the action without a keyboard: if that works, the key is the problem, otherwise the script.
 
-**A change does nothing.** `skald change` waits for the file to be read again and says what became of it. Values given with `skald set` lie above the file until it is saved once more. In a [scene of several files](scene-format.md#a-scene-in-several-files) the same thing may be set twice, and a saved game may put an old value back: `skald restart`.
+**A change does nothing.** `skald change` waits for the file to be read again and says what became of it. Values given with `skald set` lie above the file until it is saved once more, those of `skald eval` until `skald restart`. In a [scene of several files](scene-format.md#a-scene-in-several-files) the same thing may be set twice, and a saved game may put an old value back: `skald restart`.
 
 ## There is no sound
 

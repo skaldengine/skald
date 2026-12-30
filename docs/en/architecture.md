@@ -730,12 +730,14 @@ Dev mode records all input since the game started. What happens on a save depend
 | `anims/*.toml` | Replace clips in place, the game carries on |
 | Model, texture | Cook on a background thread, then swap |
 | Sound | Reload |
-| `[env]` in the file of the scene, if no script has read or written the values that changed | Take the new values into the running world, the game carries on. What a script has written to other values of `world.env` stays |
+| `[env]` in the file of the scene, if no script has read or written the values that changed and `skald set` has tried nothing outside `env` | Take the new values into the running world, the game carries on. What a script has written to other values of `world.env` stays |
 | `biomes/*.toml`, if the scene has no `[nav]` and no `sim` and no script has asked for `world:plants` | Let the new plants grow on the same ground, the game carries on |
 | Numbers in the `material` of a `[[ground]]` in the land of the scene, such as `tint` or `rough` | New material table, the land stays as it is and the game carries on |
 | Everything else in the game folder | Rebuild the world and replay the input recorded since the last scene change, up to the same moment |
 
 **New shaders are made beside the running game.** The graphics driver may need minutes for one program. Meanwhile the old programs, materials and world stay, and every command is answered. Everything that was saved with the shader and needs it is held back and goes in at once when all programs are there: shaders, `materials.toml` and what follows them. If only shaders are held back, scenes, scripts and sounds still go in at once. A file saved again replaces the programs nobody needs any more. `skald change` waits up to 45 seconds and then says under `waiting` which programs are missing. All other answers carry `waiting` too, so that nobody takes the old picture for the new one. `Renderer::look_ahead` makes the programs, `dev/hold.rs` holds the files back.
+
+What `skald eval` ran is played again as well. What `skald set` tried is not: a saved file wins over it (`Replay::tried` marks such a line, `Replay::drop_tried` empties it when files were saved). Going back in time, recordings and the reload after a model has been cooked keep it.
 
 The replay may take up to five seconds of computing time. If it takes longer, the scene starts from the beginning, and as long as there are more than twice as many frames as were possible then, the next change does not try it again. If a file has an error, the last working state keeps running.
 

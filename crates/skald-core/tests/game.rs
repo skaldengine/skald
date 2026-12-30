@@ -1,7 +1,7 @@
 mod support;
 
 use skald_core::{input::Replay, script::Game, world::AudioCmd};
-use support::{frame, game, run};
+use support::{frame, game, place, run};
 
 const BOX: &str = "[[entity]]\nname = \"gate\"\npos = [0, 1, 0]\ncollider = { shape = \"box\", size = [1, 1, 1] }\n";
 
@@ -110,6 +110,27 @@ fn replay_file_repeats_the_run() {
     assert_eq!((early.replay.evals.len(), early.world.borrow().scene_name.as_str()), (0, "s"));
     r.seed = 8;
     assert_ne!(state(&Game::play(&a, &r, usize::MAX).unwrap()), want);
+}
+
+#[test]
+fn a_file_wins_over_what_was_only_tried() {
+    let a = game("tried", &[("scenes/s.toml", "[env]\nfog = 0.1\n"), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 5);
+    g.eval(&Replay::tried("world:env_pin('fog', 0.7)")).unwrap();
+    g.eval("store.gate = 'open'").unwrap();
+    run(&mut g, &a, 5);
+    let again = |g: &Game| {
+        let g = g.resimulate(&a, 10, std::time::Duration::MAX).unwrap();
+        let w = g.world.borrow();
+        (w.env().fog, w.store["gate"].clone())
+    };
+    assert_eq!(again(&g), (0.7, "open".into()), "going back in time keeps it");
+    std::fs::write(place("tried").join("games/t/scenes/s.toml"), "[env]\nfog = 0.3\n").unwrap();
+    assert!(g.replay.has_tried(|code| code.starts_with("world:env_pin(")));
+    g.replay.drop_tried();
+    assert!(!g.replay.has_tried(|_| true));
+    assert_eq!((again(&g), g.replay.evals.len()), ((0.3, "open".into()), 2));
 }
 
 const WORM: &str = "model = \"worm\"\nbody = \"spine\"\nidle = \"calm\"\nradius = 0.3\nheight = 1\n";
