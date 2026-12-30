@@ -70,6 +70,7 @@ def main():
     ask = argparse.ArgumentParser(description="Which crates does a change concern? Answers for GitHub Actions")
     ask.add_argument("--base", default="origin/main", help="compare with the point where this branch left BASE")
     ask.add_argument("--files", nargs="*", help="take these files instead of asking git")
+    ask.add_argument("--quiet", action="store_true", help="write nothing onto the page of the run")
     args = ask.parse_args()
     files = args.files
     if files is None:
@@ -87,7 +88,7 @@ def main():
     print(f"{len(files)} files changed, {len(names)} of {len(needs)} crates to test\n{lines}")
     if out := os.environ.get("GITHUB_OUTPUT"):
         Path(out).open("a", encoding="utf8").write(lines)
-    if out := os.environ.get("GITHUB_STEP_SUMMARY"):
+    if not args.quiet and (out := os.environ.get("GITHUB_STEP_SUMMARY")):
         text = f"{len(files)} changed files concern {len(names)} of {len(needs)} crates: {answer['crates'] or 'none'}\n"
         Path(out).open("a", encoding="utf8").write(text)
 
