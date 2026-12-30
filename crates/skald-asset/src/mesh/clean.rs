@@ -1,4 +1,4 @@
-use super::{RawMesh, STILL, Skin, Vertex, leaves::Leaves, pack_tangent, unpack_normal};
+use super::{RawMesh, STILL, Skin, Vertex, holes::open_edges, leaves::Leaves, pack_tangent, unpack_normal};
 use glam::{IVec3, Vec2, Vec3};
 use std::collections::HashMap;
 
@@ -12,11 +12,15 @@ impl RawMesh {
         if !near.is_normal() {
             return;
         }
+        let shut = self.shut();
+        if !shut.contains(&false) {
+            return;
+        }
         let leaves = Leaves::new(self);
         let cell = |p: Vec3| (p / (near * CELL)).floor().as_ivec3();
         let mut last: HashMap<IVec3, u32> = HashMap::new();
         let mut before = vec![NONE; self.vertices.len()];
-        for i in 0..self.vertices.len() {
+        for i in (0..self.vertices.len()).filter(|i| !shut[*i]) {
             let p = Vec3::from(self.vertices[i].pos);
             let (lo, hi) = (cell(p - near), cell(p + near));
             let cells = (lo.x..=hi.x)
@@ -31,6 +35,14 @@ impl RawMesh {
             }
         }
         leaves.part(self);
+    }
+
+    fn shut(&self) -> Vec<bool> {
+        let at = self.places();
+        let open = open_edges(&self.indices, &at);
+        let mut used = vec![false; at.len()];
+        self.indices.iter().for_each(|i| used[at[*i as usize] as usize] = true);
+        at.iter().map(|p| used[*p as usize] && !open[*p as usize]).collect()
     }
 
     pub(super) fn clean(&mut self) {
