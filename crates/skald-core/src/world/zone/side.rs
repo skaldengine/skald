@@ -93,7 +93,8 @@ mod tests {
         let zone = ZoneDesc { scene: "nowhere".into(), pos, size: [1.0; 2], near: 1.0, stand_in: String::new() };
         let a = Assets::bare();
         let begun = |now: bool, k: usize, side: &mut Side| {
-            let scene = SceneDesc { zone: vec![zone.clone(); 20], ..Default::default() };
+            let mut scene = SceneDesc::default();
+            scene.zone = vec![zone.clone(); 20];
             let mut w = World::new(&a, "bare", scene, 7).unwrap();
             let turns: Vec<Turn> = (0..20).map(|j| Turn { away: 0.0, go: j != k + 1, now }).collect();
             w.call_side_by_side(&a, k, &turns, side);
