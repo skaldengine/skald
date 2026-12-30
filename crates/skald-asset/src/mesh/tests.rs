@@ -7,6 +7,7 @@ mod closed;
 mod cover;
 mod house;
 mod leaves;
+mod rods;
 mod strands;
 mod thick;
 mod tree;
