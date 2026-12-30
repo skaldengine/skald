@@ -531,6 +531,22 @@ Plants make room for everything of a scene or zone that does not move, has a `co
 
 Grass ends 75 m from the camera at the latest and gets thinner towards that. Where it is missing, the ground takes on its colour, so a meadow goes on to the horizon. How much of the ground it hides follows from the leaves of the `models`, `per_m2`, `scale` and `patches`: upright blades hide more the flatter you look, leaves that lie on the ground hide the same from everywhere, and a few of either leave most of the ground as it is. Light and dark spots of the ground stay visible through thin grass and vanish under thick grass, which is uneven by itself, as much as `vary` of its material says. The colour comes from the parts of the texture that the leaves really show, without the holes of a `cutout`, each material by the area of its leaves, times `tint`. So one `set` can hold the pictures of many plants. This needs `uv = true` in the material and a model of at most 4 m; everything else takes the mean of the whole texture. What a [shader of the game](shaders.md) does to a blade is not in it. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
 
+### How many leaves a tree may have
+
+Shadows and light come from a second, simpler mesh of each model, the one that rays hit. The engine makes it by itself, and its limits tell how detailed a tree of your own should be. Count triangles, not cards: a flat card has two, a bent one more.
+
+| Whole tree, trunk and leaves | What rays hit |
+|---|---|
+| Up to 24,000 triangles, for example 10,000 flat cards and 4,000 triangles of wood | Every leaf as you built it |
+| More | Neighbouring leaves join until the tree fits into a quarter of its triangles, but never into less than 24,000 and never into more than 160,000. Together they keep their area: 13,000 cards of 27 cm become 6,500 of 39 cm. Up close, shadows are then a little coarser than the leaves that cast them |
+
+- **Wood has no limit.** However many triangles a trunk has, the one that rays hit stays within 2 mm of it. A tree with 10,900 triangles of wood kept 3,900 of them for rays. So spend triangles on bark that one stands in front of, and do not save on it because of the leaves.
+- **Leaves have to be loose cards** in a material of their own, more than 200 of them, none with more than 60 triangles. Otherwise they are [simplified like a wall](importing.md#when-something-is-wrong).
+- **The picture has no such limit.** It takes coarser levels with distance, and far away a [picture of the tree](#distant-trees).
+- **The mesh is in memory once for each model**, not for each tree that stands in the wood.
+
+Up to 0.3.2 the limit was 2,000 triangles, and the trunk had to share it: from about 850 cards on, black stripes stood on it. In 0.3.3 and 0.3.4 the trunk is exact, but leaves join from 2,000 triangles on, and a flat square card is twice as large for rays as in the picture.
+
 ### Distant trees
 
 A wood reaches to the horizon because a distant tree is no longer a mesh. While the game runs, the engine photographs every kind of tree once from 64 directions above the ground: colour, shape, depth and how much light passes its leaves. As soon as a tree is about 72 pixels tall it stands there as one of these pictures. It is still lit by the sun and the sky of the moment, it has depth, so trees reach into each other and into the ground, and it takes on the colour, snow and wind of the tree it stands for. Nothing has to be prepared, and there is nothing to set:

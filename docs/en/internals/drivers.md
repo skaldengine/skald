@@ -65,12 +65,14 @@ An address that differs from pixel to pixel is safe there, so most shaders never
   | AMD, driver of its own | A variable that only constants are stored in becomes a global constant | `LowerConstImmediateStore.cpp` in LLPC |
   | Intel under Windows | Not published. With a copy at each read it does not find out by itself: a table of 256 and five small ones cost 0.6 to 3.5 ms | Measured on an Arc A750, see below |
 
-  Two test materials with a table of 256 and five of 6 to 24 entries, `materials` and the whole frame in ms, driver 101.9150, 1080p. The files were rewritten by a script by the same rule, `tables_once` itself was not in that program:
+  Two test materials with a table of 256 and five of 6 to 24 entries, `materials` and the whole frame in ms, driver 101.9150, 1080p. The first two rows come from files that a script rewrote by the same rule. The last two are `tables_once` itself, measured beside a program without it:
 
   | Material | A copy at each read | An initializer in `Function` | One `Private` variable | Formulas instead of tables |
   |---|---|---|---|---|
   | Reads the tables everywhere | 12.89, frame 17.11 | 5.29, frame 9.48 | 4.24, frame 8.49 | 3.48, frame 7.76 |
   | Reads them in one stripe of 16, returns before that elsewhere | 5.64, frame 9.88 | 5.08, frame 9.32 | 4.11, frame 8.42 | |
+  | Everywhere, `tables_once` | 12.83, frame 17.05 | | 4.32, frame 8.57 | |
+  | One stripe of 16, `tables_once` | 5.60, frame 9.85 | | 4.21, frame 8.52 | |
 
   The pictures are the same. In a large scene without tables in shaders of the game nothing changes (21.88 and 21.84 ms). `denoise` takes 0.03 ms longer in the two test materials with the `Private` form, but not because of it: its files hold no table and are the same to the byte, and it takes as long with the formulas, where no form of a table is in the material. Why it does is not known.
 

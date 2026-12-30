@@ -77,3 +77,11 @@ has = "before Skald 0.3.0"
 [[stays]]
 file = "CONTRIBUTING.md"
 has = "`-f new=v0.3.0` takes another release"
+
+[[stays]]
+file = "docs/en/land.md"
+has = "Up to 0.3.2 the limit was"
+
+[[stays]]
+file = "docs/en/internals/assets.md"
+has = "Up to 0.3.2 the wood shared it"
