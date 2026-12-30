@@ -98,7 +98,7 @@ pub(super) fn game(shelf: &Shelf, part: Part) -> Result<String> {
         ("surface", &|s| part.shows(s)),
         ("ground", &|s| part.dresses() && s.on.terrain),
         ("thing", &|s| part.dresses() && s.on.things),
-        ("land", &|s| part.dresses() && s.on.land),
+        ("land", &|s| (part.dresses() || part == Part::Land) && s.on.land),
     ];
     for (name, there) in spots {
         let cases = shelf.of(part).filter(|(_, s)| s.does.surface && there(s));
