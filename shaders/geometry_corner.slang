@@ -17,12 +17,17 @@ float3 wind(Scene f, float3 w, float amount, float t) {
     return float3(.9, -.10, .4) * (g + s + b) * amount * f.wind;
 }
 
+static const float3 SWAY_WAY = float3(.93, 0, .37);
+static const float2 SWAY_ENDS = float2(-.55, 1.95);
+float sway_most(Scene f, float tall) { return min(tall * .012, .16) * f.wind; }
+float3 sway_by(Scene f, float3 w, float3 at, float tall, float gust, float beat) {
+    float by = gust * 1.6 - .1 + beat * .45;
+    return SWAY_WAY * by * sq(saturate((w.y - f.origin.y - at.y) / tall)) * sway_most(f, tall);
+}
 float3 sway(Scene f, float3 w, float3 at, float tall, float variation, float t) {
     at -= f.origin;
-    float g = vnoise(float3(at.xz * .06 - t * float2(.35, .14), t * .12)) * 1.6 - .1;
-    float beat = sin(t * (6.5 / sqrt(tall)) + variation * 40) * .45;
-    return float3(.93, 0, .37) * (g + beat) * sq(saturate((w.y - f.origin.y - at.y) / tall)) * min(tall * .012, .16)
-        * f.wind;
+    float gust = vnoise(float3(at.xz * .06 - t * float2(.35, .14), t * .12));
+    return sway_by(f, w, at, tall, gust, sin(t * (6.5 / sqrt(tall)) + variation * 40));
 }
 
 float3 yield(Scene f, float3 w, float amount, float t, float back) {

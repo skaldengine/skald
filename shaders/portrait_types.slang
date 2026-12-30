@@ -6,9 +6,13 @@ static const uint PORTRAIT_EDGE = 80;
 static const uint PORTRAIT_MIPS = 5;
 static const uint PORTRAIT_GROUP = 16;
 static const float PORTRAIT_WIDE = 1.06;
+static const float PORTRAIT_FIRST = .3;
+static const float PORTRAIT_THERE = .03;
 
 struct Portrait {
     float4 ball;
+    float4 low;
+    float4 high;
     uint color;
     uint shape;
     uint inner;
@@ -19,7 +23,7 @@ float3 portrait_dir(uint pic) {
     float2 q = float2(e.x + e.y, e.x - e.y) * .5;
     return normalize(float3(q.x, max(1 - abs(q.x) - abs(q.y), 0), q.y));
 }
-uint portrait_pick(float3 to_eye, float dice) {
+uint3 portrait_near(float3 to_eye, out float3 w) {
     float3 v = to_eye;
     v.y = max(v.y, 0);
     v /= max(abs(v.x) + v.y + abs(v.z), 1e-6);
@@ -27,12 +31,16 @@ uint portrait_pick(float3 to_eye, float dice) {
     uint2 b = min(uint2(g), PORTRAIT_SIDE - 2);
     float2 r = g - float2(b);
     bool right = r.x > r.y;
-    float3 w = right ? float3(1 - r.x, r.x - r.y, r.y) : float3(1 - r.y, r.y - r.x, r.x);
+    w = right ? float3(1 - r.x, r.x - r.y, r.y) : float3(1 - r.y, r.y - r.x, r.x);
     w = w * w * w;
+    uint first = b.y * PORTRAIT_SIDE + b.x;
+    return first + uint3(0, right ? 1 : PORTRAIT_SIDE, PORTRAIT_SIDE + 1);
+}
+uint portrait_pick(float3 to_eye, float dice) {
+    float3 w;
+    uint3 k = portrait_near(to_eye, w);
     dice *= w.x + w.y + w.z;
-    uint2 k = b;
-    if (dice >= w.x) k += dice < w.x + w.y ? (right ? uint2(1, 0) : uint2(0, 1)) : uint2(1, 1);
-    return k.y * PORTRAIT_SIDE + k.x;
+    return dice < w.x ? k.x : dice < w.x + w.y ? k.y : k.z;
 }
 float2 portrait_uv(uint pic, float2 q, float mip) {
     float rim = .5 * exp2(ceil(mip)), edge = float(PORTRAIT_EDGE);

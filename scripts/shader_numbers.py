@@ -9,6 +9,12 @@ OPTIONS = "-entry numbers -stage compute -target cpp -warnings-disable 39001,410
 STEPS = 101
 COVERS = [f"{cover} in {place} surroundings" for cover in ("dirt", "film", "steel") for place in ("dark", "bright")]
 ROWS = ("houses without a gap", "a gap between two houses", "the end of the row", "houses behind the river")
+MOST = {
+    "a slim tree from the side": 0.55,
+    "a round tree from the side": 0.7,
+    "a slim tree from above": 0.65,
+    "a round tree from above": 0.9,
+}
 TURF = ("a thick meadow", "litter that lies flat", "a few blades")
 HOST = """#include <vector>
 #include <cstdio>
@@ -108,6 +114,21 @@ def water():
     return wrong
 
 
+def trees():
+    wrong = []
+    for name, row in zip(MOST, numbers("tree", len(MOST))):
+        size, lost = [r[0] for r in row], [r[1] for r in row]
+        print(f"{name:29}", *(f"{20 + 2 * k} px: {size[k]:.0%}" for k in (0, 26, 60, 90)))
+        if min(lost) < 0:
+            wrong.append(f"{name}: there is no tree in the picture, so the test says nothing")
+        if max(lost) > 0:
+            wrong.append(f"{name}: the picture cuts off up to {max(lost):.0f} lit points at its edge")
+        most = MOST[name]
+        if sum(size[26:]) / len(size[26:]) > most:
+            wrong.append(f"{name}: the picture is larger than {most:.0%} of a square around the whole ball")
+    return wrong
+
+
 def turf():
     wrong, seen = [], {}
     for name, row in zip(TURF, numbers("turf", len(TURF))):
@@ -133,6 +154,6 @@ def turf():
 
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    faults = paint() + water() + turf()
+    faults = paint() + water() + turf() + trees()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))
