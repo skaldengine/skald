@@ -56,9 +56,11 @@ fn grown(p: &[Vec3], grow: u32, me: usize) -> Option<Vec<Vec3>> {
     let root = |q: &[Vec3]| (q[0] + q[1]) * 0.5;
     let (wide, wide2) = (a[0].distance(a[1]), b[0].distance(b[1]));
     if card {
-        let more = (wide2 * b[1].distance(b[2]) / (wide * a[1].distance(a[2]))).min(1.6);
-        let mid = (a[0] + a[2]) * 0.5;
-        return Some(a.iter().map(|q| mid + (*q - mid) * (1.0 + more).sqrt()).collect());
+        let more = 1.0 + (wide2 * b[1].distance(b[2]) / (wide * a[1].distance(a[2]))).min(1.6);
+        let (mid, side) = ((a[0] + a[2]) * 0.5, (a[1] - a[0]) / wide);
+        let wider = (a[1].distance(a[2]) * 0.4 / wide).clamp(1.0, more);
+        let place = |d: Vec3| mid + (d + side * d.dot(side) * (wider - 1.0)) * (more / wider).sqrt();
+        return Some(a.iter().map(|q| place(*q - mid)).collect());
     }
     let (r, len) = (root(a), root(a).distance(a[2]));
     let w = wide + wide2 * root(b).distance(b[2]) / len;
