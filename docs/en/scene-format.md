@@ -819,6 +819,7 @@ snow = 0.0
 | `pane` | 0 | 0–1: a cloudy pane, for example frosted glass, oiled paper or thin cloth. You cannot see through it, but this share of the light on the other side arrives scattered. Such a window lights the room behind it like a large lamp. The pane may be up to 40 cm thick. |
 | `snow` | 1 | How readily snow stays, 0 or less = never |
 | `rain` | 1 | 0–1: how much rain and puddles change its look. 0 = it stays as it is, for a surface that is already painted wet. See [what gets wet](weather.md#what-gets-wet-and-white). Not on the ground of a [land](land.md) |
+| `cracks` | 1 | 0–1: on a road, how clearly the tar over its cracks shows, lines of 5 to 8 cm. 0 = none. Only with `special = "road"` and a layer `b` |
 | `evergreen` | false | Leaves that keep their colour in [autumn](weather.md#weather) |
 | `two_sided` | false | For thin sheets such as leaves and flags |
 | `cutout` | false | The picture `<set>_alpha.png` cuts out the shape, white stays and black is a hole: leaves, grass, ferns, wire mesh. With `sss` light shines through. `skald import` sets it. |
@@ -851,7 +852,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `runes` | Engraved blade. Layer `b` holds the engraving mask, `glow` lets light run along it. |
 | `gem` | Refracting stone with inner light |
 | `ember` | Glowing cracks that move slowly |
-| `road` | A race track: layer `b` is the rubber that tyres leave on it while the game runs. With a `shader` it may be missing, [the shader gets the marks](shaders.md#on-a-race-track). See [Racing](racing.md) |
+| `road` | A race track: layer `b` is the rubber that tyres leave on it while the game runs. With a `shader` it may be missing, [the shader gets the marks](shaders.md#on-a-race-track). `cracks` makes the tar over its cracks quieter. See [Racing](racing.md) |
 | `skin`, `eye`, `hair`, `teeth` | See [Faces](faces.md#materials) |
 | `paint` | Lacquered metal: soft base coat with flakes below a mirroring clear coat, see [Car paint](materials.md#car-paint) |
 

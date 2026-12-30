@@ -1,6 +1,7 @@
 use super::{GpuMesh, LayerDesc, MaterialDesc, Resources, own::OWN};
-use crate::gpu_types::{LayerGpu, MaterialGpu};
+use crate::gpu_types::{LayerGpu, MaterialGpu, PaintGpu};
 use anyhow::{Result, bail, ensure};
+use bytemuck::Zeroable;
 
 pub(super) const CUTOUT: u32 = 4096;
 pub(super) const GLASS: u32 = 1 << 14;
@@ -61,6 +62,12 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         (0.0..=1.0).contains(&d.rain),
         "Material '{name}': rain = {} does not work, it goes from 0 (stays dry) to 1 (gets wet)",
         d.rain
+    );
+    ensure!(
+        (0.0..=1.0).contains(&d.cracks),
+        "Material '{name}': cracks = {} does not work, it goes from 0 (no tar over the cracks of a road) to 1 (black \
+         lines)",
+        d.cracks
     );
     ensure!(
         !d.sticker || relief(d) == 0.0 && d.glass.is_none() && d.veil.is_none(),
@@ -165,10 +172,13 @@ pub(super) fn wear(d: &MaterialDesc) -> f32 {
     }
 }
 
+pub(super) fn tarred(d: &MaterialDesc) -> PaintGpu {
+    PaintGpu { coat: if d.special == "road" { d.cracks } else { 0.0 }, ..PaintGpu::zeroed() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bytemuck::Zeroable;
     #[test]
     fn what_would_stand_out_sinks_in_where_nothing_can_stand_out() {
         let of = |pom, relief| LayerGpu { pom, relief, ..LayerGpu::zeroed() };
@@ -204,6 +214,17 @@ mod tests {
         for wrong in [-0.1, 1.5, f32::NAN] {
             let says = of(wrong).unwrap_err().to_string();
             assert!(says.starts_with("Material 'road': rain = ") && says.contains("from 0 (stays dry) to 1"), "{says}");
+        }
+    }
+    #[test]
+    fn only_a_road_shows_tar_over_its_cracks_and_as_much_as_it_says() {
+        let of = |special: &str, cracks| MaterialDesc { special: special.into(), cracks, ..Default::default() };
+        assert_eq!(MaterialDesc::default().cracks, 1.0);
+        assert_eq!([1.0, 0.3, 0.0].map(|k| tarred(&of("road", k)).coat), [1.0, 0.3, 0.0]);
+        assert_eq!(tarred(&of("terrain", 1.0)).coat, 0.0);
+        for wrong in [-0.1, 1.5, f32::NAN] {
+            let says = flags("wall", &of("", wrong)).unwrap_err().to_string();
+            assert!(says.starts_with("Material 'wall': cracks = ") && says.contains("from 0 (no tar"), "{says}");
         }
     }
     #[test]

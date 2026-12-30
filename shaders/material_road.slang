@@ -20,6 +20,18 @@ float stroke(float d, float thin, float px) {
     float wide = max(thin, px * .7);
     return smoothstep(wide + px * .5 + thin * .3, wide - px * .3, abs(d)) * min(thin / wide, 1);
 }
+static const float2 TAR_SCALE = float2(.55, .30);
+static const float TAR_BEND = 1.9, TAR_SWAY = .5, TAR_STEEP = 1.7;
+float2 tar_place(float2 uv, float a, float b) { return (uv + (float2(a, b) - .5) * TAR_SWAY) * TAR_SCALE; }
+bool tar_near(float n, float thin, float2 px) { return abs(n - .5) < TAR_STEEP * (thin * 1.3 + length(px) * 1.2); }
+float tar_line(float3 n, float3 a, float3 b, float thin, float2 px) {
+    float2 g = n.yz * TAR_SCALE;
+    g += (a.yz * g.x + b.yz * g.y) * (TAR_BEND * TAR_SWAY);
+    float off = abs(n.x - .5);
+    float2 way = abs(g) + .02;
+    float foot = length(px * way) / length(way);
+    return stroke(2 * off / (length(g) + sqrt(dot(g, g) + off) + 1e-6), thin, foot * .7);
+}
 float laid(Scene f, float2 uv, float line_, float along) {
     float streak = vnoise(float3(uv.x * 5.5, uv.y * .035, 41)) * .6 + vnoise(float3(uv.x * 17, uv.y * .08, 43)) * .4;
     return max(saturate(line_ * lerp(.5, 3.4, streak)), rubber(f, uv, along));
@@ -46,11 +58,15 @@ void road(inout Work w, inout VOut v) {
         fresh = smoothstep(max(px.x, .01), -max(px.x, .01), edge) * .8;
         tar = max(tar, stroke(edge, .03, max(px.x, px.y * step(q.x, q.y))) * .9);
     }
-    float region = smoothstep(.50, .66, vnoise(float3(uv * float2(.12, .05), 21)));
-    if (region > 0 && px.y < .5) {
-        float2 p = uv + (float2(vnoise(float3(uv * 1.9, 3)), vnoise(float3(uv * 1.9, 8))) - .5) * .5;
-        float n = vnoise(float3(p * float2(.55, .30), 31)) - .5;
-        tar = max(tar, stroke(n, .006, length(px) * .35) * region * (1 - fresh));
+    float cracks = w.m.paint.coat * smoothstep(.5, .3, px.y);
+    if (cracks > 0) cracks *= smoothstep(.50, .66, vnoise(float3(uv * float2(.12, .05), 21)));
+    if (cracks > 0) {
+        float thin = lerp(.020, .031, smoothstep(.25, .7, spots));
+        float2 q = uv * TAR_BEND, p = tar_place(uv, vnoise(float3(q, 3)), vnoise(float3(q, 8)));
+        if (tar_near(vnoise(float3(p, 31)), thin, px)) {
+            float3 a = vnoise_slope(q, 3), b = vnoise_slope(q, 8), n = vnoise_slope(tar_place(uv, a.x, b.x), 31);
+            tar = max(tar, tar_line(n, a, b, thin, px) * cracks * (1 - fresh));
+        }
     }
     w.s.base *= lerp(tone, .70, fresh);
     w.s.base = lerp(w.s.base, float3(.018, .018, .019), tar * .85);

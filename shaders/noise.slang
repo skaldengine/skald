@@ -26,6 +26,19 @@ float vnoise(float3 p) {
     f = f * f * (3 - 2 * f);
     return noise_volume().SampleLevel(S_REPEAT, (i + f + .5) / 64, 0).x;
 }
+float3 cell_slope(float4 c, float2 f) {
+    float2 k = f * f * (3 - 2 * f), d = 6 * f * (1 - f);
+    float x = c.y - c.x, y = c.z - c.x, xy = c.x - c.y - c.z + c.w;
+    return float3(c.x + x * k.x + y * k.y + xy * k.x * k.y, (x + xy * k.y) * d.x, (y + xy * k.x) * d.y);
+}
+float3 vnoise_slope(float2 p, int layer) {
+    float2 i = floor(p);
+    int2 a = int2(i) & 63, b = (a + 1) & 63;
+    let cells = noise_volume();
+    float4 c = float4(cells.Load(int4(a, layer, 0)).x, cells.Load(int4(b.x, a.y, layer, 0)).x,
+        cells.Load(int4(a.x, b.y, layer, 0)).x, cells.Load(int4(b, layer, 0)).x);
+    return cell_slope(c, p - i);
+}
 float fbm3(float3 p, int o) {
     float s = 0, a = .5;
     for (int i = 0; i < o; i++) {
