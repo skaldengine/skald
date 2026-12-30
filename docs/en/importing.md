@@ -438,6 +438,7 @@ What the import cannot know shows in the picture:
 | The hero cannot go through the door | The collider is a box around everything | Delete `size` and `offset` in the prefab and write `shape = "mesh"` |
 | The hero floats above a flat thing | The box is larger than what one sees | The same, or your own object `UCX_…` in the file |
 | A sign sways in the wind | Its cut-out parts count as leaves | `--calm` |
+| A plant with modelled leaves or needles gets bare from afar | Leaves only count as such if they are loose parts: more than 200 in one material, none of them with more than 60 triangles. Leaves that share a corner are one part, and everything else is simplified like a wall | Take them apart in the program they were made in, and give the trunk a material of its own |
 
 ## What it costs
 
