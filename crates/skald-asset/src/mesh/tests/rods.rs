@@ -33,7 +33,7 @@ fn tree(branches: u32) -> RawMesh {
 }
 
 fn both(raw: &RawMesh) -> [Mesh; 2] {
-    [false, true].map(|rods| made(raw, Care { thick: true, turned: true, rods }, true))
+    [false, true].map(|rods| made(raw, Care { thick: true, turned: true, rods, sticks: false }, true))
 }
 
 fn seen(m: &Mesh, error: f32) -> (usize, f32) {
@@ -118,7 +118,7 @@ fn a_broom_among_loose_twigs_is_lost_only_where_nobody_sees_it() {
 }
 
 fn broom_stays(raw: &RawMesh, full: f32, shift: usize) {
-    let m = made(raw, Care { thick: true, turned: true, rods: true }, true);
+    let m = made(raw, Care { thick: true, turned: true, rods: true, sticks: false }, true);
     for e in errors(&m) {
         let mut area = 0.0;
         for c in m.clusters.iter().filter(|c| c.in_cut(e)) {

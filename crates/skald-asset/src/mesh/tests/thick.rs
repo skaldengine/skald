@@ -77,7 +77,7 @@ fn both(raw: &RawMesh) -> [Mesh; 2] {
 }
 
 pub(super) fn levels(raw: &RawMesh, thick: bool, holes: bool) -> Mesh {
-    made(raw, Care { thick, turned: true, rods: false }, holes)
+    made(raw, Care { thick, turned: true, rods: false, sticks: false }, holes)
 }
 
 pub(super) fn made(raw: &RawMesh, care: Care, holes: bool) -> Mesh {
