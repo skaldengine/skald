@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OPTIONS = "-entry numbers -stage compute -target cpp -warnings-disable 39001,41012,39029,30856,41017".split()
 STEPS = 101
 COVERS = [f"{cover} in {place} surroundings" for cover in ("dirt", "film", "steel") for place in ("dark", "bright")]
+ROWS = ("houses without a gap", "a gap between two houses", "the end of the row", "houses behind the river")
 HOST = """#include <vector>
 #include <cstdio>
 #include "numbers.cpp"
@@ -94,8 +95,20 @@ def paint():
     return wrong
 
 
+def water():
+    wrong = []
+    for name, row in zip(ROWS, numbers("water", len(ROWS))):
+        hidden, behind = [r[0] for r in row], [r[1] for r in row]
+        print(f"{name:29} hidden {sum(hidden):3.0f} times of {STEPS}, {sum(behind):3.0f} are right")
+        if any(h > b for h, b in row):
+            wrong.append(f"{name}: a river that can be seen counts as hidden")
+        if sum(hidden) < 0.8 * sum(behind):
+            wrong.append(f"{name}: a river that nobody can see is drawn")
+    return wrong
+
+
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    faults = paint()
+    faults = paint() + water()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))
