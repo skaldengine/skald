@@ -14,6 +14,7 @@ mod rest;
 mod scope;
 mod spare;
 mod stats;
+mod steps;
 mod tally;
 
 pub use alloc::{Counting, held, seen as allocated};
@@ -31,6 +32,7 @@ pub use rest::{count_pieces, in_pieces, one_by_one, rest, through, within};
 pub use scope::{Part, Scope, begin, begin_as, end, end_into, enter, watching};
 pub use spare::Spare;
 pub use stats::{Series, Times};
+pub use steps::Steps;
 pub use tally::{Recent, Row, Tally};
 pub use web_time::{Instant, SystemTime, UNIX_EPOCH};
 

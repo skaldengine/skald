@@ -2,10 +2,19 @@ use super::Dev;
 use crate::{engine::idle, session::Session};
 use anyhow::Result;
 use skald_core::{script::Game, settings::Settings};
+use skald_work::Steps;
 use std::time::Duration;
 
 impl Dev {
     pub fn world(&mut self, s: &mut Session) -> Result<()> {
+        let (_lists, mut t) = (s.e.a.hold_lists(), Steps::new());
+        self.world_in(s, &mut t)?;
+        if t.is_long() {
+            log::info!("The scene was made again in {t}");
+        }
+        Ok(())
+    }
+    fn world_in(&mut self, s: &mut Session, t: &mut Steps) -> Result<()> {
         s.e.release();
         s.e.a.reread()?;
         let same_actions = options(s)?;
@@ -14,11 +23,15 @@ impl Dev {
         if self.still {
             return Ok(());
         }
+        t.done("texts");
         let models = s.e.a.models_for(&scene)?;
         s.e.know(&models)?;
+        t.done("models");
         let skies = s.e.a.read_skies(|n| !s.e.r.skies.contains_key(n))?;
         s.e.a.upload_basics(&mut s.e.r, &models, skies)?;
+        t.done("skies");
         s.e.use_materials(&self.mats)?;
+        t.done("materials");
         if s.e.game.is_online() {
             s.e.game.script.settle()?;
             let store = s.e.game.world.borrow().store.clone();
@@ -27,7 +40,10 @@ impl Dev {
         }
         if !same_actions {
             let g = fresh(s, &scene)?;
-            return s.e.replace(g);
+            t.done("world");
+            s.e.replace(g)?;
+            t.done("entering");
+            return Ok(());
         }
         let n = s.e.game.replay.frames.len();
         let g = match s.e.game.resimulate(&s.e.a, n, Duration::from_secs(5)) {
@@ -41,7 +57,10 @@ impl Dev {
                 g
             }
         };
-        s.e.replace(g)
+        t.done("world");
+        s.e.replace(g)?;
+        t.done("entering");
+        Ok(())
     }
     pub(super) fn sim(&mut self, s: &mut Session) -> Result<()> {
         s.e.release();

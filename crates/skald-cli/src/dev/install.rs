@@ -23,6 +23,7 @@ impl Outcome {
 
 impl Dev {
     pub(super) fn install(&mut self, s: &mut Session, kinds: &BTreeSet<Kind>, cooked: Vec<Cooked>) -> Vec<String> {
+        let _lists = s.e.a.hold_lists();
         let mut o = Outcome::default();
         for k in kinds {
             self.install_kind(s, k, &mut o);

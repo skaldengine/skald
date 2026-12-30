@@ -3,12 +3,12 @@ use super::{
     keep::Shelf,
     known::{Known, Memory},
     material, model,
-    steps::Steps,
 };
 use crate::{assets::Assets, files, scene::SceneDesc};
 use anyhow::{Context, Result, ensure};
 use skald_land::{Flora, Land, LandDesc, Shell, Sources, desc::BiomeDesc};
 use skald_render::{LayerDesc, MaterialDesc, Shade};
+use skald_work::Steps;
 use std::{
     collections::{HashMap, HashSet},
     hash::{DefaultHasher, Hash, Hasher},

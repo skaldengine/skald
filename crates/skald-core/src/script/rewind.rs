@@ -10,6 +10,8 @@ use serde_json::{Map, Value};
 use skald_work::Instant;
 use std::time::Duration;
 
+const LONG: Duration = Duration::from_secs(1);
+
 impl Game {
     pub fn play(a: &Assets, r: &Replay, frames: usize) -> Result<Self> {
         let mut g = Self::start(a, Replay { frames: vec![], evals: vec![], ..r.clone() })?;
@@ -72,7 +74,13 @@ impl Game {
     pub fn resimulate(&self, a: &Assets, frames: usize, limit: Duration) -> Result<Game> {
         let frames = frames.min(self.replay.frames.len());
         let mut g = self.rebuilt_at(a, frames)?;
+        let (before, t) = (g.replay.frames.len(), Instant::now());
         let done = g.replay_to(a, &self.replay, frames, limit)?;
+        let took = t.elapsed();
+        if took >= LONG {
+            let n = g.replay.frames.len() - before;
+            log::info!("{n} frames were played again in {:.1} s", took.as_secs_f32());
+        }
         ensure!(done, "the replay takes longer than {:.0} s", limit.as_secs_f32());
         g.set_bot(a, self.bot.as_deref())?;
         g.world.borrow_mut().cut = true;
