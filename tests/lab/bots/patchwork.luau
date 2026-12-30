@@ -1,6 +1,6 @@
 -- scene: patchwork
 -- time: 60
--- Bot for `skald test`: jumps across a world of many zones. One frame after each jump every zone near the camera is
+-- Bot for `skald test`: jumps across a world of many zones. Four frames after each jump every zone near the camera is
 -- complete and stands on the ground, and those of the place before are gone.
 local NEAR, SLACK, HALF = 330, 1.2, 20
 local step, seen = 0, 0
@@ -34,7 +34,10 @@ return function()
     if step % 4 ~= 0 then return {} end
     seen += check()
     local k = visits[step // 4]
-    if not k then pass(`{#visits} jumps, {seen} zones were there at once`) end
+    if not k then
+        pass(`{#visits} jumps, {seen} zones were there at once`)
+        return {}
+    end
     jump(k)
     return {}
 end
