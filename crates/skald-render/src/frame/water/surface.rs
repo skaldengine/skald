@@ -1,11 +1,12 @@
 use super::{
     super::{
-        Ctx, WATER_UNSEEN,
+        Ctx,
         fog::Fog,
         glass::Glass,
         pipes::{F16, solid},
     },
     WaterPush,
+    cover::{SCREEN, Seen},
     lake::{Lake, RING_SIZE},
     swash::{self, Swash},
     tiles::{self, QUADS},
@@ -17,6 +18,7 @@ use skald_gpu::{Attach, Cmd, Image, Pipe, Pipelines, vk};
 pub struct Surface {
     draw: Pipe,
     sea: Pipe,
+    keep: Pipe,
     pub(super) shade: Pipe,
 }
 impl Surface {
@@ -28,6 +30,7 @@ impl Surface {
         Self {
             draw: pl.add(solid("water", "water.slang", entries, colors.clone())),
             sea: pl.add(solid("moving water", "water.slang", sea, colors)),
+            keep: pl.compute("water.slang", "keep_dry"),
             shade: pl.later(skald_gpu::PipeDesc::compute("water.slang", "shade_water")),
         }
     }
@@ -43,6 +46,7 @@ impl Surface {
         glass: &Glass,
         moving: Option<&Swash>,
         base: &WaterPush,
+        seen: &Seen,
     ) {
         let (t, hdr, [wd, wf, wn, wu, dry]) = (x.t, &x.t.hdr[x.cur], wt);
         cmd.anew(&wt.each_ref());
@@ -53,24 +57,26 @@ impl Surface {
             &[wf, wn, wu].map(|img| Attach { img, clear: zero }),
             Some(Attach { img: wd, clear: zero }),
             |cmd| {
+                let mut rest = seen.all.iter().enumerate().peekable();
                 for (k, s) in lake.sight.iter().enumerate() {
-                    if s.is_beyond(x.eye.pos) || moving.is_some() && self.sea(cmd, x, lake, k, &base) {
-                        continue;
-                    }
-                    let cut = x.saves(WATER_UNSEEN) && (moving.is_none() || s.is_river());
-                    for p in s.pieces(x.eye.pos, cut.then_some(&x.eye.frustum[..])) {
-                        let [across, along] = p.squares;
-                        let (count, src, dst, dir) = (across, p.first, p.step[1], p.step[0]);
-                        cmd.bind(x.pl.get(self.draw), &WaterPush { id: k as u32, count, src, dst, dir, ..base });
-                        cmd.draw(across * along * 6, 1);
+                    let sea = moving.is_some() && !s.is_beyond(x.eye.pos) && self.sea(cmd, x, lake, k, &base);
+                    while let Some((n, d)) = rest.next_if(|(_, d)| d.water == k) {
+                        let p = &d.piece;
+                        let (count, src, dst, dir) = (p.squares[0], p.first, p.step[1], p.step[0]);
+                        if !sea {
+                            cmd.bind(x.pl.get(self.draw), &WaterPush { id: k as u32, count, src, dst, dir, ..base });
+                            cmd.draw_indirect(seen.args, Seen::at(n));
+                        }
                     }
                 }
             },
         );
         glass.behind(cmd, x, fog, wd);
-        cmd.blit(hdr, dry);
+        cmd.sampled(&[hdr]).storage(&[dry]);
+        let keep = WaterPush { src: hdr.tex, dst: dry.rw[0], ..base };
+        cmd.dispatch_indirect(x.pl.get(self.keep), &keep, seen.args, SCREEN);
         cmd.sampled(&[wd, wf, wn, wu, dry]).storage(&[hdr, &t.motion, &t.mask]);
-        cmd.dispatch_px(x.pl.get(self.shade), &base, t.res[0], t.res[1]);
+        cmd.dispatch_indirect(x.pl.get(self.shade), &base, seen.args, SCREEN);
     }
 }
 

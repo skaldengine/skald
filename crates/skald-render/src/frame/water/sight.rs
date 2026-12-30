@@ -11,6 +11,7 @@ const RAPID: f32 = 0.2;
 const NEAR: f32 = 60.0;
 const FLAT: f32 = 400.0;
 const ACROSS: u32 = 5;
+const LONG: usize = 8;
 
 #[derive(Clone, Copy, Debug)]
 struct Part {
@@ -30,6 +31,11 @@ pub struct Sight {
     groups: Vec<Part>,
     rows: usize,
     far: f32,
+}
+impl Piece {
+    fn end(&self) -> u32 {
+        self.first + self.squares[1] * self.step[1]
+    }
 }
 impl Part {
     fn around(points: impl Iterator<Item = Vec3>, more: Vec3) -> Self {
@@ -73,6 +79,11 @@ impl Sight {
         let groups = parts.chunks(GROUP).map(|c| Part::around(c.iter().flat_map(ends), Vec3::ZERO)).collect();
         Self { parts, groups, rows: rows.len(), far: d.far }
     }
+    pub fn boxes(&self, p: &Piece) -> impl Iterator<Item = [Vec3; 2]> {
+        let (from, to) = (p.first as usize / ROWS, (p.end() as usize).div_ceil(ROWS));
+        let own = if self.is_river() { from..to.min(self.parts.len()) } else { 0..self.parts.len() };
+        self.parts[own].iter().map(|p| [p.mid, p.half])
+    }
     pub fn is_river(&self) -> bool {
         self.rows > 0
     }
@@ -103,7 +114,9 @@ impl Sight {
             let first = (k * ROWS) as u32;
             let along = (ROWS.min(self.rows - 1 - k * ROWS) as u32).div_ceil(step[1]);
             match out.last_mut() {
-                Some(p) if p.step == step && p.first + p.squares[1] * step[1] == first => p.squares[1] += along,
+                Some(p) if p.step == step && p.end() == first && first - p.first < (LONG * ROWS) as u32 => {
+                    p.squares[1] += along
+                }
                 _ => out.push(Piece { first, step, squares: [(COLS - 1) as u32 / step[0], along] }),
             }
         }

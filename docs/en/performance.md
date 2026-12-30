@@ -103,7 +103,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `glass find`, `glass`, `glass light` | Finding, tracing and lighting of [glass and veils](transparency.md#cost), patterns of light. Missing when nothing transparent is in view | Glass that fills the screen, many layers, cut stones close up | Lower `bounces`, `thin` for panes |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post`, `frame generation` | Snow tracks and sky, particles, composition, upscaling, post-processing, computed frames | Small and mostly constant | |
 
-`waves` and most of `water` cost nothing while no water lies in the view.
+`waves` and most of `water` cost next to nothing while no water lies in the view, or while hills, houses or a wood hide all of it.
 
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
 
@@ -129,7 +129,7 @@ The renderer leaves out work where nobody should notice it. `cinematic` quality 
 | `fog_rest` | Every second cell of the fog sends no rays for a frame where its past is good | Slightly more noise in the fog, and it follows changing light a little later |
 | `cloud_near` | No look for clouds in front of ground that is nearer than any cloud can be | Nothing |
 | `composite_lamps` | A look checks the ball around a glowing lamp before its exact shape | Nothing |
-| `water_unseen` | No waves and no water surface while no water lies in the view, and only those stretches of a river that do. Water that [rises and runs](scene-format.md#water-that-rises-and-runs) is always drawn | Nothing |
+| `water_unseen` | No waves and no water surface while no water lies in the view or something hides it, and only those stretches of a river that can be seen. Water that [rises and runs](scene-format.md#water-that-rises-and-runs) is always drawn | Nothing |
 
 `savings` switches these off one at a time and measures again. `groups` shows the time of the passes a group of names belongs to: `ms` with all shortcuts, `ms_again` the same measured once more at the end, `ms_without_all` without any. `savings` has one row for each: `ms` is the time of those passes without this one shortcut, `saves_ms` how much longer that takes, `saves_frame_ms` the same for the whole frame. What is smaller than the difference between `ms` and `ms_again` is chance. If `saves_ms` is negative on your card, the shortcut costs more than it saves there. The numbers do not add up: two shortcuts can save the same ray. `not_running` names those whose passes do not run in this picture. `light_dark` also saves rays in the light cache, the fog and on water, so look at `saves_frame_ms` there.
 

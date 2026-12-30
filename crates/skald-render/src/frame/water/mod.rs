@@ -1,4 +1,5 @@
 mod bed;
+mod cover;
 mod lake;
 mod ocean;
 mod rings;
@@ -10,10 +11,11 @@ mod tiles;
 mod waves;
 
 use super::{Ctx, WATER_UNSEEN, fog::Fog, glass::Glass};
-use crate::{View, WaterSet, gpu_types::FrameGpu};
+use crate::{View, WaterSet, gpu_types::FrameGpu, water::WAVE_N};
 use anyhow::Result;
 use bed::Bed;
 use bytemuck::{Pod, Zeroable};
+use cover::Cover;
 use glam::Vec2;
 use lake::{Fields, Lake};
 use ocean::Ocean;
@@ -43,6 +45,7 @@ pub struct Water {
     rings: rings::Rings,
     river: river::River,
     surface: surface::Surface,
+    cover: Cover,
     lake: Option<Lake>,
     swash: swash::Pipes,
     moving: Option<Swash>,
@@ -58,6 +61,7 @@ impl Water {
             rings: rings::Rings::new(pl),
             river: river::River::new(pl),
             surface: surface::Surface::new(pl),
+            cover: Cover::new(pl),
             lake: None,
             swash: swash::Pipes::new(pl),
             moving: None,
@@ -171,28 +175,33 @@ impl Water {
         }
     }
 
-    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog, glass: &Glass) {
-        let (Some(lake), Some(wt)) = (&mut self.lake, &x.t.water) else { return };
+    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog, glass: &Glass) -> Result<()> {
+        let (Some(lake), Some(wt)) = (&mut self.lake, &x.t.water) else { return Ok(()) };
         let moving = self.moving.as_ref().filter(|s| s.tide != 0);
         let base = WaterPush { f: x.f, w: lake.list.addr, h0: lake.h0.addr, ..Zeroable::zeroed() };
         let cam = x.v.cam.pos;
         let near = || lake.set.at(cam.x, cam.z).is_some_and(|l| cam.y < l.y + 0.5);
-        let seen = !x.saves(WATER_UNSEEN)
-            || moving.is_some()
-            || near()
-            || lake.sight.iter().any(|s| s.seen(x.eye.pos, &x.eye.frustum));
-        if seen {
-            cmd.scope("waves", |cmd| self.waves.record(cmd, x, lake, &base));
-        }
+        let open = !x.saves(WATER_UNSEEN) || moving.is_some() || near();
+        let planes = Some(&x.eye.frustum[..]).filter(|_| x.saves(WATER_UNSEEN));
+        let planes = [planes.filter(|_| moving.is_none()), planes];
+        let seen = match open || lake.sight.iter().any(|s| s.seen(x.eye.pos, &x.eye.frustum)) {
+            true => Some(cmd.scope("waves", |cmd| {
+                let seen = self.cover.find(cmd, x, &lake.sight, WAVE_N as u32, planes, open)?;
+                self.waves.record(cmd, x, lake, &base, &seen);
+                anyhow::Ok(seen)
+            })?),
+            false => None,
+        };
         cmd.scope("river", |cmd| {
             let win = lake.follow(x.v);
             self.river.record(cmd, x, lake, &win, moving);
             self.rings.record(cmd, x, lake, &win, &base);
         });
-        cmd.scope("water", |cmd| match seen {
-            true => self.surface.record(cmd, x, lake, wt, fog, glass, moving, &base),
-            false => self.surface.clear(cmd, wt),
+        cmd.scope("water", |cmd| match &seen {
+            Some(seen) => self.surface.record(cmd, x, lake, wt, fog, glass, moving, &base, seen),
+            None => self.surface.clear(cmd, wt),
         });
+        Ok(())
     }
 
     pub fn draw_spray(&self, cmd: &Cmd, x: &Ctx, pane: u32) {

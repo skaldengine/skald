@@ -135,3 +135,9 @@ void shade_water(uint3 id: SV_DispatchThreadID) {
     RW[pc.s->motion_out][px] = float4(motion_of(f, s, foam.cover, fall), 0, 0);
     RW[pc.s->mask_out][px] = float4(0, lerp(.35 * (1 - foam.cover), .6, fall), 0, 0);
 }
+
+[shader("compute")] [numthreads(8, 8, 1)]
+void keep_dry(uint3 id: SV_DispatchThreadID) {
+    int2 px = int2(id.xy);
+    if (all(float2(px) < pc.f->res)) RW[pc.dst][px] = T2[pc.src].Load(int3(px, 0));
+}

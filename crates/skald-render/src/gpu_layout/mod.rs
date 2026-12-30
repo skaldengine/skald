@@ -73,6 +73,8 @@ frame/indirect/data.rs IndirectGpu indirect_types.slang Indirect
 frame/post/mod.rs PostPush post_types.slang Push
 frame/upscale/fsr.rs Push fsr_types.slang Push
 frame/water/mod.rs WaterPush water_types.slang Push
+frame/water/cover.rs Stretch water_cover.slang Stretch
+frame/water/cover.rs CoverPush water_cover.slang CoverPush
 frame/water/ocean.rs OceanGpu water_ocean.slang Ocean
 frame/water/ocean.rs TrailGpu water_ocean.slang OceanTrail
 frame/water/ocean.rs Push water_ocean_step.slang Step

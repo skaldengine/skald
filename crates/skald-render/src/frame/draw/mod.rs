@@ -102,7 +102,7 @@ impl Common {
         w.fx.record(cmd, x, &self.water, (&w.res.meshes, w.quality.smoke, w.live))?;
         self.volumes.record(cmd, x, &w.res.volumes)?;
         self.weather.stars(cmd, x);
-        self.water.record(cmd, x, &self.fog, &self.glass);
+        self.water.record(cmd, x, &self.fog, &self.glass)?;
         let fx = &*w.fx;
         let smoke = (&self.volumes, fx, &self.compute);
         self.particles.behind(cmd, x, (&self.water, &self.fog, &self.glass, &self.weather), smoke);
