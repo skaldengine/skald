@@ -1,19 +1,25 @@
 use anyhow::Result;
 use skald_core::{
-    assets::{Assets, Far, Needs, Skies},
+    assets::{Assets, Far, Needs, Skies, Start},
     files::{self, Workspace},
     scene::SceneDesc,
     script::Game,
     world::World,
 };
 use skald_render::Side;
+use skald_work::{Clock, part};
 use std::{
     collections::BTreeSet,
-    sync::mpsc::{Receiver, channel},
+    sync::{
+        Arc,
+        mpsc::{Receiver, channel},
+    },
     thread::JoinHandle,
 };
 
 type Job<T> = JoinHandle<Result<T>>;
+
+const SLOW: f32 = 2000.0;
 
 pub(super) fn aside<T: Send + 'static>(name: &str, f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<Job<T>> {
     Ok(std::thread::Builder::new().name(name.into()).stack_size(8 << 20).spawn(f)?)
@@ -51,6 +57,12 @@ pub(super) struct Found {
     pub base: Needs,
     pub skies: Job<Skies>,
     pub world: Job<World>,
+    pub start: Option<Arc<Start>>,
+}
+fn say(took: &[skald_work::Part]) {
+    let Some(all) = took.first().filter(|all| all.ms >= SLOW) else { return };
+    let parts = took.iter().filter(|p| p.depth == 1).map(|p| format!("{} {:.1}", p.name, p.ms / 1e3));
+    log::info!("The files were read in {:.1} s ({})", all.ms / 1e3, parts.collect::<Vec<_>>().join(", "));
 }
 impl Ahead {
     pub fn new(root: &Workspace, game: &str, scene: Option<&str>, opened: Option<Assets>) -> Result<Self> {
@@ -58,24 +70,49 @@ impl Ahead {
         let (root, game, scene) = (root.clone(), game.to_string(), scene.map(String::from));
         let (tell, side) = channel();
         let find = move || {
-            let mut a = opened.map_or_else(|| Assets::open(&root, &game), Ok)?;
+            skald_work::begin(Clock::Wall);
+            let (mut a, start) = {
+                part!("game");
+                let a = opened.map_or_else(|| Assets::open(&root, &game), Ok)?;
+                let start = a.cook.start();
+                (a, start)
+            };
             a.far = Far::Now;
             let scene = scene.unwrap_or(a.info.start.clone());
-            let _ = tell.send(wanted(&a, &scene, page)?);
-            let models = a.models_for(&scene)?;
-            a.ready(&models)?;
+            let models = {
+                part!("scenes");
+                let _ = tell.send(wanted(&a, &scene, page)?);
+                a.models_for(&scene)?
+            };
+            {
+                part!("models");
+                a.ready(&models)?;
+            }
             let skies = {
                 let a = a.clone();
                 aside("skies", move || a.read_skies(|_| true))?
             };
-            a.load_infos(&models)?;
+            {
+                part!("models");
+                a.load_infos(&models)?;
+            }
             let world = {
-                let (a, scene) = (a.clone(), scene.clone());
-                aside("world", move || Game::world(&a, &scene))?
+                let (a, scene, start) = (a.clone(), scene.clone(), start.clone());
+                aside("world", move || {
+                    let _start = start;
+                    Game::world(&a, &scene)
+                })?
             };
-            let base = a.needs(Some(&scene))?;
-            a.load_infos(&base.models)?;
-            Ok(Found { a, models, base, skies, world })
+            let base = {
+                part!("land and needs");
+                a.needs(Some(&scene))?
+            };
+            {
+                part!("models");
+                a.load_infos(&base.models)?;
+            }
+            say(&skald_work::end());
+            Ok(Found { a, models, base, skies, world, start })
         };
         Ok(Self { files: aside("files", find)?, side, lenient: false, beside: page && files::finished() })
     }

@@ -87,7 +87,7 @@ impl Engine {
         busy: &dyn Fn() -> bool,
     ) -> Result<(Assets, World, Stock, Needs)> {
         let lenient = ahead.lenient;
-        let Found { mut a, models, base, skies, world } = {
+        let Found { mut a, models, base, skies, world, start } = {
             part!("files");
             ahead.found()?
         };
@@ -112,6 +112,7 @@ impl Engine {
             part!("world");
             wait(world)?
         };
+        drop(start);
         a.upload_example(r, &world.scene_name)?;
         let (mut need, next) = world.zone_needs();
         need.add(&base);
@@ -125,6 +126,7 @@ impl Engine {
     #[cfg(feature = "dev")]
     pub fn studio(gpu: &Arc<Gpu>, root: &Workspace, mut a: Assets, scene: &str) -> Result<Loaded> {
         let mut r = boot::renderer(gpu, root)?;
+        let _start = a.cook.start();
         r.ready_for(a.shaders(), skald_core::scene::SceneDesc::head(&a, scene)?.is_flat(), true)?;
         let models = a.needs(Some(scene))?.models;
         a.load_infos(&models)?;

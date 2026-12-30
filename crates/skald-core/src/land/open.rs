@@ -3,12 +3,12 @@ use super::{
     keep::Shelf,
     known::{Known, Memory},
     material, model,
+    steps::Steps,
 };
 use crate::{assets::Assets, files, scene::SceneDesc};
 use anyhow::{Context, Result, ensure};
 use skald_land::{Flora, Land, LandDesc, Shell, Sources, desc::BiomeDesc};
 use skald_render::{LayerDesc, MaterialDesc, Shade};
-use skald_work::Instant;
 use std::{
     collections::{HashMap, HashSet},
     hash::{DefaultHasher, Hash, Hasher},
@@ -139,17 +139,21 @@ impl Assets {
         h.finish()
     }
     fn make_land(&self, name: &str, d: LandDesc, old: Option<&Country>) -> Result<Country> {
-        let t = Instant::now();
+        let mut t = Steps::new();
         let dir = self.game.join("lands");
         let read = |f: &str| files::within(&dir, f).and_then(files::read).with_context(|| format!("lands/{f}"));
         let all = self.list("lands", "toml");
         let shelf = Shelf::new(&self.cook, all.len());
         let mut land = Land::after(d, &Sources { read: &read, keep: Some(&shelf) }, old.map(|c| &*c.land))?;
+        t.done("shape");
         let flora = Flora::new(&land, |b| self.text(&format!("biomes/{b}.toml")))?;
         land.plant(&flora);
+        t.done("plants");
         let shells: Vec<Shell> = land.shells();
+        t.done("caves");
         let (parts, used) = model::write(&self.cook, name, &all, &land, &shells)?;
-        log::info!("Land {name}: {} m, {} models, {:.2} s", land.desc.size, parts.len(), t.elapsed().as_secs_f32());
+        t.done("models");
+        log::info!("Land {name}: {} m, {} models, {t}", land.desc.size, parts.len());
         let waters = Waters::new(&land)?;
         let used = used.map(Arc::new);
         Ok(Country { used, ..Country::new(name, land, flora, parts, shells, waters) })

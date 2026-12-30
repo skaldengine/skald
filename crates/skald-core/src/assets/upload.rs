@@ -1,9 +1,9 @@
 use super::{Assets, Load, Needs};
 use crate::scene::SceneDesc;
 use anyhow::{Context, Result};
-use skald_asset::{Format, Texture, apart};
+use skald_asset::{Format, MeshInfo, Texture, apart};
 use skald_render::{LOAD, Renderer};
-use skald_work::Instant;
+use skald_work::{Instant, alone};
 use std::{collections::BTreeSet, sync::Arc};
 
 pub type Skies = Vec<(String, Texture)>;
@@ -125,6 +125,10 @@ impl Assets {
         Ok(())
     }
 
+    pub(crate) fn heads(&self, names: &[&String]) -> Result<Vec<MeshInfo>> {
+        let one = |n: &&String| self.cook.mesh_info(n);
+        if alone() { names.iter().map(one).collect() } else { apart(names, one) }
+    }
     pub fn load_infos(&mut self, models: &BTreeSet<String>) -> Result<()> {
         let new: Vec<_> = models.iter().filter(|m| !self.models.contains_key(*m)).cloned().collect();
         let begun = Instant::now();
