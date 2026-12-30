@@ -1,4 +1,4 @@
-use super::super::{Does, Kind, OwnShader, Shelf, variant};
+use super::super::{Does, Kind, OwnShader, Shelf, part::Part, variant};
 use anyhow::{Result, ensure};
 use std::collections::BTreeSet;
 
@@ -43,9 +43,9 @@ impl Spliced {
     }
 }
 
-pub(super) fn game(shelf: &Shelf) -> Result<String> {
+pub(super) fn game(shelf: &Shelf, part: Part) -> Result<String> {
     let (mut top, mut all) = (BTreeSet::new(), String::new());
-    for s in &shelf.shaders {
+    for (_, s) in shelf.of(part) {
         let mut one = Spliced::default();
         for (word, v) in &s.switches {
             one.text += &format!("#define {word} {v}\n");
@@ -64,68 +64,73 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
         one.macros.iter().for_each(|m| all += &format!("#undef {m}\n"));
     }
     top.insert("own_api.slang".into());
-    let more = shelf.shaders.iter().any(|s| s.does.particle || s.does.ribbon);
+    let any = |f: fn(Does) -> bool| shelf.of(part).any(|s| f(s.1.does));
+    let more = any(|d| d.particle || d.ribbon);
     if more {
         top.insert("own_more.slang".into());
     }
-    let cell = shelf.shaders.iter().any(|s| s.does.cell);
+    let cell = any(|d| d.cell);
     if cell {
         top.insert("own_cell.slang".into());
     }
-    let speck = shelf.shaders.iter().any(|s| s.does.speck);
+    let speck = any(|d| d.speck);
     if speck {
         top.insert("own_speck.slang".into());
     }
-    let screen = shelf.shaders.iter().any(|s| s.does.screen || s.does.draw);
+    let screen = any(|d| d.screen || d.draw);
     if screen {
         top.insert("own_screen.slang".into());
     }
-    let light = shelf.shaders.iter().any(|s| s.does.light);
+    let light = any(|d| d.light);
     if light {
         top.insert("own_light.slang".into());
     }
-    let ui = shelf.shaders.iter().any(|s| s.does.ui);
+    let ui = any(|d| d.ui);
     if ui {
         top.insert("own_ui.slang".into());
     }
-    if shelf.shaders.iter().any(|s| s.does.water) {
+    if any(|d| d.water) {
         top.insert("own_pool.slang".into());
     }
     let mut out: String = top.iter().map(|f| format!("#include \"{f}\"\n")).collect();
     out += &all;
-    let spots: [(&str, fn(&OwnShader) -> bool); 3] =
-        [("surface", |_| true), ("ground", |s| s.on.terrain), ("thing", |s| s.on.things)];
+    let spots: [(&str, &dyn Fn(&OwnShader) -> bool); 4] = [
+        ("surface", &|s| part.shows(s)),
+        ("ground", &|s| part.dresses() && s.on.terrain),
+        ("thing", &|s| part.dresses() && s.on.things),
+        ("land", &|s| part.dresses() && s.on.land),
+    ];
     for (name, there) in spots {
-        let head = format!("void own_{name}_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)");
-        out += &switch(shelf, &head, |s| {
-            (s.does.surface && there(s))
-                .then(|| format!("own::{0}::surface(s, p, own::{0}::load_values(f, at)); break;", s.space()))
-        });
+        let cases = shelf.of(part).filter(|(_, s)| s.does.surface && there(s));
+        let cases =
+            cases.map(|(nr, s)| (nr, format!("own::{0}::surface(s, p, own::{0}::load_values(f, at));", s.space())));
+        out += &pick(
+            &format!("void own_{name}_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)"),
+            &cases.collect::<Vec<_>>(),
+            name == "land",
+        );
     }
-    out += "void own_land_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p) {\n";
-    for (k, s) in shelf.shaders.iter().enumerate().filter(|(_, s)| s.does.surface && s.on.land) {
-        out += &format!("    if (nr == {}) own::{1}::surface(s, p, own::{1}::load_values(f, at));\n", k + 1, s.space());
-    }
-    out += "}\n";
-    out += &switch(shelf, "void own_decal_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
+    let switch = |head: &str, case: &dyn Fn(&OwnShader) -> Option<String>| switch(shelf, part, head, case);
+    out += &switch("void own_decal_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", &|s| {
         s.does.decal.then(|| format!("own::{0}::decal(s, p, own::{0}::load_values(f, at)); break;", s.space()))
     });
-    if shelf.shaders.iter().any(|s| s.does.water) {
-        out += &switch(shelf, "void own_water_of(Frame* f, uint nr, uint at, inout own::Water w, own::Point p)", |s| {
+    if any(|d| d.water) {
+        out += &switch("void own_water_of(Frame* f, uint nr, uint at, inout own::Water w, own::Point p)", &|s| {
             s.does.water.then(|| format!("own::{0}::water(w, p, own::{0}::load_values(f, at)); break;", s.space()))
         });
     }
-    out +=
-        &switch(shelf, "bool own_plain(uint nr)", |s| (s.does.things() && s.does.plain).then(|| "return true;".into()));
-    out += &switch(shelf, "float3 own_move_of(Frame* f, uint nr, uint at, own::Point p)", |s| {
-        s.does.moves.then(|| format!("return own::{0}::move(p, own::{0}::load_values(f, at));", s.space()))
+    out += &format!("bool own_plain(uint nr) {{\n    return nr > {};\n}}\n", shelf.seen());
+    out += &switch("float3 own_move_of(Frame* f, uint nr, uint at, own::Point p)", &|s| {
+        (s.does.moves && part.pierces(s))
+            .then(|| format!("return own::{0}::move(p, own::{0}::load_values(f, at));", s.space()))
     });
-    out += &switch(shelf, "bool own_hole_of(Frame* f, uint nr, uint at, own::Point p)", |s| {
-        s.does.holes.then(|| format!("return own::{0}::hole(p, own::{0}::load_values(f, at));", s.space()))
+    out += &switch("bool own_hole_of(Frame* f, uint nr, uint at, own::Point p)", &|s| {
+        (s.does.holes && part.pierces(s))
+            .then(|| format!("return own::{0}::hole(p, own::{0}::load_values(f, at));", s.space()))
     });
     let drawn = |has: fn(Does) -> bool, kind: &str, name: &str| {
         let head = format!("float4 own_{name}_of(Frame* f, uint nr, uint at, own::{kind} p)");
-        switch(shelf, &head, |s| {
+        switch(&head, &|s| {
             has(s.does).then(|| format!("return own::{0}::{name}(p, own::{0}::load_values(f, at));", s.space()))
         })
     };
@@ -137,12 +142,12 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
         out += &drawn(|d| d.cell, "Cell", "cell");
     }
     if speck {
-        out += &switch(shelf, "void own_speck_of(Frame* f, uint nr, uint at, inout own::Speck p)", |s| {
+        out += &switch("void own_speck_of(Frame* f, uint nr, uint at, inout own::Speck p)", &|s| {
             s.does.speck.then(|| format!("own::{0}::speck(p, own::{0}::load_values(f, at)); break;", s.space()))
         });
     }
     if screen {
-        out += &switch(shelf, "float3 own_screen_of(Frame* f, uint nr, uint at, own::Pixel p)", |s| {
+        out += &switch("float3 own_screen_of(Frame* f, uint nr, uint at, own::Pixel p)", &|s| {
             s.does.screen.then(|| format!("return own::{0}::screen(p, own::{0}::load_values(f, at));", s.space()))
         });
         out += &drawn(|d| d.draw, "Pixel", "draw");
@@ -151,17 +156,26 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
         out += &drawn(|d| d.ui, "Ui", "ui");
     }
     if light {
-        out += &switch(shelf, "float3 own_light_of(Frame* f, uint nr, uint at, own::Lit p)", |s| {
+        out += &switch("float3 own_light_of(Frame* f, uint nr, uint at, own::Lit p)", &|s| {
             s.does.light.then(|| format!("return own::{0}::light(p, own::{0}::load_values(f, at));", s.space()))
         });
     }
     Ok(out)
 }
-fn switch(shelf: &Shelf, head: &str, case: impl Fn(&OwnShader) -> Option<String>) -> String {
+fn pick(head: &str, all: &[(usize, String)], plain: bool) -> String {
+    let gaps = all.windows(2).any(|w| w[1].0 != w[0].0 + 1);
+    if plain || gaps {
+        let all: String = all.iter().map(|(nr, does)| format!("    if (nr == {nr}) {does}\n")).collect();
+        return format!("{head} {{\n{all}}}\n");
+    }
+    let all: String = all.iter().map(|(nr, does)| format!("    case {nr}: {does} break;\n")).collect();
+    format!("{head} {{\n    switch (nr) {{\n{all}    default: break;\n    }}\n}}\n")
+}
+fn switch(shelf: &Shelf, part: Part, head: &str, case: &dyn Fn(&OwnShader) -> Option<String>) -> String {
     let mut t = format!("{head} {{\n    switch (nr) {{\n");
-    for (k, s) in shelf.shaders.iter().enumerate() {
+    for (nr, s) in shelf.of(part) {
         if let Some(c) = case(s) {
-            t += &format!("    case {}: {c}\n", k + 1);
+            t += &format!("    case {nr}: {c}\n");
         }
     }
     t += "    default: break;\n    }\n";

@@ -4,6 +4,7 @@ mod look;
 mod note;
 mod on;
 mod parse;
+mod part;
 mod picture;
 mod prove;
 mod step;
@@ -97,8 +98,21 @@ impl OwnShader {
     pub fn parts(&self) -> (&str, Option<&str>) {
         self.name.split_once(':').map_or((self.name.as_str(), None), |(f, v)| (f, Some(v)))
     }
-    fn place(&self) -> (bool, u8, &str) {
-        (!(self.does.things() || self.does.water || self.does.decal), self.on.rank(), &self.name)
+    fn is_worn(&self) -> bool {
+        self.does.things() && self.on.any()
+    }
+    fn is_seen(&self) -> bool {
+        self.is_worn() && !self.does.plain
+    }
+    fn place(&self) -> (u8, u8, &str) {
+        let (class, rank) = match self.does {
+            _ if self.is_seen() => (0, 0),
+            d if d.decal || d.water => (1, 0),
+            _ if self.is_worn() => (2, self.on.rank()),
+            d if !d.things() => (3, 0),
+            _ => (4, 0),
+        };
+        (class, rank, &self.name)
     }
     fn space(&self) -> String {
         match self.parts() {
