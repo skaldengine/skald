@@ -32,7 +32,7 @@ float seen(Scene f, uint kind, float mirrored, float k, float dice, out bool sho
     w.cover = NOTHING_ON_IT;
     w.lx = w.ly = float3(.01, 0, 0);
     w.m.flags = M_PAINT;
-    w.m.paint = { float3(.6), .75, .42, .03, 0, .0012, .3 };
+    w.m.paint = { float3(.6), .75, .42, .03, 0, .0012, .3, 0 };
     w.s = layer(1);
     w.s.base = float3(.6);
     paint(w, v);
@@ -41,7 +41,7 @@ float seen(Scene f, uint kind, float mirrored, float k, float dice, out bool sho
     hide(w, k, k);
     paint_done(w, v);
     Pixel s = { 0, w.s.n, w.view, w.s.base, w.s.ao, w.s.rough, w.s.metal, w.sss, w.special * .25, .6, mirrored, 1 };
-    shows = is_kind(s.special, K_PAINT);
+    shows = is_paint(s.special);
     return lum(shows ? paint(f, s, w.emissive) : surface(f, s));
 }
 [shader("compute")]

@@ -1,7 +1,7 @@
 use super::{
     Resources,
     clear::Clear,
-    flags::{CUTOUT, FLESH, blows},
+    flags::{CUTOUT, FLESH, STICKER, blows},
     pack::Packed,
     stream::{RayGpu, Slot, rays::fixed},
     turf::Turf,
@@ -34,6 +34,7 @@ pub struct GpuMesh {
     pub material_names: Vec<String>,
     pub tris: usize,
     pub cut: bool,
+    pub sticks: bool,
     pub clear: Clear,
     pub glow: Option<Glow>,
     pub blows: bool,
@@ -93,6 +94,7 @@ impl GpuMesh {
             material_names: vec![],
             tris: 0,
             cut: false,
+            sticks: false,
             glow: None,
             blows: false,
             clear: Default::default(),
@@ -116,6 +118,7 @@ impl GpuMesh {
         let flags: Vec<u32> = ids.iter().map(|i| names.flags[*i as usize]).collect();
         g.glow = glow;
         (g.cut, g.blows) = (flags.iter().any(|f| f & CUTOUT != 0), blows(&flags));
+        g.sticks = flags.iter().any(|f| f & STICKER != 0);
         g.flesh = ids.iter().any(|i| names.flesh[*i as usize]);
         (g.linked, g.edition) = (true, names.edition);
         Ok(g)

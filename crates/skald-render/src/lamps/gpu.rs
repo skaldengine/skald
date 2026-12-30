@@ -37,7 +37,7 @@ pub struct LampsGpu {
     pub shown_n: u32,
     pub channels: u32,
     pub first: u32,
-    pub pad: u32,
+    pub hidden_n: u32,
     pub balls: u64,
     pub near: u64,
 }
@@ -59,6 +59,7 @@ impl PatchGpu {
 const BOTH: u32 = 256;
 const BARE: u32 = 512;
 const PROFILE: u32 = 1024;
+const HIDDEN: u32 = 4096;
 
 impl LightGpu {
     pub fn new(l: &Lamp, picture: Option<(u32, bool)>) -> Self {
@@ -106,9 +107,19 @@ impl LightGpu {
     pub fn reaches_like(&self, o: &Self) -> bool {
         let of = |l: &Self| {
             let widths = [l.radius, l.range, l.cone, l.size[0], l.size[1]];
-            (l.pos, l.color, l.dir, widths, l.kind, l.flags)
+            (l.pos, l.color, l.dir, widths, l.kind, l.flags & !HIDDEN)
         };
         of(self) == of(o)
+    }
+    pub fn hidden(&mut self) {
+        let [w, h] = self.size;
+        let area = match self.kind {
+            k if k == Shape::Rect as u32 => w * h * 4.0,
+            k if k == Shape::Disc as u32 => PI * w * w,
+            _ => w * self.radius * 4.0,
+        };
+        self.shine = 1.0 / area.max(1e-6);
+        self.flags |= HIDDEN;
     }
     pub fn ball(&self) -> [f32; 4] {
         let [x, y, z] = self.pos;
@@ -142,6 +153,17 @@ mod tests {
         assert!(reach(l.clone()) && !reach(Lamp { range: l.range * 1.1, ..l.clone() }));
         assert!(!reach(Lamp { pos: Vec3::X, ..l.clone() }) && !reach(Lamp { color: Vec3::X, ..l.clone() }));
         assert!(old.cone < old.inner && old.flags & BARE == 0);
+    }
+    #[test]
+    fn a_hidden_lamp_is_mirrored_as_brightly_as_a_visible_one() {
+        for shape in [Shape::Rect, Shape::Disc, Shape::Tube] {
+            let l = Lamp { shape, size: [2.0, 0.6], radius: 0.1, visible: false, ..Default::default() };
+            let (plain, mut g) = (LightGpu::new(&l, None), LightGpu::new(&l, None));
+            let seen = LightGpu::new(&Lamp { visible: true, ..l }, None);
+            g.hidden();
+            assert!(plain.shine == 0.0 && (g.shine / seen.shine - 1.0).abs() < 1e-5, "{} {}", g.shine, seen.shine);
+            assert!(g.reaches_like(&plain) && g.flags & HIDDEN != 0);
+        }
     }
     #[test]
     fn the_ball_holds_the_whole_lamp() {

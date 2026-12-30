@@ -16,7 +16,8 @@ pub const I_HELD: u32 = 1 << 26;
 pub(crate) const I_OWN: u32 = 1 << 27;
 pub(crate) const I_MOVED: u32 = 1 << 28;
 pub(crate) const I_PIERCED: u32 = 1 << 29;
-pub const I_SHEER: u32 = 1 << 30;
+pub(crate) const I_STICKER: u32 = 1 << 30;
+pub const I_SHEER: u32 = 1 << 31;
 pub const MAX_INST: u32 = 32768;
 
 #[derive(Clone, Debug)]

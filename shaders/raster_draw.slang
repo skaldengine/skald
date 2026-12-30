@@ -37,7 +37,7 @@ Cut placed(uint slot, uint at) {
     float3 old;
     o.local = drawn_pos(m, s, k, color);
     corner(f, i, m, s, k, o.local, color, o.world, old);
-    o.pos = mul(f.vp, float4(o.world, 1));
+    o.pos = mul(f.vp, float4(in_front(f, i, s.c.counts >> 16, o.world), 1));
     o.uv = slab_uv(m, s, k);
     return o;
 }

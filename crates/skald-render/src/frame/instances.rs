@@ -11,7 +11,7 @@ use crate::{
     land::LandGpu,
     own::{Rows, flags as own_flags},
     res::{Clear, GpuMesh, Once, Resources, painted},
-    view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_UNSEEN, I_WIND},
+    view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_STICKER, I_UNSEEN, I_WIND},
 };
 use anyhow::Result;
 use bytemuck::Zeroable;
@@ -147,6 +147,7 @@ fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
     i.flags
         | if i.dissolve != 0.0 || far > 0.0 && near() { I_HOLES } else { 0 }
         | if m.cut || i.paint.is_some() { I_CUT } else { 0 }
+        | if m.sticks { I_STICKER } else { 0 }
 }
 
 pub(crate) fn see(c: Clear) -> u32 {

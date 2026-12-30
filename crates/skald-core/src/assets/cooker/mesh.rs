@@ -14,9 +14,9 @@ const FACING: &str = "-fill-facing";
 #[derive(Default)]
 pub struct Marked {
     stand: Vec<(PathBuf, Option<String>)>,
-    names: [Vec<String>; 2],
+    names: [Vec<String>; 3],
 }
-fn marked<'a>(dirs: impl Iterator<Item = &'a Path>, last: &Mutex<Marked>) -> [Vec<String>; 2] {
+fn marked<'a>(dirs: impl Iterator<Item = &'a Path>, last: &Mutex<Marked>) -> [Vec<String>; 3] {
     let of = |d: &Path| files::list(d.join("materials")).into_iter().chain([d.join("materials.toml")]);
     let stand: Vec<_> = dirs.flat_map(of).map(|f| (f.clone(), stamp(&f))).collect();
     let mut last = last.lock().unwrap_or_else(PoisonError::into_inner);
@@ -26,7 +26,8 @@ fn marked<'a>(dirs: impl Iterator<Item = &'a Path>, last: &Mutex<Marked>) -> [Ve
             t.extend(files::read_to_string(f).ok().and_then(|s| s.parse::<toml::Table>().ok()).unwrap_or_default());
         }
         let on = |m: &toml::Value, key| m.get(key).and_then(|c| c.as_bool()) == Some(true);
-        let names = ["cutout", "fur"].map(|k| t.iter().filter(|(_, m)| on(m, k)).map(|(n, _)| n.clone()).collect());
+        let names =
+            ["cutout", "fur", "sticker"].map(|k| t.iter().filter(|(_, m)| on(m, k)).map(|(n, _)| n.clone()).collect());
         *last = Marked { stand, names };
     }
     last.names.clone()
@@ -53,7 +54,7 @@ impl Cooker {
         let mut key = format!("{MESH_VERSION}-{st}");
         let (mats, figure) = RawMesh::head(&raw).unwrap_or_default();
         let dirs = self.packs.dirs().chain([self.game.as_path()]);
-        let [cut, fur] =
+        let [cut, fur, stickers] =
             marked(dirs, &self.marked).map(|all| mats.iter().filter(|m| all.contains(m)).cloned().collect::<Vec<_>>());
         if !cut.is_empty() {
             key += &format!("-{}-grow-wood", cut.join(","));
@@ -70,6 +71,9 @@ impl Cooker {
         }
         if !fur.is_empty() {
             key += &format!("-fur3-{}", fur.join(","));
+        }
+        if !stickers.is_empty() {
+            key += &format!("-stickers-{}", stickers.join(","));
         }
         let track = self.track_file(name).filter(|f| *f == raw);
         if let Some(f) = &track {
@@ -104,7 +108,7 @@ impl Cooker {
             if let Some(d) = &soft {
                 r.soften(d);
             }
-            let m = r.cook(&cut, &fur).with_context(|| format!("model '{name}'"))?;
+            let m = r.cook_with(&cut, &fur, &stickers).with_context(|| format!("model '{name}'"))?;
             let (tris, clusters) = (m.info.source_tris, m.clusters.len());
             Ok((m.save(&out)?, tris, clusters, t))
         })?;

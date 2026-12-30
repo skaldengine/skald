@@ -66,7 +66,7 @@ bool lit_at(Frame* f, uint2 px, out Lit s) {
     return true;
 }
 float sun_ray(Frame* f, Lit s, uint2 px) {
-    if (dot(s.n, f->sun_dir) <= 0 && (s.mt.z <= 0 || is_kind(s.mt.w, K_PAINT) || is_fabric(s.mt.w)))
+    if (dot(s.n, f->sun_dir) <= 0 && (s.mt.z <= 0 || is_paint(s.mt.w) || is_fabric(s.mt.w)))
         return 0;
     float through = cloud_shade(f, s.p);
     if (!sunny(f, through)) return 0;
@@ -98,13 +98,20 @@ float3 plain_ambient(Frame* f, Lit s, inout uint r) {
     float k = pane_side(s, r);
     return ambient_at(f, s.p, s.n) * k;
 }
-void lamp_ray(Frame* f, Lit s, uint2 px, inout uint r, inout float3 diff, inout float3 spec) {
+bool mirrors(Frame* f, Lit s) {
+    if (is_pool(s.mt.w)) return true;
+    if (s.mt.x >= f->reach.z) return false;
+    if (is_stay(s.mt.w)) return true;
+    return f->air->wet <= .01 || s.mt.x < f->reach.z * (1 - .45 * f->air->wet) || open_sky(f, s.p + s.n * .05) < .5;
+}
+void lamp_ray(Frame* f, Lit s, uint2 px, bool traced, inout uint r, inout float3 diff, inout float3 spec) {
     if (f->lamps->count == 0) return;
     Sheets q = { pc.depth, pc.normal, pc.material, pc.albedo, pc.vis, pc.visible, pc.now, pc.last, pc.plain != 0 };
     LampSurf c = face_of(s.p, s.n, s.v, T2[pc.albedo].Load(int3(px, 0)).rgb, s.mt);
     c.nd = s.nd;
     c.channels = channels_at(f, pc.vis, pc.visible, int2(px));
-    lamp_light(f, q, int2(px), c, s.ng, s.o, blue2(f, px, 1), r, diff, spec);
+    bool mirror = traced && f->lamps->hidden_n > 0 && !c.eye && mirrors(f, s);
+    lamp_light(f, q, int2(px), c, s.ng, s.o, blue2(f, px, 1), r, mirror, diff, spec);
     spec = limit(spec, f, 60);
 }
 float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, float own, inout uint r, out float t,
@@ -132,7 +139,7 @@ float3 glossy_dir(Lit s, float a, float2 u) {
 float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float k = pane_side(s, r);
     float3 d = cosine_dir(s.nd, u);
-    bool sky, paint = is_kind(s.mt.w, K_PAINT) && rnd(r) < s.mt.y;
+    bool sky, paint = is_paint(s.mt.w) && rnd(r) < s.mt.y;
     if (paint) d = glossy_dir(s, max(s.mt.z * s.mt.z, .02), u);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
     reach *= clamp(s.dist / 150, 1, 8);
@@ -141,13 +148,8 @@ float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     if (paint) c = in_fog(f, s.o, d, t, sky, c, r);
     return float4(limit(c, f, 12) * k, t);
 }
-bool mirrors(Frame* f, Lit s) {
-    if (is_pool(s.mt.w)) return true;
-    if (s.mt.x >= f->reach.z) return false;
-    if (is_stay(s.mt.w)) return true;
-    return f->air->wet <= .01 || s.mt.x < f->reach.z * (1 - .45 * f->air->wet) || open_sky(f, s.p + s.n * .05) < .5;
-}
-float3 mirror_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
+float3 mirror_ray(Frame* f, Lit s, uint2 px, uint nr, float reach, inout uint r) {
+    float2 u = blue2(f, px + nr * 29, 3);
     float3 d = glossy_dir(s, s.a, u);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
     bool sky;
@@ -155,10 +157,12 @@ float3 mirror_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float3 e, c = seen(f, s.o, d, reach, .003 + s.mt.x * .15, own, r, way, sky, true, s.mt.x < .25);
     Light l;
     if (f->lamps->shown_n > 0 && lamp_seen(f, s.o, d, way, e, l)) {
-        c = e * (1 - gloss_share(l, s.a));
+        c = e * (1 - gloss_share(l, s.a, true));
         sky = false;
     }
-    return in_fog(f, s.o, d, way, sky, limit(c, f, 40), r);
+    c = in_fog(f, s.o, d, way, sky, limit(c, f, 40), r);
+    if (f->lamps->hidden_n == 0 || is_kind(s.mt.w, K_EYE)) return c;
+    return c + limit(hidden_lamps(f, s.o, d, way, s.a, channels_at(f, pc.vis, pc.visible, int2(px))), f, 60);
 }
 float3 plain_mirror(Frame* f, Lit s, float3 diff) {
     float3 q = reflect(-s.v, s.n);

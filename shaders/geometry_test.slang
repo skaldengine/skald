@@ -12,7 +12,7 @@ float slack(InstanceView i, MeshView m) {
     const float more = 0;
 #endif
     if (given(i.skinned)) return m.sphere.w * i.scale * 1.2 + more;
-    return ((i.flags & (I_TERRAIN | I_WIND)) != 0 ? .25 : 0) + more;
+    return ((i.flags & (I_TERRAIN | I_WIND)) != 0 ? .25 : (i.flags & I_STICKER) != 0 ? STICKER_MOST : 0) + more;
 }
 float err_px(InstanceView i, float4 sphere, float err) {
     precise float3 c = obj_center(i, sphere);

@@ -511,6 +511,9 @@ paint = { color = [0.42, 0.012, 0.016] }
 [car_white]
 paint = { color = [0.80, 0.80, 0.78], metal = 0, flakes = 0 }
 
+[car_white_polished]                # reads stronger in the sun
+paint = { color = [0.80, 0.80, 0.78], metal = 0, flakes = 0, coat = 0.07, sun_rough = 0 }
+
 [car_beetle]                        # green, violet at the edges
 paint = { color = [0.02, 0.22, 0.10], flip = [0.16, 0.03, 0.30], flakes = 0.8 }
 
@@ -532,6 +535,8 @@ paint = { color = [1, 1, 1], metal = 0.2 }
 | `flip` | darker | Colour at grazing angles. Without it metallic paint gets darker there and solid paint stays the same |
 | `coat_rough` | 0.03 | Roughness of the clear coat: 0.03 = polished, 0.1 = tired, 0.4 = matte film |
 | `peel` | 0.3 | 0–1: orange peel, the fine waves of sprayed paint. Visible in the reflection of straight edges |
+| `coat` | 0.04 | Share of the light that the clear coat mirrors when you look straight at it, 0.04–0.09 in steps of 0.01. 0.04 is ordinary lacquer. 0.06–0.08 reads like a polished car on film, above all on white, whose bright base drowns the reflection |
+| `sun_rough` | 0.1 | The spot of the sun on the clear coat is never narrower than on a surface with this roughness, however small `coat_rough` is. 0 gives polished paint a small hard spot, rounded to 0.1, 0.07, 0.05 or 0 |
 
 `special = "paint"` is short for `paint = {}`. Without a layer `a` no texture is needed. With one, its colour multiplies `color` and its relief (`bump`) bends both coats; its roughness and metal are ignored.
 
@@ -540,6 +545,23 @@ One material serves for cars of every colour: `tint = [r, g, b, 1]` of the [enti
 [Layers](#layers), [dirt](#dirt), scratches, snow and puddles cover paint gradually. Up to half, both coats shine through. From there to the whole, more and more of the surface is only what lies on top, and the metal of the base coat never lies bare. If a layer is to show bare metal, as a scratch does, it has to say so with `metal`. A layer with `set = ""` is metal unless it says `metal = 0`: a film of water or a sticker needs that.
 
 The clear coat takes the reflection ray every pixel has anyway, the base coat takes the one for bounced light. Paint therefore costs no additional rays. In a view filled by one painted car, all materials together take 0.9 ms (1920×1080, Arc A750).
+
+## Parts close above a surface
+
+Badges, trim strips, number plates, lines along a door: parts of a model that lie a few millimetres above a larger surface. From a distance the engine draws both with fewer triangles, and then the larger surface may rise above the small part and swallow it. `sticker = true` in the material of the small part prevents that:
+
+```toml
+[badge]
+sticker = true
+a = { set = "", tint = [0.9, 0.9, 0.9, 1], rough = 0.2, metal = 1 }
+```
+
+- **It stays in front.** The part counts as nearer to the camera than it is, by 2 mm up close, by about one and a half pixels further away and by 10 cm at most. Its place in the picture, its size and its light stay the same.
+- **It does not get lost.** A strip or a letter loses triangles far away like everything else, but goes only when it is smaller than a pixel. Loose letters are not taken for leaves.
+
+Give the part a material of its own, because the key counts for everything that wears the material. If a thing swaps the material with [`paint`](scene-format.md#entity-a-thing), the other one needs the key as well. Leave out the faces on the inner side of a part: on a sheet thinner than 10 cm, those of a sticker on the other side could show through far away. In mirrors and other reflections only the second half holds, there a part can still sink in. `sticker` does not go together with `relief`, `glass` or `veil`.
+
+The model is prepared again once when the key is added or removed. Models without it stay as they are. A part with the key is moved for each corner that is drawn. Models without it pay one comparison per corner.
 
 ## Check it
 
@@ -566,9 +588,13 @@ The clear coat takes the reflection ray every pixel has anyway, the base coat ta
 | `Material 'x': paint does not go together with special = "…"`, `Material 'x': fabric goes together neither with paint nor with special = "…"` | Each of them replaces the whole surface | Two materials |
 | `Material 'x': fabric.thread is in metres and must be between 0.0001 and 0.1, it is 1.5` | Millimetres were meant | `0.0015` |
 | `Material 'x': paint.flake_size is in metres and must be between 0.0001 and 0.1, it is …` | The same | |
+| `Material 'x': paint.coat is the share of light that the clear coat mirrors from the front. It must be between 0.04 and 0.09, it is …` | 0 to 1 was meant as an amount | 0.07 for a strong coat |
+| `Material 'x': paint.sun_rough must be between 0 (as narrow as coat_rough) and 0.1, it is …` | It is a limit for the spot of the sun, not the roughness of the coat | `coat_rough` for a matte coat |
 | `Material 'x': burns.after has to be above 0, it is 0` | | `after = 0.1` for something that goes up at once |
 | `Material 'x': burns.effect` and the name of an effect | The effect is not in `effects/` and not in the library | `skald effect list fire` |
 | `… already exists and holds other materials, choose another name` | `materials/<name>.toml` is there, but has no table of that name | Another name, or write the table yourself |
+| `Material 'x': sticker keeps a thin part in front of the surface behind it. …` | `sticker` stands beside `relief`, `glass` or `veil` | A material of its own for the thin part |
+| A badge or a strip flickers or disappears further away | The surface behind it gets coarser and rises above it | [`sticker = true`](#parts-close-above-a-surface) in the material of the part |
 | The stone is a mirror, or black like metal | A layer with `set = ""` has `metal = 1` by default | `metal = 0` |
 | A layer does not appear | One condition is never true: they are multiplied. `edge` needs rounded edges, `picture` a `_mask.png`, colours need vertex colours, `wet` and `snow` weather | Remove one after the other until it shows |
 | It appears where it should not | `from` and `to` are the wrong way round: at `from` it is absent | Exchange them |

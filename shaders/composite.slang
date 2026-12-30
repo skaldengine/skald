@@ -36,7 +36,7 @@ bool drawn_on(Frame* f, Pixel s, int2 px) {
 }
 float mirror_share(Frame* f, Pixel s, int2 px, float z, float3 c) {
     if (is_kind(s.special, K_FUR)) return 0;
-    float3 f0 = is_kind(s.special, K_PAINT) ? float3(.04) : lerp(float3(.04), s.albedo, s.metal);
+    float3 f0 = is_paint(s.special) ? float3(coat_of(s.special).f0) : lerp(float3(.04), s.albedo, s.metal);
     float part = lum(s.spec * env_brdf(f0, s.rough, max(dot(s.n, s.v), .02))) / max(lum(c), 1e-5);
     float3 n = oct_dec(T2[pc.normal].Load(int3(px, 0)).zw * 2 - 1);
     if (part < .05 || !unbroken(pc.normal, pc.depth, px, int2(f->res) - 1, n, z)) return 0;
@@ -69,7 +69,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
         float3 e = T2[pc.emissive].Load(int3(px, 0)).rgb;
         if (is_kind(s.special, K_FUR))
             c = fur(f, s, normalize(e * 2 - 1));
-        else if (is_kind(s.special, K_PAINT))
+        else if (is_paint(s.special))
             c = paint(f, s, e);
         else if (is_fabric(s.special))
             c = fabric(f, s, e);

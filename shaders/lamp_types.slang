@@ -36,6 +36,7 @@ static const uint LF_BOTH = 256;
 static const uint LF_BARE = 512;
 static const uint LF_PROFILE = 1024;
 static const uint LF_KEYED = 2048;
+static const uint LF_HIDDEN = 4096;
 
 static const uint GRID = 16;
 static const uint GRID_CELLS = GRID * GRID * GRID;
@@ -56,7 +57,7 @@ struct Lamps {
     uint shown_n;
     uint channels;
     uint first;
-    uint pad;
+    uint hidden_n;
     Ref<float4> balls;
     Ref<uint> near;
 };

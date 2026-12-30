@@ -69,6 +69,20 @@ pub(super) fn missing(from: &[u32], to: &[u32], verts: &[Vertex], pos_id: &[u32]
     if b > a * 0.85 { 0.0 } else { ((a - b) / count(from, pos_id) as f32).sqrt() * 0.5 }
 }
 
+pub(super) fn gone(from: &[u32], to: &[u32], verts: &[Vertex], pos_id: &[u32]) -> f32 {
+    let of = pieces(from, pos_id);
+    let sizes = |idx: &[u32]| {
+        let mut all = HashMap::<u32, f32>::new();
+        for t in idx.chunks_exact(3) {
+            *all.entry(of[&pos_id[t[0] as usize]]).or_default() += area(t, verts);
+        }
+        all
+    };
+    let left = sizes(to);
+    let lost = sizes(from).into_iter().filter(|(k, a)| left.get(k).copied().unwrap_or(0.0) < a * 0.75);
+    lost.map(|(_, a)| a.sqrt() * 0.5).fold(0.0, f32::max)
+}
+
 fn count(idx: &[u32], pos_id: &[u32]) -> usize {
     pieces(idx, pos_id).into_values().collect::<HashSet<_>>().len().max(1)
 }

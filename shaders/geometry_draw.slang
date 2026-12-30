@@ -60,7 +60,7 @@ void ms(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Solid, 64
         uint color;
         float3 p = drawn_pos(m, s, t, color), w, wp;
         corner(f, i, m, s, t, p, color, w, wp);
-        verts[t].pos = mul(f->vp, float4(w, 1));
+        verts[t].pos = mul(f->vp, float4(in_front(f, i, s.c.counts >> 16, w), 1));
         verts[t].id = k;
     }
     TRIANGLES
@@ -74,7 +74,7 @@ void ms_cut(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Cut, 
         uint color;
         float3 p = drawn_pos(m, s, t, color), w, wp;
         corner(f, i, m, s, t, p, color, w, wp);
-        verts[t].pos = mul(f->vp, float4(w, 1));
+        verts[t].pos = mul(f->vp, float4(in_front(f, i, s.c.counts >> 16, w), 1));
         verts[t].id = k;
         verts[t].uv = slab_uv(m, s, t);
         verts[t].world = w;

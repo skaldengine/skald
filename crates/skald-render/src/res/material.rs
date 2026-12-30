@@ -2,7 +2,7 @@ use super::{
     DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet,
     clear::clear,
     fabric,
-    flags::{CUTOUT, FLESH, FUR, GLASS, SECOND, contact, flags, hex, relief, sunk, wear},
+    flags::{CUTOUT, FLESH, FUR, GLASS, SECOND, STICKER, contact, flags, hex, relief, sunk, wear},
     groom,
     own::PIERCED,
     paint, rich, skin, stack,
@@ -35,7 +35,7 @@ impl Resources {
             out.push(self.material(name, d)?);
         }
         self.stacks(descs, &mut out)?;
-        let kinds = CUTOUT | GLASS | FUR | SECOND | FLESH;
+        let kinds = CUTOUT | STICKER | GLASS | FUR | SECOND | FLESH;
         let cut = |m: &[MaterialGpu]| m.iter().map(|m| m.flags & kinds).collect::<Vec<_>>();
         if self.material_ids != ids || cut(&self.materials[..self.material_ids.len()]) != cut(&out[..descs.len()]) {
             self.meshes.iter_mut().for_each(|m| m.linked = false);
@@ -195,7 +195,10 @@ impl Resources {
         names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & FLESH != 0))
     }
     pub(super) fn cut(&self, names: &[String]) -> bool {
-        names.iter().any(|n| self.material_ids.get(n).is_some_and(|i| self.materials[*i as usize].flags & CUTOUT != 0))
+        self.flags(names).iter().any(|f| f & CUTOUT != 0)
+    }
+    pub(super) fn sticks(&self, names: &[String]) -> bool {
+        self.flags(names).iter().any(|f| f & STICKER != 0)
     }
 }
 

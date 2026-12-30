@@ -95,6 +95,13 @@ void place(Scene f, InstanceView i, float3 p, float3 pp, uint color, out float3 
     }
 }
 
+float3 in_front(Scene f, InstanceView i, uint part, float3 w) {
+    if ((i.flags & I_STICKER) == 0 || (f.materials[i.materials[part]].flags & M_STICKER) == 0) return w;
+    float3 to = f.cam - w;
+    float far = max(length(to), 1e-4), by = clamp(far * 1.5 / (f.lod_px * i.lod_bias), .002, STICKER_MOST);
+    return w + to * min(by / far, .3);
+}
+
 void corner(Scene f, InstanceView i, MeshView m, Slab s, uint k, float3 p, uint color, out float3 w, out float3 wp) {
     float3 pp = p;
     if (given(i.skinned)) {

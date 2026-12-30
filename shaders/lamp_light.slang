@@ -66,7 +66,7 @@ void ask_neighbours(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, inout Re
 }
 
 void lamp_light(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, float3 o, float2 bl, inout uint seed,
-    inout float3 diff, inout float3 spec) {
+    bool mirrors, inout float3 diff, inout float3 spec) {
     uint at = px.y * uint(f->res.x) + px.x;
     Reservoir r = q.now[at];
     if (!q.plain && r.light >> 16 > 1) ask_neighbours(f, q, px, s, ng, r, seed);
@@ -75,6 +75,7 @@ void lamp_light(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, float3 o, fl
         Light l = f->lights[lamp];
         Ray2Lamp y = to_lamp(l, s.p, any_spot(l) ? bl : spot_of(r.u));
         float3 d, g;
+        s.mirrors = mirrors;
         lamp_on(s, l, y, d, g);
         if (lum(d) + lum(g) > 0) {
             float3 from = s.thin > 0 && dot(ng, y.dir) < 0 ? s.p - (o - s.p) : o;
@@ -90,4 +91,24 @@ void lamp_light(Frame* f, Sheets q, int2 px, LampSurf s, float3 ng, float3 o, fl
         }
     }
     q.last[at] = r;
+}
+
+float3 hidden_lamps(Frame* f, float3 o, float3 d, float way, float a, uint channels) {
+    float3 sum = 0;
+    uint first = f->lamps->shown_n, end = first + f->lamps->hidden_n;
+    for (uint k = first; k < end; k++) {
+        float4 ball = f->lamps->balls[k];
+        float3 q = ball.xyz - o;
+        float along = dot(q, d), at;
+        q -= d * along;
+        if (along < -ball.w || dot(q, q) > sq(ball.w + abs(along) * 1e-5)) continue;
+        Light l = f->lights[f->lamps->shown[k]];
+        if ((l.flags & channels) == 0) continue;
+        float3 e = lamp_face(l, o, d, at);
+        if (at < .001 || lum(e) <= 0) continue;
+        float free = at - max(max(.01, l.radius * 1.2), l.gap);
+        if ((l.flags & LF_BARE) == 0 && way < free) continue;
+        sum += e * fade_out(at * at, l.range) * (1 - gloss_share(l, a, true)) * through(f, o, d, free);
+    }
+    return sum;
 }

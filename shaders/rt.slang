@@ -24,7 +24,7 @@ void light_at(uint3 id) {
     if (!sun_sure(f, s, id.xy, sun)) sun = sun_ray(f, s, id.xy);
     float3 diff = 0, spec = 0;
     float hd = 0;
-    lamp_ray(f, s, id.xy, r, diff, spec);
+    lamp_ray(f, s, id.xy, pc.quality > 0, r, diff, spec);
     if (pc.quality > 0) {
         float4 c = indirect_ray(f, s, blue2(f, id.xy, 2), f->reach.x, r);
         diff += c.rgb;
@@ -32,7 +32,7 @@ void light_at(uint3 id) {
     } else
         diff += plain_ambient(f, s, r);
     if (pc.quality > 0 && mirrors(f, s))
-        spec += mirror_ray(f, s, blue2(f, id.xy, 3), f->reach.y, r);
+        spec += mirror_ray(f, s, id.xy, 0, f->reach.y, r);
     else
         spec += plain_mirror(f, s, diff);
     write_light(id.xy, float4(diff, hd), spec, sun);

@@ -16,6 +16,7 @@ const OWN: &[Line] = &[
     ("blend", "Edge between base and second", "Look", Range(0.1, 20.0, "")),
     ("two_sided", "Visible from both sides", "Look", Auto),
     ("cutout", "Picture cuts out the shape", "Look", Auto),
+    ("sticker", "Thin part that stays in front", "Look", Auto),
     ("cloth", "Cloth", "Look", Auto),
     ("fur", "Fur", "Look", Auto),
     ("grain", "Wood grain along each beam", "Look", Auto),
@@ -48,6 +49,8 @@ const PAINT: &[(&str, &str, Hint)] = &[
     ("flake_size", "Size of a flake", Log(0.0001, 0.02, " m")),
     ("coat_rough", "Roughness of the clear coat", Range(0.0, 0.6, "")),
     ("peel", "Waves in the clear coat", Range(0.0, 1.0, "")),
+    ("coat", "How much the clear coat mirrors", Range(0.04, 0.09, "")),
+    ("sun_rough", "Least width of the sun on it", Range(0.0, 0.1, "")),
 ];
 const FABRIC: &[(&str, &str, Hint)] = &[
     ("color", "Colour", Color),

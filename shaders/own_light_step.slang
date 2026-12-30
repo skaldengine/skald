@@ -24,7 +24,7 @@ float3 own_lit(Frame* f, Pixel s, float3 e, float3 c, int2 px, float t) {
         float so = saturate(pow(nv + s.ao, exp2(-16 * s.rough - 1)) - 1 + s.ao);
         l.mirror = s.spec * env_brdf(lerp(float3(.04), s.albedo, s.metal), s.rough, nv) * so;
     }
-    bool other = is_kind(s.special, K_FUR) || is_kind(s.special, K_PAINT) || is_fabric(s.special);
+    bool other = is_kind(s.special, K_FUR) || is_paint(s.special) || is_fabric(s.special);
     l.glow = other ? float3(0) : e;
     l.usual = c;
     l.world = s.p;

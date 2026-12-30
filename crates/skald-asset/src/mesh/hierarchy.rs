@@ -1,4 +1,10 @@
-use super::{Cluster, MAX_T, MAX_V, Mesh, Vertex, facing::Facing, fill::Fill, holes::hole, parts::missing};
+use super::{
+    Cluster, MAX_T, MAX_V, Mesh, Vertex,
+    facing::Facing,
+    fill::Fill,
+    holes::hole,
+    parts::{gone, missing},
+};
 use glam::Vec3;
 use meshopt::{SimplifyOptions, VertexDataAdapter};
 use rayon::prelude::*;
@@ -26,6 +32,7 @@ pub(super) struct Surface<'a> {
 pub(super) struct Care {
     pub thick: bool,
     pub turned: bool,
+    pub sticks: bool,
 }
 
 #[derive(Clone)]
@@ -72,7 +79,8 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, care: Care, out: &mu
             .par_iter()
             .map(|g| {
                 let from: Vec<u32> = g.iter().flat_map(|m| level[*m].idx.iter().copied()).collect();
-                let mut c = coarser(&g.iter().map(|m| &level[*m]).collect::<Vec<_>>(), &from, &locks, s, figure)?;
+                let nodes: Vec<&Node> = g.iter().map(|m| &level[*m]).collect();
+                let mut c = coarser(&nodes, &from, &locks, s, [figure, care.sticks])?;
                 let to: Vec<u32> = c.parts.iter().flat_map(Meshlet::idx).collect();
                 c.moved = fill.group(&from, &to, &all, c.err);
                 Some(c)
@@ -187,7 +195,13 @@ fn borders(level: &[Node], groups: &[Vec<usize>], s: &Surface) -> Vec<bool> {
     s.pos_id.iter().map(|p| lock[*p as usize]).collect()
 }
 
-fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure: bool) -> Option<Coarse> {
+fn coarser(
+    group: &[&Node],
+    merged: &[u32],
+    locks: &[bool],
+    s: &Surface,
+    [figure, sticks]: [bool; 2],
+) -> Option<Coarse> {
     let mid = |n: &Node| Vec3::new(n.sphere[0], n.sphere[1], n.sphere[2]);
     let c = group.iter().map(|n| mid(n)).sum::<Vec3>() / group.len() as f32;
     let radius = group.iter().map(|n| c.distance(mid(n)) + n.sphere[3]).fold(0.0, f32::max);
@@ -218,17 +232,21 @@ fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure:
         let seen = (hole * SEEN).min(radius * 0.5);
         Some(Fewer { idx, err: err.max(seen), torn: seen > err })
     };
-    let mut best = less(if figure { base } else { prune });
-    if best.is_none() && !figure {
+    let whole = figure || sticks;
+    let mut best = less(if whole { base } else { prune });
+    if best.is_none() && !whole {
         best = less(prune | rough);
     }
     let mut best = best?;
-    if best.torn {
+    if best.torn && !sticks {
         best = less(base | rough).filter(|o| o.err < best.err).unwrap_or(best);
     }
     let Fewer { idx: r, mut err, .. } = best;
     if figure {
         err = err.max(missing(merged, &r, s.verts, s.pos_id));
+    }
+    if sticks {
+        err = err.max(gone(merged, &r, s.verts, s.pos_id));
     }
     let err = group.iter().map(|n| n.err).fold(err, f32::max) * 1.0001 + 1e-7;
     Some(Coarse { parts: split(&r, s.vd), sphere: [c.x, c.y, c.z, radius], err, moved: vec![] })

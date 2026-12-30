@@ -28,20 +28,6 @@ float2 part_of(Light l, uint k, uint n) {
     return float2(float(k & 1), float(k >> 1)) * .5 + .25;
 }
 
-float2 nearest_part(Light l, float3 p, float3 d) {
-    float3 c = l.pos - p;
-    if (l.kind == L_MESH) return any_centre(l);
-    if (l.kind == L_TUBE) {
-        float b = dot(d, l.side), at = (b * dot(c, d) - dot(c, l.side)) / max(1 - b * b, 1e-4);
-        return float2(clamp(at / l.size.x, -1, 1) * .5 + .5, .5);
-    }
-    float down = dot(d, l.dir), way = dot(c, l.dir) / (abs(down) < 1e-4 ? 1e-4 : down);
-    float3 q = d * (way > 0 ? way : 1e3) - c;
-    float2 at = float2(dot(q, l.side), dot(q, cross(l.dir, l.side)));
-    if (l.kind == L_RECT) return clamp(at / l.size, -1, 1) * .5 + .5;
-    float r = min(length(at) / l.size.x, 1);
-    return float2(r * r, r > 0 ? atan2(at.y, at.x) / (2 * PI) : 0);
-}
 float3 wide_shine(LampSurf s, Light l) {
     Ray2Lamp r = to_lamp(l, s.p, nearest_part(l, s.p, reflect(-s.v, s.n)));
     float nl = saturate(dot(s.n, r.dir)), nv = max(dot(s.n, s.v), .02);

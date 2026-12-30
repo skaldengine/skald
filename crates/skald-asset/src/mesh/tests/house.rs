@@ -156,7 +156,7 @@ fn turning_corners_to_the_light_changes_no_shape() {
     walls.join_corners();
     walls.clean();
     for (name, raw) in [("house", walls), ("fence", fence())] {
-        let [plain, right] = [false, true].map(|turned| made(&raw, Care { thick: true, turned }, true));
+        let [plain, right] = [false, true].map(|turned| made(&raw, Care { thick: true, turned, sticks: false }, true));
         let mut steps = errors(&plain);
         steps.dedup();
         let shape = |m: &Mesh, e: f32| {

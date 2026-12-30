@@ -164,6 +164,7 @@ pub(super) fn row(name: &str, g: &GroomDesc) -> Result<PaintGpu> {
         flakes: mean[2],
         flake_size: g.mask as u32 as f32,
         peel: 0.0,
+        coat: 0.0,
     })
 }
 

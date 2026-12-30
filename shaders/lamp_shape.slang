@@ -104,6 +104,27 @@ Ray2Lamp to_lamp(Light l, float3 p, float2 u) {
 }
 
 float2 any_centre(Light l) { return float2(l.kind <= L_SPOT || l.kind == L_DISC ? 0 : .5, .5); }
+float2 nearest_part(Light l, float3 p, float3 d) {
+    float3 c = l.pos - p;
+    if (l.kind == L_MESH) return any_centre(l);
+    if (l.kind == L_TUBE) {
+        float b = dot(d, l.side), at = (b * dot(c, d) - dot(c, l.side)) / max(1 - b * b, 1e-4);
+        return float2(clamp(at / l.size.x, -1, 1) * .5 + .5, .5);
+    }
+    float down = dot(d, l.dir), way = dot(c, l.dir) / (abs(down) < 1e-4 ? 1e-4 : down);
+    float3 q = d * (way > 0 ? way : 1e3) - c;
+    float2 at = float2(dot(q, l.side), dot(q, cross(l.dir, l.side)));
+    if (l.kind == L_RECT) return clamp(at / l.size, -1, 1) * .5 + .5;
+    float r = min(length(at) / l.size.x, 1);
+    return float2(r * r, r > 0 ? atan2(at.y, at.x) / (2 * PI) : 0);
+}
+bool is_wide(Light l) { return l.kind == L_RECT || l.kind == L_DISC || l.kind == L_TUBE; }
+float inside(Light l, Ray2Lamp r, float a) {
+    float k = l.kind == L_TUBE ? sqrt(saturate(1 - sq(dot(r.dir, l.side)))) : abs(dot(r.dir, l.dir));
+    float2 half = l.kind == L_RECT ? l.size : l.kind == L_DISC ? l.size.xx * .886 : float2(l.size.x, l.radius);
+    float2 part = a / (a + half * sqrt(k) / (1.77 * r.dist));
+    return part.x * part.y;
+}
 float facing(Light l, float3 p, float3 n, float3 d) {
     float c = dot(n, d);
     if (l.kind > L_SPOT) return saturate(c);
