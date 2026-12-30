@@ -11,7 +11,7 @@ has = "Use Skald 0.2.2 or newer"
 
 [[stays]]
 file = ".github/workflows/old-games.yml"
-has = "OLD: v0.2.2"
+has = "v0.2.2"
 
 [[stays]]
 file = ".github/workflows/fresh-windows.yml"

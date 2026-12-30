@@ -1,6 +1,11 @@
 name: Old games
+run-name: Old games of ${{ inputs.old || 'v0.2.2' }}
 on:
   workflow_dispatch:
+    inputs:
+      old:
+        description: Release of Skald that makes the games
+        default: v0.2.2
   push:
     branches: ["ci-*"]
     paths:
@@ -12,12 +17,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: old-games-${{ github.ref }}
+  group: old-games-${{ github.ref }}-${{ inputs.old }}
   cancel-in-progress: true
 env:
   CARGO_INCREMENTAL: 1
   CARGO_TERM_COLOR: never
-  OLD: v0.2.2
+  OLD: ${{ inputs.old || 'v0.2.2' }}
 jobs:
   make:
     name: The published Skald makes a game of every kind

@@ -6,6 +6,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import tomllib
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -15,6 +16,7 @@ from new_game import engine, surroundings
 LEAST = 20
 AT_ONCE = 4
 MADE = ("cache", ".git")
+ENGLISH = (0, 3)
 
 
 def make(package, out):
@@ -85,6 +87,15 @@ class Game:
             self.run(*args)
             self.wrong[before:] = [f"{when}: {w}" for w in self.wrong[before:]]
 
+    def suits(self):
+        used = tomllib.loads((self.at / "game.toml").read_text("utf8")).get("engine", "0")
+        return tuple(int(n) for n in re.findall(r"\d+", used)[:2]) >= ENGLISH
+
+    def take_back(self, before, what):
+        if self.files() != before:
+            self.run("upgrade", "--undo")
+        self.same(before, what)
+
     def back(self):
         for count in range(9):
             _, good = self.run("upgrade", "--undo", works=False)
@@ -99,8 +110,14 @@ def last(text):
 
 
 def life(game):
-    old = game.files()
-    game.run("check", works=False)
+    old, suits = game.files(), game.suits()
+    if suits:
+        if "packages.lock" in old:
+            game.run("package", "fetch")
+        game.plays("Without an upgrade")
+        game.same(old, "playing without an upgrade")
+    else:
+        game.run("check", works=False)
     game.upgrade("--dry", "--objects")
     game.same(old, "--dry")
     told = game.upgrade()
@@ -108,18 +125,19 @@ def life(game):
         game.upgrade("--packages")
     game.plays("After the upgrade")
     between = game.files()
+    changed = sorted(n for n in between.keys() | old.keys() if between.get(n) != old.get(n))
+    if suits and changed not in ([], ["game.toml"]):
+        game.bad(f"The upgrade changes a game that needs none: {', '.join(changed)}")
     game.upgrade("--objects")
     game.plays("As objects")
-    game.run("upgrade", "--undo")
-    game.same(between, "one --undo")
+    game.take_back(between, "one --undo")
     steps = game.back()
     game.same(old, "every --undo")
-    if steps < 1:
+    if changed and steps < 1:
         game.bad("There was nothing to take back")
     game.upgrade("--packages", "--objects")
     game.run("check")
-    game.run("upgrade", "--undo")
-    game.same(old, "--undo of --packages --objects")
+    game.take_back(old, "--undo of --packages --objects")
     return told.get("missing", []), told.get("look_at", [])
 
 

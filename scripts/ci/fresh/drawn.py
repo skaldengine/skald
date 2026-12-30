@@ -4,6 +4,7 @@ import subprocess
 
 import screen
 from hub import drawn_hub
+from lifting import is_old
 from making import finished, opens
 from over import nobody_waits
 from screen import press
@@ -29,6 +30,15 @@ def lift_in_a_window(t):
     with open(OUT / "window.txt", "wb") as log:
         call = [t.data / "versions" / new / "skald.exe", "edit", "--mute"]
         editor = subprocess.Popen(call, cwd=game, stdout=log, stderr=log, creationflags=0x08000000)
+    if not is_old(t.plan["old"]):
+        opened = press("  Scene", seconds=60)
+        offered = press(LIFT, "-Look", seconds=10)
+        screen.picture("window_older_game")
+        r.check(opened.good, "The window of the editor opens the game", opened.last)
+        r.check(not offered.good, f"It has no button {LIFT}, because the game needs none", offered.last)
+        editor.kill()
+        editor.wait()
+        return t.plays(new, game, "jumper, opened in the window")
     pressed = press(LIFT, seconds=60)
     screen.picture("window_old_game")
     if not pressed.good:
