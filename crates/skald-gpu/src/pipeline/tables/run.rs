@@ -1,6 +1,10 @@
 use super::{super::ShaderPaths, *};
 use ash::vk;
-use std::{env, fs, path::Path};
+use skald_files::Workspace;
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+};
 
 const COUNT: u32 = 256;
 const SMALL: [[i32; 2]; 4] = [[3, -1], [-7, 2], [5, 5], [0, -9]];
@@ -42,9 +46,10 @@ fn fills(code: &[u32]) -> usize {
 
 #[test]
 fn a_table_of_a_shader_is_read_without_being_filled() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let own = env::var_os("SKALD_SLANGC").map(|p| p.into());
-    let slangc = own.unwrap_or_else(|| root.join("tools/slang/bin/slangc")).with_extension(env::consts::EXE_EXTENSION);
+    let engine = Workspace::flat(Workspace::above(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap());
+    let own = env::var_os("SKALD_SLANGC").map(PathBuf::from);
+    let slangc =
+        own.unwrap_or_else(|| engine.engine("tools/slang/bin/slangc").with_extension(env::consts::EXE_EXTENSION));
     if !slangc.is_file() {
         assert!(env::var_os("CI").is_none(), "{} is missing", slangc.display());
         println!("skipped: the shader compiler is missing, scripts/setup brings it");
