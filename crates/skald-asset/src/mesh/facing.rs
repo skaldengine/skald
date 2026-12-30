@@ -64,7 +64,7 @@ impl<'a> Facing<'a> {
     }
 }
 
-fn packed(idx: &[u32]) -> Vec<Meshlet> {
+pub(super) fn packed(idx: &[u32]) -> Vec<Meshlet> {
     let mut verts: Vec<u32> = vec![];
     let mut tris = vec![];
     for i in idx {

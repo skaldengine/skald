@@ -12,27 +12,27 @@ const RING: f32 = 0.25;
 const NONE: u32 = u32::MAX;
 
 pub(super) struct Fill<'a> {
-    verts: &'a [Vertex],
-    pos_id: &'a [u32],
-    parts: Vec<Part>,
+    pub verts: &'a [Vertex],
+    pub pos_id: &'a [u32],
+    pub parts: Vec<Part>,
     of: Vec<u32>,
-    lo: Vec3,
-    hi: Vec3,
+    pub lo: Vec3,
+    pub hi: Vec3,
 }
 
-struct Part {
-    idx: Vec<u32>,
-    size: Size,
+pub(super) struct Part {
+    pub idx: Vec<u32>,
+    pub size: Size,
     rings: HashMap<u32, Vec3>,
-    mid: Vec3,
+    pub mid: Vec3,
     reach: f32,
     deep: f32,
     ways: OnceLock<HashMap<u32, Vec3>>,
 }
 
 #[derive(Clone, Copy, Default)]
-struct Size {
-    area: f32,
+pub(super) struct Size {
+    pub area: f32,
     volume: f32,
     open: Vec3,
 }
@@ -116,7 +116,7 @@ impl<'a> Fill<'a> {
         }
         n
     }
-    fn part(&self, t: &[u32]) -> u32 {
+    pub fn part(&self, t: &[u32]) -> u32 {
         self.of[self.pos_id[t[0] as usize] as usize]
     }
 
@@ -171,7 +171,7 @@ impl<'a> Fill<'a> {
     }
 }
 
-fn corners(idx: &[u32], verts: &[Vertex]) -> impl Iterator<Item = [Vec3; 3]> {
+pub(super) fn corners(idx: &[u32], verts: &[Vertex]) -> impl Iterator<Item = [Vec3; 3]> {
     idx.chunks_exact(3).map(|t| [0, 1, 2].map(|k| verts[t[k] as usize].pos.into()))
 }
 
