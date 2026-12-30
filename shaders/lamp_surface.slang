@@ -46,12 +46,12 @@ LampSurf face_of(float3 p, float3 n, float3 v, float3 alb, float4 m) {
     s.blank = lum(env_brdf(lerp(float3(.04), alb, m.y), m.x, max(dot(n, v), .02)));
     s.thin = abs(m.w - LEAF) < .02 ? leaf_thin(m.z) : 0;
     s.eye = is_kind(m.w, K_EYE);
-    s.paint = is_kind(m.w, K_PAINT);
+    s.paint = is_paint(m.w);
     s.metal = m.y;
     s.base = max(m.z * m.z, .02);
     if (s.paint) {
         s.matt = max(lum(alb), .08);
-        s.blank = lum(env_brdf(float3(.04), m.x, max(dot(n, v), .02)));
+        s.blank = lum(env_brdf(float3(coat_of(m.w).f0), m.x, max(dot(n, v), .02)));
     }
     s.nd = n;
     s.channels = 255;

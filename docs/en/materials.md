@@ -511,6 +511,9 @@ paint = { color = [0.42, 0.012, 0.016] }
 [car_white]
 paint = { color = [0.80, 0.80, 0.78], metal = 0, flakes = 0 }
 
+[car_white_polished]                # reads stronger in the sun
+paint = { color = [0.80, 0.80, 0.78], metal = 0, flakes = 0, coat = 0.07, sun_rough = 0 }
+
 [car_beetle]                        # green, violet at the edges
 paint = { color = [0.02, 0.22, 0.10], flip = [0.16, 0.03, 0.30], flakes = 0.8 }
 
@@ -532,6 +535,8 @@ paint = { color = [1, 1, 1], metal = 0.2 }
 | `flip` | darker | Colour at grazing angles. Without it metallic paint gets darker there and solid paint stays the same |
 | `coat_rough` | 0.03 | Roughness of the clear coat: 0.03 = polished, 0.1 = tired, 0.4 = matte film |
 | `peel` | 0.3 | 0–1: orange peel, the fine waves of sprayed paint. Visible in the reflection of straight edges |
+| `coat` | 0.04 | Share of the light that the clear coat mirrors when you look straight at it, 0.04–0.09 in steps of 0.01. 0.04 is ordinary lacquer. 0.06–0.08 reads like a polished car on film, above all on white, whose bright base drowns the reflection |
+| `sun_rough` | 0.1 | The spot of the sun on the clear coat is never narrower than on a surface with this roughness, however small `coat_rough` is. 0 gives polished paint a small hard spot, rounded to 0.1, 0.07, 0.05 or 0 |
 
 `special = "paint"` is short for `paint = {}`. Without a layer `a` no texture is needed. With one, its colour multiplies `color` and its relief (`bump`) bends both coats; its roughness and metal are ignored.
 
@@ -566,6 +571,8 @@ The clear coat takes the reflection ray every pixel has anyway, the base coat ta
 | `Material 'x': paint does not go together with special = "…"`, `Material 'x': fabric goes together neither with paint nor with special = "…"` | Each of them replaces the whole surface | Two materials |
 | `Material 'x': fabric.thread is in metres and must be between 0.0001 and 0.1, it is 1.5` | Millimetres were meant | `0.0015` |
 | `Material 'x': paint.flake_size is in metres and must be between 0.0001 and 0.1, it is …` | The same | |
+| `Material 'x': paint.coat is the share of light that the clear coat mirrors from the front. It must be between 0.04 and 0.09, it is …` | 0 to 1 was meant as an amount | 0.07 for a strong coat |
+| `Material 'x': paint.sun_rough must be between 0 (as narrow as coat_rough) and 0.1, it is …` | It is a limit for the spot of the sun, not the roughness of the coat | `coat_rough` for a matte coat |
 | `Material 'x': burns.after has to be above 0, it is 0` | | `after = 0.1` for something that goes up at once |
 | `Material 'x': burns.effect` and the name of an effect | The effect is not in `effects/` and not in the library | `skald effect list fire` |
 | `… already exists and holds other materials, choose another name` | `materials/<name>.toml` is there, but has no table of that name | Another name, or write the table yourself |

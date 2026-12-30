@@ -47,6 +47,7 @@ pub struct GlassGpu {
 } }
 gpu! { pub struct PaintGpu {
     flip: [f32; 3], metal: f32, rough: f32, coat_rough: f32, flakes: f32, flake_size: f32, peel: f32,
+    coat: f32,
 } }
 gpu! {
 pub struct GroomGpu {

@@ -60,6 +60,7 @@ pub(super) fn row(name: &str, c: &FabricDesc, bare: bool) -> Result<PaintGpu> {
         flakes: c.thread,
         flake_size: weave as u32 as f32,
         peel: c.neutral as u32 as f32,
+        coat: 0.0,
     })
 }
 

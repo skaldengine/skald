@@ -66,7 +66,7 @@ bool lit_at(Frame* f, uint2 px, out Lit s) {
     return true;
 }
 float sun_ray(Frame* f, Lit s, uint2 px) {
-    if (dot(s.n, f->sun_dir) <= 0 && (s.mt.z <= 0 || is_kind(s.mt.w, K_PAINT) || is_fabric(s.mt.w)))
+    if (dot(s.n, f->sun_dir) <= 0 && (s.mt.z <= 0 || is_paint(s.mt.w) || is_fabric(s.mt.w)))
         return 0;
     float through = cloud_shade(f, s.p);
     if (!sunny(f, through)) return 0;
@@ -132,7 +132,7 @@ float3 glossy_dir(Lit s, float a, float2 u) {
 float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     float k = pane_side(s, r);
     float3 d = cosine_dir(s.nd, u);
-    bool sky, paint = is_kind(s.mt.w, K_PAINT) && rnd(r) < s.mt.y;
+    bool sky, paint = is_paint(s.mt.w) && rnd(r) < s.mt.y;
     if (paint) d = glossy_dir(s, max(s.mt.z * s.mt.z, .02), u);
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
     reach *= clamp(s.dist / 150, 1, 8);

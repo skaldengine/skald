@@ -42,6 +42,19 @@ static const float K_FABRIC = 36 / 255.;
 static const float K_FABRIC_SOFT = 58 / 255.;
 bool is_fabric(float w) { return w > 34.5 / 255. && w < 59.5 / 255.; }
 bool is_kind(float w, float k) { return abs(w - k) < .008; }
+static const uint COATS_AT = 66, COATS = 24;
+struct Coat {
+    float f0, least;
+};
+bool is_coat(float w) { return w > (COATS_AT - .5) / 255. && w < (COATS_AT + COATS - .5) / 255.; }
+bool is_paint(float w) { return is_kind(w, K_PAINT) || is_coat(w); }
+float coat_kind(float nr) { return nr > .5 ? (COATS_AT + nr) / 255. : K_PAINT; }
+Coat coat_of(float w) {
+    static const float LEAST[4] = { .010, .0049, .0025, 0 };
+    uint k = is_coat(w) ? uint(w * 255 + .5) - COATS_AT : 0;
+    Coat c = { .04 + .01 * float(k >> 2), LEAST[k & 3] };
+    return c;
+}
 bool is_stay(float w) { return abs(w - K_STAY) < .002; }
 bool is_pool(float w) { return abs(w - K_POOL) < .002; }
 

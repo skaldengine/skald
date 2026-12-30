@@ -58,7 +58,7 @@ float3 lit(Scene f, GOut o, float3 p, int2 px, float2 close, float4 mirror) {
         s.spec = lerp(mirrored(f, p, reflect(-s.v, s.n), s.rough) * shine, mirror.rgb, mirror.a) + near.spec;
     }
     if (is_kind(s.special, K_FUR)) return fur(f, s, normalize(e * 2 - 1));
-    if (RICH && is_kind(s.special, K_PAINT)) return paint(f, s, e);
+    if (RICH && is_paint(s.special)) return paint(f, s, e);
     if (RICH && is_fabric(s.special)) return fabric(f, s, e);
     if (s.special <= .01 || s.special >= .08) return surface(f, s) + e;
     if (skin && dot(g, f.sun_dir) <= 0) s.sun = 0;
