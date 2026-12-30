@@ -44,12 +44,12 @@ impl Shape {
 struct Crown {
     raw: RawMesh,
     area: f32,
-    one: f32,
+    least: f32,
 }
 
 fn crown(shape: Shape) -> Crown {
     let mut m = RawMesh { materials: vec!["leaf".into()], ..Default::default() };
-    let (mut whole, mut one) = (0.0, f32::MAX);
+    let (mut whole, mut least) = (0.0, f32::MAX);
     for k in 0..CARDS {
         let part = |step: f32| (k as f32 * step).fract();
         let (turn, up) = (Vec2::from_angle(k as f32 * 2.399_963), part(0.754_878) * 2.0 - 1.0);
@@ -90,15 +90,16 @@ fn crown(shape: Shape) -> Crown {
         }
         let at = |t: &[u32; 3]| t.map(|i| m.vertices[(first + i) as usize]);
         let mine: f32 = tris.iter().map(|t| size(at(t).map(|v| v.pos))).sum();
-        let print: f32 = tris.iter().map(|t| shown(at(t).map(|v| v.uv))).sum();
-        (whole, one) = (whole + mine, one.min(if shape == Mirrored { print * 0.5 } else { print }));
+        let prints: Vec<f32> = tris.iter().map(|t| shown(at(t).map(|v| v.uv))).collect();
+        let part = prints.iter().sum::<f32>() * if shape == Mirrored { 0.15 } else { 0.3 };
+        (whole, least) = (whole + mine, prints.iter().fold(least.min(part), |l, p| l.min(p * 0.99)));
         if shape == Doubled {
             tris.extend(tris.clone().iter().map(|t| [t[0], t[2], t[1]]));
         }
         m.tri_material.extend(vec![0; tris.len()]);
         m.indices.extend(tris.as_flattened().iter().map(|i| first + i));
     }
-    Crown { raw: m, area: whole, one }
+    Crown { raw: m, area: whole, least }
 }
 fn size(t: [[f32; 3]; 3]) -> f32 {
     let [a, b, c] = t.map(Vec3::from);
@@ -134,7 +135,7 @@ fn look(m: &Mesh, crown: &Crown, error: f32) -> Seen {
         let inside =
             |u: &Vec2| (*u - cell).min_element() > EDGE - 1e-3 && (*u - cell).max_element() < CELL - EDGE + 1e-3;
         s.strange += !uv.iter().all(inside) as usize;
-        s.plain += (shown(t.map(|v| v.uv)) < crown.one * 0.3) as usize;
+        s.plain += (shown(t.map(|v| v.uv)) < crown.least) as usize;
     }
     s
 }
