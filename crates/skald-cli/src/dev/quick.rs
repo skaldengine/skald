@@ -12,9 +12,15 @@ impl Dev {
         if bound || saved.is_empty() || !plants.iter().all(of_biomes) {
             return Ok(false);
         }
+        if !heads.is_empty() && s.e.game.replay.has_tried(|code| !code.starts_with("world:env_pin(")) {
+            return Ok(false);
+        }
         s.e.release();
         if !heads.is_empty() && !s.e.game.world.borrow_mut().renew_env(&s.e.a)? {
             return Ok(false);
+        }
+        if !heads.is_empty() {
+            s.e.game.replay.drop_tried();
         }
         if !lands.is_empty() {
             if !s.e.game.world.borrow().stands_on(&s.e.a, &lands)? {

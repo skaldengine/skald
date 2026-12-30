@@ -1105,7 +1105,7 @@ Keys for `set` and `variants`:
 | `time.scale` | |
 | `feature.<name>` | An [optional feature](graphics-cards.md#optional-features) of the graphics card, `true` or `false` |
 
-Vectors and colours use semicolons: `1;0.8;0.5`. The fourth value of an entity's `tint` is its strength, which is 0 unless the scene sets it. With three values it stays as it is. In `variants`, commas separate the values: `1;0.8;0.5,1;1;1`. A value set this way lasts until the file it came from loads again. Write it into the file to keep it.
+Vectors and colours use semicolons: `1;0.8;0.5`. The fourth value of an entity's `tint` is its strength, which is 0 unless the scene sets it. With three values it stays as it is. In `variants`, commas separate the values: `1;0.8;0.5,1;1;1`. A value set this way lasts until the file it came from loads again, and a value of the scene until the scene does: then the files count, also if another file was saved. Write it into the file to keep it. `skald rewind` keeps it, and so does a recording. `time.scale`, `quality` and `feature` stand in no file of the scene and stay until you set them back. What `skald eval` did is played again after loading, like the input.
 
 ### Playing and time
 

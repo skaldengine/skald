@@ -49,6 +49,9 @@ impl Dev {
         }
         if o.world {
             s.e.a.shelf.refresh();
+            if !saved.is_empty() {
+                s.e.game.replay.drop_tried();
+            }
             let r = self.world(s);
             self.behind = r.is_err();
             if r.is_ok() {
