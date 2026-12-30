@@ -18,6 +18,16 @@ struct CoverPush {
 };
 [[vk::push_constant]] CoverPush cv;
 static const uint WHOLE = 3;
+static const uint STEPS = 8;
+
+float farthest(float2 lo, float2 hi, float mip) {
+    Texture2D<float4> z = T2[cv.hzb];
+    float far = 1;
+    for (uint y = 0; y <= STEPS; y++)
+        for (uint x = 0; x <= STEPS; x++)
+            far = min(far, z.SampleLevel(S_MIN, lerp(lo, hi, float2(x, y) / STEPS), mip).x);
+    return far;
+}
 
 bool is_covered(Stretch s) {
     Frame* f = cv.f;
@@ -35,12 +45,9 @@ bool is_covered(Stretch s) {
     lo = saturate(lo - f->res_inv);
     hi = saturate(hi + f->res_inv);
     float2 px = (hi - lo) * float2(cv.hzb_size);
-    float mip = ceil(log2(max(max(px.x, px.y), 1)));
+    float mip = ceil(log2(max(max(px.x, px.y) / STEPS, 1)));
     if (any(hi <= lo) || mip >= cv.hzb_mips) return false;
-    Texture2D<float4> z = T2[cv.hzb];
-    float far = min(min(z.SampleLevel(S_MIN, lo, mip).x, z.SampleLevel(S_MIN, hi, mip).x),
-        min(z.SampleLevel(S_MIN, float2(lo.x, hi.y), mip).x, z.SampleLevel(S_MIN, float2(hi.x, lo.y), mip).x));
-    return f->near / near < far;
+    return f->near / near < farthest(lo, hi, mip);
 }
 
 [shader("compute")] [numthreads(64, 1, 1)]
