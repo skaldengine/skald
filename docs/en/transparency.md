@@ -356,6 +356,7 @@ A picture without glass, veils or decals pays nothing: none of the passes run, a
 Measured in the scenes `glass`, `glass_rain` and `glass_drive` of the lab on an Intel Arc A750 at 1600 × 900, upscaled from 1072 × 604, before the shortcuts below existed. The three passes are called `glass find`, `glass` and `glass beams` in `skald perf`.
 
 - Thin windows, glass with `thin`, are the cheapest, they need no path through a body.
+- A veil costs nothing in `glass` where it is not there: where its pattern, `fade`, `dissolve` or the `s.opacity` of a [shader of your own](shaders.md#shields-ghosts-and-light) is 0, the search asks for that first and passes over it. So one large sheet with a small glow on it is fine. With `edge` this ends where the veil comes closer than `soft` to something solid.
 - `haze` is the dearest key: light inside murky glass takes further rays, fewer once it has calmed down. A large wall of ice should fill the picture only for a moment.
 - `dispersion` splits red and blue where a look leaves the stone, so it costs little more than clear glass. With `cinematic` quality each colour is traced on its own, which takes three times as long.
 
@@ -368,6 +369,7 @@ Glass takes a few shortcuts that are meant to stay invisible. `cinematic` qualit
 | `glass_half` | Every second pixel is traced, in a chequered pattern that swaps with every frame. The others take the mean of their neighbours where those agree. Edges, scratches and sparkle are still traced everywhere, and what is seen straight through a pane always comes from the sharp picture |
 | `glass_pack` | Within each tile the pixels to be traced move together, so the card works on full groups |
 | `glass_grid` | The processor marks on a grid of 64 × 64 fields where glass can be. Elsewhere no ray looks for it |
+| `glass_unseen` | The search passes over a veil where less than one part in 2048 of it would be seen, up to three behind each other |
 | `glass_first` | The first surface is known from the search and is found again on a short stretch |
 | `glass_screen` | A look that has left the last body follows the depth image to where it ends. Only if that fails does a ray go through the whole scene |
 | `glass_rough` | Looks blurred by `rough` end in the blurred picture without any ray. The far wall of a hollow frosted vessel is then missing |

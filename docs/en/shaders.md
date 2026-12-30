@@ -246,7 +246,7 @@ emissive = [0.1, 0.3, 0.5]
 shader = "grow"
 ```
 
-`s` arrives with what `veil` gives: its pattern in `opacity`, the colour of the layer and `emissive`. Colour and glow count as much as `opacity` says, so where it is 0 there is nothing. `add`, `soft`, `edge` and `distort` keep working. `normal`, `rough`, `metal` and `ao` have no effect. `move` and `hole` are not possible here: put `move` into the mesh or the animation, and set `opacity` to 0 for a hole. The shadow of a veil is as dense as its `veil.opacity`, whatever the shader draws.
+`s` arrives with what `veil` gives: its pattern in `opacity`, the colour of the layer and `emissive`. Colour and glow count as much as `opacity` says, so where it is 0 there is nothing, and it costs next to nothing there. `add`, `soft`, `edge` and `distort` keep working. `normal`, `rough`, `metal` and `ao` have no effect. `move` and `hole` are not possible here: put `move` into the mesh or the animation, and set `opacity` to 0 for a hole. The shadow of a veil is as dense as its `veil.opacity`, whatever the shader draws.
 
 ## Decals
 

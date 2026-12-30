@@ -1,6 +1,7 @@
 #pragma once
 #include "cluster.slang"
 #include "glass_types.slang"
+#include "glass_unseen.slang"
 #include "view.slang"
 
 bool span(Frame* f, int2 px, float2 uv, float3 d, out float lo, out float hi) {
@@ -43,7 +44,9 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
             float2 uv = (float2(px) + .5) * f->res_inv;
             float3 d = ray_dir(f, uv);
             float lo, hi;
-            if (span(f, px, uv, d, lo, hi)) {
+            bool look = span(f, px, uv, d, lo, hi), ask = saves(f, T_GLASS_UNSEEN);
+            [loop] for (uint n = 0; n < 4 && look && lo <= hi; n++) {
+                look = false;
                 RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
                 RayDesc r;
                 r.Origin = f->cam;
@@ -58,7 +61,13 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
                     if ((f->materials[i->materials[mat]].flags & M_GLASS) != 0)
                         q.CommitNonOpaqueTriangleHit();
                 }
-                if (q.CommittedStatus() != COMMITTED_NOTHING) near = q.CommittedRayT() * dot(d, ahead(f));
+                if (q.CommittedStatus() == COMMITTED_NOTHING) break;
+                float t = q.CommittedRayT();
+                look = ask && n < 3
+                    && unseen(f, q.CommittedInstanceID(), q.CommittedPrimitiveIndex(),
+                        q.CommittedTriangleBarycentrics(), f->cam, d, t, hi);
+                if (!look) near = t * dot(d, ahead(f));
+                lo = t * (1 + 2e-6) + 1e-4;
             }
         }
         if (near > 0) InterlockedOr(found, 1);
