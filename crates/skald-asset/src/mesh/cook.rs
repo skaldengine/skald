@@ -3,7 +3,7 @@ use super::{
     foliage::{Sort, foliage},
     hierarchy::{Surface, hierarchy},
     holes::open_edges,
-    parts::{part_size, tufts},
+    parts::{part_size, set_in, tufts},
     ray::add_ray_meshes,
     shrink::{prune, sort_by_need},
     unpack_normal,
@@ -116,7 +116,8 @@ impl RawMesh {
             if idx.is_empty() {
                 continue;
             }
-            if let Some(parts) = tufts(&idx, &pos_id) {
+            let panes = |p: &Vec<Vec<u32>>| !leafy && out.skin.is_empty() && set_in(p, &pos_id, &fixed);
+            if let Some(parts) = tufts(&idx, &pos_id).filter(|p| !panes(p)) {
                 loose.push((parts, m));
                 continue;
             }
