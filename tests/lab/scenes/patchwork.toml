@@ -1,0 +1,12 @@
+# A large world of 120 small zones on a land whose description is several MB long. Shows how long a jump takes.
+# The zones come from art/lab/terrain/patchwork.py and lie in scenes/patchwork/ and scenes/patches/, which are not in
+# the repository. E jumps to another part of the world, see scripts/patchwork.luau.
+land = "patchwork"
+
+[env]
+fog = 0.0006
+
+[camera]
+pos = [-660, 60, -600]
+target = [-660, 20, -540]
+fov = 60

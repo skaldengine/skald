@@ -19,7 +19,10 @@ use anyhow::{Context, Result, ensure};
 use skald_asset::MeshInfo;
 use skald_render::{Camera, MaterialDesc, WaterSet};
 use skald_work::{part, rest, through, within};
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Arc,
+};
 
 pub(super) fn grounds(
     a: &Assets,
@@ -32,9 +35,10 @@ pub(super) fn grounds(
             all.insert(p.model.clone(), Arc::new(a.cook.mesh_info(&p.model)?));
         }
     }
-    for m in all.values_mut() {
+    let soils: HashSet<&str> = mats.iter().filter(|m| m.1.special == "terrain").map(|m| &m.0[..]).collect();
+    for m in all.values_mut().filter(|_| !soils.is_empty()) {
         let [only] = &m.materials[..] else { continue };
-        if mats.iter().any(|(n, d)| n == only && d.special == "terrain") {
+        if soils.contains(&only[..]) {
             Arc::make_mut(m).ground = true;
         }
     }
