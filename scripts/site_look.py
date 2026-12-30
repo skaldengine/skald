@@ -82,7 +82,8 @@ def listen(page, home, wrong):
             wrong.append(f"{answer.status} {answer.url}")
 
     def failed(request):
-        if request.resource_type != "media":
+        left = request.url.endswith(".mp4") and "cancel" in (request.failure or "").lower()
+        if request.resource_type != "media" and not left:
             wrong.append(f"not loaded, {request.failure}: {request.url}")
 
     page.on("response", answered)

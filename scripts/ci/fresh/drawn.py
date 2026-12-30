@@ -39,20 +39,20 @@ def lift_in_a_window(t):
         editor.kill()
         editor.wait()
         return t.plays(new, game, "jumper, opened in the window")
-    pressed = press(LIFT, seconds=60)
+    offered = press(LIFT, "-Look", seconds=60)
     screen.picture("window_old_game")
-    if not pressed.good:
+    if not offered.good:
         r.check(False, "The window says at once that the game is old", "only on the tab Scene")
         press("  Scene", seconds=10)
-        pressed = press(LIFT, seconds=30)
+        offered = press(LIFT, "-Look", seconds=30)
         screen.picture("window_old_game_scene")
-    if r.check(pressed.good, f"The window of the editor has the button {LIFT}, and it is pressed", pressed.last):
-        done = press("The game is up to date*", "-Look")
+    if r.check(offered.good, f"The window of the editor has the button {LIFT}", offered.last):
+        done = press(LIFT, "-Then", "The game is up to date*")
         screen.picture("window_lifted")
-        r.check(done.good, "The window says that the game is up to date", done.last)
+        r.check(done.good, "It is pressed, and the window says that the game is up to date", done.last)
     editor.kill()
     editor.wait()
-    if pressed.good:
+    if offered.good:
         t.plays(new, game, "jumper, lifted in the window")
 
 
