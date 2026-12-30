@@ -8,6 +8,14 @@ use skald_work::through;
 use std::sync::Arc;
 
 impl World {
+    pub fn stands_on(&self, a: &Assets, saved: &[&str]) -> Result<bool> {
+        let (Some(name), Some(s)) = (&self.scene.land, &self.scape) else { return Ok(false) };
+        let of = |f: &str| Some(f.strip_prefix("lands/")?.strip_suffix(".toml")?.split('/').next()? == name);
+        if !saved.iter().all(|f| of(f) == Some(true)) {
+            return Ok(false);
+        }
+        Ok(a.kept_land(name)?.is_some_and(|c| c.has_the_ground_of(&s.country)))
+    }
     pub fn replant(&mut self, a: &Assets) -> Result<bool> {
         let old = self.scape.as_ref().map(|s| s.country.clone());
         let (Some(name), Some(old)) = (self.scene.land.clone(), old) else { return Ok(self.scene.land.is_none()) };

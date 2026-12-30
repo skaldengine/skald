@@ -32,9 +32,12 @@ pub(super) struct Known {
     wet: bool,
 }
 impl Known {
-    fn new(text: u64, d: &LandDesc) -> Self {
+    fn new(text: u64, d: &mut LandDesc) -> Self {
         let mut h = DefaultHasher::new();
+        let ground = d.ground.clone();
+        d.ground.iter_mut().for_each(|g| drop_numbers(&mut g.material));
         toml::to_string(d).unwrap_or_default().hash(&mut h);
+        d.ground.clone_from(&ground);
         let along = d.spline.iter().flat_map(|s| &s.place).map(|p| &p.model).filter(|m| !m.is_empty());
         let images = d.layer.iter().filter(|l| l.kind == LayerKind::Image).map(|l| l.file.clone());
         let wet = |k: &LayerKind| matches!(k, LayerKind::Lake | LayerKind::River);
@@ -44,9 +47,20 @@ impl Known {
             biomes: d.biome.iter().map(|b| (b.file.clone(), !b.off)).collect(),
             images: images.collect(),
             along: along.cloned().collect(),
-            ground: d.ground.clone(),
+            ground,
             wet: d.sea.is_some() || d.layer.iter().any(|l| wet(&l.kind)),
         }
+    }
+}
+fn drop_numbers(t: &mut toml::Table) {
+    t.retain(|_, v| !is_number(v));
+    t.iter_mut().filter_map(|(_, v)| v.as_table_mut()).for_each(drop_numbers);
+}
+fn is_number(v: &toml::Value) -> bool {
+    match v {
+        toml::Value::Integer(_) | toml::Value::Float(_) => true,
+        toml::Value::Array(a) => !a.is_empty() && a.iter().all(is_number),
+        _ => false,
     }
 }
 pub(super) enum Told {
@@ -94,8 +108,8 @@ impl Assets {
             return Ok((k, Told::Read(texts)));
         }
         self.with_memory(|m| m.reads.parsed += 1);
-        let d = LandDesc::parse(&texts)?;
-        let known = Arc::new(Known::new(text, &d));
+        let mut d = LandDesc::parse(&texts)?;
+        let known = Arc::new(Known::new(text, &mut d));
         self.with_memory(|m| m.all.insert(name.into(), known.clone()));
         Ok((known, Told::Parsed(Box::new(d))))
     }

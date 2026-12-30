@@ -1,13 +1,14 @@
-use super::super::World;
+use super::super::{Asked, World};
 use crate::{assets::Assets, scene::SceneDesc};
 use anyhow::{Context, Result};
 use serde_json::Value;
+use std::collections::BTreeSet;
 
 impl World {
     pub fn renew_env(&mut self, a: &Assets) -> Result<bool> {
         let file = format!("scenes/{}.toml", self.scene_name);
         let text = a.text(&file)?;
-        if self.asked.env || self.is_flat() || !only_env(&self.scene.text, &text) {
+        if self.is_flat() || !only_env(&self.scene.text, &text) {
             return Ok(false);
         }
         let was = SceneDesc::head_in(&file, &self.scene.text)?.env;
@@ -15,17 +16,62 @@ impl World {
         if new.sky_image != was.sky_image || new.contact.is_some() != was.contact.is_some() {
             return Ok(false);
         }
-        let (now, was) = (serde_json::to_value(&self.scene.env)?, serde_json::to_value(&was)?);
-        let own = |k: &String, v: &Value| was.get(k) != Some(v) && !self.moods.is_pinned(k);
-        if now.as_object().into_iter().flatten().any(|(k, v)| own(k, v)) {
+        let [was, now, mut next] = [&was, &self.scene.env, &new].map(|e| serde_json::to_value(e).unwrap_or_default());
+        let (saved, moved) = (differing(&was, &next), differing(&was, &now));
+        let (asked, pinned) = (&self.asked, |p: &String| self.moods.is_pinned(head(p)));
+        let bound = saved.iter().any(|p| asked.read.contains(head(p)) || asked.has_written(p));
+        if bound || asked.wrote.iter().any(pinned) || moved.iter().any(|p| !pinned(p) && !asked.has_written(p)) {
             return Ok(false);
         }
-        self.moods.check_env(&new).with_context(|| file)?;
+        for p in moved.iter().filter(|p| !pinned(p)).map(|p| format!("/{p}")) {
+            let (Some(to), Some(v)) = (next.pointer_mut(&p), now.pointer(&p)) else { return Ok(false) };
+            *to = v.clone();
+        }
+        let own = serde_json::from_value(next).with_context(|| file.clone())?;
+        for e in [&new, &own] {
+            self.moods.check_env(e).with_context(|| file.clone())?;
+        }
         self.moods.unpin();
         (self.scene.env, self.scene.text) = (new, text.into());
         self.watch_env();
+        self.scene.env = own;
         Ok(true)
     }
+}
+impl Asked {
+    pub fn reads(&mut self, key: &str) {
+        if !self.read.contains(key) {
+            self.read.insert(key.into());
+        }
+    }
+    pub fn writes(&mut self, path: &str, v: &Value) {
+        match v.as_object().filter(|o| !o.is_empty()) {
+            Some(o) => o.iter().for_each(|(k, v)| self.writes(&format!("{path}/{k}"), v)),
+            None if self.wrote.contains(path) => {}
+            None => drop(self.wrote.insert(path.into())),
+        }
+    }
+    fn has_written(&self, path: &str) -> bool {
+        let below = |a: &str, b: &str| a.strip_prefix(b).is_some_and(|r| r.is_empty() || r.starts_with('/'));
+        self.wrote.iter().any(|w| below(w, path) || below(path, w))
+    }
+}
+fn head(path: &str) -> &str {
+    path.split('/').next().unwrap_or(path)
+}
+fn differing(a: &Value, b: &Value) -> BTreeSet<String> {
+    let (Some(x), Some(y)) = (a.as_object(), b.as_object()) else { return BTreeSet::new() };
+    let mut out = BTreeSet::new();
+    for k in x.keys().chain(y.keys()) {
+        match (&a[k], &b[k]) {
+            (a, b) if a == b => {}
+            (a, b) if a.is_object() && b.is_object() => {
+                out.extend(differing(a, b).into_iter().map(|p| format!("{k}/{p}")));
+            }
+            _ => drop(out.insert(k.clone())),
+        }
+    }
+    out
 }
 fn only_env(old: &str, new: &str) -> bool {
     if [old, new].iter().any(|t| t.contains("\"\"\"") || t.contains("'''")) {
