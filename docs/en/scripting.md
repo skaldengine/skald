@@ -550,7 +550,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `input:down(action)` | Held |
 | `input:answer(action, took, why)` | For `skald press`: `true` if your script took the key, `false` if it refused, and a sentence that says why, or a function that returns it. Costs nothing while nobody plays with commands |
 | `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. |
-| `time.now`, `time.dt`, `time.real_dt` | Seconds. `time.now` begins at 0 in every scene and after loading: put into `store` how long something still lasts, not until when |
+| `time.now`, `time.dt`, `time.real_dt` | Seconds. `time.now` begins at 0 in every scene and after loading: put into `store` how long something still lasts, not until when. `time.real_dt` runs on in slow motion and is never more than 0.05, so it does not measure frame rates: [`--bench`](cli.md) does |
 | `time.scale` | Slow motion, 0–4 |
 | `time:hitstop(s)` | Almost stop the world for a moment |
 

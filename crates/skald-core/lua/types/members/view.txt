@@ -42,7 +42,7 @@ Input.cursor(on: boolean): () -- Shows the mouse pointer. The mouse then no long
 Input.rumble(strong: number, weak: number?, seconds: number?): () -- Lets the gamepad shake, 0 to 1
 Time.now: number -- Seconds since the scene began
 Time.dt: number -- Seconds of this step
-Time.real_dt: number -- Seconds that really passed, also in slow motion
+Time.real_dt: number -- Seconds that really passed, also in slow motion. Never more than 0.05
 Time.scale: number -- How fast time runs, 0.5 = half as fast
 Time.hitstop(seconds: number): () -- Almost stops the world for a moment, for a hard hit
 Tape.on: boolean -- Does it record?

@@ -1,6 +1,6 @@
 use super::values;
 use crate::{link::Link, tools, window};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use skald_core::files::Workspace;
 use std::path::PathBuf;
 
@@ -40,6 +40,21 @@ pub struct Win {
         help = "Measure for this many seconds, print frame rate and frame times as JSON, then quit"
     )]
     pub bench: Option<f32>,
+    #[arg(
+        long,
+        value_name = "SECONDS",
+        requires = "bench",
+        default_value_t = 0.0,
+        help = "With --bench: leave out this many seconds at the start"
+    )]
+    pub after: f32,
+    #[arg(
+        long,
+        value_name = "FILE",
+        requires = "bench",
+        help = "With --bench: write the times of every frame into this table (CSV)"
+    )]
+    pub frames: Option<PathBuf>,
     #[arg(long, help = "Let a bot from bots/ play")]
     pub bot: Option<String>,
     #[arg(
@@ -53,6 +68,9 @@ pub struct Win {
 }
 
 pub fn open(root: &Workspace, game: &str, validate: bool, w: Win, dev: bool) -> Result<()> {
+    if let Some(p) = &w.frames {
+        std::fs::write(p, "").with_context(|| format!("--frames: could not write {}", p.display()))?;
+    }
     window::run(window::Opts {
         root: root.clone(),
         game: game.into(),
@@ -66,6 +84,8 @@ pub fn open(root: &Workspace, game: &str, validate: bool, w: Win, dev: bool) -> 
         dev,
         mute: w.mute,
         bench: w.bench,
+        after: w.after,
+        frames: w.frames,
         hitches: true,
         bot: w.bot,
         set: w.set,

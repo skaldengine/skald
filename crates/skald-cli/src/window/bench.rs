@@ -9,6 +9,7 @@ use crate::{
     perf::{self, COLUMNS, born, ram, rows, sentences},
     session::Session,
 };
+use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use skald_gpu::{FRAMES, Gpu, Hold};
 use skald_work::{Measured, Tally, lanes};
@@ -20,16 +21,41 @@ const RECORD: f32 = 2.0;
 pub struct Bench {
     log: Log,
     watch: Option<Watch>,
-    pub gaps: Vec<f32>,
+    early: f32,
+    gaps: Vec<f32>,
     work: Tally,
     apart: usize,
     start: f32,
     seen: usize,
 }
 impl Bench {
+    pub fn after(seconds: f32) -> Self {
+        Self { early: seconds.max(0.0) * 1000.0, ..Self::default() }
+    }
+    pub fn counts(&self) -> bool {
+        self.early <= 0.0
+    }
+    fn skips(&mut self, real: f32) -> bool {
+        let early = !self.counts();
+        self.early -= if early { real } else { 0.0 };
+        early
+    }
+    pub fn shown(&mut self, gaps: impl Iterator<Item = f32>) {
+        let counts = self.counts();
+        self.gaps.extend(gaps.filter(|_| counts));
+    }
+    pub fn save(&self, to: &Path) -> Result<()> {
+        std::fs::write(to, table(&self.settled())).with_context(|| format!("could not write {}", to.display()))
+    }
+    fn settled(&self) -> Vec<&Frame> {
+        self.log.frames.iter().take(self.log.frames.len().saturating_sub(FRAMES)).collect()
+    }
     pub fn push(&mut self, s: &Session, real: f32, left: f32) {
         if self.start == 0.0 {
             self.start = born().elapsed().as_secs_f32();
+        }
+        if self.skips(real) {
+            return;
         }
         if s.meter.frames.len() > 30 || !self.log.frames.is_empty() {
             self.log.push(s, real);
@@ -121,7 +147,7 @@ impl Bench {
         })
     }
     fn report(&self, gpu: &str, size: [u32; 2]) -> Value {
-        let all: Vec<&Frame> = self.log.frames.iter().take(self.log.frames.len().saturating_sub(FRAMES)).collect();
+        let all = self.settled();
         let n = all.len().max(1) as f32;
         let avg = |f: fn(&Frame) -> f32| all.iter().map(|x| f(x)).sum::<f32>() / n;
         let mut t = all.clone();
@@ -157,4 +183,53 @@ fn slow(f: &Frame, usual: &HashMap<&str, f32>) -> Value {
         "slower_passes": more.iter().take(4).map(|(n, t)| format!("{n} +{:.1}", t)).collect::<Vec<_>>(),
         "longest_parts": parts.iter().take(3).map(|p| format!("{} {:.1}", p.1, p.2)).collect::<Vec<_>>(),
     })
+}
+fn table(frames: &[&Frame]) -> String {
+    let mut out = String::from("seconds,frame_ms,step_ms,draw_ms,wait_ms,gpu_ms,scale,scene\n");
+    let mut at = 0.0;
+    for f in frames {
+        at += f.real as f64 / 1000.0;
+        let times = [f.real, f.step, f.draw, f.wait, f.gpu, f.scale].map(|v| format!("{v:.3}")).join(",");
+        out += &format!("{at:.4},{times},{}\n", f.scene);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn the_first_seconds_do_not_count() {
+        let mut b = Bench::after(0.05);
+        b.shown([16.0].into_iter());
+        assert_eq!([20.0, 20.0, 20.0, 20.0].map(|ms| b.skips(ms)), [true, true, true, false]);
+        b.shown([17.0].into_iter());
+        assert_eq!(b.gaps, [17.0]);
+        assert!(!Bench::after(0.0).skips(20.0) && !Bench::after(-1.0).skips(20.0));
+    }
+    #[test]
+    fn every_frame_has_a_row() {
+        let f = |real, scene: &str| Frame {
+            at: Instant::now(),
+            real,
+            step: 2.0,
+            draw: 3.5,
+            wait: 1.0,
+            gpu: 9.25,
+            hold: Hold::default(),
+            scale: 0.5,
+            time: 0.0,
+            scene: scene.into(),
+            passes: vec![],
+            parts: vec![],
+            replay: 0,
+        };
+        let (a, b) = (f(12.5, "ring"), f(50.0, "ring"));
+        let want = [
+            "seconds,frame_ms,step_ms,draw_ms,wait_ms,gpu_ms,scale,scene",
+            "0.0125,12.500,2.000,3.500,1.000,9.250,0.500,ring",
+            "0.0625,50.000,2.000,3.500,1.000,9.250,0.500,ring",
+        ];
+        assert_eq!(table(&[&a, &b]).lines().collect::<Vec<_>>(), want);
+    }
 }

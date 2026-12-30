@@ -59,6 +59,7 @@ impl App {
         Ok(Self {
             hitches: o.hitches.then(|| Recorder::new(notes.join("hitches"))),
             trail: Some(Trail::new(&notes.join("crash"))),
+            bench: Bench::after(o.after),
             o,
             keys: Keys::default(),
             state: None,
@@ -76,7 +77,6 @@ impl App {
             stale: false,
             alone: false,
             work: 0.0,
-            bench: Bench::default(),
             result: Ok(()),
             #[cfg(feature = "dev")]
             dev,
@@ -229,7 +229,7 @@ impl App {
         if !hidden {
             let Some(swap) = &self.swap else { return Ok(()) };
             s.e.aside.window = apart.then(|| swap.clone());
-            if self.o.bench.is_some() && s.e.aside.sent.is_none() {
+            if self.o.bench.is_some() && self.bench.counts() && s.e.aside.sent.is_none() {
                 s.e.aside.sent = Some(self.bench.sent(gpu));
             }
             s.e.aside.since = Some(t);
@@ -252,7 +252,7 @@ impl App {
             let work = t.elapsed().as_secs_f32() - gpu.waited.load(Ordering::Relaxed) as f32 * 1e-6;
             self.work = work.max(self.work * 0.95);
             if self.o.bench.is_some() {
-                self.bench.gaps.extend(self.swap.iter().flat_map(|s| s.gaps()));
+                self.bench.shown(self.swap.iter().flat_map(|s| s.gaps()));
             }
         } else if !s.halts() {
             s.step(i);
@@ -274,6 +274,7 @@ impl App {
             if self.bench.seconds() >= t && !el.exiting() {
                 println!("{:#}", self.bench.finish(s, &self.o.root, [w, h]));
                 gpu.messages.0.lock().iter().take(12).for_each(|m| println!("VULKAN: {m}"));
+                self.o.frames.iter().try_for_each(|p| self.bench.save(p))?;
                 el.exit();
             }
         }

@@ -55,6 +55,8 @@ pub fn run() -> Result<()> {
         dev: false,
         mute: l.mute,
         bench: None,
+        after: 0.0,
+        frames: None,
         hitches: l.hitches,
         bot: None,
         set: vec![],
