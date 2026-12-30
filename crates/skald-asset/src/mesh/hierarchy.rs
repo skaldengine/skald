@@ -4,6 +4,7 @@ use super::{
     fill::Fill,
     holes::hole,
     parts::{gone, missing},
+    rods::Rods,
 };
 use glam::Vec3;
 use meshopt::{SimplifyOptions, VertexDataAdapter};
@@ -32,6 +33,7 @@ pub(super) struct Surface<'a> {
 pub(super) struct Care {
     pub thick: bool,
     pub turned: bool,
+    pub rods: bool,
     pub sticks: bool,
 }
 
@@ -56,11 +58,17 @@ impl Meshlet {
     }
 }
 
-struct Coarse {
-    parts: Vec<Meshlet>,
-    sphere: [f32; 4],
-    err: f32,
-    moved: Vec<(u32, Vec3)>,
+pub(super) struct Coarse {
+    pub parts: Vec<Meshlet>,
+    pub sphere: [f32; 4],
+    pub err: f32,
+    pub moved: Vec<(u32, Vec3)>,
+    pub stands: Vec<(u32, f32)>,
+}
+impl Coarse {
+    pub fn idx(&self) -> Vec<u32> {
+        self.parts.iter().flat_map(Meshlet::idx).collect()
+    }
 }
 
 pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, care: Care, out: &mut Mesh) {
@@ -68,6 +76,7 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, care: Care, out: &mu
     let mut level = emit(split(idx, s.vd), None, mat, (s.vd, &now[..], None), out);
     let figure = !out.skin.is_empty();
     let fill = Fill::new(idx, s, care.thick && !figure && out.morph_of.is_empty());
+    let mut rods = Rods::new(&fill, s.vd, care.rods);
     let facing = Facing::new(idx, s);
     let way = (care.turned && !figure).then_some(&facing);
     let more = |l: &[Node]| l.len() > 1 || !figure && l.iter().any(|n| n.idx.len() > FEW * 3);
@@ -80,10 +89,15 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, care: Care, out: &mu
             .map(|g| {
                 let from: Vec<u32> = g.iter().flat_map(|m| level[*m].idx.iter().copied()).collect();
                 let nodes: Vec<&Node> = g.iter().map(|m| &level[*m]).collect();
-                let mut c = coarser(&nodes, &from, &locks, s, [figure, care.sticks])?;
-                let to: Vec<u32> = c.parts.iter().flat_map(Meshlet::idx).collect();
-                c.moved = fill.group(&from, &to, &all, c.err);
-                Some(c)
+                let plain = rods.apart(&from);
+                let some = plain.as_ref().unwrap_or(&from);
+                let mut made = coarser(&nodes, some, &locks, s, [figure, care.sticks]);
+                if let Some(c) = &mut made {
+                    let to = c.idx();
+                    c.err = c.err.max(rods.lost(some, &to) * 1.0001);
+                    c.moved = fill.group(some, &to, &all, c.err);
+                }
+                rods.instead(&from, &all, made.as_ref(), around(&nodes)).or(made.filter(|_| plain.is_none()))
             })
             .collect();
         let size = |l: &[Node]| l.iter().map(|n| n.idx.len()).sum::<usize>();
@@ -94,6 +108,7 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, care: Care, out: &mu
                 next.extend(g.iter().map(|m| level[*m].clone()));
                 continue;
             };
+            rods.stand(&c.stands, c.err);
             for k in g.iter().flat_map(|m| &level[*m].slots) {
                 let old = &mut out.clusters[*k];
                 (old.parent_sphere, old.parent_error) = (c.sphere, c.err);
@@ -115,7 +130,7 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, care: Care, out: &mu
     }
 }
 
-fn split(idx: &[u32], vd: &VertexDataAdapter) -> Vec<Meshlet> {
+pub(super) fn split(idx: &[u32], vd: &VertexDataAdapter) -> Vec<Meshlet> {
     let ms = meshopt::build_meshlets(idx, vd, MAX_V, MAX_T, 0.4);
     ms.iter().map(|m| Meshlet { verts: m.vertices.to_vec(), tris: m.triangles.to_vec() }).collect()
 }
@@ -195,6 +210,13 @@ fn borders(level: &[Node], groups: &[Vec<usize>], s: &Surface) -> Vec<bool> {
     s.pos_id.iter().map(|p| lock[*p as usize]).collect()
 }
 
+fn around(group: &[&Node]) -> ([f32; 4], f32) {
+    let mid = |n: &Node| Vec3::new(n.sphere[0], n.sphere[1], n.sphere[2]);
+    let c = group.iter().map(|n| mid(n)).sum::<Vec3>() / group.len() as f32;
+    let radius = group.iter().map(|n| c.distance(mid(n)) + n.sphere[3]).fold(0.0, f32::max);
+    ([c.x, c.y, c.z, radius], group.iter().map(|n| n.err).fold(0.0, f32::max))
+}
+
 fn coarser(
     group: &[&Node],
     merged: &[u32],
@@ -202,9 +224,11 @@ fn coarser(
     s: &Surface,
     [figure, sticks]: [bool; 2],
 ) -> Option<Coarse> {
-    let mid = |n: &Node| Vec3::new(n.sphere[0], n.sphere[1], n.sphere[2]);
-    let c = group.iter().map(|n| mid(n)).sum::<Vec3>() / group.len() as f32;
-    let radius = group.iter().map(|n| c.distance(mid(n)) + n.sphere[3]).fold(0.0, f32::max);
+    if merged.is_empty() {
+        return None;
+    }
+    let (sphere, before) = around(group);
+    let radius = sphere[3];
     let base = SimplifyOptions::Sparse | SimplifyOptions::ErrorAbsolute;
     let open = !figure && merged.iter().any(|i| s.open.get(s.pos_id[*i as usize] as usize) == Some(&true));
     let (prune, rough) = (base | SimplifyOptions::Prune, SimplifyOptions::Permissive);
@@ -248,6 +272,6 @@ fn coarser(
     if sticks {
         err = err.max(gone(merged, &r, s.verts, s.pos_id));
     }
-    let err = group.iter().map(|n| n.err).fold(err, f32::max) * 1.0001 + 1e-7;
-    Some(Coarse { parts: split(&r, s.vd), sphere: [c.x, c.y, c.z, radius], err, moved: vec![] })
+    let err = err.max(before) * 1.0001 + 1e-7;
+    Some(Coarse { parts: split(&r, s.vd), sphere, err, moved: vec![], stands: vec![] })
 }

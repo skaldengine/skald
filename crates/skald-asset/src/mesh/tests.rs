@@ -8,6 +8,7 @@ mod cover;
 mod house;
 mod leaves;
 mod replaced;
+mod rods;
 mod stickers;
 mod strands;
 mod thick;
