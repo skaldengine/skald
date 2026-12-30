@@ -30,7 +30,7 @@ def make(package, out):
         skald, games = next(Path(at).glob("*/skald.exe")), Path(at) / "games of players"
         games.mkdir()
         told = subprocess.run([skald, "new", "--help"], capture_output=True, check=True).stdout.decode("utf8")
-        kinds = re.findall(r"^  ([a-z][a-z0-9]+) +\S", told.partition("Kinds of games:")[2], re.M)
+        kinds = re.findall(r"^  (?!skald )([a-z][a-z0-9]+) +\S", told.partition("Kinds of games:")[2], re.M)
         if len(kinds) < LEAST:
             sys.exit(f"Only {len(kinds)} kinds of games found in:\n{told}")
         for kind in kinds:
