@@ -20,8 +20,7 @@ impl Model {
         let Some(l) = self.handy() else { return m.write(to, &[]) };
         m.parts = self.parts[l.first as usize..][..l.count as usize].to_vec();
         m.levels = vec![RayLevel { first: 0, ..*l }];
-        let body = |p: &super::PartInfo| skald_files::read_range(&self.path, self.start + p.at, p.len as usize);
-        let bodies: Vec<_> = m.parts.iter().map(body).collect::<Result<_, _>>()?;
+        let bodies: Vec<_> = m.parts.iter().map(|p| self.body(p.at, p.len)).collect::<Result<_>>()?;
         m.write(to, &bodies)
     }
 }

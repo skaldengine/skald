@@ -25,7 +25,7 @@ use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
 };
-use table::{HEAD, Head};
+use table::{HEAD, Head, START};
 
 pub const PAGE: usize = 128 << 10;
 
@@ -44,7 +44,16 @@ pub struct Model {
     pub figure: Figure,
     pub extra: BTreeMap<String, Vec<u8>>,
     path: PathBuf,
+    first: [u8; START],
     start: u64,
+}
+#[derive(Clone, Debug)]
+pub struct Replaced(PathBuf);
+impl std::error::Error for Replaced {}
+impl std::fmt::Display for Replaced {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{} was prepared again, the model has to be opened again", self.0.display())
+    }
 }
 #[derive(Default, Clone, Debug)]
 pub struct Figure {
@@ -117,14 +126,16 @@ impl Model {
     }
     pub fn page(&self, n: usize) -> Result<Blob> {
         let p = &self.pages[n];
-        let b = skald_files::read_range(&self.path, self.start + p.at, p.len as usize)?;
-        let mut b = Blob::decode(&b, PAGE)?;
+        let mut b = Blob::decode(&self.body(p.at, p.len)?, PAGE)?;
         b.link();
         Ok(b)
     }
     pub fn part(&self, n: usize) -> Result<RayPart> {
         let p = &self.parts[n];
-        let b = skald_files::read_range(&self.path, self.start + p.at, p.len as usize)?;
-        RayPart::decode(&b, p.uv, p.min.into(), p.max.into(), p.card)
+        RayPart::decode(&self.body(p.at, p.len)?, p.uv, p.min.into(), p.max.into(), p.card)
+    }
+    fn body(&self, at: u64, len: u32) -> Result<Vec<u8>> {
+        let b = skald_files::read_same(&self.path, &self.first, self.start + at, len as usize)?;
+        b.ok_or_else(|| Replaced(self.path.clone()).into())
     }
 }

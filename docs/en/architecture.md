@@ -780,7 +780,7 @@ The colour channels have fixed meanings:
 
 ### `.skm`: cooked mesh
 
-A head that is read at once: description, the tree over the cluster groups, the coarse clusters that always stay in memory, and a table. Behind it lie the pages and the parts of the ray tracing mesh, each compressed with zstd on its own and read when it is needed. Characters keep their shared vertices and are loaded whole. Optional blocks with a name can follow, a reader ignores those it does not know.
+First a sum of the whole content, then a head that is read at once: description, the tree over the cluster groups, the coarse clusters that always stay in memory, and a table. Behind it lie the pages and the parts of the ray tracing mesh, each compressed with zstd on its own and read when it is needed. Characters keep their shared vertices and are loaded whole. Optional blocks with a name can follow, a reader ignores those it does not know.
 
 ### Textures: PNG to `.skt`
 

@@ -1,5 +1,8 @@
-use crate::{layer::File, packs::Packs};
-use std::io::{Error, ErrorKind, Read, Result, Seek, SeekFrom};
+use crate::{layer::File, packs::Packs, part_of, read_range};
+use std::{
+    io::{Error, ErrorKind, Read, Result, Seek, SeekFrom},
+    path::Path,
+};
 
 pub enum Stream<'a> {
     Disk(std::fs::File),
@@ -17,6 +20,12 @@ const AHEAD: u64 = 2 << 20;
 impl<'a> Stream<'a> {
     pub(crate) fn packed(packs: &'a Packs, file: &'a File) -> Self {
         Self::Pack(Packed { packs, file, pos: 0, buf: vec![], at: 0 })
+    }
+    pub fn part(&self, p: &Path, offset: u64, len: usize) -> Result<Vec<u8>> {
+        match self {
+            Self::Disk(f) => part_of(f, p, offset, len),
+            Self::Pack(_) => read_range(p, offset, len),
+        }
     }
 }
 impl Packed<'_> {

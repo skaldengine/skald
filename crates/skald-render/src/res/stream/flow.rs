@@ -1,6 +1,7 @@
 use super::{CHUNK, Done, LINGER, PageJob, PartJob, SLIGHTLY, Slot, TRAYS, TURNS};
 use crate::res::Resources;
-use anyhow::Result;
+use anyhow::{Error, Result};
+use skald_asset::Replaced;
 use std::time::Duration;
 
 impl Resources {
@@ -85,7 +86,7 @@ impl Resources {
                     let tray = match tray {
                         Ok(t) => t,
                         Err(e) => {
-                            log::warn!("A part of a model could not be read, it stays coarse: {e:#}");
+                            unread("A part", &e);
                             s.book.lose(p, order);
                             continue;
                         }
@@ -97,7 +98,7 @@ impl Resources {
                     let ray = match ray {
                         Ok(r) => r,
                         Err(e) => {
-                            log::warn!("Ray tracing data of a model could not be read, it stays coarse: {e:#}");
+                            unread("Ray tracing data", &e);
                             continue;
                         }
                     };
@@ -177,6 +178,14 @@ impl Resources {
         s.stats.pages = s.book.resident();
         s.stats.room = s.book.capacity();
         (s.stats.ray_parts, s.stats.ray_bytes) = (s.counted.iter().sum(), s.ray_bytes);
+    }
+}
+
+fn unread(what: &str, e: &Error) {
+    if e.is::<Replaced>() {
+        log::debug!("{what} of a model waits for the new one: {e}");
+    } else {
+        log::warn!("{what} of a model could not be read, it stays coarse: {e:#}");
     }
 }
 
