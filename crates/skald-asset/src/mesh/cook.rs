@@ -3,7 +3,7 @@ use super::{
     foliage::{Sort, foliage},
     hierarchy::{Care, Surface, hierarchy},
     holes::open_edges,
-    parts::{part_size, set_in, tufts},
+    parts::{limbs, part_size, set_in, tufts},
     ray::add_ray_meshes,
     shrink::{prune, sort_by_need},
     unpack_normal,
@@ -15,6 +15,7 @@ use meshopt::VertexDataAdapter;
 const ATTRS: usize = 7;
 const FOLD: f32 = 0.07;
 const MORPHS: usize = 6;
+const LIMB: f32 = 0.02;
 
 struct Bounds {
     min: Vec3,
@@ -118,6 +119,8 @@ impl RawMesh {
         let fixed = self.material_borders(&pos_id);
         let mut loose = vec![];
         let leafy = self.materials.iter().any(|m| cut.contains(m) && !stickers.contains(m)) && out.skin.is_empty();
+        let whole = Bounds::of(&self.vertices);
+        let least = whole.min.distance(whole.max) * 0.5 * LIMB;
         let open = if leafy || !out.skin.is_empty() { vec![] } else { open_edges(&self.indices, &pos_id) };
         for m in 0..self.materials.len() as u32 {
             let idx = self.of_material(m);
@@ -131,25 +134,31 @@ impl RawMesh {
                 loose.push((parts, m));
                 continue;
             }
-            let size = if leafy { part_size(&idx, &self.vertices, &pos_id) } else { f32::MAX };
-            let thin = if leafy { (size * 0.1 / 0.35).clamp(0.06, 1.0) } else { 1.0 };
-            let weight: Vec<f32> = weight.iter().enumerate().map(|(k, w)| if k < 5 { w * thin } else { *w }).collect();
-            let first = out.clusters.len();
-            let surface = Surface {
-                verts: &self.vertices,
-                vd: &vd,
-                attrs,
-                weight: &weight,
-                pos_id: &pos_id,
-                fixed: &fixed,
-                open: &open,
-            };
-            hierarchy(&idx, m, &surface, Care { thick: !leafy && !sticks, turned: true, rods: !sticks, sticks }, out);
-            if leafy {
-                let less = if size < 1.5 { 0.2 } else { 0.5 };
-                for c in &mut out.clusters[first..] {
-                    c.lod_error *= less;
-                    c.parent_error = if c.parent_error < f32::MAX { c.parent_error * less } else { f32::MAX };
+            let wood = if leafy { limbs(&idx, &self.vertices, &pos_id, least) } else { None };
+            let sets = wood.map_or_else(|| vec![(idx, false)], |[l, s]| vec![(l, true), (s, false)]);
+            for (idx, limb) in sets.into_iter().filter(|s| !s.0.is_empty()) {
+                let size = if leafy { part_size(&idx, &self.vertices, &pos_id) } else { f32::MAX };
+                let thin = if leafy { (size * 0.1 / 0.35).clamp(0.06, 1.0) } else { 1.0 };
+                let weight: Vec<f32> =
+                    weight.iter().enumerate().map(|(k, w)| if k < 5 { w * thin } else { *w }).collect();
+                let first = out.clusters.len();
+                let surface = Surface {
+                    verts: &self.vertices,
+                    vd: &vd,
+                    attrs,
+                    weight: &weight,
+                    pos_id: &pos_id,
+                    fixed: &fixed,
+                    open: &open,
+                };
+                let thick = limb || !leafy && !sticks;
+                hierarchy(&idx, m, &surface, Care { thick, turned: true, rods: !sticks, sticks }, out);
+                if leafy && !limb {
+                    let less = if size < 1.5 { 0.2 } else { 0.5 };
+                    for c in &mut out.clusters[first..] {
+                        c.lod_error *= less;
+                        c.parent_error = if c.parent_error < f32::MAX { c.parent_error * less } else { f32::MAX };
+                    }
                 }
             }
         }
