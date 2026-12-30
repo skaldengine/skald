@@ -1,4 +1,4 @@
-use super::super::{Does, Kind, On, OwnShader, Shelf, variant};
+use super::super::{Does, Kind, OwnShader, Shelf, variant};
 use anyhow::{Result, ensure};
 use std::collections::BTreeSet;
 
@@ -93,13 +93,20 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
     }
     let mut out: String = top.iter().map(|f| format!("#include \"{f}\"\n")).collect();
     out += &all;
-    for (name, not) in [("surface", None), ("ground", Some(On::Things)), ("thing", Some(On::Ground))] {
+    let spots: [(&str, fn(&OwnShader) -> bool); 3] =
+        [("surface", |_| true), ("ground", |s| s.on.terrain), ("thing", |s| s.on.things)];
+    for (name, there) in spots {
         let head = format!("void own_{name}_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)");
         out += &switch(shelf, &head, |s| {
-            (s.does.surface && Some(s.on) != not)
+            (s.does.surface && there(s))
                 .then(|| format!("own::{0}::surface(s, p, own::{0}::load_values(f, at)); break;", s.space()))
         });
     }
+    out += "void own_land_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p) {\n";
+    for (k, s) in shelf.shaders.iter().enumerate().filter(|(_, s)| s.does.surface && s.on.land) {
+        out += &format!("    if (nr == {}) own::{1}::surface(s, p, own::{1}::load_values(f, at));\n", k + 1, s.space());
+    }
+    out += "}\n";
     out += &switch(shelf, "void own_decal_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
         s.does.decal.then(|| format!("own::{0}::decal(s, p, own::{0}::load_values(f, at)); break;", s.space()))
     });

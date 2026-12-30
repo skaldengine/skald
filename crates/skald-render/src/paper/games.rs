@@ -29,7 +29,7 @@ fn files(folder: &str) -> Result<Vec<ShaderFile>> {
     let all = all.into_iter().filter(|p| p.extension().is_some_and(|e| e == "slang"));
     let file = |path: std::path::PathBuf| {
         let name = path.file_stem().context("a shader without a name")?.to_string_lossy().into_owned();
-        Ok(ShaderFile { label: format!("{name}.slang"), name, path, text: None, on: On::Both })
+        Ok(ShaderFile { label: format!("{name}.slang"), name, path, text: None, on: On::ANY })
     };
     let all: Result<Vec<_>> = all.map(file).collect();
     all.and_then(|all| if all.is_empty() { anyhow::bail!("{folder} is empty") } else { Ok(all) })

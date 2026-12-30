@@ -1,6 +1,6 @@
 use super::{
     Ctx, GEOMETRY_ORDER,
-    pipes::{land_own, own, solid, stuck},
+    pipes::{Soil, land_own, own, solid, stuck},
     portraits::{Far, Pipes},
     pyramid::Pyramid,
     sieve::*,
@@ -53,8 +53,8 @@ pub struct Geometry {
     geo_patch: Pipe,
     resolve: [[Pipe; 2]; 2],
     land: [Pipe; 2],
-    land_own: Option<Pipe>,
-    pub soil: usize,
+    land_own: Option<[Pipe; 2]>,
+    pub soil: Soil,
     own: Option<[Pipe; 3]>,
     pub own_large: bool,
     pub mine: bool,
@@ -101,7 +101,7 @@ impl Geometry {
             ],
             land: ["resolve_land", "resolve_land_stuck"].map(|e| pl.later(PipeDesc::compute("land.slang", e))),
             land_own: land_own(pl),
-            soil: 0,
+            soil: Soil::default(),
             rich: false,
             marked: false,
             own: own(pl),
@@ -119,8 +119,8 @@ impl Geometry {
         if own && self.land_own.is_none() {
             self.land_own = land_own(pl);
         }
-        let all = [Some(self.land[0]), Some(self.land[1]).filter(|_| stuck), self.land_own.filter(|_| own)];
-        pl.wake(|| "a landscape".into(), all.into_iter().flatten())
+        let all = [Some(self.land), self.land_own.filter(|_| own)].into_iter().flatten();
+        pl.wake(|| "a landscape".into(), all.flat_map(|p| p.into_iter().take(1 + stuck as usize)))
     }
 
     pub fn rare(&self, marked: bool, rich: bool) -> impl Iterator<Item = Pipe> + use<> {
@@ -130,8 +130,8 @@ impl Geometry {
     pub fn sleepers(&self, land: bool, r: super::Rare) -> impl Iterator<Item = Pipe> + use<> {
         let large = self.own.filter(|_| r.own_rich || r.decals || r.contact);
         let rest = [self.stuck.filter(|_| r.decals), large.map(|o| o[2])];
-        let ground = [Some(self.land[0]), Some(self.land[1]), self.land_own].into_iter().filter(move |_| land);
-        ground.chain(rest).flatten().chain(self.far.pipes().into_iter().filter(move |_| r.far))
+        let ground = [Some(self.land), self.land_own].into_iter().filter(move |_| land).flatten().flatten();
+        ground.chain(rest.into_iter().flatten()).chain(self.far.pipes().into_iter().filter(move |_| r.far))
     }
     pub fn want_own(&mut self, pl: &mut Pipelines, large: bool) -> Result<()> {
         if self.own.is_none() {
@@ -242,8 +242,7 @@ impl Geometry {
                 cmd.dispatch_px(pl.get(pipe), &GeoPush { phase: 2 * both as u32, ..base }, t.res[0], t.res[1]);
             }
             if x.v.land.is_some() {
-                let p = if self.soil == 2 { self.land_own } else { self.land.get(self.soil).copied() };
-                let p = p.filter(made).unwrap_or(self.land[0]);
+                let p = self.soil.of(self.land_own, self.land).find(made).unwrap_or(self.land[0]);
                 cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
             }
             if j.far.at != 0 {

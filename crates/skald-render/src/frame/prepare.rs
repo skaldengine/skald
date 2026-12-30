@@ -1,6 +1,6 @@
 use super::{
-    LIGHT_LEAVES, Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, raster::Kinds, rays, shade, things,
-    weather::Weather,
+    LIGHT_LEAVES, Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, pipes::Soil, raster::Kinds, rays,
+    shade, things, weather::Weather,
 };
 use crate::{Renderer, View, gpu_types::InstanceGpu};
 use anyhow::{Context, Result};
@@ -183,7 +183,7 @@ impl Renderer {
             g.mine = own.shown() || fields.own;
             g.own_large = self.res.own_rich || g.marked;
             g.sticky = sticky;
-            g.soil = if own.land || sticky { 2 } else { (!v.decals.is_empty() || v.plan.is_some()) as usize };
+            g.soil = Soil { own: own.land || sticky, stuck: !v.decals.is_empty() || v.plan.is_some() };
         }
         if let Some(r) = &mut p.raster {
             r.kinds = Kinds { far: far.at != 0, ..Kinds::of(v, rich) };
