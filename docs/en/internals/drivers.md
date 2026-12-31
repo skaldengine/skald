@@ -86,7 +86,7 @@ An address that differs from pixel to pixel is safe there, so most shaders never
   |---|---|---|
   | Coat, `fabric`, further layers | 0.2 ms | `shaders/material_pixel.slang` |
   | Decals and the blend into the ground | 1.2 ms | `shaders/material_pixel.slang` |
-  | Tar over the cracks of a road, layers that end | 0.27 of 2.3 ms, also in views without either | `resolve_fine` in `shaders/geometry_resolve.slang` |
+  | Tar over the cracks of a road, layers that end | 0.2 ms | `resolve_fine` in `shaders/geometry_resolve.slang` |
   | Shaders of the game that rays can hit | Light in a wood 5.6 instead of 3.5 ms | `shaders/own_rays.slang` |
   | A loop around one ray, even with one turn | That ray costs two to three times as much | `shaders/rt_sparse.slang` |
 
