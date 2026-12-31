@@ -52,10 +52,11 @@ impl Session {
             }
             (true, false) => self.detect(COST.len() - 1)?,
             (false, false) if self.unmeasured => {
-                let own = self.e.game.world.borrow().desk.settings.saved.values.clone();
+                let own = self.e.game.world.borrow().desk.settings.saved.clone();
                 self.detect(BY_ITSELF)?;
                 let s = &mut self.e.game.world.borrow_mut().desk.settings;
-                own.into_iter().for_each(|(k, v)| drop(s.set(&k, v)));
+                own.values.into_iter().for_each(|(k, v)| drop(s.set(&k, v)));
+                own.named.into_iter().for_each(|(k, v)| drop(s.insist(&k, v)));
             }
             _ => return Ok(()),
         }

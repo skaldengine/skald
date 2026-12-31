@@ -57,6 +57,38 @@ fn pictures_without_a_player_stay_plain() {
     assert_eq!(s.look(true).motion_blur, 0.6);
 }
 #[test]
+fn what_somebody_names_counts_also_if_it_is_the_default() {
+    let mut s = Settings::of_text("", "[defaults]\n'picture.motion_blur' = 50").unwrap();
+    s.set("picture.motion_blur", 50.into()).unwrap();
+    assert_eq!((s.look(true).motion_blur, s.look(false).motion_blur), (0.0, 0.5));
+    s.insist("picture.motion_blur", 51.into()).unwrap();
+    assert_eq!((s.look(true).motion_blur, s.chosen("picture.motion_blur")), (0.5, true));
+    assert!(!s.text().unwrap().contains("motion_blur"), "a better default still reaches the player");
+    s.reset("picture");
+    assert_eq!((s.look(true).motion_blur, s.saved.is_empty()), (0.0, true));
+
+    s.insist("graphics.shadows", "high".into()).unwrap();
+    assert_eq!(s.get("graphics.preset"), "high".into());
+    s.guess("low");
+    assert_eq!((s.get("graphics.shadows"), s.get("graphics.preset")), ("high".into(), "custom".into()));
+    assert!(s.text().unwrap().contains("shadows = \"high\""));
+    s.set("graphics.preset", "medium".into()).unwrap();
+    assert_eq!((s.get("graphics.preset"), s.saved.named.len()), ("medium".into(), 0));
+    s.insist("graphics.preset", "medium".into()).unwrap();
+    s.insist("graphics.preset", "custom".into()).unwrap();
+    assert_eq!((s.get("graphics.preset"), s.saved.named.len()), ("medium".into(), 0));
+}
+#[test]
+fn the_language_a_game_begins_with_can_be_chosen_again() {
+    for first in ["de", "fr"] {
+        let text = format!("languages = ['de', 'fr']\n[defaults]\n'game.language' = '{first}'");
+        let mut s = Settings::of_text("", &text).unwrap();
+        assert_eq!(s.language(), first);
+        s.set("game.language", first.into()).unwrap();
+        assert_eq!(s.language(), first);
+    }
+}
+#[test]
 fn file_round_trip() {
     let mut s = Settings::builtin();
     s.set("graphics.preset", "medium".into()).unwrap();

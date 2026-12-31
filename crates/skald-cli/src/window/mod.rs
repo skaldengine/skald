@@ -24,7 +24,7 @@ pub fn loading_screen(root: &Workspace, game: &str, size: [u32; 2], share: f32, 
     let mut a = Assets::open(root, game)?;
     for t in set {
         let (k, v) = t.split_once('=').with_context(|| format!("--set {t}: expected key=value"))?;
-        a.desk.settings.set(k, Val::parse(v)).map_err(anyhow::Error::msg)?;
+        a.desk.settings.insist(k, Val::parse(v)).map_err(anyhow::Error::msg)?;
     }
     let stage = (share.clamp(0.0, 1.0) * 5.0) as usize;
     Screen::new(&a)?

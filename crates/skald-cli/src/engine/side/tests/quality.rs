@@ -62,6 +62,26 @@ fn what_the_player_chose_in_the_menu_stays() {
     assert_eq!((w.desk.settings.base(), w.desk.settings.get("graphics.shadows").text()), ("high", "low"));
 }
 #[test]
+fn a_value_named_for_a_film_counts_also_if_it_is_the_default_of_the_game() {
+    let p = Place::new("named-value");
+    std::fs::write(p.0.join("games/t/settings.toml"), "[defaults]\n\"picture.motion_blur\" = 50\n").unwrap();
+    let mut e = p.engine(None);
+    e.wear("high", &[]).unwrap();
+    assert_eq!(e.r.look.motion_blur, 0.0);
+    for (told, seen) in [("50", 0.5), ("51", 0.5), ("55", 0.55), ("0", 0.0)] {
+        e.wear("high", &[format!("picture.motion_blur={told}")]).unwrap();
+        assert_eq!(e.r.look.motion_blur, seen, "{told}");
+    }
+}
+#[test]
+fn a_value_named_at_the_start_stays_when_the_card_is_measured() {
+    let p = Place::new("named-start");
+    let mut s = started(&p);
+    s.e.choose(&["graphics.shadows=high".into()]).unwrap();
+    go(&mut s, "room");
+    assert!(s.e.game.world.borrow().desk.settings.chosen("graphics.shadows"));
+}
+#[test]
 fn what_the_game_chose_stays() {
     let p = Place::new("game-quality");
     std::fs::write(p.0.join("games/t/settings.toml"), "[defaults]\n\"graphics.preset\" = \"medium\"\n").unwrap();

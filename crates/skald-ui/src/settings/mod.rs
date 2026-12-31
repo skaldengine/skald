@@ -35,6 +35,8 @@ pub struct Saved {
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub values: BTreeMap<String, Val>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub named: BTreeMap<String, Val>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub binds: BTreeMap<String, Vec<String>>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub welcomed: bool,
@@ -101,16 +103,24 @@ impl Settings {
         self.catalog.get(key).map(|o| self.default_of(o)).unwrap_or_default()
     }
     fn custom(&self) -> bool {
-        self.catalog.list.iter().any(|o| !o.presets.is_empty() && self.saved.values.contains_key(&o.key))
+        let own = |o: &Opt| self.saved.values.contains_key(&o.key) || self.differs(&o.key);
+        self.catalog.list.iter().any(|o| !o.presets.is_empty() && own(o))
+    }
+    fn differs(&self, key: &str) -> bool {
+        self.saved.named.get(key).is_some_and(|v| *v != self.default(key))
     }
     pub fn get(&self, key: &str) -> Val {
         if key == PRESET {
             return if self.custom() { "custom" } else { self.base() }.into();
         }
-        self.saved.values.get(key).cloned().unwrap_or_else(|| self.default(key))
+        let own = self.saved.values.get(key).or_else(|| self.saved.named.get(key));
+        own.cloned().unwrap_or_else(|| self.default(key))
     }
     pub fn chosen(&self, key: &str) -> bool {
-        if key == PRESET { !self.is_open() } else { self.saved.values.contains_key(key) }
+        if key == PRESET {
+            return !self.is_open();
+        }
+        self.saved.values.contains_key(key) || self.saved.named.contains_key(key)
     }
     pub fn is_open(&self) -> bool {
         self.saved.guess || self.saved.preset.is_empty()
@@ -126,10 +136,20 @@ impl Settings {
                 (self.saved.preset, self.saved.guess) = (v.text().into(), false);
                 self.drop_values(|o| !o.presets.is_empty());
             }
-        } else if v == self.default_of(o) {
+            return Ok(());
+        }
+        self.saved.named.remove(key);
+        if v == self.default_of(o) {
             self.saved.values.remove(key);
         } else {
             self.saved.values.insert(key.into(), v);
+        }
+        Ok(())
+    }
+    pub fn insist(&mut self, key: &str, v: Val) -> Result<(), String> {
+        self.set(key, v)?;
+        if key != PRESET && !self.chosen(key) {
+            self.saved.named.insert(key.into(), self.get(key));
         }
         Ok(())
     }
@@ -144,7 +164,9 @@ impl Settings {
     }
     fn drop_values(&mut self, which: impl Fn(&Opt) -> bool) {
         let c = self.catalog.clone();
-        self.saved.values.retain(|k, _| c.get(k).is_some_and(|o| !which(o)));
+        let stays = |k: &String, _: &mut Val| c.get(k).is_some_and(|o| !which(o));
+        self.saved.values.retain(stays);
+        self.saved.named.retain(stays);
     }
     pub fn reset(&mut self, what: &str) {
         self.drop_values(|o| what.is_empty() || o.key == what || o.section() == what);
@@ -165,7 +187,7 @@ impl Settings {
     pub fn language(&self) -> &str {
         let all = &self.catalog.languages;
         let find = |l: &str| all.iter().find(|a| *a == l).map(|a| &a[..]);
-        let own = self.saved.values.get("game.language").and_then(|v| find(v.text()));
-        own.or_else(|| find(system_language())).or(all.first().map(|a| &a[..])).unwrap_or("en")
+        let own = self.get("game.language");
+        find(own.text()).or_else(|| find(system_language())).or(all.first().map(|a| &a[..])).unwrap_or("en")
     }
 }
