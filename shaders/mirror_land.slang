@@ -8,6 +8,11 @@ struct Ground {
     float3 color, n;
     float rough, metal, light;
 };
+float hem_top(Instance* i, Mesh* m, uint3 ix, float3 w, float3 lp) {
+    float down = m->verts[ix.x].pos.y - m->verts[ix.y].pos.y;
+    lp.y += down * (w.y + (ix.z >= LAND_SIDE * LAND_SIDE ? w.z : 0));
+    return dot(i->m1, float4(lp, 1));
+}
 Ground ground_seen(Frame* f, Instance* i, Mesh* m, uint3 ix, float3 w, float3 at, float3 n, float3 d, float way,
     float foot) {
     float part[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };

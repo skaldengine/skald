@@ -62,7 +62,7 @@ impl Packed {
             page_first: 0,
             page_count: m.pages.len() as u32,
             node_count: m.nodes.len() as u32,
-            rt_error: i.rt_error,
+            pad: 0.0,
         };
         let need = |i: &[u32]| i.iter().max().map_or(0, |v| v + 1);
         let far = m.info.rt_far as usize * 3;

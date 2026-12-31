@@ -1,3 +1,4 @@
+mod rays;
 mod topology;
 mod tree;
 
@@ -67,6 +68,12 @@ pub struct Tile {
     pub hi: f32,
     pub error: f32,
     pub holes: Vec<u32>,
+    pub rays: Vec<f32>,
+}
+impl Tile {
+    pub fn skirt(&self, cell: f32) -> f32 {
+        self.error * 1.6 + self.key.cell(cell) * 0.3
+    }
 }
 struct Patch {
     n: usize,
@@ -80,6 +87,13 @@ impl Patch {
         let lo = lo - step * margin as f32;
         let v = (0..n * n).map(|k| f(lo + Vec2::new((k % n) as f32, (k / n) as f32) * step)).collect();
         Self { n, lo, step, v }
+    }
+    fn at(&self, i: i32, j: i32) -> f32 {
+        self.v[(j + 1) as usize * self.n + (i + 1) as usize]
+    }
+    fn mid(&self, i: i32, j: i32) -> f32 {
+        let (a, b) = ((i.div_euclid(2), j.div_euclid(2)), ((i + 1).div_euclid(2), (j + 1).div_euclid(2)));
+        (self.at(a.0, a.1) + self.at(b.0, b.1)) * 0.5
     }
     fn slope(&self, i: usize, j: usize) -> Vec2 {
         let k = j * self.n + i;
@@ -112,14 +126,19 @@ impl Land {
         let fine = Patch::new(lo, cell, QUADS, 1, |p| self.height(p, cell, Use::Draw) + by(p, cell));
         let coarse =
             (!top).then(|| Patch::new(lo, wide, QUADS / 2, 1, |p| self.height(p, wide, Use::Draw) + by(p, wide)));
+        let far = (!top).then(|| {
+            let seen = rays::rims_only(key, lo, edge, wide * 2.0);
+            let y = |p: Vec2| self.height(p, wide * 2.0, Use::Draw) + by(p, wide * 2.0);
+            Patch::new(lo, wide * 2.0, QUADS / 4, 1, |p| if seen(p) { y(p) } else { 0.0 })
+        });
         let base = (cell < BASE).then(|| {
             let from = (lo / BASE).floor() * BASE;
             let quads = ((lo.x + edge - from.x) / BASE).ceil() as usize;
             Patch::new(from, BASE, quads.max(1), 1, |p| self.height(p, BASE, Use::Walk))
         });
         let (set, under) = (self.setting(), self.unders());
-        let mut t =
-            Tile { key, v: Vec::with_capacity(SIDE * SIDE), lo: f32::MAX, hi: f32::MIN, error: 0.0, holes: vec![] };
+        let v = Vec::with_capacity(SIDE * SIDE);
+        let mut t = Tile { key, v, lo: f32::MAX, hi: f32::MIN, error: 0.0, holes: vec![], rays: vec![] };
         for j in 0..SIDE {
             for i in 0..SIDE {
                 let p = lo + Vec2::new(i as f32, j as f32) * cell;
@@ -149,6 +168,8 @@ impl Land {
             }
         }
         t.holes = self.holes(lo, cell);
+        let ground = rays::Ground { fine: &fine, wide: coarse.as_ref(), far: far.as_ref() };
+        t.rays = ground.heights(key, t.skirt(self.desc.cell));
         t
     }
     pub fn footing(&self, key: Key) -> Vec<f32> {
@@ -165,9 +186,8 @@ impl Land {
 impl Patch {
     fn between(&self, i: usize, j: usize) -> (f32, Vec3) {
         let (a, b) = ((i / 2 + 1, j / 2 + 1), (i.div_ceil(2) + 1, j.div_ceil(2) + 1));
-        let h = |p: (usize, usize)| self.v[p.1 * self.n + p.0];
         let n = |p: (usize, usize)| normal(self.slope(p.0, p.1));
-        ((h(a) + h(b)) * 0.5, (n(a) + n(b)).normalize())
+        (self.mid(i as i32, j as i32), (n(a) + n(b)).normalize())
     }
 }
 pub(crate) fn pack(w: &[f32; 8]) -> u32 {
