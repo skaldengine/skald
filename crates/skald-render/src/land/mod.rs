@@ -10,6 +10,7 @@ mod rock;
 mod sight;
 mod slots;
 mod stream;
+mod team;
 mod tuft;
 
 pub(crate) use look::LandGpu;

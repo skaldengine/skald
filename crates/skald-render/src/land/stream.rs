@@ -120,12 +120,13 @@ impl LandStream {
         self.hands.cost()
     }
     pub(crate) fn arrive_ground(&mut self, res: &mut Resources, eyes: &[Vec3], limit: Duration) -> Result<bool> {
-        let t = Instant::now();
+        let (t, mut hurry) = (Instant::now(), None);
         loop {
             self.select(eyes);
             if self.want.is_empty() && self.soil.stale.is_empty() {
                 return Ok(true);
             }
+            hurry.get_or_insert_with(|| self.hands.hurry());
             self.hands.wish(&self.first());
             let Some(rest) = limit.checked_sub(t.elapsed()) else { return Ok(false) };
             if let Some(d) = self.hands.take(rest.min(Duration::from_millis(200))) {

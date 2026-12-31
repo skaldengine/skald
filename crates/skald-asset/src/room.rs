@@ -7,7 +7,7 @@ use std::{
         Condvar, Mutex, MutexGuard, OnceLock, PoisonError,
         atomic::{AtomicUsize, Ordering::Relaxed},
     },
-    thread::{available_parallelism, scope},
+    thread::{JoinHandle, available_parallelism, scope},
 };
 
 const LIMIT: u64 = 2500 << 20;
@@ -41,6 +41,28 @@ pub fn humble() {
         }
         unsafe { SetThreadPriority(GetCurrentThread(), -1) };
     }
+}
+#[cfg(windows)]
+pub fn give_way<T>(thread: &JoinHandle<T>, on: bool) {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetThreadPriority(thread: *mut std::ffi::c_void, priority: i32) -> i32;
+    }
+    unsafe { SetThreadPriority(std::os::windows::io::AsRawHandle::as_raw_handle(thread), -(on as i32)) };
+}
+#[cfg(not(windows))]
+pub fn give_way<T>(_: &JoinHandle<T>, _: bool) {}
+#[cfg(windows)]
+pub fn gives_way<T>(thread: &JoinHandle<T>) -> Option<bool> {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetThreadPriority(thread: *mut std::ffi::c_void) -> i32;
+    }
+    Some(unsafe { GetThreadPriority(std::os::windows::io::AsRawHandle::as_raw_handle(thread)) } < 0)
+}
+#[cfg(not(windows))]
+pub fn gives_way<T>(_: &JoinHandle<T>) -> Option<bool> {
+    None
 }
 thread_local! {
     static QUIET: Cell<bool> = const { Cell::new(false) };

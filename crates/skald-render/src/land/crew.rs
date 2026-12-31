@@ -1,5 +1,5 @@
+use super::team::{Hurry, Team};
 use anyhow::Result;
-pub(super) use skald_asset::humble;
 use std::{
     collections::{HashSet, VecDeque},
     hash::Hash,
@@ -7,7 +7,6 @@ use std::{
         Arc, Condvar, Mutex,
         mpsc::{Receiver, channel},
     },
-    thread::JoinHandle,
     time::Duration,
 };
 
@@ -23,7 +22,7 @@ struct Desk<K> {
 pub struct Crew<K, V> {
     desk: Arc<(Mutex<Desk<K>>, Condvar)>,
     rx: Receiver<(K, V)>,
-    all: Vec<JoinHandle<()>>,
+    team: Arc<Team>,
 }
 impl<K: Copy + Eq + Hash + Send + 'static, V: Send + 'static> Crew<K, V> {
     pub fn new(name: &str, n: usize, work: impl Fn(K) -> V + Send + Sync + 'static) -> Result<Self> {
@@ -31,20 +30,22 @@ impl<K: Copy + Eq + Hash + Send + 'static, V: Send + 'static> Crew<K, V> {
             Arc::new((Mutex::new(Desk { open: VecDeque::new(), busy: HashSet::new(), stop: false }), Condvar::new()));
         let (tx, rx) = channel();
         let work = Arc::new(work);
-        let mut all = vec![];
+        let team = Arc::new(Team::default());
         for k in 0..n {
             let (desk, tx, work) = (desk.clone(), tx.clone(), work.clone());
             let run = move || {
-                humble();
                 while let Some(k) = next(&desk) {
                     if tx.send((k, work(k))).is_err() {
                         return;
                     }
                 }
             };
-            all.push(std::thread::Builder::new().name(format!("{name} {k}")).spawn(run)?);
+            team.add(format!("{name} {k}"), run)?;
         }
-        Ok(Self { desk, rx, all })
+        Ok(Self { desk, rx, team })
+    }
+    pub fn hurry(&self) -> Hurry {
+        self.team.hurry()
     }
     pub fn wish(&self, want: impl Iterator<Item = K>) {
         let mut d = self.desk.0.lock().unwrap();
@@ -77,6 +78,6 @@ impl<K, V> Drop for Crew<K, V> {
             d.stop = true;
         }
         self.desk.1.notify_all();
-        self.all.drain(..).for_each(|h| drop(h.join()));
+        self.team.end();
     }
 }
