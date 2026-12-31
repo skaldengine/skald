@@ -156,7 +156,7 @@ Surf project(Layer l, uint flags, VOut v, Work w) {
         s.n = mul(s.n, F);
         r = mul(r, F);
     }
-    s.n = set_down(w, v, r, s.n, k);
+    s.n = set_down(w, v, r, s.n);
     return s;
 }
 

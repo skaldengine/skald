@@ -23,7 +23,7 @@ struct Dab {
 #ifdef OWN_DECALS
 static Under UNDER;
 #endif
-bool dab(Scene f, Decal d, float3 p, float3 n, float3 dx, float3 dy, out Dab o) {
+bool dab(Scene f, Decal d, float3 p, float3 n, float up, float3 dx, float3 dy, out Dab o) {
     o = {};
 #ifdef RASTER
     if (d.material == WIPER) return false;
@@ -31,7 +31,7 @@ bool dab(Scene f, Decal d, float3 p, float3 n, float3 dx, float3 dy, out Dab o) 
     float3 q = xform(d.m0, d.m1, d.m2, p);
     if (any(abs(q) > 1) || f.time < d.born || f.time > d.ends) return false;
     float k = saturate((f.time - d.born) / d.fade_in) * saturate((d.ends - f.time) / d.fade);
-    k *= smoothstep(d.angle, lerp(d.angle, 1, .3), dot(n, normalize(d.m2.xyz))) * smoothstep(1, .7, abs(q.z));
+    k *= smoothstep(d.angle, lerp(d.angle, 1, .3), up) * smoothstep(1, .7, abs(q.z));
     if (k <= 0) return false;
     if (d.edge > 0) k *= smoothstep(1, 1 - d.edge, length(q.xy));
     float2 uv = d.uv.xy + (q.xy * float2(.5, -.5) + .5) * d.uv.zw;
@@ -70,11 +70,14 @@ float3 turned(Work w, VOut v, float3 a, bool local) {
 void stick(inout Work w, VOut v, Decal d, bool local) {
     Dab o;
     float3 dx = local ? w.lx : w.wx, dy = local ? w.ly : w.wy;
-    float3 n = local ? normalize(v.rest) : dot(v.geo, w.view) < 0 ? -v.geo : v.geo, at = local ? v.local : v.world;
+    float3 k = 1;
+#ifndef OWN_DECALS
+    if (local && uneven(w)) k = w.sizes;
+#endif
+    float3 n = local ? normalize(v.rest / k) : dot(v.geo, w.view) < 0 ? -v.geo : v.geo, at = local ? v.local : v.world;
 #ifdef OWN_DECALS
     float3 across = across_of(d);
-#endif
-    if (local && (w.i.flags & I_STRETCHED) != 0) {
+    if (local && uneven(w)) {
         d = in_world(d, w.i.m0, w.i.m1, w.i.m2);
         at = xform(w.i.m0, w.i.m1, w.i.m2, v.local);
         n = xform_n(w.i.m0, w.i.m1, w.i.m2, v.rest);
@@ -82,7 +85,6 @@ void stick(inout Work w, VOut v, Decal d, bool local) {
         dy = w.wy;
         local = false;
     }
-#ifdef OWN_DECALS
     if (d.own != 0) {
         Under u = { v.world, w.n, w.view, turned(w, v, normalize(d.m0.xyz), local),
             turned(w, v, normalize(d.m1.xyz), local), across, metres_of(d, across, local, w.i.scale), w.wx, w.wy,
@@ -90,8 +92,8 @@ void stick(inout Work w, VOut v, Decal d, bool local) {
         UNDER = u;
     }
 #endif
-    if (!dab(w.f, d, at, n, dx, dy, o)) return;
-    float3 x = turned(w, v, normalize(d.m0.xyz), local), y = turned(w, v, normalize(d.m1.xyz), local);
+    if (!dab(w.f, d, at, n, dot(n, normalize(d.m2.xyz / k)), dx, dy, o)) return;
+    float3 x = turned(w, v, slope_of(d.m0.xyz, k), local), y = turned(w, v, slope_of(d.m1.xyz, k), local);
     float3 r = x * o.s.n.x - y * o.s.n.y;
     w.s.n = normalize(lerp(w.s.n, w.n, o.a * d.normal * .5) + r * o.a * d.normal);
     w.s.base = lerp(w.s.base, o.s.base, o.a * d.color);

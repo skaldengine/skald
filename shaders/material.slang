@@ -103,6 +103,7 @@ GOut shade(VOut v) {
     w.i = view(f.instances, v.ids.x);
     w.m = f.materials[v.ids.y];
     if (BARE) w.m.flags &= ~NEVER_BARE;
+    w.sizes = sizes(w);
     float3 ng = v.geo;
     w.n = normalize(v.normal);
     w.view = f.cam - v.world;
@@ -115,8 +116,7 @@ GOut shade(VOut v) {
     w.view /= w.dist;
     if (dot(ng, w.view) < 0) ng = -ng;
     bool fur = !BARE && (w.m.flags & M_FUR) != 0;
-    bool keeps = keeps_normal(w.m.pane);
-    if ((w.m.flags & M_TWO_SIDED) != 0 && !fur) w.n = to_seen_side(w.n, v.geo, keeps);
+    if ((w.m.flags & M_TWO_SIDED) != 0 && !fur) w.n = to_seen_side(w.n, v.geo, keeps_normal(w.m.pane));
     if (fur) ng = w.n;
     w.bias = exp2(f.mip_bias);
     AWAY = w.dist;
@@ -164,7 +164,7 @@ GOut shade(VOut v) {
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
     float3 way = v.tangent.xyz;
     if (fur) w.special = K_FUR * 4;
-    if (keeps) w.special = any(w.special == float3(0, LEAF, K_STAY) * 4) ? LEAF_KEPT * 4 : w.special;
+    if (keeps_normal(w.m.pane)) w.special = any(w.special == float3(0, LEAF, K_STAY) * 4) ? LEAF_KEPT * 4 : w.special;
     if (RICH && groom_of(w, v, way)) fur = true;
     if (!BARE && w.m.pane > 0) {
         w.special = K_PANE * 4;

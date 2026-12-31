@@ -32,6 +32,7 @@ GOut portrait_shade(Scene f, InstanceView i, PortraitView p, uint pic, uint2 px,
     w.f = f;
     w.i = i;
     w.m = f.materials[p.material];
+    w.sizes = sizes(w);
     v.world = s.world;
     v.shift = s.shift;
     v.place = v.world - f.origin;

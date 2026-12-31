@@ -49,7 +49,7 @@ void decals_flat(Scene f, Instance* i, float3 p, float3 n, float3 lp, float3 ln,
 #ifdef OWN_DECALS
             under_ray(f, i, !wide, d, across, p, n, px);
 #endif
-            if (dab(f, d, lp, ln, t * k, b * k, o)) press(s, o, d);
+            if (dab(f, d, lp, ln, dot(ln, normalize(d.m2.xyz)), t * k, b * k, o)) press(s, o, d);
         }
     }
     if (f.decals_n == 0 || given(i.skinned)) return;
@@ -60,6 +60,7 @@ void decals_flat(Scene f, Instance* i, float3 p, float3 n, float3 lp, float3 ln,
 #ifdef OWN_DECALS
         under_ray(f, i, false, f.decals[id[j]], across_of(f.decals[id[j]]), p, n, px);
 #endif
-        if (dab(f, f.decals[id[j]], p, n, t * px, b * px, o)) press(s, o, f.decals[id[j]]);
+        Decal d = f.decals[id[j]];
+        if (dab(f, d, p, n, dot(n, normalize(d.m2.xyz)), t * px, b * px, o)) press(s, o, d);
     }
 }

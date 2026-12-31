@@ -38,19 +38,39 @@ Work work(uint flags, float3 up, out VOut v) {
     w.i = view(on.i);
     w.m.flags = flags;
     w.n = INSIDE ? -v.normal : v.normal;
+    w.sizes = sizes(w);
     return w;
+}
+float3 set_down_before(Work w, float3 up, float3 r, float3 n, float3 k) {
+    if (!uneven(w)) return normalize(carried(w.i.m0, w.i.m1, w.i.m2, n / k));
+    float high = dot(n, r);
+    float3 lean = carried(w.i.m0, w.i.m1, w.i.m2, (n - r * high) / stretch(w.i));
+    float3 now = dot(w.n, carried(w.i.m0, w.i.m1, w.i.m2, up)) < 0 ? -w.n : w.n;
+    return normalize(now * high + along(now, lean));
+}
+float3 bring_before(Work w, float3 g) {
+    if (!uneven(w)) return carried(w.i.m0, w.i.m1, w.i.m2, g);
+    return along(w.n, carried(w.i.m0, w.i.m1, w.i.m2, g * w.i.scale / stretch(w.i)));
+}
+float moved(float3 up, uint flags) {
+    VOut v;
+    Work w = work(flags, up, v);
+    float3 k = metres(w) ? stretch(w.i) : 1, r = normalize(up / k), g = float3(.3, -.2, .25);
+    float3 n = normalize(r + g - r * dot(r, g));
+    return off(stretch(w), k) + off(set_down(w, v, r, n), set_down_before(w, up, r, n, k))
+        + off(bring(w, g), bring_before(w, g)) / w.i.scale;
 }
 float laid(float3 up, float3 n, uint flags, float3 goal) {
     VOut v;
     Work w = work(flags, up, v);
     float3 k = stretch(w), r = normalize(up / k);
-    return off(set_down(w, v, r, normalize(n + r - up), k), goal);
+    return off(set_down(w, v, r, normalize(n + r - up)), goal);
 }
 float before(float3 up) {
     float3 a = on.i->m0.xyz, b = on.i->m1.xyz, c = on.i->m2.xyz;
     VOut v;
     Work w = work(0, up, v);
-    return off(set_down(w, v, up, up, 1), normalize(float3(dot(a, up), dot(b, up), dot(c, up))));
+    return off(set_down(w, v, up, up), normalize(float3(dot(a, up), dot(b, up), dot(c, up))));
 }
 float stuck(float3x3 t, float3 s, float3 p) {
     float3x3 d = mul(turned_by(.7, 1.1), 4);
@@ -60,7 +80,11 @@ float stuck(float3x3 t, float3 s, float3 p) {
     o.m2 = float4(mul(d[2], t) * s, dot(d[2], float3(5, -2, 9)));
     Decal q = in_world(o, on.i->m0, on.i->m1, on.i->m2);
     float3 at = xform(on.i->m0, on.i->m1, on.i->m2, p);
-    return off(q.m0.xyz, d[0]) + off(q.m1.xyz, d[1]) + off(q.m2.xyz, d[2])
+    float3 k = stretch(on.i->m0, on.i->m1, on.i->m2), n = xform_n(on.i->m0, on.i->m1, on.i->m2, p);
+    float bad = off(normalize(carried(on.i->m0, on.i->m1, on.i->m2, slope_of(o.m0.xyz, k))), normalize(q.m0.xyz));
+    bad += off(normalize(carried(on.i->m0, on.i->m1, on.i->m2, slope_of(o.m1.xyz, k))), normalize(q.m1.xyz));
+    bad += abs(dot(normalize(p / k), normalize(o.m2.xyz / k)) - dot(n, normalize(q.m2.xyz))) * DEG;
+    return bad + off(q.m0.xyz, d[0]) + off(q.m1.xyz, d[1]) + off(q.m2.xyz, d[2])
         + length(xform(q.m0, q.m1, q.m2, at) - xform(o.m0, o.m1, o.m2, p));
 }
 float pasted(float3x3 t, float3 s, float3 p, bool wide) {
@@ -112,6 +136,7 @@ void numbers(uint3 id: SV_DispatchThreadID) {
         o = float2(laid(up, normalize(up + g), 0, goal), off(bring(w, g) / w.i.scale, mul(t, g)));
     } else
         o.x = before(p);
+    o.x += moved(p, 0) + moved(p, M_METRES);
     if (id.x < 3) o.y += stuck(t, s, p);
     o.y += beside(p) * DEG + pasted(t, s, p, id.x < 3);
     on.o[(id.x * 101 + id.y) * 2] = o.x;

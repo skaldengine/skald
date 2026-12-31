@@ -38,6 +38,7 @@ struct Work {
     float bias;
     float3 wx, wy;
     float3 lx, ly;
+    float3 sizes;
     float2 ux, uy;
     Surf s;
     float3 emissive;
@@ -56,29 +57,29 @@ void hide(inout Work w, float k, float share, float top = 0) {
 bool is_soft(Work w) { return w.sss > (w.special == LEAF * 4 ? 0 : .3); }
 
 float3 stretch(InstanceView i) { return stretch(i.m0, i.m1, i.m2); }
-float3 stretch(Work w) {
-    return (w.m.flags & M_METRES) != 0 && !given(w.i.skinned) ? stretch(w.i) : 1;
-}
+bool uneven(Work w) { return (w.i.flags & I_STRETCHED) != 0; }
+bool metres(Work w) { return (w.m.flags & M_METRES) != 0 && !given(w.i.skinned); }
+float3 sizes(Work w) { return uneven(w) || metres(w) ? stretch(w.i) : 1; }
+float3 stretch(Work w) { return metres(w) ? w.sizes : 1; }
 float3 bring(Work w, float3 g) {
-    bool wide = (w.i.flags & I_STRETCHED) != 0;
-    if (wide) g = g * w.i.scale / stretch(w.i);
+    bool wide = uneven(w);
+    if (wide) g = g * w.i.scale / w.sizes;
     g = carried(w.i.m0, w.i.m1, w.i.m2, g);
     return wide ? along(w.n, g) : g;
 }
-float3 set_down(Work w, VOut v, float3 r, float3 n, float3 k) {
+float3 set_down(Work w, VOut v, float3 r, float3 n) {
     float3 o;
     if (given(w.i.skinned)) {
         float3 rt = normalize(v.rest_t - r * dot(r, v.rest_t)), rb = cross(r, rt);
         float s3 = v.tangent.w;
         o = w.t * dot(n, rt) + w.b * s3 * dot(n, rb) + w.n * dot(n, r);
-    } else if ((w.i.flags & I_STRETCHED) != 0) {
-        float up = dot(n, r);
-        float3 s = stretch(w.i), lean = carried(w.i.m0, w.i.m1, w.i.m2, (n - r * up) / s);
-        float3 now = dot(w.n, carried(w.i.m0, w.i.m1, w.i.m2, v.rest)) < 0 ? -w.n : w.n;
-        o = now * up + along(now, lean);
     } else {
-        n /= k;
-        o = carried(w.i.m0, w.i.m1, w.i.m2, n);
+        if (uneven(w)) {
+            float up = dot(n, r);
+            float3 now = normalize(v.rest / w.sizes);
+            n = now * up + along(now, n - r * up);
+        }
+        o = carried(w.i.m0, w.i.m1, w.i.m2, n / w.sizes);
     }
     return normalize(o);
 }

@@ -8,6 +8,7 @@ float3 stretch(float4 a, float4 b, float4 c) {
 }
 float3 carried(float4 a, float4 b, float4 c, float3 v) { return float3(dot(a.xyz, v), dot(b.xyz, v), dot(c.xyz, v)); }
 float3 along(float3 n, float3 v) { return v - n * dot(n, v); }
+float3 slope_of(float3 row, float3 k) { return normalize(row / k / k); }
 Decal in_world(Decal d, float4 a, float4 b, float4 c) {
     float3 r0 = cross(b.xyz, c.xyz), r1 = cross(c.xyz, a.xyz), r2 = cross(a.xyz, b.xyz), at = float3(a.w, b.w, c.w);
     float det = dot(a.xyz, r0);
