@@ -5,19 +5,22 @@
 struct Under {
     float3 world, n, view;
     float3 x, y;
+    float3 across, metres;
     float3 wx, wy;
     float dist;
     bool ray;
 };
+float3 across_of(Decal d) { return max(float3(length(d.m0.xyz), length(d.m1.xyz), length(d.m2.xyz)), 1e-6); }
+float3 metres_of(Decal d, float3 across, bool local, float scale) { return local ? scale : across / across_of(d); }
 void own_dab(Frame* f, Decal d, Under u, float3 q, float3 n, float3 dx, float3 dy, inout Surf s, inout float3 glow,
     inout float a) {
     float4 h = f->own[d.material];
     if (h.x == 0) return;
     float3 x = normalize(d.m0.xyz), y = normalize(d.m1.xyz), z = normalize(d.m2.xyz);
-    float3 across = float3(length(d.m0.xyz), length(d.m1.xyz), length(d.m2.xyz));
+    float3 finer = across_of(d) / u.across;
     own::Point p = {};
     p.world = u.world;
-    p.local = q / max(across, 1e-6);
+    p.local = q / u.across;
     p.normal = u.n;
     p.view = u.view;
     p.eye = f->cam;
@@ -29,7 +32,8 @@ void own_dab(Frame* f, Decal d, Under u, float3 q, float3 n, float3 dx, float3 d
     p.seed = d.seed;
     p.size = 1;
     p.wide = 1;
-    p.at = u.world - u.x * p.local.x - u.y * p.local.y - cross(u.x, u.y) * p.local.z;
+    float3 back = p.local * u.metres;
+    p.at = u.world - u.x * back.x - u.y * back.y - cross(u.x, u.y) * back.z;
     p.ray = u.ray;
     p.rest = float3(dot(x, n), dot(y, n), dot(z, n));
     p.tangent = u.x;
@@ -37,8 +41,8 @@ void own_dab(Frame* f, Decal d, Under u, float3 q, float3 n, float3 dx, float3 d
     p.turn = transpose(float3x3(u.x, u.y, cross(u.x, u.y)));
     p.dwx = u.wx;
     p.dwy = u.wy;
-    p.dlx = float3(dot(x, dx), dot(y, dx), dot(z, dx));
-    p.dly = float3(dot(x, dy), dot(y, dy), dot(z, dy));
+    p.dlx = float3(dot(x, dx), dot(y, dx), dot(z, dx)) * finer;
+    p.dly = float3(dot(x, dy), dot(y, dy), dot(z, dy)) * finer;
     p.dux = float2(dot(d.m0.xyz, dx), -dot(d.m1.xyz, dx)) * .5;
     p.duy = float2(dot(d.m0.xyz, dy), -dot(d.m1.xyz, dy)) * .5;
     own::Surface o;

@@ -286,7 +286,7 @@ fx:decal { material = "rune", pos = hero.pos, size = v3(3, 3, 0.6), life = 8 }
 |---|---|
 | `uv` | 0 to 1 across the decal, from the upper left |
 | `local` | Metres from its middle: right, up, and towards where it was thrown from. On a thing with a scale, in the size of its model |
-| `at` | Its middle |
+| `at` | Its middle in the world |
 | `age` | Seconds since it is there. Those of the scene count from its start |
 | `seed` | Differs from decal to decal |
 | `color` | `tint` and `alpha` |
