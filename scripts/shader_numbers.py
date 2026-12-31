@@ -20,6 +20,13 @@ LEAVES = (
     "a green leaf before a lamp",
     "a leaf with the sun on it",
 )
+CARDS = (
+    "wire grass, high sun",
+    "grass, high sun",
+    "grass before a low sun",
+    "grass with a low sun on it",
+    "grass, lamp above",
+)
 SUNS = (
     "the sun of [sky]",
     "the painted sun",
@@ -119,6 +126,21 @@ def leaves():
         shift = max(hue) if "autumn" not in name else 1 / min(hue)
         if shift > 1.02:
             wrong.append(f"{name}: the light through it has another colour than the leaf")
+    return wrong
+
+
+def cards():
+    wrong = []
+    for name, row in zip(CARDS, numbers("card", len(CARDS))):
+        kept, turned = ([min(r[i] for r in row), max(r[i] for r in row)] for i in (0, 1))
+        print(f"{name:29} kept {kept[0]:.2f} to {kept[1]:.2f}, turned {turned[0]:.2f} to {turned[1]:.2f}")
+        glows = "before" in name
+        if not glows and kept[1] > kept[0] * 1.02:
+            wrong.append(f"{name}: with keep_normals one side is {kept[1] / kept[0]:.2f} times as bright as the other")
+        if glows and kept[1] < kept[0] * 2:
+            wrong.append(f"{name}: with keep_normals no light comes through from behind")
+        if kept[0] < turned[1] * 0.9 and not glows:
+            wrong.append(f"{name}: keep_normals makes it darker, {kept[0]:.2f} instead of {turned[1]:.2f}")
     return wrong
 
 
@@ -256,6 +278,7 @@ def mist():
 
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    faults = paint() + water() + turf() + trees() + leaves() + sun() + road() + mirror() + ride() + edge() + mist()
+    faults = paint() + water() + turf() + trees() + leaves() + cards() + sun() + road()
+    faults += mirror() + ride() + edge() + mist()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

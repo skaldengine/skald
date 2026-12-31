@@ -4,6 +4,7 @@ use anyhow::{Result, bail, ensure};
 use bytemuck::Zeroable;
 
 pub(super) const CUTOUT: u32 = 4096;
+pub(super) const KEEPS_NORMAL: u32 = 1 << 16;
 pub(super) const GLASS: u32 = 1 << 14;
 pub(super) const STICKER: u32 = 1 << 18;
 pub(super) const FUR: u32 = 1 << 19;
@@ -80,6 +81,13 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         d.mirror_reach == 0.0 || (1.0..=20000.0).contains(&d.mirror_reach) && !odd,
         "Material '{name}': mirror_reach is how far a smooth surface mirrors, in metres from 1 to 20000. It goes \
          together neither with glass, veil, groom nor with relief"
+    );
+    let whole = odd || glazed || d.fur || d.woven() || !d.special.is_empty();
+    ensure!(
+        !d.keep_normals || (d.two_sided || d.cutout) && !whole,
+        "Material '{name}': keep_normals is for cards whose normals were made by hand, such as grass. It needs cutout \
+         or two_sided and goes together neither with glass, veil, fur, groom, relief, cloth, fabric, paint nor with a \
+         special"
     );
     let mut flags = 0;
     for (on, f) in [
@@ -210,6 +218,17 @@ mod tests {
         let clear = MaterialDesc { glass: Some(Default::default()), ..plain.clone() };
         for d in [raised, clear, MaterialDesc { mirror_reach: -1.0, ..plain }] {
             assert!(flags("mirror", &d).unwrap_err().to_string().starts_with("Material 'mirror': mirror_reach is"));
+        }
+    }
+    #[test]
+    fn only_an_open_card_can_keep_its_normals() {
+        let card = MaterialDesc { keep_normals: true, cutout: true, ..Default::default() };
+        assert!(!MaterialDesc::default().keep_normals && flags("grass", &card).is_ok());
+        assert!(flags("grass", &MaterialDesc { cutout: false, two_sided: true, ..card.clone() }).is_ok());
+        let closed = MaterialDesc { cutout: false, ..card.clone() };
+        let special = MaterialDesc { special: "hair".into(), ..card.clone() };
+        for d in [closed, special, MaterialDesc { fur: true, ..card.clone() }, MaterialDesc { cloth: true, ..card }] {
+            assert!(flags("grass", &d).unwrap_err().to_string().starts_with("Material 'grass': keep_normals is"));
         }
     }
     #[test]

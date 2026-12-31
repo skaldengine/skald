@@ -10,8 +10,9 @@ static const uint LAMPS_MEMORY = 20;
 LampSurf read_face(Frame* f, int2 px, float3 p, uint normal, uint material, uint albedo, out float3 ng) {
     float4 nn = T2[normal].Load(int3(px, 0)) * 2 - 1;
     ng = oct_dec(nn.zw);
-    LampSurf s = face_of(p, oct_dec(nn.xy), normalize(f->cam - p), T2[albedo].Load(int3(px, 0)).rgb,
-        T2[material].Load(int3(px, 0)));
+    float4 m = T2[material].Load(int3(px, 0));
+    LampSurf s = face_of(p, oct_dec(nn.xy), normalize(f->cam - p), T2[albedo].Load(int3(px, 0)).rgb, m);
+    s.seen = far_side_of(m.w, s.n, ng);
     if (s.eye) {
         s.nd = ng;
         ng = s.n;

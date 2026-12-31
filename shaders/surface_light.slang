@@ -16,12 +16,13 @@ struct Pixel {
     float special;
     float3 diff, spec;
     float3 sun;
+    float3 seen;
 };
 
 float3 leaf(Scene f, Pixel s, float3 alb, float nl) {
     float thin = leaf_thin(s.sss);
     float3 through = leaf_tone(s.albedo) * thin;
-    float behind = saturate(-nl) * .62 + .08;
+    float behind = from_behind(s.n, s.seen, f.sun_dir) * .62 + .08;
     float against = 1 + .8 * pow(saturate(dot(-s.v, f.sun_dir)), 6);
     float3 c = alb * (1 - .2 * thin) * saturate(nl) + through * behind * against;
     return c * f.sun_color * s.sun * (.35 + .65 * s.ao) / PI;

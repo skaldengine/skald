@@ -1,6 +1,7 @@
 #pragma once
 #include "decals.slang"
 #include "geometry_shared.slang"
+#include "leaf_light.slang"
 #include "material_contact.slang"
 #include "material_crown.slang"
 #include "material_dirt.slang"
@@ -109,7 +110,8 @@ GOut shade(VOut v) {
     w.view /= w.dist;
     if (dot(ng, w.view) < 0) ng = -ng;
     bool fur = !BARE && (w.m.flags & M_FUR) != 0;
-    if ((w.m.flags & M_TWO_SIDED) != 0 && !fur && dot(w.n, v.geo) < 0) w.n = -w.n;
+    bool keeps = w.m.glass.add == KEEPS_NORMAL;
+    if ((w.m.flags & M_TWO_SIDED) != 0 && !fur) w.n = to_seen_side(w.n, v.geo, keeps);
     if (fur) ng = w.n;
     w.bias = exp2(f.mip_bias);
     AWAY = w.dist;
@@ -157,6 +159,7 @@ GOut shade(VOut v) {
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
     float3 way = v.tangent.xyz;
     if (fur) w.special = K_FUR * 4;
+    if (keeps && (w.special == 0 || w.special == LEAF * 4 || w.special == K_STAY * 4)) w.special = LEAF_KEPT * 4;
     if (RICH && groom_of(w, v, way)) fur = true;
     if (!BARE && w.m.pane > 0) {
         w.special = K_PANE * 4;

@@ -7,6 +7,7 @@
 #include "glass_light.slang"
 #include "lamp_seen.slang"
 #include "land_types.slang"
+#include "leaf_light.slang"
 #include "lights.slang"
 #include "math.slang"
 #ifdef FAR_MIRROR
@@ -93,10 +94,10 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
             + unpack_n(i->skinned[ix.z].normal) * w.z
                                      : a.normal * w.x + b.normal * w.y + c.normal * w.z;
     h.n = xform_n(i->m0, i->m1, i->m2, n);
-    h.back = dot(h.n, d) > 0;
-    if (h.back) h.n = -h.n;
     bool land = (i->flags & I_LAND) != 0;
     Material mt = f->materials[i->materials[land ? land_first(a.color) : ix.w]];
+    h.back = dot(h.n, d) > 0 && mt.glass.add != KEEPS_NORMAL;
+    if (h.back) h.n = -h.n;
     float4 vc = unpack_u8(a.color) * w.x + unpack_u8(b.color) * w.y + unpack_u8(c.color) * w.z;
     if (land) vc = float4(float(m->verts[ix.x].tangent & 255) / 255, 0, 0, 0);
     float3 lp = a.pos * w.x + b.pos * w.y + c.pos * w.z;
@@ -107,7 +108,7 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
         : an.y > an.z                    ? lp.xz
                                          : float2(lp.x, -lp.y);
 #ifdef FAR_MIRROR
-    float way = t + BEFORE, foot = way * cone * pow(clamp(-dot(h.n, d), .02, 1), -.75);
+    float way = t + BEFORE, foot = way * cone * pow(clamp(abs(dot(h.n, d)), .02, 1), -.75);
 #else
     float foot = h.t * cone;
 #endif
