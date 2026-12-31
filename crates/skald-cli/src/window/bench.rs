@@ -111,7 +111,8 @@ impl Bench {
         r["low_latency"] = self.low_latency(s);
         if self.larger > 0 {
             let m = s.e.r.making();
-            r["larger_programs"] = json!({"frames": self.larger, "still_making": [m.begun, m.in_line].concat()});
+            let left = [m.begun, m.in_line].concat();
+            r["larger_programs"] = json!({"frames": self.larger, "still_making": left});
         }
         r["ram_mb"] = ram();
         r["vram_mb"] = json!(s.e.gpu.memory().0 >> 20);
