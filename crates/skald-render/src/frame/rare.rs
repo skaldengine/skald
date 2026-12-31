@@ -1,5 +1,6 @@
 use super::{
     Passes,
+    land_steps::Trodden,
     raster::{self, Kinds},
 };
 use crate::{Instance, LOOK_HAZE, MaterialDesc, Quality, Renderer, View, own::Worn, res::any};
@@ -55,7 +56,9 @@ impl Passes {
         let low = Quality { shadows: crate::Rays::Half, ..Quality::default() };
         let own = self.rays.as_ref().and_then(|p| p.geometry.own);
         let large = r.own_rich || r.decals || r.contact;
-        let own: Vec<Pipe> = own.map(|o| o.spare(worn, large).collect()).unwrap_or_default();
+        let own = own.into_iter().flat_map(|o| o.spare(worn, large));
+        let ground = self.rays.as_ref().and_then(|p| p.geometry.land_own);
+        let own: Vec<Pipe> = own.chain(ground.into_iter().flat_map(|l| l.set.spare(worn, r.decals))).collect();
         self.light(&low, r.decals || r.clear).chain(own)
     }
     pub(crate) fn rare(&self, r: Rare) -> impl Iterator<Item = Pipe> + use<> {
@@ -75,9 +78,13 @@ impl Renderer {
     pub(super) fn want(&mut self, v: &View) -> Result<()> {
         let res = &self.res;
         if v.land.is_some() || res.own.grounds() {
-            let (stuck, own) = (res.has_decals() || v.plan.is_some(), res.own.grounds() || res.own.stickers());
+            let t = Trodden {
+                own: res.own.grounds() || res.own.stickers(),
+                stuck: res.has_decals() || v.plan.is_some(),
+                nrs: v.land.as_ref().map_or(0, |l| res.trodden(l)),
+            };
             if let Some(r) = &mut self.passes.rays {
-                r.geometry.want_land(&mut self.pipelines, stuck, own)?;
+                r.geometry.want_land(&mut self.pipelines, t, self.gentle)?;
             }
         }
         self.passes.want_own(&mut self.pipelines, v, res)?;

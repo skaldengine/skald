@@ -200,7 +200,8 @@ impl Renderer {
             g.mine = own.shown() || fields.own != 0;
             g.own_large = self.res.own_rich || g.marked;
             g.sticky = sticky;
-            g.soil = Soil { own: own.land || sticky, stuck: !v.decals.is_empty() || v.plan.is_some() };
+            let own = v.land.is_some() && (own.land || sticky);
+            g.soil = Soil { own, stuck: !v.decals.is_empty() || v.plan.is_some() };
         }
         if let Some(r) = &mut p.raster {
             r.kinds = Kinds { far: far.at != 0, ..Kinds::of(v, rich) };

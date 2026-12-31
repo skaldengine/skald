@@ -5,7 +5,7 @@ use super::{
     row_name,
 };
 use crate::{
-    Instance, View,
+    Instance, LandLook, View,
     res::{Resources, any as any_of, is_bare},
     view::{I_CUT, I_MOVED, I_OWN, I_PIERCED},
 };
@@ -76,6 +76,10 @@ pub(crate) fn flags(o: Owned) -> u32 {
 }
 
 impl Resources {
+    pub(crate) fn trodden(&self, l: &LandLook) -> u128 {
+        let own = l.grounds.iter().filter_map(|g| self.own.of(*self.material_ids.get(&g.material)?));
+        own.fold(0, |all, m| all | bit(m.nr))
+    }
     pub(crate) fn worn<'a>(
         &'a self,
         names: &'a [String],
@@ -156,8 +160,7 @@ impl Table {
             self.before = Past { materials: v.shades.clone(), things: HashMap::new() };
         }
         let mut out = Rows { data: vec![[0.0; 4]; res.own.mats().len().max(1)], ..Default::default() };
-        let own = |g: &crate::GroundLook| res.material_ids.get(&g.material).is_some_and(|i| res.own.of(*i).is_some());
-        out.land = v.land.as_ref().is_some_and(|l| l.grounds.iter().any(own));
+        out.land = v.land.as_ref().is_some_and(|l| res.trodden(l) != 0);
         for (id, name) in res.numbered() {
             let Some(m) = res.own.of(id) else { continue };
             let [now, then] = [&self.now, &self.before].map(|p| p.materials.get(name));

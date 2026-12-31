@@ -1,7 +1,8 @@
-use super::{super::Shelf, Own, Part, asks_road, game};
+use super::{super::Shelf, LAND, Own, Part, asks_road, game};
 use anyhow::Result;
 
 pub(crate) const STEPS: [&str; 3] = ["resolve_own", "resolve_own_large", "resolve_own_bare"];
+pub(crate) const LAND_STEPS: [&str; 2] = ["resolve_land_own", "resolve_land_own_stuck"];
 
 pub(super) fn head(shelf: &Shelf, part: Part, road: bool) -> String {
     let stick = shelf.shaders.iter().any(|s| s.does.decal);
@@ -17,6 +18,22 @@ pub(super) fn resolve() -> String {
         )
     };
     STEPS.into_iter().zip([(false, false), (true, false), (false, true)]).map(one).collect()
+}
+pub(super) fn land() -> String {
+    let one = |(name, on)| {
+        format!(
+            "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid {name}(uint3 id: SV_DispatchThreadID) {{\n    STUCK = \
+             {on};\n    land_pixel(id);\n}}\n"
+        )
+    };
+    LAND_STEPS.into_iter().zip([false, true]).map(one).collect()
+}
+pub(in super::super) fn few_grounds(shelf: &Shelf, file: &str, own: &mut Own) -> Result<()> {
+    let (text, name) = (game(shelf, Part::Land)?, file.replace("own_land", "own_game_land"));
+    let head = head(shelf, Part::Land, false);
+    let step = format!("{head}#define OWN\n#include \"{LAND}\"\n#include \"{name}\"\n{}", land());
+    own.made.extend([(name, text), (file.into(), step)]);
+    Ok(())
 }
 pub(in super::super) fn few(shelf: &Shelf, file: &str, own: &mut Own) -> Result<()> {
     let (text, name) = (game(shelf, Part::Things)?, file.replace("own_resolve", "own_game_things"));

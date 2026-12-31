@@ -41,6 +41,25 @@ fn what_only_a_script_or_a_prefab_brings_counts_once_it_is_named() {
     assert_eq!(worn(&a, "s").0, ["ice:thin", "mine"]);
 }
 #[test]
+fn a_scene_knows_what_lies_on_the_ground_of_its_land() {
+    let land = |shader: &str| {
+        format!(
+            "size = 64\nbase = 2\n[[ground]]\nname = \"soil\"\nmaterial = {{ set = \"\", shader = \"{shader}\" }}\n"
+        )
+    };
+    let (hill, dale) = (land("loam"), land("ash"));
+    let s = "land = \"hill\"\n[[entity]]\nmodel = \"tree\"\n";
+    let scenes = [("scenes/s.toml", s), ("scenes/pit.toml", "land = \"dale\"\n")];
+    let a = set(
+        "worn_land",
+        &[scenes[0], scenes[1], ("lands/hill.toml", hill.as_str()), ("lands/dale.toml", dale.as_str())],
+    );
+    let of = |scene: &str| a.worn_by(scene, &[]).unwrap();
+    assert_eq!(of("s").grounds.into_iter().collect::<Vec<_>>(), ["loam"]);
+    assert_eq!(worn(&a, "s").0, ["wood"]);
+    assert_eq!(of("pit").grounds.into_iter().collect::<Vec<_>>(), ["ash"]);
+}
+#[test]
 fn a_world_of_zones_is_one_scene() {
     let s = "[[entity]]\nmodel = \"street\"\n[[zone]]\nscene = \"pit\"\npos = [90, 0, 0]\nsize = [10, 10]\n";
     let a = set("worn_zones", &[("scenes/s.toml", s), ("scenes/pit.toml", "[[entity]]\nmodel = \"rock\"\n")]);

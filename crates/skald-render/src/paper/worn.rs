@@ -18,7 +18,7 @@ pub(super) type Names = BTreeSet<&'static str>;
 const PATIENCE: Duration = Duration::from_secs(300);
 
 pub(super) fn worn(names: &[&str], alone: bool) -> Worn {
-    Worn { shaders: names.iter().map(|n| n.to_string()).collect(), alone }
+    Worn { shaders: names.iter().map(|n| n.to_string()).collect(), alone, ..Default::default() }
 }
 fn looks(wear: f32) -> Vec<(String, MaterialDesc)> {
     let plain = MaterialDesc { wear: Some(wear), ..paint([0.5; 3], 0.8) };
