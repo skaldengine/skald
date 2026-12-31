@@ -225,7 +225,7 @@ impl Patch {
             };
             let way = l.way(mesh, x.w_axis.truncate(), scale);
             let see = See { flags, rt: style.rt, casts: style.rt, way, rough: style.rough, thin: false };
-            found.parts(l, &One { mesh, x, scale, row: self.rows.len() as u32, who: 0, see }, &mut own);
+            found.parts(l, &One { mesh, x, scale, row: self.rows.len() as u32, who: 0, see }, &mut own, None);
             self.rows.push(own);
         }
     }

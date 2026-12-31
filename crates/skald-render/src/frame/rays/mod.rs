@@ -1,3 +1,4 @@
+mod apart;
 mod parts;
 
 pub use parts::{Found, Look, One, mark};
@@ -9,6 +10,7 @@ use crate::{
     res::{Resources, Skinned},
     view::{I_CLEAR, I_GLASS, I_MOVED, I_PIERCED, I_SHEER, I_UNSEEN},
 };
+use apart::Sheet;
 use glam::{Mat4, Vec3};
 use skald_gpu::TlasInstance;
 use skald_work::each_with;
@@ -16,6 +18,7 @@ use skald_work::each_with;
 pub const MAX_RAYS: usize = 65_536;
 pub const MAX_CLEAR: usize = 4096;
 const SHOWN: u8 = 64;
+const VEIL: u32 = 4;
 const GRAIN: usize = 128;
 
 #[derive(Default)]
@@ -23,6 +26,7 @@ pub struct Rays {
     pub all: Vec<TlasInstance>,
     pub clear: Vec<TlasInstance>,
     pub movable: Vec<Movable>,
+    sheets: Vec<Sheet>,
 }
 pub struct See {
     pub flags: u32,
@@ -51,8 +55,16 @@ impl Rays {
         let t = new(shown | if s.rt { kinds } else { 128 }, false);
         self.clear.push(if pure { t } else { t.open() });
     }
+    fn size(&self) -> [usize; 2] {
+        [self.all.len(), self.clear.len()]
+    }
+    fn lay(&mut self, s: Sheet, from: [usize; 2]) {
+        self.sheets.extend((0..self.clear.len() - from[1]).map(|k| s.moved(from.map(|n| n + k))));
+    }
     pub fn add(&mut self, from: &Self, by: u32) {
         let base = self.all.len();
+        let size = self.size();
+        self.sheets.extend(from.sheets.iter().map(|s| s.moved(size)));
         self.movable.extend(from.movable.iter().map(|m| Movable { at: m.at + base, row: m.row + by, ..*m }));
         let add = |to: &mut Vec<TlasInstance>, from: &[TlasInstance], most: usize| {
             let room = most.saturating_sub(to.len());
@@ -65,6 +77,7 @@ impl Rays {
         self.all.clear();
         self.clear.clear();
         self.movable.clear();
+        self.sheets.clear();
     }
 }
 
@@ -91,6 +104,7 @@ pub fn things(res: &mut Resources, eye: &Eye, things: &[Instance], skins: &Skins
         f.used.clear();
         f.wants.clear();
     }
+    apart::apart(out, eye.pos);
 }
 
 pub fn rough(detail: f32) -> f32 {
@@ -144,7 +158,10 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
         return;
     }
     if m.gpu.sphere[3] * scale > 0.004 * (i.xform.w_axis.truncate().distance(l.eye) - 4.0) {
-        out.parts(l, &One { mesh: i.mesh, x: i.xform, scale, row: k, who: i.id, see }, own);
+        let one = One { mesh: i.mesh, x: i.xform, scale, row: k, who: i.id, see };
+        let kinds = flags >> 8 & 7;
+        let sheet = if flags & I_GLASS != 0 { Sheet::of(k, kinds == VEIL, (m.min, m.max), &i.xform) } else { None };
+        out.parts(l, &one, own, sheet);
     }
 }
 
