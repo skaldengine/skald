@@ -105,7 +105,7 @@ impl Garage {
                 v.sent = (v.car.origin(), v.car.s.rot, vel, spin);
                 continue;
             }
-            if v.rests(*id, w) {
+            if v.rests(w) {
                 v.wait(dt);
                 let (pos, rot) = (v.car.origin(), v.car.s.rot);
                 w.phys.car_send(*id, pos, rot, Vec3::ZERO, Vec3::ZERO);

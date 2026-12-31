@@ -14,6 +14,7 @@ Rewinding, rollback, replays and simulations on several computers only work when
 | A Luau table does not count its fields in the same order everywhere | Fields are sorted before they are used | `crates/skald-core/src/script/sim.rs` |
 | Cameras: they stand somewhere else on every computer | In a shared round nothing counts as distant, and daylight for guards does not depend on the camera | `crates/skald-core/src/world/keep.rs`, `weather/day.rs`, `cars/streets/watch.rs` |
 | Tiles of the navigation mesh that are finished at different times | What it still waits for and works on is part of the saved state | `crates/skald-core/src/ai/keep.rs` |
+| The number of a thing. It counts everything that was there before, so one more stone far away gives every car that a script brings another one. A parked car took its number to choose the frame in which it looks at the ground again. The step changes the car a little, too little to see, but a spin makes much of little, and the drive goes on in another way | What spreads work over the frames comes from the thing itself, here from the place where the car came to rest | `crates/skald-core/src/cars/rest.rs`, test in `crates/skald-core/tests/steady_drive.rs` |
 | Random numbers with a state | A number from seed, step, purpose and row. All cores may roll at once | `crates/skald-sim` |
 | Things without a model on a server | They exist anyway, or everything after them has other numbers | `crates/skald-core/src/world/zone/face.rs` |
 
