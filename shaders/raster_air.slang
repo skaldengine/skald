@@ -39,8 +39,8 @@ float3 through_air(Scene f, float2 uv, float3 c, float3 d, float t, bool sky) {
         float4 l = far_air(f, uv, t);
         c = c * l.a + l.rgb;
     }
-    if (sky && (a.on & AIR_CLOUDS) != 0) {
-        float4 s = dome_at(f, d);
+    if (sky && (a.on & (AIR_CLOUDS | AIR_SKY)) != 0) {
+        float4 s = (a.on & AIR_CLOUDS) != 0 ? dome_at(f, d) : float4(0, 0, 0, 1);
         c = through_clouds(f, d, c, s.a) + s.rgb;
     }
     if (a.on != 0) {

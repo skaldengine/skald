@@ -40,9 +40,10 @@ float2 through_air(Frame* f, float2 uv, float3 d, float t, inout float3 c) {
         float4 l = far_air(f, uv, t);
         c = c * l.a + l.rgb;
     }
+    float4 s = float4(0, 0, 0, 1);
     if ((a->on & AIR_CLOUDS) != 0) {
         float far;
-        float4 s = clouds_here(f, uv, t, far);
+        s = clouds_here(f, uv, t, far);
         if (s.a < .999) {
             cloud = float2(far, 1 - s.a);
             if ((a->on & AIR_SKY) != 0) {
@@ -50,9 +51,11 @@ float2 through_air(Frame* f, float2 uv, float3 d, float t, inout float3 c) {
                 s.rgb = s.rgb * l.a + l.rgb * (1 - s.a);
             } else
                 s.rgb = lerp(s.rgb, f->sky_horizon * f->sky_intensity * (1 - s.a), 1 - exp(-far / 38000));
-            c = (sky ? through_clouds(f, d, c, s.a) : c * s.a) + max(s.rgb, 0);
-        }
+            if (!sky) c = c * s.a + max(s.rgb, 0);
+        } else
+            s = float4(0, 0, 0, 1);
     }
+    if (sky && (a->on & (AIR_CLOUDS | AIR_SKY)) != 0) c = through_clouds(f, d, c, s.a) + max(s.rgb, 0);
     c = max(c + rainbow(f, d, sky ? 6000 : t), 0);
     return cloud;
 }
