@@ -39,18 +39,10 @@ void hazy_less(uint which, float3 k) {
 }
 float4 mists_plain(Frame* f, float3 o, float3 d, float t) {
     float4 sum = 0;
-    for (uint k = 0; k < min(f->mists_n, 32u); k++) {
-        Mist m = f->mists[k];
-        float3 q = mist_local(m, o), v = float3(dot(d, m.x), dot(d, m.y), dot(d, m.z));
-        v = select(abs(v) < 1e-6, float3(1e-6), v);
-        float3 x = (-1 - q) / v, y = (1 - q) / v, lo = min(x, y), hi = max(x, y);
-        float from = max(max(lo.x, lo.y), max(lo.z, 0)), way = min(min(hi.x, hi.y), min(hi.z, t)) - from;
-        if (way <= 0) continue;
-        q += v * from;
-        v *= way;
-        float body = mist_body(m, q + v * .1127) * .2778 + mist_body(m, q + v * .5) * .4444
-            + mist_body(m, q + v * .8873) * .2778;
-        sum += float4(m.color, 1) * (m.density * way * body * lerp(1, .8, m.clumps));
+    for (uint left = mists_near(f, o); left != 0; left &= left - 1) {
+        Mist m = f->mists[firstbitlow(left)];
+        MistWay w;
+        if (mist_way(m, o, d, t, w)) sum += float4(m.color, 1) * (mist_along(m, w) * lerp(1, MIST_MEAN, m.clumps));
     }
     return sum;
 }

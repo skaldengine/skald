@@ -5,12 +5,14 @@
 #include "haze.slang"
 #include "lights.slang"
 #include "math.slang"
+#include "mist_map.slang"
 #include "mist_shape.slang"
 #include "noise.slang"
 #include "rays.slang"
 #include "sky.slang"
 
 static const uint MIST_STEPS = 6;
+static const float MIST_MEAN = .8;
 
 bool foggy(Frame* f) { return f->fog_density > 0 || f->mists_n > 0; }
 float4 in_front(float4 a, float4 b) { return float4(a.rgb + a.a * b.rgb, a.a * b.a); }
@@ -54,16 +56,13 @@ uint mists_on(Frame* f, float3 o, float3 d, float t, out float a, out float b) {
     uint got = 0;
     a = t;
     b = 0;
-    for (uint k = 0; k < min(f->mists_n, 32u); k++) {
-        Mist m = f->mists[k];
-        float3 q = mist_local(m, o), v = float3(dot(d, m.x), dot(d, m.y), dot(d, m.z));
-        v = select(abs(v) < 1e-6, float3(1e-6), v);
-        float3 x = (-1 - q) / v, y = (1 - q) / v, lo = min(x, y), hi = max(x, y);
-        float from = max(max(lo.x, lo.y), max(lo.z, 0)), to = min(min(hi.x, hi.y), min(hi.z, t));
-        if (from >= to) continue;
+    for (uint left = mists_near(f, o); left != 0; left &= left - 1) {
+        uint k = firstbitlow(left);
+        MistWay w;
+        if (!mist_way(f->mists[k], o, d, t, w)) continue;
         got |= 1u << k;
-        a = min(a, from);
-        b = max(b, to);
+        a = min(a, w.from);
+        b = max(b, w.from + w.way);
     }
     return got;
 }

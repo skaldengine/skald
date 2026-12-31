@@ -254,7 +254,7 @@ These are the passes in order. The names in the first column are the ones `skald
 | `light (rt)` | Traces sun shadow, one lamp, one indirect ray and one reflection ray per pixel |
 | `denoise` | Denoises the lighting over time and space |
 | `far mirrors (rt)` | Only while a thing with [`mirror_reach`](materials.md#mirrors-that-see-far) is in the scene. Traces the reflection of its pixels anew, further and as sharp as the picture |
-| `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Every cell sends one ray to the sun and one to a lamp. Mist is added here. Cells behind walls are skipped. |
+| `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Every cell sends one ray to the sun and one to a lamp. Mist is added here, each cell asks only the mists [on its field of a map](#mists-on-a-map). Cells behind walls are skipped. |
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
 | `open sea` | Only in scenes with a [`sea`](scene-format.md#a-sea-made-by-the-wind). Turns the list of waves the processor made from the wind and brings it into space: two fields of 256 × 256, 1187 m and 211 m wide, by Fourier transform. Then the foam on breaking crests, and the wakes of up to four boats in a window of 384 m. The game computes the same list on 128 × 128 for boats and swimmers |
@@ -315,6 +315,17 @@ The same card carries [`skald dev --headless` without a graphics card](cli.md#wi
 Rays are traced with queries inside compute shaders. `bounce` in `trace.slang` is the one function for a ray that comes back with light, and `rt_rays.slang` holds the same pass as a ray tracing pipeline, for [cards where that is faster](graphics-cards.md#optional-features).
 
 Rays of reflections and glass pass their light through `in_fog` in `ray_fog.slang`: height fog is integrated by formula, the mists between the first and the last one hit in six steps, and one point of the way asks for sun, lamps and shadow. A hit that the last frame already shows takes its colour from there. That picture has the fog between camera and hit in it, so `cleared` takes this fog out again before the fog of the ray is added. Where less than a quarter of the light came through, `last_seen` refuses and the hit is shaded anew. The glass pass uses `in_fog_plain` instead, which has the same fog and mists by formula only, without a shadow ray and without lamps: on an Arc A750 one more ray, or a loop of steps, made this large shader almost twice as slow, even in scenes without fog. Rays for diffuse light get no fog: `ambient_fog` already takes its light from them.
+
+#### Mists on a map
+
+`frame/mist_map.rs` draws the up to 32 mists of a picture on two maps seen from above, 32 × 32 fields each, one bit for a mist. `mist_map.slang` reads them. They lie behind the list of the mists, are made anew for every picture and only if there is a mist.
+
+| Map | Covers | A bit says |
+|---|---|---|
+| `rays` | everything that a mist can reach | a ray that begins on this field can hit this mist within `fog_far`. Outside of the map there is none |
+| `cells` | 1.6 times `fog_far` around the camera | a part of this mist lies on this field. Outside of the map all are asked |
+
+A ray reads one field, where it begins, and crosses as many others as it likes: every mist is drawn larger by `fog_far`, and no ray asks for fog further away than that. A map never says that a mist is missing where one is, so it changes no picture. The smaller `fog_far` is beside the distance from mist to mist, the more it saves.
 
 ## Geometry
 

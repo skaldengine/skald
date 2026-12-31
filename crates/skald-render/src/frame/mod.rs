@@ -33,6 +33,7 @@ mod levels;
 mod lighting;
 mod mips;
 mod mirror;
+mod mist_map;
 mod motes;
 mod own_steps;
 mod particles;
