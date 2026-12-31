@@ -142,21 +142,6 @@ impl Geometry {
         let ground = [Some(self.land), self.land_own].into_iter().filter(move |_| land).flatten().flatten();
         ground.chain(rest.into_iter().flatten()).chain(self.far.pipes().into_iter().filter(move |_| r.far))
     }
-    pub fn want_own(&mut self, pl: &mut Pipelines) -> Result<()> {
-        match &mut self.own {
-            Some(o) => o.follow(pl),
-            None => {
-                self.own = OwnSteps::new(pl, true);
-                if self.own.is_some() {
-                    pl.refresh()?;
-                }
-            }
-        }
-        Ok(())
-    }
-    pub fn choose_own(&mut self, pl: &mut Pipelines, seen: u128, large: bool, gentle: bool) -> Result<u128> {
-        self.own.as_mut().map_or(Ok(u128::MAX), |o| o.choose(pl, seen, large, gentle))
-    }
     pub fn want_stuck(&mut self, pl: &mut Pipelines) -> Result<()> {
         if self.stuck.is_none() {
             self.stuck = stuck(pl);
@@ -251,7 +236,7 @@ impl Geometry {
             let deep = GeoPush { level: t.depth[x.cur].tex, ..base };
             if let Some(o) = own {
                 cmd.barrier();
-                let push = GeoPush { phase: own_large.is_some() as u32, ..deep };
+                let push = GeoPush { phase: own_large.is_some() as u32 | 2 * o.lean.is_some() as u32, ..deep };
                 cmd.dispatch_px(pl.get(o.gather), &push, t.res[0], t.res[1]);
             }
             let both = self.rich && stuck.is_none();
@@ -269,9 +254,8 @@ impl Geometry {
             }
             if let Some(o) = own {
                 cmd.barrier();
-                indirect(cmd, o.shown[0], &base, Q_OWN);
-                if let Some(large) = own_large {
-                    indirect(cmd, large, &base, Q_OWN + 1);
+                for (p, list) in [(Some(o.shown[0]), 0), (own_large, 1), (o.lean, 2)] {
+                    p.into_iter().for_each(|p| indirect(cmd, p, &base, Q_OWN + list));
                 }
             }
         });

@@ -61,4 +61,5 @@ static const uint M_RICH = 1u << 16;
 static const uint M_GROOM = 1u << 15;
 static const uint M_FUR = 1u << 19;
 static const uint M_STICKER = 1u << 18;
+static const uint M_BARE = 1u << 31;
 static const float LEAF = .45;

@@ -57,7 +57,7 @@ pub const Q_LEAVING: u64 = 36;
 pub const Q_PORTRAIT: u64 = 37;
 pub const Q_ORDER: u64 = 39;
 pub const Q_OWN: u64 = 40;
-const QUEUES: u64 = 42;
+const QUEUES: u64 = 43;
 const BINS: u64 = 64 * 8;
 pub const QUEUE: u64 = 16;
 
@@ -148,8 +148,8 @@ impl Sieve {
         }
         Ok(())
     }
-    pub fn allow_own(&mut self, gpu: &Gpu, [w, h]: [u32; 2]) -> Result<()> {
-        let need = w as u64 * h as u64 * 4;
+    pub fn allow_own(&mut self, gpu: &Gpu, [w, h]: [u32; 2], lean: bool) -> Result<()> {
+        let need = w as u64 * h as u64 * 4 * (1 + lean as u64);
         if self.own_px.as_ref().is_none_or(|b| b.size < need) {
             self.own_px = Some(gpu.gpu_buffer("own pixels", need)?);
         }

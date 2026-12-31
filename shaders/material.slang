@@ -31,35 +31,35 @@ void object(inout Work w, VOut v) {
 #else
     const bool bare = RICH;
 #endif
-    if (bare && (w.m.flags & M_PLAIN) != 0)
+    if (BARE || bare && (w.m.flags & M_PLAIN) != 0)
         plain_base(w);
     else
         object_base(w, v);
-    if ((w.m.flags & M_CLOTH) != 0) w.special = 1;
+    if (!BARE && (w.m.flags & M_CLOTH) != 0) w.special = 1;
     if (RICH && (w.m.flags & M_PAINT) != 0) paint(w, v);
     if (RICH && (w.m.flags & M_FABRIC) != 0) fabric_base(w, v);
     float crag = 0;
-    if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) crag = mountain(w, v);
-    if ((w.m.flags & M_ROAD) != 0 && (w.m.flags & M_LAYER_B) != 0) road(w, v);
-    if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
+    if (!BARE && (w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) crag = mountain(w, v);
+    if (!BARE && (w.m.flags & M_ROAD) != 0 && (w.m.flags & M_LAYER_B) != 0) road(w, v);
+    if (!BARE && (w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
     if (RICH && w.m.stack_n > 0) stack(w, v);
 #ifdef OWN
     own_shade<Whose.THING>(w, v);
 #endif
-    if (w.m.folds > 0 && w.dist < 26) folds(w, v);
-    if (w.m.wear > 0) wear(w, v);
-    if (w.i.scars != 0) scars(w, v);
-    if (w.m.moss > 0 && w.dist < 160)
+    if (!BARE && w.m.folds > 0 && w.dist < 26) folds(w, v);
+    if (!BARE && w.m.wear > 0) wear(w, v);
+    if (!BARE && w.i.scars != 0) scars(w, v);
+    if (!BARE && w.m.moss > 0 && w.dist < 160)
         grow(w.f, w.s, v.place, w.n, w.wx, w.wy, v.color.r, w.m.moss, w.dist, w.i.snow > .05 ? .75 : .12,
             smoothstep(160, 110, w.dist));
     w.s.ao *= v.color.r;
     w.s.base *=
         lerp(.82, 1.18, v.color.b) * lerp(float3(1), w.i.tint.rgb, w.i.tint.a) * varied(w);
-    if ((w.m.flags & M_RUNES) != 0) runes(w, v);
-    if ((w.m.flags & M_EMBER) != 0) ember(w, v);
+    if (!BARE && (w.m.flags & M_RUNES) != 0) runes(w, v);
+    if (!BARE && (w.m.flags & M_EMBER) != 0) ember(w, v);
     w.emissive += w.m.emissive * w.i.glow * (w.m.glow_mask < 0 ? sq(v.color.b) : lerp(1, w.s.mask, w.m.glow_mask));
-    snow_cover(w, v, crag);
-    if ((w.m.flags & M_GEM) != 0) gem(w, v);
+    if (!BARE) snow_cover(w, v, crag);
+    if (!BARE && (w.m.flags & M_GEM) != 0) gem(w, v);
 }
 
 void stand(inout Work w, inout VOut v, bool soil) {
@@ -86,6 +86,8 @@ void stand(inout Work w, inout VOut v, bool soil) {
         touch_end(w, v, own);
 }
 
+static const uint NEVER_BARE = M_TERRAIN | M_LAYER_B | M_CLOTH | M_MOUNTAIN | M_ROAD | M_RUNES | M_EMBER | M_GEM | M_FUR
+    | M_CUT | M_BODY | M_RICH;
 GOut shade(VOut v) {
     Scene f = view(pc.f);
     Work w;
@@ -94,18 +96,19 @@ GOut shade(VOut v) {
     v.place = v.world - f.origin;
     w.i = view(f.instances, v.ids.x);
     w.m = f.materials[v.ids.y];
+    if (BARE) w.m.flags &= ~NEVER_BARE;
     float3 ng = v.geo;
     w.n = normalize(v.normal);
     w.view = f.cam - v.world;
     w.dist = length(w.view);
-    if (w.m.relief > 0) {
+    if (!BARE && w.m.relief > 0) {
         float k = 1 - relief_fade(f, w.m.relief, w.dist);
         w.m.a.pom *= w.m.a.relief > 0 ? k : 1;
         w.m.b.pom *= w.m.b.relief > 0 ? k : 1;
     }
     w.view /= w.dist;
     if (dot(ng, w.view) < 0) ng = -ng;
-    bool fur = (w.m.flags & M_FUR) != 0;
+    bool fur = !BARE && (w.m.flags & M_FUR) != 0;
     if ((w.m.flags & M_TWO_SIDED) != 0 && !fur && dot(w.n, v.geo) < 0) w.n = -w.n;
     if (fur) ng = w.n;
     w.bias = exp2(f.mip_bias);
@@ -126,23 +129,23 @@ GOut shade(VOut v) {
     w.snowed = 0;
     w.cover = NOTHING_ON_IT;
     w.geo = ng;
-    bool soil = (w.m.flags & M_TERRAIN) != 0;
+    bool soil = !BARE && (w.m.flags & M_TERRAIN) != 0;
     if (soil) {
-    } else if ((w.i.flags & I_WIND) != 0 && w.dist > 20 + 5 * DITHER
+    } else if (!BARE && (w.i.flags & I_WIND) != 0 && w.dist > 20 + 5 * DITHER
         && (w.m.flags & (M_UV_A | M_LAYER_B | M_OWN)) == 0)
         foliage_far(w, v);
-    else if ((w.m.flags & M_BODY) != 0)
+    else if (!BARE && (w.m.flags & M_BODY) != 0)
         body(w, v);
     else
         object(w, v);
-    if ((w.i.flags & I_WIND) != 0 && w.m.sss > 0 && w.dist > 35) crown(w, v);
-    if (w.i.dirt != 0) dirty(w, v);
+    if (!BARE && (w.i.flags & I_WIND) != 0 && w.m.sss > 0 && w.dist > 35) crown(w, v);
+    if (!BARE && w.i.dirt != 0) dirty(w, v);
     stand(w, v, soil);
 #ifdef OWN
     if (soil) own_shade<Whose.GROUND>(w, v);
 #endif
     if (STUCK && (f.decals_n != 0 || (w.i.flags >> 16 & 31) != 0)) decals(w, v);
-    if (w.i.wet.x >= 1) wet_body(w, v);
+    if (!BARE && w.i.wet.x >= 1) wet_body(w, v);
     if (f.water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
     weathered(w, v);
@@ -155,7 +158,7 @@ GOut shade(VOut v) {
     float3 way = v.tangent.xyz;
     if (fur) w.special = K_FUR * 4;
     if (RICH && groom_of(w, v, way)) fur = true;
-    if (w.m.pane > 0) {
+    if (!BARE && w.m.pane > 0) {
         w.special = K_PANE * 4;
         w.sss = w.m.pane;
         w.sparkle = 0;

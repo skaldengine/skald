@@ -22,6 +22,7 @@ pub(crate) struct Owned {
     pub reach: f32,
     pub holes: bool,
     pub nrs: u128,
+    pub bare: bool,
 }
 #[derive(Default)]
 pub struct Stock {

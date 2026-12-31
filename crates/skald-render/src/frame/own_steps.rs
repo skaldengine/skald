@@ -1,7 +1,7 @@
-use super::pipes::later;
-use crate::own::Worn;
+use super::{geometry::Geometry, pipes::later};
+use crate::own::{STEPS, Seen, Worn};
 use anyhow::Result;
-use skald_gpu::{Pipe, PipeDesc, Pipelines};
+use skald_gpu::{Gpu, Pipe, PipeDesc, Pipelines};
 
 const WHOLE: &str = "own_resolve.slang";
 type Pair = [Pipe; 2];
@@ -9,7 +9,13 @@ type Pair = [Pipe; 2];
 #[derive(Clone, Copy, PartialEq)]
 struct Step {
     pair: Pair,
+    lean: Pipe,
     knows: u128,
+}
+impl Step {
+    fn all(&self) -> impl Iterator<Item = Pipe> + use<> {
+        self.pair.into_iter().chain([self.lean])
+    }
 }
 #[derive(Clone, Copy)]
 pub struct OwnSteps {
@@ -18,6 +24,7 @@ pub struct OwnSteps {
     scene: Option<Step>,
     left: Option<Step>,
     pub shown: Pair,
+    pub lean: Option<Pipe>,
 }
 
 fn part(p: Pair, large: bool) -> impl Iterator<Item = Pipe> {
@@ -32,20 +39,24 @@ fn best(all: &[(u128, bool)], seen: u128) -> (Option<usize>, usize) {
 
 impl OwnSteps {
     pub fn new(pl: &mut Pipelines, now: bool) -> Option<Self> {
-        let [slim, large] = [later(pl, WHOLE, "resolve_own")?, later(pl, WHOLE, "resolve_own_large")?];
-        let (whole, chosen) = (Step { pair: [slim, large], knows: u128::MAX }, pl.own().chosen);
-        let mut step = |file| ["resolve_own", "resolve_own_large"].map(|e| pl.later(PipeDesc::compute(file, e)));
-        let scene = chosen.map(|c| Step { pair: step(c.file), knows: c.knows });
+        let slim = later(pl, WHOLE, "resolve_own")?;
+        let chosen = pl.own().chosen;
+        let mut step = |file, knows| {
+            let [slim, large, lean] = STEPS.map(|e| pl.later(PipeDesc::compute(file, e)));
+            Step { pair: [slim, large], lean, knows }
+        };
+        let (whole, scene) = (step(WHOLE, u128::MAX), chosen.map(|c| step(c.file, c.knows)));
         let first = scene.unwrap_or(whole).pair;
         if now && !pl.made(slim) {
             pl.soon(first.into_iter().take(1));
         }
-        Some(Self { gather: pl.compute("geometry.slang", "own_gather"), whole, scene, left: None, shown: first })
+        let gather = pl.compute("geometry.slang", "own_gather");
+        Some(Self { gather, whole, scene, left: None, shown: first, lean: None })
     }
     pub fn again(pl: &mut Pipelines) -> Option<Self> {
         let s = Self::new(pl, false)?;
         if s.scene.is_some() {
-            pl.doze(s.whole.pair.into_iter());
+            pl.doze(s.whole.all());
         }
         pl.soon(s.first().into_iter().take(1));
         Some(s)
@@ -53,11 +64,11 @@ impl OwnSteps {
     pub fn settle(self, pl: &mut Pipelines, old: Option<Self>) -> Self {
         let old = old.into_iter().flat_map(|o| [Some(o.whole), o.scene, o.left]).flatten();
         let gone = |s: &Step| Some(*s) != self.scene && (*s != self.whole || self.scene.is_some());
-        old.filter(gone).for_each(|s| pl.rest(s.pair.into_iter()));
+        old.filter(gone).for_each(|s| pl.rest(s.all()));
         self
     }
     pub fn back(self, pl: &mut Pipelines) {
-        let made: Vec<_> = self.whole.pair.into_iter().filter(|p| pl.made(*p)).collect();
+        let made: Vec<_> = self.whole.all().filter(|p| pl.made(*p)).collect();
         pl.soon(made.into_iter());
     }
     pub fn first(&self) -> Pair {
@@ -71,7 +82,7 @@ impl OwnSteps {
         }
         let Some(new) = Self::new(pl, false) else { return };
         let gone = self.left.filter(|l| Some(*l) != new.scene);
-        gone.into_iter().for_each(|l| pl.rest(l.pair.into_iter()));
+        gone.into_iter().for_each(|l| pl.rest(l.all()));
         *self = Self { left: self.scene, ..new };
     }
     pub fn spare(&self, worn: Option<&Worn>, large: bool) -> impl Iterator<Item = Pipe> + use<> {
@@ -81,12 +92,12 @@ impl OwnSteps {
     pub fn is_ready(&self, pl: &Pipelines, large: bool) -> bool {
         [Some(self.whole), self.scene].into_iter().flatten().any(|s| part(s.pair, large).all(|p| pl.made(p)))
     }
-    pub fn choose(&mut self, pl: &mut Pipelines, seen: u128, large: bool, gentle: bool) -> Result<u128> {
+    pub fn choose(&mut self, pl: &mut Pipelines, seen: Seen, large: bool, gentle: bool) -> Result<u128> {
         let made = |s: &Step| part(s.pair, large).all(|p| pl.made(p));
         let all: Vec<Step> = [self.scene, self.left.filter(made), Some(self.whole)].into_iter().flatten().collect();
         let state: Vec<_> = all.iter().map(|s| (s.knows, made(s))).collect();
-        let (there, wished) = best(&state, seen);
-        let fits = |k: usize| seen & !all[k].knows == 0;
+        let (there, wished) = best(&state, seen.nrs);
+        let fits = |k: usize| seen.nrs & !all[k].knows == 0;
         let shown = there.filter(|k| gentle || fits(*k));
         if Some(wished) != shown {
             match shown {
@@ -94,9 +105,36 @@ impl OwnSteps {
                 None => pl.wake(|| "shaders of the game".into(), part(all[wished].pair, large))?,
             }
         }
-        let shown = all[shown.unwrap_or(wished)];
-        self.shown = shown.pair;
-        Ok(shown.knows)
+        let step = all[shown.unwrap_or(wished)];
+        let wanted = Some(step.lean).filter(|p| seen.bare && !pl.made(*p) && shown.is_none_or(|k| k == wished));
+        match gentle {
+            true => pl.first_beside(wanted.into_iter()),
+            false => pl.wake(|| "shaders of the game".into(), wanted.into_iter())?,
+        }
+        self.shown = step.pair;
+        self.lean = Some(step.lean).filter(|p| seen.bare && seen.nrs & !step.knows == 0 && pl.made(*p));
+        Ok(step.knows)
+    }
+}
+
+impl Geometry {
+    pub fn want_own(&mut self, pl: &mut Pipelines) -> Result<()> {
+        match &mut self.own {
+            Some(o) => o.follow(pl),
+            None => {
+                self.own = OwnSteps::new(pl, true);
+                if self.own.is_some() {
+                    pl.refresh()?;
+                }
+            }
+        }
+        Ok(())
+    }
+    pub fn choose_own(&mut self, pl: &mut Pipelines, seen: Seen, large: bool, gentle: bool) -> Result<u128> {
+        self.own.as_mut().map_or(Ok(u128::MAX), |o| o.choose(pl, seen, large, gentle))
+    }
+    pub fn allow_own(&mut self, gpu: &Gpu, res: [u32; 2]) -> Result<()> {
+        self.sieve.allow_own(gpu, res, self.own.is_some_and(|o| o.lean.is_some()))
     }
 }
 

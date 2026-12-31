@@ -12,7 +12,8 @@ use anyhow::Result;
 use check::check;
 use game::game;
 use skald_gpu::Own;
-pub(super) use steps::{STEPS, few};
+pub(crate) use steps::STEPS;
+pub(super) use steps::few;
 use steps::{head, resolve};
 
 const GAME: &str = Part::All.file();

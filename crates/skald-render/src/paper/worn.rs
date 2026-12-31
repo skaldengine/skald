@@ -14,6 +14,11 @@ const PATIENCE: Duration = Duration::from_secs(300);
 fn worn(names: &[&str], alone: bool) -> Worn {
     Worn { shaders: names.iter().map(|n| n.to_string()).collect(), alone }
 }
+fn looks(wear: f32) -> Vec<(String, MaterialDesc)> {
+    let plain = MaterialDesc { wear: Some(wear), ..paint([0.5; 3], 0.8) };
+    let own = NAMES.map(|n| (n.to_string(), MaterialDesc { shader: Some(n.into()), ..plain.clone() }));
+    materials().into_iter().filter(|m| m.1.decal.is_none()).chain(own).collect()
+}
 fn begun(first: Worn) -> Result<Option<Stage>> {
     let Some(shaders) = real_shaders() else { return Ok(None) };
     let mut s = Stage::real(Host::Strong, shaders)?;
@@ -21,14 +26,12 @@ fn begun(first: Worn) -> Result<Option<Stage>> {
     let on = On { things: true, ..On::NONE };
     let file = |n: &str| ShaderFile { name: n.into(), path: n.into(), label: n.into(), text: Some(TEXT.into()), on };
     s.r.ready_for(NAMES.map(file).into(), false, false)?;
-    let plain = paint([0.5; 3], 0.8);
-    let own = NAMES.map(|n| (n.to_string(), MaterialDesc { shader: Some(n.into()), ..plain.clone() }));
-    let all = materials().into_iter().filter(|m| m.1.decal.is_none()).chain(own).collect::<Vec<_>>();
-    s.r.res.set_materials(&all)?;
+    s.r.res.set_materials(&looks(0.0))?;
     s.scenery()?;
     s.put("bark", Vec3::Y, Vec3::ONE)?;
+    s.r.gentle = true;
     s.frames(1)?;
-    (s.r.live, s.r.gentle) = (true, true);
+    s.r.live = true;
     Ok(Some(s))
 }
 fn steps(s: &Stage) -> Result<OwnSteps> {
@@ -53,7 +56,7 @@ fn until(s: &mut Stage, what: &str, done: impl Fn(&mut Stage) -> Result<bool>) -
     Ok(())
 }
 fn waited(s: &Stage) -> Vec<&'static str> {
-    s.r.pipelines.late().collect()
+    s.r.pipelines.late().filter(|n| n.starts_with("resolve_own")).collect()
 }
 
 #[test]
@@ -74,6 +77,17 @@ fn a_late_material_is_drawn_plain_until_the_program_with_everything_is_made() ->
     s.frames(1)?;
     ensure!(!is_whole(&s)?, "the small program is enough again");
     ensure!(waited(&s).is_empty(), "the picture waited for {:?}", waited(&s));
+    s.right()
+}
+#[test]
+fn plain_surfaces_take_the_smallest_program_as_soon_as_it_is_made() -> Result<()> {
+    let Some(mut s) = begun(worn(&["bark"], true))? else { return Ok(()) };
+    let lean = |s: &mut Stage| s.frames(1).and_then(|()| Ok(steps(s)?.lean.is_some()));
+    until(&mut s, "the smallest program never came", lean)?;
+    ensure!(s.does("resolve_own_bare") == 1);
+    s.r.res.set_materials(&looks(0.5))?;
+    ensure!(!lean(&mut s)?, "a surface that ages needs more");
+    ensure!(s.does("resolve_own_bare") == 0 && waited(&s).is_empty(), "the picture waited for {:?}", waited(&s));
     s.right()
 }
 #[test]
