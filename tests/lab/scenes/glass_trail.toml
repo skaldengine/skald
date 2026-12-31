@@ -1,0 +1,55 @@
+# Coloured sunlight that moves: a car drives through a low sun at 25 m/s with a strip of red glass at its back, past a
+# church window that stands still. The red spot behind the shadow leaves nothing on the ground, the window is calm.
+# Models: python art/lab/glass.py discs build, and the car of the scene vehicle
+height = ""
+
+[env]
+sun_angle = 270
+sun_height = 25
+sun_color = [1.0, 0.88, 0.72]
+sun_strength = 14
+moon = false
+sky = 1.0
+clouds = 0.0
+aurora = 0.0
+zenith = [0.10, 0.22, 0.50]
+horizon = [0.55, 0.62, 0.72]
+fog = 0.001
+fog_height = 9
+fog_far = 90
+exposure = 1.0
+contrast = 1.08
+vignette = 0.2
+wind = 0.0
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]
+pos = [3.4, 1.8, 3.6]
+target = [-0.6, 0, -2.0]
+fov = 50
+
+[[place]]
+model = "glass_chapelfloor"
+rows = """
+0 0 -38.8
+0 0 -19.4
+0 0 0
+0 0 19.4
+0 0 38.8
+"""
+[[entity]]
+name = "window"
+model = "glass_window1"
+pos = [-3.3, 0, -9.5]
+
+[[entity]]
+name = "car"
+model = "vehicle_auto"
+pos = [0, 0, 44]
+[[entity]]
+name = "tail"
+model = "glass_disc"
+pos = [0, 0.97, 46.2]
+scale = [1.5, 0.12, 1]
+paint = { glass_disc = "glass_tail" }
