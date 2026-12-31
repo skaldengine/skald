@@ -1,6 +1,7 @@
 mod blade;
 mod card;
 mod coarse;
+mod fray;
 mod merge;
 mod print;
 mod sheet;
@@ -9,6 +10,7 @@ mod tests;
 use super::{Cluster, GROW_BLADES, GROW_CARDS, GROW_NOT, MAX_T, MAX_V, Mesh};
 use blade::Blade;
 pub(super) use coarse::fewer;
+use fray::Fray;
 use glam::Vec3;
 use merge::Merger;
 use rayon::prelude::*;
@@ -131,10 +133,10 @@ fn grows(p: &Pack, made: &[Blade], gone: u32, out: &mut Mesh) {
         return;
     }
     let c = &mut out.clusters[p.slot];
-    c.grow = gone | if cards > 0 { GROW_CARDS } else { GROW_BLADES };
+    c.grow = c.grow & fray::BITS | gone | if cards > 0 { GROW_CARDS } else { GROW_BLADES };
     let [x, y, z, r] = c.sphere;
     let mid = Vec3::new(x, y, z);
-    c.sphere[3] = made.iter().flat_map(Blade::corners).map(|q| q.distance(mid)).fold(r, f32::max);
+    c.sphere[3] = made.iter().flat_map(fray::reach).map(|q| q.distance(mid)).fold(r, f32::max);
 }
 
 fn coarser(group: &[Pack], made: &[Blade], mat: u32, out: &mut Mesh, next: &mut Vec<Pack>) {
@@ -147,7 +149,9 @@ fn coarser(group: &[Pack], made: &[Blade], mat: u32, out: &mut Mesh, next: &mut 
     let sphere = [c.x, c.y, c.z, r];
     let mean = made.iter().map(|b| b.err).sum::<f32>() / made.len() as f32;
     let err = group.iter().map(|p| p.err).fold(mean, f32::max) * 1.0001 + 1e-7;
+    let fray = Fray::of(made, out.skin.is_empty());
     for p in group {
+        fray.ends(&mut out.clusters[p.slot]);
         out.clusters[p.slot].parent_sphere = sphere;
         out.clusters[p.slot].parent_error = err;
     }
@@ -157,6 +161,7 @@ fn coarser(group: &[Pack], made: &[Blade], mat: u32, out: &mut Mesh, next: &mut 
             b.draw(out, &mut idx);
         }
         let slot = put(out, &idx, mat, Some((sphere, err)));
+        fray.begins(&mut out.clusters[slot], part);
         next.push(Pack { slot, blades: part.to_vec(), sphere, err, drawn: true });
     }
 }

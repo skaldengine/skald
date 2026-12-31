@@ -20,6 +20,7 @@ struct Cut {
     [[vk::location(6)]] float4 color: COLOR;
 #endif
     [[vk::location(7)]] nointerpolation uint2 leaf: LEAF;
+    [[vk::location(8)]] float4 fray: FRAY;
 };
 struct Prim {
     uint tri: SV_PrimitiveID;
@@ -80,6 +81,7 @@ void ms_cut(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Cut, 
         verts[t].world = w;
         verts[t].local = p;
         verts[t].leaf = only_leaf(f, i, s.c, v);
+        verts[t].fray = fray_at(m, s, t);
 #ifdef OWN
         Point q = slab_point(m, s, t);
         float3 n = i->skinned != nullptr ? unpack_n(i->skinned[figure_vertex(m, s.c, t)].normal) : q.normal;
@@ -99,7 +101,7 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
     Frame* f = pc.f;
     uint2 leaf = v.leaf;
     float dist = length(v.world - f->cam);
-    bool dropped = false;
+    bool dropped = fray_gap(v.fray);
 #ifdef OWN
     Instance* i = nullptr;
     uint part = 0, flags = 0;
@@ -109,7 +111,7 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
         Instance* thing = f->instances + thing_of(c);
         Cluster cl = slab(f, f->meshes + thing->mesh, c.y).c;
         Material* m = f->materials + thing->materials[cl.counts >> 16];
-        dropped = cl.grow == 0 && level_hides(level_of(c), dither(f, v.pos.xy));
+        if (cl.grow == 0 && level_hides(level_of(c), dither(f, v.pos.xy))) dropped = true;
         if (dissolved(f, thing, v.local, v.pos.xy)) dropped = true;
         if (see_through(f, thing, (m->flags & M_TWO_SIDED) != 0, v.world, v.pos.xy, front)) dropped = true;
         if ((m->flags & M_CUT) != 0) leaf = uint2(m->a.base, asuint(m->a.tile));
