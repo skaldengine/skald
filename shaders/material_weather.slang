@@ -75,13 +75,14 @@ float puddle(inout Work w, VOut v, float open) {
 static const float SNOW_LEAST = .0008;
 void snowed_ground(inout Work w, VOut v, float open) {
     AirView a = view(w.f.air);
-    float depth = a.snow_depth * open * lerp(1, 0, smoothstep(.80, .58, w.n.y));
+    float depth = a.snow_depth * open * open;
     if (SNOWY) depth *= KEEPS.x;
     if (depth <= SNOW_LEAST || w.m.sparkle > 0) return;
     float waft = fbm_seen(float3(v.place.xz * float2(.35, .9), 2), 4, foot_of(w.wx, w.wy) * .9) - .5;
     float k = saturate(depth * 26 + waft * 1.3 * smoothstep(.10, .02, depth) - (w.s.height - .4) * .9 - .12);
     float2 tr = trail(w.f, v.world.xz);
     k *= 1 - saturate(tr.x * 14 - depth * 40);
+    k *= smoothstep(.46, .74, w.n.y + waft * .3);
     if (SNOWY) k *= KEEPS.y;
     if (k <= .003 || !peeks(w.s.height, k, 3.5)) return;
     float2 p = v.place.xz;

@@ -62,7 +62,9 @@ impl Geometry {
             let ready = part(self.land[snow as usize], t.stuck).all(|p| pl.made(p));
             ready && own.is_none_or(|l| l.set.when(snow).is_ready(pl, t.stuck))
         });
-        self.snowy = shows_snow(t.snow, made, gentle && !t.cut);
+        let right = own.map(|l| l.set.when(t.snow).first()).into_iter().chain([self.land[t.snow as usize]]);
+        let comes = right.flat_map(|p| part(p, t.stuck)).any(|p| pl.is_begun(p) || pl.is_in_line(p));
+        self.snowy = shows_snow(t.snow, made, gentle && (comes || !t.cut));
         let next = if self.snowy == t.snow { t.snows.then_some(true) } else { Some(t.snow) };
         if let Some(snow) = next {
             let first = own.map(|l| l.set.when(snow).first()).into_iter().chain([self.land[snow as usize]]);
