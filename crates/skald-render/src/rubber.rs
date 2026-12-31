@@ -1,9 +1,11 @@
-use std::collections::VecDeque;
+use glam::Vec2;
+use std::{collections::VecDeque, mem::replace, ops::Range};
 
 pub const CELL: [f32; 2] = [0.10, 0.05];
 pub const WIDE: u32 = 8192;
 const KEPT: usize = 2048;
-const JUMP: u32 = 64;
+const STEP: f32 = 0.12;
+const EASE: f32 = 0.4;
 const NONE: [u32; 4] = [u32::MAX, u32::MAX, 0, 0];
 
 #[derive(Clone, Debug)]
@@ -16,6 +18,37 @@ pub struct Rubber {
     pub version: u64,
     pub changed: VecDeque<[u32; 4]>,
 }
+#[derive(Clone, Copy, Debug)]
+pub struct Skid {
+    pub at: Vec2,
+    pub dark: f32,
+    way: Vec2,
+}
+struct Piece {
+    back: Vec2,
+    way: Vec2,
+    far: f32,
+    soft: f32,
+    half: f32,
+    dark: [f32; 2],
+}
+impl Skid {
+    pub fn new(at: Vec2, dark: f32) -> Self {
+        Self { at, dark, way: Vec2::ZERO }
+    }
+}
+fn cells(low: f32, high: f32, cell: f32, end: f32) -> Range<u32> {
+    (low / cell).floor() as u32..(high / cell).ceil().min(end) as u32
+}
+fn strength(dark: f32) -> (f32, f32) {
+    let x = ((dark - 0.2) / 0.4).clamp(0.0, 1.0);
+    let hard = x * x * (3.0 - 2.0 * x);
+    let faint = (40.0 * dark - 0.8).max(0.0);
+    (faint + (170.0 + 40.0 * dark - faint) * hard, 90.0 + 120.0 * hard)
+}
+fn grain(i: u32, y: u32) -> f32 {
+    0.7 + 0.3 * (((i.wrapping_mul(2654435761) ^ y.wrapping_mul(40503)) >> 13) % 8) as f32 / 7.0
+}
 impl Rubber {
     pub fn new(len: f32, half: f32) -> Self {
         let long = (len / CELL[0]).ceil() as u32;
@@ -23,33 +56,55 @@ impl Rubber {
         let high = long.div_ceil(WIDE) * band;
         Self { data: vec![0; (WIDE * high) as usize], high, band, len, half, version: 1, changed: VecDeque::new() }
     }
-    pub fn paint(&mut self, at: [f32; 2], go: [f32; 2], width: f32, dark: f32) {
-        let steps = (go[0].hypot(go[1]) / 0.07).ceil().clamp(1.0, 60.0) as u32;
-        let across = (width / CELL[1]).round().max(1.0) as i32;
-        let (mut part, mut last) = (NONE, None::<[u32; 2]>);
-        for k in 0..steps {
-            let f = k as f32 / steps as f32;
-            let s = (at[0] - go[0] * f).rem_euclid(self.len);
-            let t = at[1] - go[1] * f + self.half;
-            let i = (s / CELL[0]) as u32;
+    pub fn lay(&mut self, from: Skid, to: Vec2, width: f32, dark: f32) -> Skid {
+        let lap = ((from.at.x - to.x) / self.len).round() * self.len;
+        let go = Vec2::new(to.x + lap - from.at.x, to.y - from.at.y);
+        let far = go.length();
+        if far < STEP {
+            return from;
+        }
+        let way = go / far;
+        let dark = from.dark + (dark - from.dark) * (1.0 - (-far / EASE).exp());
+        let back = if from.way.dot(way) > 0.0 { from.way } else { way };
+        let soft = way.y.abs() * CELL[0] + way.x.abs() * CELL[1];
+        let piece = Piece { back, way, far, soft, half: width * 0.5, dark: [from.dark, dark] };
+        for turn in [0.0, self.len, -self.len] {
+            self.fill(&piece, from.at + Vec2::X * turn, to + Vec2::X * (turn + lap));
+        }
+        Skid { at: to, way, dark }
+    }
+    pub fn read(&self, s: f32, t: f32) -> u8 {
+        let (i, y) = ((s / CELL[0]) as u32, ((t + self.half) / CELL[1]) as u32);
+        self.data[((i / WIDE * self.band + y) * WIDE + i % WIDE) as usize]
+    }
+    fn fill(&mut self, p: &Piece, a: Vec2, b: Vec2) {
+        let reach = p.half + p.soft * 0.5;
+        let (low, high) = (a.min(b) - reach, a.max(b) + reach);
+        let long = cells(low.x, high.x, CELL[0], (self.len / CELL[0]).ceil());
+        let rows = cells(low.y + self.half, high.y + self.half, CELL[1], self.band as f32);
+        let (mut part, mut last) = (NONE, long.start / WIDE);
+        for i in long {
             let (x, row) = (i % WIDE, i / WIDE);
-            if last.replace([x, row]).is_some_and(|l| l[1] != row || l[0].abs_diff(x) > JUMP) {
-                self.note(std::mem::replace(&mut part, NONE));
+            if replace(&mut last, row) != row {
+                self.note(replace(&mut part, NONE));
             }
-            let first = (t / CELL[1]) as i32 - across / 2;
-            for j in 0..across {
-                let y = first + j;
-                if y < 0 || y >= self.band as i32 {
+            for y in rows.clone() {
+                let at = Vec2::new((i as f32 + 0.5) * CELL[0], (y as f32 + 0.5) * CELL[1] - self.half);
+                let off = p.way.perp_dot(at - a).abs();
+                if off >= reach || (at - a).dot(p.back) < 0.0 || (at - b).dot(p.way) >= 0.0 {
                     continue;
                 }
-                let edge = ((j as f32 + 0.5) / across as f32 * 2.0 - 1.0).abs();
-                let grain = 0.7
-                    + 0.3 * (((i.wrapping_mul(2654435761) ^ (y as u32).wrapping_mul(40503)) >> 13) % 8) as f32 / 7.0;
-                let v = dark * (0.62 + 0.38 * edge) * grain * 26.0;
-                let y = row * self.band + y as u32;
+                let f = ((at - a).dot(p.way) / p.far).clamp(0.0, 1.0);
+                let (much, most) = strength(p.dark[0] + (p.dark[1] - p.dark[0]) * f);
+                let edge = 0.62 + 0.38 * (off / p.half).min(1.0);
+                let v = much * ((reach - off) / p.soft).min(1.0) * edge * grain(i, y);
+                let y = row * self.band + y;
                 let c = &mut self.data[(y * WIDE + x) as usize];
-                *c = c.saturating_add((v * (1.0 - *c as f32 / 235.0).max(0.0)) as u8);
-                part = [part[0].min(x), part[1].min(y), part[2].max(x + 1), part[3].max(y + 1)];
+                let more = (v * (1.0 - *c as f32 / most).max(0.0)) as u8;
+                if more > 0 {
+                    *c = c.saturating_add(more);
+                    part = [part[0].min(x), part[1].min(y), part[2].max(x + 1), part[3].max(y + 1)];
+                }
             }
         }
         self.note(part);
@@ -74,30 +129,4 @@ impl Rubber {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn a_skid_lies_where_the_tyre_was() {
-        let mut r = Rubber::new(1700.0, 7.0);
-        assert_eq!(r.high, 3 * r.band);
-        for _ in 0..6 {
-            r.paint([1000.0, 2.0], [1.3, 0.0], 0.24, 1.0);
-        }
-        let read = |s: f32, t: f32| {
-            let (i, j) = ((s / CELL[0]) as u32, ((t + 7.0) / CELL[1]) as u32);
-            r.data[((i / WIDE * r.band + j) * WIDE + i % WIDE) as usize]
-        };
-        assert!(read(999.5, 2.0) > 60 && read(999.5, 2.4) == 0 && read(1001.0, 2.0) == 0);
-        assert_eq!(r.changed.len(), 6);
-    }
-    #[test]
-    fn a_skid_over_the_line_changes_only_its_ends() {
-        let mut r = Rubber::new(1700.0, 7.0);
-        for at in [0.5, WIDE as f32 * CELL[0] + 0.5] {
-            r.paint([at, 0.0], [1.2, 0.0], 0.24, 1.0);
-        }
-        assert_eq!(r.changed.len(), 4);
-        assert!(r.changed.iter().all(|c| (c[2] - c[0]) * (c[3] - c[1]) < 200), "{:?}", r.changed);
-        assert_eq!(r.since(1).unwrap().count(), 4);
-    }
-}
+mod tests;

@@ -1,4 +1,8 @@
-use super::{Garage, crash::sparks};
+use super::{
+    Garage,
+    crash::sparks,
+    skids::{Skids, Touch},
+};
 use crate::{fx::FxDesc, world::World};
 use glam::Vec3;
 use skald_drive::smooth;
@@ -10,12 +14,14 @@ const FAR: f32 = 160.0;
 #[derive(Default)]
 pub struct Marks {
     pub rubber: Option<Arc<RwLock<Rubber>>>,
+    skids: Skids,
     owed: std::collections::BTreeMap<(u32, u8), f32>,
 }
 
 impl Marks {
     pub(super) fn forget(&mut self, car: u32) {
         self.owed.retain(|k, _| k.0 != car);
+        self.skids.forget(car);
     }
 }
 impl Garage {
@@ -37,20 +43,12 @@ impl Garage {
                 let press = (o.load / (v.make.desc.mass * 2.45)).min(2.0);
                 let slip = smooth(0.95, 1.9, o.slip) * smooth(0.6, 3.5, o.slide) * press.min(1.3);
                 let dark = slip * s.mark * (1.0 - s.loose) * (1.0 - 0.8 * wet);
-                if dark > 0.02
-                    && !film
+                if !film
                     && o.who == 0
                     && let Some(t) = self.track.as_ref().filter(|t| !t.road.desc.on_land())
-                    && let Some(at) = t.road.place(o.at)
                 {
-                    let r = self.marks.rubber.get_or_insert_with(|| {
-                        let wide = t.road.list.iter().map(|s| s.half).fold(0.0, f32::max);
-                        Arc::new(RwLock::new(Rubber::new(t.road.len, wide + 1.2)))
-                    });
-                    let ahead = t.road.at(at.s).t;
-                    let (long, side) = (Vec3::new(ahead.x, 0.0, ahead.y), Vec3::new(-ahead.y, 0.0, ahead.x));
-                    let go = v.car.s.vel * w.dt;
-                    r.write().unwrap().paint([at.s, at.t], [go.dot(long), go.dot(side)], width * 0.86, dark);
+                    let touch = Touch { at: o.at, dark, width: width * 0.86, speed, dt: w.dt };
+                    self.marks.skids.touch((*id, i as u8), touch, &t.road, &mut self.marks.rubber);
                 }
                 if far > FAR {
                     continue;
@@ -87,6 +85,7 @@ impl Garage {
                 sparks(w, c.at, c.normal, c.vel, (c.vel.length() / 40.0).min(1.0));
             }
         }
+        self.marks.skids.turn();
     }
 }
 #[allow(clippy::too_many_arguments)]
