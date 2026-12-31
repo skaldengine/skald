@@ -54,8 +54,12 @@ fn look(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         "target": d.eye.target.unwrap_or(w.cam.target).to_array(),
         "fov": d.eye.fov.unwrap_or(w.cam.fov),
     });
-    Ok(json!({
+    let mut v = json!({
         "images": [p], "time": w.seconds(), "scene": w.scene_name, "camera": camera,
         "gpu_ms": r2(s.e.gpu_ms()), "error": s.error, "note": note(&s.e, &d.eye),
-    }))
+    });
+    if let Some(why) = d.outdated() {
+        v["warning"] = why.into();
+    }
+    Ok(v)
 }

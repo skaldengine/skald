@@ -63,6 +63,7 @@ pub struct Dev {
     behind: bool,
     hold: Option<hold::Hold>,
     waited: Option<f32>,
+    stale: Option<String>,
     saved: Vec<String>,
     slow: Option<usize>,
     game: String,
@@ -107,6 +108,7 @@ impl Dev {
             behind: false,
             hold: None,
             waited: None,
+            stale: None,
             saved: vec![],
             slow: None,
             game: game.into(),
@@ -120,7 +122,8 @@ impl Dev {
         self.files.touched()
     }
     pub fn waits(&self) -> bool {
-        !self.files.is_idle() || !self.kitchen.is_idle() || self.hold.is_some()
+        let works = !self.files.is_idle() || !self.kitchen.is_idle() || self.hold.is_some();
+        works || self.held.iter().any(|r| self.comes_later(r))
     }
     pub fn is_settled(&self) -> bool {
         self.files.is_idle()

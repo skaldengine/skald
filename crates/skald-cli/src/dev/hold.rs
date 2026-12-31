@@ -1,6 +1,10 @@
 use super::{Dev, files::Kind, server::Request};
-use crate::{engine::measure::r2, session::Session};
-use serde_json::{Value, json};
+use crate::{
+    commands::{Args, measures},
+    engine::measure::r2,
+    session::Session,
+};
+use serde_json::{Map, Value, json};
 use skald_render::Awaited;
 use std::{
     collections::BTreeSet,
@@ -9,6 +13,9 @@ use std::{
 };
 
 const PATIENCE: Duration = Duration::from_secs(45);
+const LONG: Duration = Duration::from_secs(90);
+const SAVING: Duration = Duration::from_secs(2);
+const HEARD: Duration = Duration::from_millis(50);
 const NOTICED: f32 = 1.0;
 
 pub(super) struct Hold {
@@ -24,6 +31,14 @@ fn looks(k: &Kind) -> bool {
 }
 fn passes_by(new: &BTreeSet<Kind>, held: &BTreeSet<Kind>) -> bool {
     !new.is_empty() && !new.iter().any(looks) && held.iter().all(|k| *k == Kind::Shader)
+}
+fn is_early(cmd: &str, args: &Map<String, Value>, age: Duration, [saved, held]: [bool; 2]) -> bool {
+    match cmd {
+        "change" => held && age < PATIENCE,
+        "perf" if measures(&Args(args)) => age < HEARD || (saved || held) && age < LONG,
+        "look" => age < HEARD || saved && age < SAVING,
+        _ => false,
+    }
 }
 
 impl Dev {
@@ -67,7 +82,23 @@ impl Dev {
         true
     }
     pub(super) fn comes_later(&self, r: &Request) -> bool {
-        r.cmd == "change" && self.hold.is_some() && r.since.elapsed() < PATIENCE
+        is_early(&r.cmd, &r.args, r.since.elapsed(), [!self.files.is_idle(), self.hold.is_some()])
+    }
+    pub fn being_made(&self) -> Vec<String> {
+        let Some(h) = &self.hold else { return vec![] };
+        let programs = &h.awaited.programs;
+        if programs.is_empty() { h.names.clone() } else { programs.iter().map(|p| p.to_string()).collect() }
+    }
+    pub fn outdated(&self) -> Option<String> {
+        if let Some(h) = &self.hold {
+            return Some(format!(
+                "This still shows the state before the change of {}, because its shaders are being made. Ask again \
+                 when 'skald change' says that it is there",
+                h.names.join(", ")
+            ));
+        }
+        let why = self.stale.as_ref()?;
+        Some(format!("The changed shader has a mistake, so the one from before is still drawn. Repair it: {why}"))
     }
     pub fn waiting(&self) -> Option<Value> {
         let h = self.hold.as_ref()?;
@@ -85,6 +116,23 @@ impl Dev {
     }
 }
 
+#[test]
+fn who_measures_waits_for_what_was_saved_but_not_for_ever() {
+    let of = |cmd: &str, what: Option<&str>, seconds: f32, now: [bool; 2]| {
+        let args = what.map(|w| ("what".to_string(), json!(w))).into_iter().collect();
+        is_early(cmd, &args, Duration::from_secs_f32(seconds), now)
+    };
+    let (idle, saved, held) = ([false; 2], [true, false], [false, true]);
+    for what in [None, Some("cpu"), Some("budget"), Some("record")] {
+        assert!(of("perf", what, 0.01, idle), "a file saved just before may not be noticed yet");
+        assert!(!of("perf", what, 0.1, idle));
+        assert!(of("perf", what, 1.0, saved) && of("perf", what, 60.0, held) && !of("perf", what, 91.0, held));
+    }
+    assert!(!of("perf", Some("history"), 0.0, held), "that measures nothing now");
+    assert!(of("look", None, 1.0, saved) && !of("look", None, 3.0, saved) && !of("look", None, 1.0, held));
+    assert!(of("change", None, 44.0, held) && !of("change", None, 46.0, held) && !of("change", None, 1.0, saved));
+    assert!(!of("state", None, 0.0, [true; 2]));
+}
 #[test]
 fn only_what_needs_no_new_shader_passes_one_that_is_being_made() {
     use Kind::{Materials, Shader, World};

@@ -45,11 +45,29 @@ pub const PERF: Command = Command::new(
 )
 .with_view();
 
-fn perf(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
-    let frames = |usual: f32| (a.num("frames").unwrap_or(usual) as u32).clamp(8, 20_000);
-    if matches!(a.text("what"), None | Some("cpu" | "cores" | "savings" | "budget" | "record")) {
-        s.e.as_played()?;
+pub fn measures(a: &Args) -> bool {
+    matches!(a.text("what"), None | Some("cpu" | "cores" | "savings" | "budget" | "record"))
+}
+fn warned(mut v: Value, why: Option<String>) -> Value {
+    let Some(why) = why else { return v };
+    if let Some(all) = v.get_mut("warnings").and_then(Value::as_array_mut) {
+        all.insert(0, why.into());
+    } else if let Some(o) = v.as_object_mut() {
+        let more = o.get("warning").and_then(Value::as_str).map_or_else(String::new, |w| format!(". {w}"));
+        o.insert("warning".into(), format!("{why}{more}").into());
     }
+    v
+}
+fn perf(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
+    if !measures(a) {
+        return answer(d, s, a);
+    }
+    s.e.as_played()?;
+    let v = answer(d, s, a)?;
+    Ok(warned(v, d.outdated()))
+}
+fn answer(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
+    let frames = |usual: f32| (a.num("frames").unwrap_or(usual) as u32).clamp(8, 20_000);
     match a.text("what") {
         None => savings::without(s, savings::bits(&a.list("without"))?, |s| gpu::gpu(d, s, a, frames(90.0))),
         Some("cpu") => cpu::cpu(s, frames(240.0)),
@@ -69,4 +87,14 @@ fn perf(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
             )
         }
     }
+}
+
+#[test]
+fn a_measurement_of_an_older_state_says_so() {
+    use serde_json::json;
+    let of = |v: Value| warned(v, Some("old".into()));
+    assert_eq!(warned(json!({"ms": 1}), None), json!({"ms": 1}));
+    assert_eq!(of(json!({"ms": 1})), json!({"ms": 1, "warning": "old"}));
+    assert_eq!(of(json!({"warning": "slow"})), json!({"warning": "old. slow"}));
+    assert_eq!(of(json!({"warnings": ["slow"]})), json!({"warnings": ["old", "slow"]}));
 }
