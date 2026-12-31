@@ -96,7 +96,7 @@ Save either file and the running game shows it. Misspell a key and Skald names t
 
 ## Quick start
 
-Download [Skald 0.3.13 for Windows](https://github.com/skaldengine/skald/releases/download/v0.3.13/skald-0.3.13-windows-x86_64.zip) (ZIP, about 200 MB) and unpack it anywhere. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
+Download [Skald 0.3.14 for Windows](https://github.com/skaldengine/skald/releases/download/v0.3.14/skald-0.3.14-windows-x86_64.zip) (ZIP, about 200 MB) and unpack it anywhere. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
 
 **With the mouse:** double-click `skald.exe`. The editor opens, and *New project* sets up a game.
 
