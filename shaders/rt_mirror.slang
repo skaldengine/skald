@@ -1,5 +1,6 @@
 #define WITH_CLEAR
 #define FAR_MIRROR
+#include "mirror_way.slang"
 #include "rt_parts.slang"
 
 static const float SMOOTH = .15;
@@ -34,6 +35,40 @@ float3 bulbs(Frame* f, Lit s, uint2 px, inout uint r) {
     }
     return limit(sum, f, 60);
 }
+struct Panel : Shiny {
+    Frame* f;
+    float far;
+    bool at(int2 px, bool before, out float3 p, out float3 n) {
+        p = n = 0;
+        if (any(px < 0) || any(float2(px) >= f->res)) return false;
+        float z = T2[before ? pc.prev_depth : pc.depth].Load(int3(px, 0)).x;
+        if (z <= 0) return false;
+        float4 q = float4((float2(px) + .5) * f->res_inv * 2 - 1, z, 1);
+        q = before ? mul(f->inv_vp_prev, q) : mul(f->inv_vp, q);
+        p = q.xyz / q.w;
+        n = oct_dec(T2[before ? pc.prev_normal : pc.normal].Load(int3(px, 0)).xy * 2 - 1);
+        return abs(length(p - (before ? f->cam_prev : f->cam)) - far) < far * .1;
+    }
+};
+float2 shift_before(Frame* f) {
+    float4 q = mul(f->vp_prev, mul(f->inv_vp_prev, float4(0, 0, .01, 1)));
+    return -.5 * q.xy / q.w;
+}
+float4 way_of_image(Frame* f, Lit s, int2 px) {
+    if (f->reset != 0) return float4(0, 0, 1e3, -1);
+    Met now = { MET.xyz, MET.w == 0 }, then = now;
+    if (!now.sky) {
+        Instance* i = f->instances + MET_BY;
+        float4 m[3] = { i->m0, i->m1, i->m2 }, old[3] = { i->p0, i->p1, i->p2 };
+        then.at = place_before(m, old, now.at);
+    }
+    Panel face = { f, s.dist };
+    float2 uv = (float2(px) + .5) * f->res_inv, was = shift_before(f), here = uv - f->jitter * f->res_inv;
+    float2 start = here + T2[pc.motion].Load(int3(px, 0)).xy + was;
+    Trail t = image_before(face, px, start * f->res, f->cam, now, f->cam_prev, then);
+    return float4(t.at * f->res_inv - was - here, t.off, -1);
+}
+
 [shader("compute")] [numthreads(8, 8, 1)]
 void lighting_mirror(uint3 id: SV_DispatchThreadID) {
     Frame* f = pc.f;
@@ -49,6 +84,7 @@ void lighting_mirror(uint3 id: SV_DispatchThreadID) {
     spare(view(f));
     uint r = seed_of(id.xy, f->number, 31);
     float3 c = mirror_ray(f, s, id.xy, 0, reach, r);
+    RW[pc.out_diff][id.xy] = way_of_image(f, s, int2(id.xy));
     if (f->lamps->count > 0) c += bulbs(f, s, id.xy, r);
-    RW[pc.out_spec][id.xy] = float4(min(select(isfinite(c), c, float3(0)), F16_MOST), 0);
+    RW[pc.out_spec][id.xy] = float4(min(select(isfinite(c), c, float3(0)), F16_MOST), -1);
 }

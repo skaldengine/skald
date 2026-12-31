@@ -596,7 +596,7 @@ a = { set = "", tint = [0.8, 0.82, 0.84], rough = 0.02, metal = 1 }
 ```
 
 - **It sees that far**, whatever the quality says.
-- **It is as sharp as the picture.** The ray is as thin as a pixel, so the pictures of all materials keep their detail and get coarser only with distance. It is not smoothed afterwards, therefore it does not smear while you drive.
+- **It is as sharp as the picture.** The ray is as thin as a pixel, so the pictures of all materials keep their detail and get coarser only with distance. Its edges are smoothed over a few pictures that follow the mirrored thing, not the mirror, therefore it does not smear while you drive.
 - **Land looks as it does outside of the mirror**: its three strongest grounds with their pictures, the uneven colour, painted meadows, woods and water far away.
 
 It takes effect where `rough` is below 0.15. Smoother is better, 0 to 0.03 for a mirror. Everything rougher keeps the ordinary reflection. It does not go together with `glass`, `veil`, `groom` or `relief`.

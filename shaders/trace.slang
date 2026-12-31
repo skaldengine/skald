@@ -24,6 +24,8 @@ static bool FRESH, SEEN;
 static const bool STEADY = true;
 static const uint LAMPS = 4;
 static float BEFORE = 0;
+static float4 MET = 0;
+static uint MET_BY = 0;
 #else
 static const bool STEADY = false;
 #endif
@@ -201,6 +203,10 @@ float3 trace_lit(Frame* f, float3 o, float3 d, float tmax, float cone, float own
     SEEN = false;
     h = nothing(tmax);
     Struck k = first_hit(f, o, d, tmax);
+#ifdef FAR_MIRROR
+    MET = k.t < 0 ? float4(d, 0) : float4(o + d * k.t, 1);
+    MET_BY = k.thing;
+#endif
     if (k.t < 0) return 0;
     float3 c;
     bool lamp = own < 1 && (f->instances[k.thing].flags & I_LAMP) != 0;

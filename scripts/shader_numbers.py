@@ -36,6 +36,14 @@ SUNS = (
 )
 CRACKS = ("tar over a crack", "tar where the noise is flat", "tar over a crack far away")
 MIRRORS = ("a mirror image at rest", "a mirror image at walking pace", "a mirror image at 60 km/h")
+RIDES = (
+    "the horizon in the paint",
+    "a rail beside the car",
+    "trees in the paint",
+    "a car that drives behind",
+    "trees while the car turns",
+    "a car that passes the camera",
+)
 TURF = (
     "a thick meadow",
     "litter that lies flat",
@@ -43,21 +51,7 @@ TURF = (
     "a meadow with paints = 0.5",
     "a meadow with paints = 0",
 )
-HOST = """#include <vector>
-#include <cstdio>
-#include "numbers.cpp"
-int main() {
-    std::vector<uint64_t> frame(1 << 18), thing(1 << 12);
-    std::vector<float> out(SIZE);
-    void* on[] = { frame.data(), thing.data(), out.data() };
-    std::vector<uint64_t> all(1 << 12);
-    ((GlobalParams_0*)all.data())->FIELD = (On_0*)on;
-    ComputeVaryingInput at = {};
-    at.endGroupID = uint3(KINDS, STEPS, 1);
-    numbers(&at, nullptr, all.data());
-    for (float x : out) printf("%.9g\\n", x);
-}
-"""
+HOST = (ROOT / "scripts/numbers/host.cpp").read_text("utf8")
 
 
 def tool(own, names, why):
@@ -279,8 +273,19 @@ def mirror():
     return wrong
 
 
+def ride():
+    wrong, rows = [], numbers("ride", len(RIDES) * 2)
+    for name, row, paint in zip(RIDES, rows, rows[len(RIDES) :]):
+        found = sum(r[0] for r in row) / STEPS
+        off, along = sorted(r[1] for r in row), sorted(r[1] for r in paint)
+        print(f"{name:29} found {found:.0%}, {off[50]:.2f} to {off[-1]:.2f} px off, with the paint {along[50]:.1f}")
+        if found < 0.98 or off[-1] > 0.35:
+            wrong.append(f"{name}: its old place is found {found:.0%} of the time, up to {off[-1]:.2f} px off")
+    return wrong
+
+
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    faults = paint() + water() + turf() + trees() + leaves() + sun() + road() + mirror()
+    faults = paint() + water() + turf() + trees() + leaves() + sun() + road() + mirror() + ride()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

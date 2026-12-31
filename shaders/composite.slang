@@ -10,6 +10,7 @@
 #include "lamp_seen.slang"
 #include "fog_beyond.slang"
 #include "mask.slang"
+#include "mirror_way.slang"
 #include "mirrored.slang"
 #include "sky.slang"
 #include "view.slang"
@@ -57,7 +58,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
     float z = T2[pc.depth].Load(int3(px, 0)).x;
     float3 d = ray_dir(f, uv);
     float3 c;
-    float t, fleeting = 0;
+    float t, fleeting = 0, rides = 0;
     if (z <= 0) {
         c = backdrop(f, d);
         t = 1e4;
@@ -78,7 +79,16 @@ void composite(uint3 id: SV_DispatchThreadID) {
                         ? flesh(f, s, oct_dec(T2[pc.normal].Load(int3(px, 0)).zw * 2 - 1), px)
                         : surface(f, s))
                 + e;
-        if (frames < LONG) fleeting = hurry(frames, mirror_share(f, s, px, z, c));
+        if (frames < LONG) {
+            float share = mirror_share(f, s, px, z, c);
+            fleeting = hurry(frames, share);
+            if (share > .1 && T2[pc.spec].Load(int3(px, 0)).a < 0) {
+                float4 way = T2[pc.turn].Load(int3(px, 0));
+                rides = RIDES;
+                RW[pc.motion][px] = float4(rw_load(pc.motion, px).xy, way.z < 1 ? way.xy : float2(LOST));
+                RW[pc.drift][px] = TOLD;
+            }
+        }
 #ifdef OWN_LIGHT
         c = own_lit(f, s, e, c, px, t);
 #endif
@@ -104,7 +114,8 @@ void composite(uint3 id: SV_DispatchThreadID) {
     float2 j = blue2(f, id.xy, 6);
     float3 plain = c;
     for (uint k = 0; k < f->fires_n; k++) fire(f, k, f->cam, d, t, j.x, c);
-    RW[pc.out_mask][px] = float4(min(changed(plain, c), .35), fleeting, 0, 0);
+    float burns = min(changed(plain, c), .35);
+    RW[pc.out_mask][px] = float4(burns < RIDES * 1.5 ? rides : burns, fleeting, 0, 0);
     float4 fg = T3[pc.fog].SampleLevel(
         S_LINEAR, float3(uv + (j - .5) / float2(pc.fog_size.xy) * .8, z_slice(vz) - .5 / pc.fog_size.z), 0);
     float fade = z > 0 && f->fog_fade > 0 ? smoothstep(.15, 1, t / f->fog_fade) : 0;

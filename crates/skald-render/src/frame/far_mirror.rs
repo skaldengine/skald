@@ -12,16 +12,17 @@ impl FarMirror {
     pub fn pipe(&self) -> Pipe {
         self.pipe
     }
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, g: &RayImages, visible: u64, glass: &Glass) {
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, g: &RayImages, visible: u64, glass: &Glass) -> bool {
         if !self.shown || !x.pl.made(self.pipe) {
-            return;
+            return false;
         }
         let (t, cur, old) = (x.t, x.cur, x.old);
         let last = glass.clean(x).unwrap_or(&t.hdr[old]);
-        let out = &g.work[1][1];
+        let (out, turn) = (&g.work[1][1], &g.work[0][1]);
         let read = [&t.depth[cur], &g.normal[cur], &g.material, &g.albedo, &t.vis, last, &t.depth[old], &t.motion];
+        let was = &g.normal[old];
         cmd.scope("far mirrors (rt)", |cmd| {
-            cmd.sampled(&read).storage(&[out]);
+            cmd.sampled(&read).sampled(&[was]).storage(&[out, turn]);
             let v = [
                 t.depth[cur].tex,
                 g.normal[cur].tex,
@@ -30,7 +31,7 @@ impl FarMirror {
                 t.vis.tex,
                 last.tex,
                 t.depth[old].tex,
-                0,
+                turn.rw[0],
                 out.rw[0],
                 0,
                 1,
@@ -38,10 +39,11 @@ impl FarMirror {
                 t.motion.tex,
                 0,
                 CLUSTERS,
-                0,
+                was.tex,
             ];
             let p = Push { f: x.f, pools: [0; 2], visible, v };
             cmd.dispatch_px(x.pl.get(self.pipe), &p, t.res[0], t.res[1]);
         });
+        true
     }
 }
