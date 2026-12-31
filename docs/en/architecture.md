@@ -783,7 +783,7 @@ The colour channels have fixed meanings:
 
 | Channel | Meaning |
 |---|---|
-| R | Ambient occlusion |
+| R | Ambient occlusion. It also takes away direct light where that arrives at a flat angle: with the sun 25° above level ground, nothing of it is left below 0.45. For a darker colour use B or a tint |
 | G | Snow. 5–255 forces snow, 0–4 means sheltered and keeps the spot free. On terrain: ground layer `b`. |
 | B | Random variation. On terrain: packed snow. |
 | A | Mask of material layer `b`, or wind strength for plants. On terrain: glow of the ground layer. |
