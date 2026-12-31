@@ -62,6 +62,8 @@ panel "Inspector"
   switch "Shadows and reflections" on
   text "Detail of shadows"
   slider "Detail of shadows" = "1"
+  text "Keeps rain and snow off"
+  switch "Keeps rain and snow off" on
   text "Visible up to"
   number "Visible up to" = "0 m"
   text "Channels"
@@ -95,8 +97,8 @@ panel "Inspector"
   button "Wings and an engine, needs a mass and a collider or a boat"
   section "Ladder" closed
   button "Characters can climb it"
-  section "Rope" closed
-  button "Hangs and swings, needs a character with a body"
+  section "Rope" closed hidden
+  button "Hangs and swings, needs a character with a body" hidden
   section "Light" closed hidden
   button "A lamp that moves with it" hidden
   section "Effect" closed hidden

@@ -54,6 +54,8 @@ panel "Inspector"
   switch "Shadows and reflections" on
   text "Detail of shadows"
   slider "Detail of shadows" = "1"
+  text "Keeps rain and snow off"
+  switch "Keeps rain and snow off" on
   text "Visible up to"
   number "Visible up to" = "0 m"
   text "Channels"
@@ -93,5 +95,5 @@ panel "Inspector"
   button "A lamp that moves with it"
   section "Effect" closed
   button "Sparks, smoke, dust or leaves that move with it, from effects/"
-  section "Fire" closed
-  button "Flames that move with it"
+  section "Fire" closed hidden
+  button "Flames that move with it" hidden
