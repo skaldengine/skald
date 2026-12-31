@@ -24,7 +24,7 @@ pub(super) struct Stage {
     _turn: MutexGuard<'static, ()>,
 }
 
-fn paint(tint: [f32; 3], rough: f32) -> MaterialDesc {
+pub(super) fn paint(tint: [f32; 3], rough: f32) -> MaterialDesc {
     MaterialDesc {
         a: LayerDesc { set: String::new(), tint, rough, metal: 0.0, ..Default::default() },
         ..Default::default()

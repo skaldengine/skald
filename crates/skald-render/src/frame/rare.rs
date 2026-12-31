@@ -12,6 +12,7 @@ pub struct Rare {
     pub contact: bool,
     pub rich: bool,
     pub own_rich: bool,
+    pub fine: bool,
     pub clear: bool,
     pub water: bool,
     pub hair: bool,
@@ -24,18 +25,20 @@ impl Rare {
             decals: any(|d| d.decal.is_some()),
             rich: any(MaterialDesc::may_be_rich),
             own_rich: any(MaterialDesc::may_be_own_rich),
+            fine: any(MaterialDesc::may_be_fine),
             clear: any(|d| d.glass.is_some() || d.veil.is_some()),
             hair: any(|d| d.groom.is_some()),
             ..Self::default()
         }
     }
     fn since(self, old: Self) -> String {
-        let all = |r: Self| [r.decals, r.contact, r.rich, r.own_rich, r.clear, r.water];
+        let all = |r: Self| [r.decals, r.contact, r.rich, r.own_rich, r.fine, r.clear, r.water];
         let words = [
             "decals",
             "[env.contact]",
             "layered materials",
             "shaders of the game on layered materials",
+            "a road or layers that end",
             "glass",
             "water",
         ];
@@ -53,7 +56,7 @@ impl Passes {
         let marked = r.decals || r.contact;
         let mut all: Vec<Pipe> = vec![];
         let Some(p) = &self.rays else { return all.into_iter() };
-        all.extend(p.geometry.rare(marked, r.rich));
+        all.extend(p.geometry.rare(marked, r.rich, r.fine));
         all.extend(p.lighting.rare().filter(|_| r.decals || r.clear));
         all.extend(self.glass.rare().into_iter().filter(|_| r.clear));
         all.extend(self.water.rare().filter(|_| r.water));
@@ -88,6 +91,7 @@ impl Renderer {
             contact: v.env.contact.is_some(),
             rich: res.rich,
             own_rich: res.own_rich,
+            fine: res.fine,
             clear: self.t.as_ref().is_some_and(|t| t.glass.is_some()),
             water: self.passes.water.is_wet(),
             ..Rare::default()
@@ -117,6 +121,11 @@ fn materials_tell_what_a_game_can_show() {
     assert!(of(r#"{"a": {"set": "wall"}, "fabric": {}, "shader": "x"}"#).own_rich);
     assert!(!of(r#"{"a": {"set": ""}, "shader": "x"}"#).own_rich);
     assert!(of(r#"{"a": {"set": "moss"}, "decal": {}}"#).decals);
+    let road =
+        |more: &str| of(&format!(r#"{{"a": {{"set": "tar"}}, "b": {{"set": "lane"}}, "special": "road"{more}}}"#));
+    assert!(road("").fine && !road(r#", "cracks": 0"#).fine && !road(r#", "shader": "x""#).fine);
+    let layer = |far: &str| of(&format!(r#"{{"a": {{"set": "wall"}}, "layers": [{{"a": {{"set": "moss"}}{far}}}]}}"#));
+    assert!(layer(r#", "far": 30"#).fine && !layer("").fine && layer("").rich);
     assert!(of(r#"{"a": {"set": "coat"}, "groom": {}}"#).hair);
 }
 #[test]

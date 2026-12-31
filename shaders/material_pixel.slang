@@ -6,6 +6,7 @@
 
 static bool RICH = false;
 static bool STUCK = true;
+static bool FINE = true;
 static bool SPARE_HIDDEN = false;
 static bool SPARE_SIDE = false;
 static bool SPARE_DRY = false;

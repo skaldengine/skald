@@ -42,7 +42,7 @@ bool is_rich(Scene f, InstanceView i, uint2 seen, uint2 px) {
     Cluster c = slab_drawn(f, mesh(f, i.mesh), seen).c;
     MaterialView m = material(f, i.materials[c.counts >> 16]);
     if ((m.flags & (M_RICH | M_OWN)) != M_RICH) return false;
-    return m.ends <= 0 || !saves(f, T_MATERIALS_SLIM) || layered(f, m.ends, px, front_at(px));
+    return m.ends <= 0 || !saves(f, T_MATERIALS_SLIM) || layered(f, m.ends, front_at(px));
 }
 
 void pixel(uint2 px) {

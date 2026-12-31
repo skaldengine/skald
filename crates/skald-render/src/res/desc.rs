@@ -143,6 +143,10 @@ impl MaterialDesc {
     pub(crate) fn may_be_own_rich(&self) -> bool {
         self.shader.is_some() && self.wants_much()
     }
+    pub(crate) fn may_be_fine(&self) -> bool {
+        let road = self.special == "road" && self.b.is_some() && self.cracks > 0.0;
+        self.shader.is_none() && (road || self.layers.iter().any(|l| l.far > 0.0))
+    }
     fn wants_much(&self) -> bool {
         let layers = [Some(&self.a), self.b.as_ref()].into_iter().flatten();
         let deep = self.special != "terrain" && layers.clone().any(|l| l.depth > 0.0 && !l.uv);

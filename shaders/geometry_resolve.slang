@@ -10,6 +10,13 @@
 void resolve(uint3 id: SV_DispatchThreadID) {
     RICH = false;
     STUCK = false;
+    FINE = false;
+    pixel(id);
+}
+[shader("compute")] [numthreads(8, 8, 1)]
+void resolve_fine(uint3 id: SV_DispatchThreadID) {
+    RICH = false;
+    STUCK = false;
     pixel(id);
 }
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -33,10 +40,11 @@ void resolve_rich_marked(uint3 id: SV_DispatchThreadID) {
 bool layered_at(Material* m, uint2 px) {
     if ((m->flags & M_RICH) == 0) return false;
     if (m->ends <= 0 || !saves(pc.f, T_MATERIALS_SLIM)) return true;
-    return layered(view(pc.f), m->ends, px, T2[pc.level].Load(int3(px, 0)).x);
+    return layered(view(pc.f), m->ends, T2[pc.level].Load(int3(px, 0)).x);
 }
-bool theirs(Instance* i, Cluster c, uint2 px) {
-    return layered_at(pc.f->materials + i->materials[c.counts >> 16], px) != RICH;
+bool theirs(Material* m) {
+    bool rich = (m->flags & M_RICH) != 0;
+    return RICH ? !rich : rich && (!FINE || m->ends <= 0);
 }
 bool owned(Instance* i, Cluster c) {
     return (i->flags & I_OWN) != 0
@@ -92,7 +100,7 @@ void pixel(uint3 id) {
 #ifndef OWN
         if (owned(i, sl.c)) return;
 #endif
-        if (split && theirs(i, sl.c, id.xy)) return;
+        if (split && theirs(f->materials + i->materials[sl.c.counts >> 16])) return;
         [loop]
         for (uint n0 = 0; n0 < 3; n0++) {
             e[n0] = patch_corner(p, grid_corner(n - 1 & 127, n0), now[n0], old[n0]);
@@ -105,7 +113,7 @@ void pixel(uint3 id) {
 #ifndef OWN
         if (owned(i, sl.c)) return;
 #endif
-        if (split && theirs(i, sl.c, id.xy)) return;
+        if (split && theirs(f->materials + i->materials[sl.c.counts >> 16])) return;
         k = slab_tri(m, sl, n - 1 & 127);
         [loop]
         for (uint n0 = 0; n0 < 3; n0++) {
@@ -115,6 +123,10 @@ void pixel(uint3 id) {
             calm[n0] = OWN_FLAT;
 #endif
         }
+    }
+    if (FINE && split) {
+        Material* t = f->materials + i->materials[sl.c.counts >> 16];
+        if (t->ends > 0 && layered_at(t, id.xy) != RICH) return;
     }
     Spread s;
     VOut v = surface_at(f, i, m, sl, c, k, id.xy, e, now, old, s);

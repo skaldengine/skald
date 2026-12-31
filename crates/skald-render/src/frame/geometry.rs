@@ -52,6 +52,7 @@ pub struct Geometry {
     dice: Pipe,
     geo_patch: Pipe,
     resolve: [[Pipe; 2]; 2],
+    slim_fine: Pipe,
     land: [Pipe; 2],
     land_own: Option<[Pipe; 2]>,
     pub soil: Soil,
@@ -61,6 +62,7 @@ pub struct Geometry {
     stuck: Option<Pipe>,
     pub sticky: bool,
     pub rich: bool,
+    pub fine: bool,
     pub marked: bool,
     pub far: Pipes,
     pyramid: Pyramid,
@@ -99,10 +101,12 @@ impl Geometry {
                 [pl.compute(file, "resolve"), pl.later(PipeDesc::compute(file, "resolve_marked"))],
                 ["resolve_rich", "resolve_rich_marked"].map(|e| pl.later(PipeDesc::compute(file, e))),
             ],
+            slim_fine: pl.later(PipeDesc::compute(file, "resolve_fine")),
             land: ["resolve_land", "resolve_land_stuck"].map(|e| pl.later(PipeDesc::compute("land.slang", e))),
             land_own: land_own(pl),
             soil: Soil::default(),
             rich: false,
+            fine: false,
             marked: false,
             own: own(pl),
             own_large: false,
@@ -126,9 +130,10 @@ impl Geometry {
     pub fn has_land(&self, pl: &Pipelines) -> bool {
         pl.made(self.land[0]) || self.land_own.is_some_and(|l| pl.made(l[0]))
     }
-    pub fn rare(&self, marked: bool, rich: bool) -> impl Iterator<Item = Pipe> + use<> {
+    pub fn rare(&self, marked: bool, rich: bool, fine: bool) -> impl Iterator<Item = Pipe> + use<> {
         let [[_, stuck], [large, both]] = self.resolve;
-        [(marked, stuck), (rich, large), (marked && rich, both)].into_iter().filter(|p| p.0).map(|p| p.1)
+        let all = [(marked, stuck), (rich, large), (marked && rich, both), (fine && !marked, self.slim_fine)];
+        all.into_iter().filter(|p| p.0).map(|p| p.1)
     }
     pub fn sleepers(&self, land: bool, r: super::Rare) -> impl Iterator<Item = Pipe> + use<> {
         let large = self.own.filter(|_| r.own_rich || r.decals || r.contact);
@@ -244,7 +249,8 @@ impl Geometry {
             }
             let both = self.rich && stuck.is_none();
             for r in 0..=both as usize {
-                let pipe = stuck.unwrap_or(self.resolve[r][self.marked as usize]);
+                let fine = Some(self.slim_fine).filter(|_| self.fine && !self.marked && r == 0);
+                let pipe = stuck.or(fine).unwrap_or(self.resolve[r][self.marked as usize]);
                 cmd.dispatch_px(pl.get(pipe), &GeoPush { phase: 2 * both as u32, ..deep }, t.res[0], t.res[1]);
             }
             if x.v.land.is_some() {

@@ -64,13 +64,13 @@ impl Renderer {
         };
         let round = self.passes.raster.as_ref().map_or(0.0, |r| r.shadows.figures());
         let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn, round), &hairy, self.n)?;
-        let (rich, own) = {
+        let (rich, fine, own) = {
             part!("own shaders");
-            let rich = self.res.is_rich(things, v);
+            let (rich, fine) = (self.res.is_rich(things, v), self.res.is_fine(things, v));
             let mut grids = self.passes.compute.plan(&self.gpu, v)?;
             let whole = [&t.hdr[cur], &*t.full.ldr].map(|i| [i.w(), i.h()]);
             self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
-            (rich, self.own.build(&self.res, v, things, &grids, self.n))
+            (rich, fine, self.own.build(&self.res, v, things, &grids, self.n))
         };
         let mut lists = std::mem::take(&mut self.lists);
         let has = {
@@ -178,7 +178,7 @@ impl Renderer {
         let p = &mut *self.passes;
         p.weather.fine = self.quality.weather;
         if let Some(g) = p.rays.as_mut().map(|r| &mut r.geometry) {
-            g.rich = rich;
+            (g.rich, g.fine) = (rich, fine);
             g.marked = stuck || v.env.contact.is_some();
             g.mine = own.shown() || fields.own;
             g.own_large = self.res.own_rich || g.marked;

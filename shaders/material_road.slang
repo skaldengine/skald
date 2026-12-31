@@ -32,6 +32,19 @@ float tar_line(float3 n, float3 a, float3 b, float thin, float2 px) {
     float foot = length(px * way) / length(way);
     return stroke(2 * off / (length(g) + sqrt(dot(g, g) + off) + 1e-6), thin, foot * .7);
 }
+float3 tar_slopes(float2 uv, out float3 a, out float3 b) {
+    float3 n = 0;
+    a = b = 0;
+    [loop]
+    for (uint k = 0; k < 3; k++) {
+        float2 p = k < 2 ? uv * TAR_BEND : tar_place(uv, b.x, n.x);
+        float3 next = vnoise_slope(p, k == 0 ? 3 : k == 1 ? 8 : 31);
+        a = b;
+        b = n;
+        n = next;
+    }
+    return n;
+}
 float laid(Scene f, float2 uv, float line_, float along) {
     float streak = vnoise(float3(uv.x * 5.5, uv.y * .035, 41)) * .6 + vnoise(float3(uv.x * 17, uv.y * .08, 43)) * .4;
     return max(saturate(line_ * lerp(.5, 3.4, streak)), rubber(f, uv, along));
@@ -58,13 +71,13 @@ void road(inout Work w, inout VOut v) {
         fresh = smoothstep(max(px.x, .01), -max(px.x, .01), edge) * .8;
         tar = max(tar, stroke(edge, .03, max(px.x, px.y * step(q.x, q.y))) * .9);
     }
-    float cracks = w.m.paint.coat * smoothstep(.5, .3, px.y);
+    float cracks = FINE ? w.m.paint.coat * smoothstep(.5, .3, px.y) : 0;
     if (cracks > 0) cracks *= smoothstep(.50, .66, vnoise(float3(uv * float2(.12, .05), 21)));
     if (cracks > 0) {
         float thin = lerp(.020, .031, smoothstep(.25, .7, spots));
         float2 q = uv * TAR_BEND, p = tar_place(uv, vnoise(float3(q, 3)), vnoise(float3(q, 8)));
         if (tar_near(vnoise(float3(p, 31)), thin, px)) {
-            float3 a = vnoise_slope(q, 3), b = vnoise_slope(q, 8), n = vnoise_slope(tar_place(uv, a.x, b.x), 31);
+            float3 a, b, n = tar_slopes(uv, a, b);
             tar = max(tar, tar_line(n, a, b, thin, px) * cracks * (1 - fresh));
         }
     }

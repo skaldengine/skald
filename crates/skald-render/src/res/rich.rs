@@ -8,7 +8,7 @@ use std::{collections::BTreeMap, sync::Arc};
 #[derive(Default)]
 pub(super) struct Rich {
     at: Option<(u32, u64)>,
-    meshes: Vec<bool>,
+    meshes: Vec<[bool; 2]>,
 }
 const LARGE: u32 = flags::PAINT | flags::FABRIC | flags::GROOM;
 pub(super) fn needs(m: &MaterialGpu) -> bool {
@@ -25,6 +25,10 @@ pub(super) fn mark(m: &mut MaterialGpu) {
     let bare = MaterialGpu { stack_n: 0, ..*m };
     m.ends = if needs(&bare) || needs_own(&bare) { 0.0 } else { m.ends };
 }
+fn is_fine(m: &MaterialGpu) -> bool {
+    let road = flags::ROAD | flags::SECOND;
+    m.flags & (flags::GLASS | OWN) == 0 && (m.ends > 0.0 || m.flags & road == road && m.paint.coat > 0.0)
+}
 fn deep(m: &MaterialGpu) -> bool {
     let on = |l: &LayerGpu, uv: u32| l.pom > 0.0 && m.flags & uv == 0;
     m.flags & flags::TERRAIN == 0 && (on(&m.a, flags::UV_A) || m.flags & flags::SECOND != 0 && on(&m.b, flags::UV_B))
@@ -34,15 +38,19 @@ fn pored(m: &MaterialGpu) -> bool {
 }
 impl Resources {
     pub(crate) fn is_rich(&mut self, things: &[Instance], v: &View) -> bool {
-        if !self.rich {
-            return false;
-        }
+        self.rich && self.shows(0, things, v)
+    }
+    pub(crate) fn is_fine(&mut self, things: &[Instance], v: &View) -> bool {
+        self.fine && self.shows(1, things, v)
+    }
+    fn shows(&mut self, what: usize, things: &[Instance], v: &View) -> bool {
         let at = Some((self.looks, self.moves));
         if self.wearers.at != at {
-            let meshes = self.meshes.iter().map(|m| m.material_names.iter().any(|n| self.wants(n))).collect();
+            let of = |names: &[String]| [0, 1].map(|k| names.iter().any(|n| self.wants(k, n)));
+            let meshes = self.meshes.iter().map(|m| of(&m.material_names)).collect();
             self.wearers = Rich { at, meshes };
         }
-        let mesh = |i: u32| self.wearers.meshes.get(i as usize).is_some_and(|r| *r);
+        let mesh = |i: u32| self.wearers.meshes.get(i as usize).is_some_and(|r| r[what]);
         let fields = v.fields.iter().flat_map(|f| &f.looks.models);
         let plants = v.growth.iter().flat_map(|g| g.sorts.iter().map(|s| &s.model));
         if fields.chain(plants).filter_map(|m| self.mesh_ids.get(m)).any(|i| mesh(*i)) {
@@ -56,7 +64,7 @@ impl Resources {
                     && self.meshes[i as usize]
                         .material_names
                         .iter()
-                        .any(|n| self.wants(p.get(n).filter(|m| self.material_ids.contains_key(*m)).unwrap_or(n)))
+                        .any(|n| self.wants(what, p.get(n).filter(|m| self.material_ids.contains_key(*m)).unwrap_or(n)))
             }
         };
         let far = v.crowd.as_ref().filter(|c| !c.is_empty()).map_or(&[][..], |c| c.dresses());
@@ -64,8 +72,8 @@ impl Resources {
             || any(things, |i| i.paint.is_none() && mesh(i.mesh))
             || painted(things).iter().any(|i| one(i.mesh, &i.paint))
     }
-    fn wants(&self, name: &str) -> bool {
-        self.material_ids.get(name).is_some_and(|i| needs(&self.materials[*i as usize]))
+    fn wants(&self, what: usize, name: &str) -> bool {
+        self.material_ids.get(name).is_some_and(|i| [needs, is_fine][what](&self.materials[*i as usize]))
     }
 }
 
@@ -105,6 +113,19 @@ mod tests {
         };
         assert_eq!([of(0), of(OWN), of(OWN | flags::PLAIN)], [(true, 25.0); 3]);
         assert_eq!([of(flags::PAINT), of(OWN | flags::FABRIC), of(flags::PLAIN)], [(true, 0.0); 3]);
+    }
+    #[test]
+    fn only_tar_over_cracks_and_layers_that_end_need_the_finer_step() {
+        let of = |flags, coat, ends| {
+            let mut m = MaterialGpu { flags, ends, stack_n: (ends > 0.0) as u32, ..MaterialGpu::zeroed() };
+            m.paint.coat = coat;
+            mark(&mut m);
+            is_fine(&m)
+        };
+        let road = flags::ROAD | flags::SECOND;
+        assert!(of(road, 1.0, 0.0) && of(0, 0.0, 25.0));
+        assert!(!of(road, 0.0, 0.0) && !of(flags::ROAD, 1.0, 0.0) && !of(flags::PAINT, 1.0, 25.0));
+        assert!(!of(road | OWN, 1.0, 0.0) && !of(OWN, 0.0, 25.0), "a shader of the game has steps of its own");
     }
     #[test]
     fn only_skin_with_pores_needs_it() {

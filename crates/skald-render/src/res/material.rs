@@ -45,6 +45,7 @@ impl Resources {
         out[..descs.len()].iter_mut().for_each(rich::mark);
         self.rich = out[..descs.len()].iter().any(rich::needs);
         self.own_rich = out[..descs.len()].iter().any(rich::needs_own);
+        self.fine = descs.iter().any(|d| d.1.may_be_fine());
         self.grooms = descs.iter().filter(|d| d.1.groom.is_some()).count();
         self.own.set(own);
         self.materials = out;
