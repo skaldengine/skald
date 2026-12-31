@@ -2,6 +2,7 @@
 #include "common.slang"
 #include "geometry_triangle.slang"
 #include "paint_cover.slang"
+#include "stretched.slang"
 #include "view.slang"
 
 static bool RICH = false;
@@ -54,12 +55,27 @@ void hide(inout Work w, float k, float share, float top = 0) {
 
 bool is_soft(Work w) { return w.sss > (w.special == LEAF * 4 ? 0 : .3); }
 
-float3 stretch(InstanceView i) {
-    return max(float3(length(float3(i.m0.x, i.m1.x, i.m2.x)), length(float3(i.m0.y, i.m1.y, i.m2.y)),
-        length(float3(i.m0.z, i.m1.z, i.m2.z))), 1e-4);
-}
+float3 stretch(InstanceView i) { return stretch(i.m0, i.m1, i.m2); }
 float3 stretch(Work w) {
     return (w.m.flags & M_METRES) != 0 && !given(w.i.skinned) ? stretch(w.i) : 1;
+}
+float3 bring(Work w, float3 g) {
+    if ((w.i.flags & I_STRETCHED) == 0) return carried(w.i.m0, w.i.m1, w.i.m2, g);
+    return along(w.n, carried(w.i.m0, w.i.m1, w.i.m2, g * w.i.scale / stretch(w.i)));
+}
+float3 set_down(Work w, VOut v, float3 r, float3 n, float3 k) {
+    if (given(w.i.skinned)) {
+        float3 rt = normalize(v.rest_t - r * dot(r, v.rest_t)), rb = cross(r, rt);
+        float s3 = v.tangent.w;
+        return normalize(w.t * dot(n, rt) + w.b * s3 * dot(n, rb) + w.n * dot(n, r));
+    }
+    if ((w.i.flags & I_STRETCHED) != 0) {
+        float up = dot(n, r);
+        float3 now = normalize(v.normal), lean = (n - r * up) / stretch(w.i);
+        return normalize(now * up + along(now, carried(w.i.m0, w.i.m1, w.i.m2, lean)));
+    }
+    n /= k;
+    return normalize(carried(w.i.m0, w.i.m1, w.i.m2, n));
 }
 
 struct GOut {

@@ -28,6 +28,7 @@ void own_dab(Frame* f, Decal d, Under u, float3 q, float3 n, float3 dx, float3 d
     p.age = f->time - d.born;
     p.seed = d.seed;
     p.size = 1;
+    p.wide = 1;
     p.at = u.world - u.x * p.local.x - u.y * p.local.y - cross(u.x, u.y) * p.local.z;
     p.ray = u.ray;
     p.rest = float3(dot(x, n), dot(y, n), dot(z, n));

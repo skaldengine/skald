@@ -108,6 +108,7 @@ Instance grown(Scene e, FieldView f, Copy s, Copy old, Kind kind, float shrink, 
     i.lod_bias = kind.lod_bias;
     i.dissolve = -flat_;
     if (flat_ > 0) i.flags |= I_HOLES;
+    if (abs(s.girth - 1) > .01) i.flags |= I_STRETCHED;
     i.materials = m.materials;
     i.origin = 0;
     i.rt_first = 0;

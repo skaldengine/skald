@@ -4,6 +4,7 @@ Needs slangc and a C++ compiler, no graphics card. What is computed stands in sc
 import argparse, sys
 
 from shader_host import STEPS, numbers
+from shader_normals import normals
 
 COVERS = [f"{cover} in {place} surroundings" for cover in ("dirt", "film", "steel") for place in ("dark", "bright")]
 ROWS = ("houses without a gap", "a gap between two houses", "the end of the row", "houses behind the river")
@@ -59,8 +60,7 @@ TURF = (
     "a thick meadow",
     "litter that lies flat",
     "a few blades",
-    "a meadow with paints = 0.5",
-    "a meadow with paints = 0",
+    *(f"a meadow with paints = {share}" for share in (0.5, 0)),
 )
 
 
@@ -295,6 +295,6 @@ def shelter():
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
     faults = paint() + water() + turf() + trees() + leaves() + cards() + sun() + road()
-    faults += mirror() + ride() + edge() + mist() + shelter()
+    faults += mirror() + ride() + edge() + mist() + shelter() + normals()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

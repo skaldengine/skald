@@ -139,8 +139,8 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
         basis(p.normal, p.tangent, p.across);
         p.dwx = p.tangent * px;
         p.dwy = p.across * px;
-        p.dlx = mul(transpose(p.turn), p.dwx) / max(p.size, 1e-6);
-        p.dly = mul(transpose(p.turn), p.dwy) / max(p.size, 1e-6);
+        p.dlx = mul(transpose(p.turn), p.dwx) / p.wide;
+        p.dly = mul(transpose(p.turn), p.dwy) / p.wide;
         p.dux = ux;
         p.duy = uy;
         if (o.nr != 0 && own_hole_of(f, o.nr, o.now, p)) dropped = true;

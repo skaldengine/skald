@@ -33,13 +33,20 @@ void decals_flat(Scene f, Instance* i, float3 p, float3 n, float3 lp, float3 ln,
     float3 t, b;
     uint own = i.flags >> 16 & 31;
     if (own > 0) {
+        bool wide = (i.flags & I_STRETCHED) != 0;
+        float k = wide ? px : px / max(i.scale, 1e-4);
+        if (wide) {
+            lp = p;
+            ln = xform_n(i.m0, i.m1, i.m2, ln);
+        }
         basis(ln, t, b);
-        float k = px / max(i.scale, 1e-4);
         for (uint j = 0; j < own; j++) {
+            Decal d = i.decals[j];
+            if (wide) d = in_world(d, i.m0, i.m1, i.m2);
 #ifdef OWN_DECALS
-            under_ray(f, i, i.decals[j], p, n, px);
+            under_ray(f, wide ? nullptr : i, d, p, n, px);
 #endif
-            if (dab(f, i.decals[j], lp, ln, t * k, b * k, o)) press(s, o, i.decals[j]);
+            if (dab(f, d, lp, ln, t * k, b * k, o)) press(s, o, d);
         }
     }
     if (f.decals_n == 0 || given(i.skinned)) return;

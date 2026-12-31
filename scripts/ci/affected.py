@@ -9,6 +9,7 @@ SHADERS = (
     "scripts/check_shaders.sh",
     "scripts/shader_numbers.py",
     "scripts/numbers/",
+    "scripts/shader_normals.py",
     "scripts/setup.sh",
     ".github/workflows/fast.yml",
 )

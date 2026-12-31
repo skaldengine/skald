@@ -8,7 +8,7 @@ use crate::{
     frame::{Found, Look, One, Rays, See, rough, see},
     gpu_types::{InstanceGpu, rows},
     own::{self, Owned},
-    view::{I_MOVED, I_UNSEEN},
+    view::{I_MOVED, I_UNSEEN, stretched},
 };
 use glam::{Mat4, Vec3};
 use std::{cell::RefCell, mem::swap};
@@ -212,7 +212,7 @@ impl Patch {
                 m: rows(&x),
                 p: rows(&x),
                 mesh,
-                flags: flags | I_UNSEEN,
+                flags: flags | I_UNSEEN | stretched(&x),
                 channels: 1,
                 scale,
                 snow: (s.snow * (0.55 + 0.6 * c.variation())).max(s.least),
