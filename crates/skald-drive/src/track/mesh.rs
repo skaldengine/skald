@@ -1,3 +1,5 @@
+mod shoulder;
+
 use super::{
     line::Line,
     road::{Road, Station},
@@ -26,7 +28,12 @@ impl Piece {
         self.pos.len() as u32 - 1
     }
     pub fn quad(&mut self, a: u32, b: u32, c: u32, d: u32) {
-        self.index.extend([a, b, c, a, c, d]);
+        for t in [[a, b, c], [a, c, d]] {
+            let [p, q, r] = t.map(|i| self.pos[i as usize]);
+            if p != q && q != r && r != p {
+                self.index.extend(t);
+            }
+        }
     }
     fn sew(&mut self, a: u32, b: u32, n: u32) {
         (0..n - 1).for_each(|i| self.quad(a + i, a + i + 1, b + i + 1, b + i));
@@ -80,6 +87,16 @@ impl Maker<'_> {
             }
         }
         out.push(r.len);
+        let ends = self.kerb_ends();
+        let near = |s: f32| {
+            let i = ends.partition_point(|e| *e < s);
+            ends[i.max(1) - 1..].iter().take(2).any(|e| (e - s).abs() < 0.15)
+        };
+        if !ends.is_empty() {
+            out.retain(|s| *s <= 0.0 || *s >= r.len || !near(*s));
+            out.extend(&ends);
+            out.sort_by(f32::total_cmp);
+        }
         out
     }
     fn at(&self, s: f32) -> (Station, f32) {
@@ -112,10 +129,7 @@ impl Maker<'_> {
             let mut xs: Vec<f32> = edge.iter().map(|e| -e).collect();
             xs.extend((1..inner).map(|k| end * (2.0 * k as f32 / inner as f32 - 1.0)));
             xs.extend(edge.iter().rev());
-            let at = |x: f32| {
-                let p = Vec2::new(c.p.x, c.p.z) + c.right() * x;
-                Vec3::new(p.x, c.p.y - x * c.bank, p.y)
-            };
+            let at = |x: f32| across(&c, x);
             let road = self.piece("road");
             let first = road.pos.len() as u32;
             xs.iter().for_each(|x| _ = road.corner(at(*x), n, Vec2::new(*x, *s), mix(*x)));
@@ -136,57 +150,6 @@ impl Maker<'_> {
                     }
                 }
             }
-        }
-    }
-    fn verges(&mut self, rows: &[f32]) {
-        const PARTS: usize = 9;
-        let r = self.r;
-        for side in 0..2 {
-            let sign = if side == 0 { -1.0 } else { 1.0 };
-            let mut last: Option<(Vec<Vec3>, f32)> = None;
-            for s in rows {
-                let (c, t) = self.at(*s);
-                let mut row: Vec<Vec3> = (0..PARTS)
-                    .map(|k| {
-                        let x = (k as f32 / (PARTS - 1) as f32).powf(1.3) * c.out[side];
-                        let mut p = r.point(t, sign * (c.half + x));
-                        if c.kerb[side] > 0 && x < r.kerbs[c.kerb[side] as usize - 1].desc.width + 0.1 {
-                            p.y = c.p.y - sign * (c.half + x) * c.bank - 0.06 - 0.035 * x;
-                        }
-                        p
-                    })
-                    .collect();
-                row[0].y -= 0.004;
-                let out = c.right() * sign;
-                row.push(row[PARTS - 1] + Vec3::new(out.x * 0.7, -0.6, out.y * 0.7));
-                if let Some((before, from)) = last.take() {
-                    self.strip(&before, &row, side, from, *s, t);
-                }
-                last = Some((row, *s));
-            }
-        }
-    }
-    fn strip(&mut self, a: &[Vec3], b: &[Vec3], side: usize, from: f32, to: f32, t: f32) {
-        let (r, line) = (self.r, self.line);
-        let half = r.at(t).half;
-        let mut up = Vec3::Y;
-        for k in 0..a.len() - 1 {
-            let mid = (b[k] + b[k + 1]) * 0.5;
-            let c = r.at(t);
-            let e = (Vec2::new(mid.x - c.p.x, mid.z - c.p.z).dot(c.right())).abs() - half;
-            let on = |p: &&super::road::Patch| {
-                p.side == side && e >= p.gap && e < p.gap + p.width && r.within(t, p.from, p.to)
-            };
-            let slot = r.patches.iter().find(on).map_or("verge".into(), |p| format!("surface:{}", p.surface));
-            let n = (b[k] - a[k]).cross(a[k + 1] - a[k]).normalize_or(Vec3::Y);
-            let n = if n.y < 0.0 { -n } else { n };
-            let n = if k + 2 == a.len() { up } else { n };
-            up = n;
-            let p = self.piece(&slot);
-            let q = |p: Vec3| Vec2::new(p.x, p.z);
-            let v = [(a[k], from), (a[k + 1], from), (b[k + 1], to), (b[k], to)];
-            let v = v.map(|(x, s)| p.corner(x, n, q(x), worn(r, line, side, s, q(x))));
-            if side == 1 { p.quad(v[0], v[1], v[2], v[3]) } else { p.quad(v[3], v[2], v[1], v[0]) }
         }
     }
     fn kerbs(&mut self) {
@@ -258,13 +221,7 @@ impl Maker<'_> {
         }
     }
 }
-fn worn(r: &Road, line: &Line, side: usize, s: f32, p: Vec2) -> f32 {
-    let s = if r.desc.closed && s >= r.len { 0.0 } else { s };
-    let (c, sign) = (r.at(s), if side == 0 { -1.0 } else { 1.0 });
-    let x = (p - Vec2::new(c.p.x, c.p.z)).dot(c.right()).abs() - c.half;
-    let room = c.half - sign * line.read(&line.t, s);
-    let wide = 1.0 - crate::smooth(1.2, 3.4, room);
-    let uneven = 0.5 + 0.28 * (p.x * 0.9 + p.y * 0.37).sin() + 0.22 * (p.y * 0.61 - p.x * 0.23).sin();
-    let reach = 0.25 + 0.5 * uneven + 1.9 * wide;
-    (0.35 + 0.35 * uneven + 0.5 * wide) * (1.0 - x / reach).clamp(0.0, 1.0).sqrt()
+fn across(c: &Station, x: f32) -> Vec3 {
+    let p = Vec2::new(c.p.x, c.p.z) + c.right() * x;
+    Vec3::new(p.x, c.p.y - x * c.bank, p.y)
 }
