@@ -646,6 +646,7 @@ A picture without such a material pays nothing: the ray has a program of its own
 | `Material 'x': sticker keeps a thin part in front of the surface behind it. …` | `sticker` stands beside `relief`, `glass` or `veil` | A material of its own for the thin part |
 | `Material 'x': cracks = 2 does not work, it goes from 0 (no tar over the cracks of a road) to 1 (black lines)` | It is a share, not a number of cracks | `cracks = 1` for all of it |
 | A road has too many black lines, or should look new | They are tar over cracks | `cracks = 0.4` in the material with `special = "road"`, 0 for none. The seams between lanes and around patches stay |
+| Dark spots of a model turn black in the evening, colour view shows nothing | Red of its vertex colours is [occlusion](architecture.md#skraw-source-mesh), and a low sun does not reach what lies deep | Set red to 1 there, darken with blue or with the colour of the material |
 | A badge or a strip flickers or disappears further away | The surface behind it gets coarser and rises above it | [`sticker = true`](#parts-close-above-a-surface) in the material of the part |
 | The stone is a mirror, or black like metal | A layer with `set = ""` has `metal = 1` by default | `metal = 0` |
 | A layer does not appear | One condition is never true: they are multiplied. `edge` needs rounded edges, `picture` a `_mask.png`, colours need vertex colours, `wet` and `snow` weather | Remove one after the other until it shows |
