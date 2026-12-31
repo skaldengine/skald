@@ -4,6 +4,7 @@ use super::{
     real_shaders,
     scenes::{fill, flat},
     shapes::face,
+    ship::{comes_along, shipped},
     stage::Stage,
     state::state,
 };
@@ -228,11 +229,13 @@ fn every_card_draws_everything_in_every_way() -> Result<()> {
     let played = ["uhd", "hd620", "gtx1060"].map(|card| (Host::Plays(card), None));
     let ways = WAYS.map(|way| (Host::Intel, Some(way)));
     let (mut made, mut used, mut wrong) = (BTreeSet::new(), BTreeSet::new(), vec![]);
+    let shipped = shipped()?;
     for (host, way) in played.into_iter().chain(ways) {
         let mut s = everywhere(Stage::on(host, way)?)?;
         if let Err(e) = try_all(&mut s) {
             wrong.push(format!("{host:?} with menus {:?}, {e:#}", s.r.gpu.menus()));
         }
+        comes_along(&s, shipped)?;
         let [new, old] = idle();
         made.extend(new);
         used.extend(old);
@@ -245,12 +248,14 @@ fn every_card_draws_everything_in_every_way() -> Result<()> {
 #[test]
 fn every_number_leads_a_shader_to_a_picture() -> Result<()> {
     let Some(shaders) = real_shaders() else { return Ok(()) };
+    let shipped = shipped()?;
     let mut wrong = vec![];
     for host in [Host::Plays("uhd"), Host::Strong] {
         let mut s = everywhere(Stage::real(host, shaders.clone())?)?;
         if let Err(e) = try_all(&mut s).and_then(|()| s.right()) {
             wrong.push(format!("{host:?}, {e:#}"));
         }
+        comes_along(&s, shipped)?;
         let s = state();
         let read: BTreeMap<_, _> = s.read.values().map(|r| (&r.name, r.count())).collect();
         let [all, lost] = read.values().fold([0; 2], |a, b| [a[0] + b[0], a[1] + b[1]]);

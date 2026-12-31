@@ -109,6 +109,10 @@ def main():
         info.write_text('version = "1.2.3-beta"\n' + info.read_text("utf8"), "utf8")
         go("check")
         go("test")
+        go("build")
+        late = sorted(f.name for f in (work / "probe/cache/shaders").glob("*.spv") if not f.name.startswith("own_"))
+        if late:
+            sys.exit(f"The engine came without these shaders and compiled them itself: {late}")
         known = {"skald-server-linux-x86_64": "linux", "skald-server-linux-aarch64": "linux-arm"}
         server(work, env, skald, [n for f, n in known.items() if (home.parent / "player" / f).is_file()])
         if "--no-gpu" not in sys.argv:
@@ -117,7 +121,6 @@ def main():
             (work / "probe/cache/steps.json").write_text(json.dumps(EDITOR), "utf8")
             go("edit", "--script", "cache/steps.json", "--shot", "cache/editor.png")
             go("build", at=work / "arena")
-            go("build")
             (dist,) = (work / "probe/dist").iterdir()
             go("pack", "check", dist)
             (game,) = [p for p in dist.iterdir() if p.suffix == EXE and p.name != "skald.pack"]

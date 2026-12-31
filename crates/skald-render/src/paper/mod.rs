@@ -25,6 +25,8 @@ mod scenes;
 #[cfg(test)]
 mod shapes;
 #[cfg(test)]
+mod ship;
+#[cfg(test)]
 mod stage;
 #[cfg_attr(not(test), allow(dead_code))]
 mod state;
