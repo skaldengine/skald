@@ -212,7 +212,7 @@ void surface(inout Surface s, Point p, Values v) {
 
 | Field of `p` | Meaning |
 |---|---|
-| `rubber` | 0 to 1: how much rubber lies here, the dark line of `[lines] rubber` and the marks of tyres that lock, spin and slide |
+| `rubber` | 0 to 1: how much rubber lies here, the dark line of `[lines] rubber` and the marks of tyres that lock, spin and slide. A locked wheel leaves 0.5 to 0.6 in one pass, at most about 0.8 after many. Light slip leaves less than 0.02 and never more than about 0.35 |
 | `dry` | 0 to 1: how dry the cars have driven this place on a wet road. 0 while the road is dry anyway |
 | `uv` | Metres: x across the road from its middle, y along it |
 

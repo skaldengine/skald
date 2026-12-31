@@ -55,7 +55,7 @@ pub use probe::{NOTHING, Seen};
 pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling, Vision};
 pub use renderer::{Renderer, show};
 pub use res::*;
-pub use rubber::Rubber;
+pub use rubber::{Rubber, Skid};
 pub use sides::Side;
 pub use skald_gpu::LOAD;
 pub use snapshot::Snapshot;
