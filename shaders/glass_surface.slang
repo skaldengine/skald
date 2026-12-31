@@ -2,11 +2,12 @@
 #include "decals_flat.slang"
 #include "glass_light.slang"
 #include "glass_rain.slang"
+#include "glass_ties.slang"
 #include "glass_types.slang"
 #include "scene_rays.slang"
 
 struct Next {
-    bool any, clear;
+    bool any, clear, front;
     float t;
     uint id, prim;
     uint body;
@@ -18,14 +19,14 @@ bool is_glass(Frame* f, uint id, uint prim) {
     if ((i->flags & I_CLEAR) != 0) return true;
     return (f->materials[i->materials[ray_tri(i, f->meshes + i->mesh, prim).w]].flags & M_GLASS) != 0;
 }
-Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid, uint mask = 0xff) {
+Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid, uint mask, Ties ties) {
     Next r = {};
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc y;
     y.Origin = o;
     y.Direction = d;
-    y.TMin = tmin;
-    y.TMax = max(tmax, tmin);
+    y.TMin = solid ? max(tmin, ties.until) : tmin;
+    y.TMax = max(tmax, y.TMin);
     if (solid)
         q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 129, y);
     else
@@ -34,6 +35,9 @@ Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid, uint
         if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
         uint id = q.CandidateInstanceID(), prim = q.CandidatePrimitiveIndex();
         float2 bc = q.CandidateTriangleBarycentrics();
+        if (q.CandidateTriangleRayT() < ties.until
+            && (!is_glass(f, id, prim) || ties.counted(id, prim, q.CandidateTriangleFrontFace(), bc)))
+            continue;
         if (is_glass(f, id, prim) || solid_at(f, id, prim, bc) && !slips(f, id, bc))
             q.CommitNonOpaqueTriangleHit();
     }
@@ -46,7 +50,12 @@ Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid, uint
     r.prim = q.CommittedPrimitiveIndex();
     r.bc = q.CommittedTriangleBarycentrics();
     r.clear = is_glass(f, r.id, r.prim);
+    r.front = q.CommittedTriangleFrontFace();
     return r;
+}
+Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid) {
+    Ties none = {};
+    return next(f, o, d, tmin, tmax, solid, 0xff, none);
 }
 
 struct Side {

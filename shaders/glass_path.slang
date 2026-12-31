@@ -14,6 +14,7 @@ struct Walk {
     bool done;
     float3 fan[2];
     bool fanned;
+    Ties ties;
     Sight r;
 
     float3 colours(float3 c, float t, bool sky, bool bare) {
@@ -198,10 +199,10 @@ struct Walk {
             p = pictured(f, o, d, max(tmax - gone, .1), dull ? .012 + cone : .012, !dull);
         uint mask = r.bent ? 0xff : SHOWN;
         Next h = {};
-        if (first > 0) h = next(f, o, d, tmin, first, false, mask);
+        if (first > 0) h = next(f, o, d, tmin, first, false, mask, ties);
         if (!h.any && !(p.any && dull)) {
             float far = p.any ? min(p.t * .999, 300) : r.bent ? 300 : max(tmax - gone, 0);
-            h = next(f, o, d, tmin, far, r.bent && !p.any, mask);
+            h = next(f, o, d, tmin, far, r.bent && !p.any, mask, ties);
         }
         if (m != 0) {
             uint2 e = in_.e[m - 1];
@@ -218,9 +219,11 @@ struct Walk {
             end(h);
             return;
         }
+        bool tied = h.t < ties.until;
+        ties.until = 0;
         gone += h.t;
         Side a = face_at(f, h, o, d, gone * px, !(r.any && r.bent && saves(f, T_GLASS_DETAIL)));
-        float3 din = d, past = a.p + d * (1e-4 + gone * 2e-6), on = a.p - d * (2e-4 + gone * 1e-5);
+        float3 din = d, past = a.p + d * gap_at(gone), on = a.p - d * (2e-4 + gone * 1e-5);
         if (a.keep < 1 && a.g.kind == G_SOLID && zap > a.keep) {
             o = past;
             return;
@@ -234,6 +237,12 @@ struct Walk {
         if (a.g.kind == G_VEIL) {
             veiled(a, h);
             o = past;
+            if (ties.count(h.id, h.prim, h.front, tied)) {
+                float gap = gap_at(gone);
+                o = a.p - d * gap;
+                gone -= gap;
+                ties.until = gap * 2;
+            }
             return;
         }
         float cover = (1 - (1 - a.lead) * (1 - a.dirt.x * .8)) * a.keep, c = saturate(-dot(d, a.n));
