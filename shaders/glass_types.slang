@@ -24,6 +24,7 @@ struct Set {
     uint drift, pad;
     Tiles* tiles;
     uint* grid;
+    Tiles* plain;
 };
 struct Push {
     Frame* f;
@@ -40,4 +41,9 @@ struct Push {
 };
 [[vk::push_constant]] Push pc;
 
+void put(Tiles* to, uint2 tile) {
+    uint at;
+    InterlockedAdd(to->args[0], 1, at);
+    (&to->list[0])[at] = tile.x | tile.y << 16;
+}
 float3 ahead(Frame* f) { return -float3(f->view[2].xyz); }

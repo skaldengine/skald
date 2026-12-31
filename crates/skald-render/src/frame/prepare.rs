@@ -166,6 +166,7 @@ impl Renderer {
             data.hair = r.hair.plan(&self.gpu, cmd, &self.res, (v, things, &skins), &eye, self.live)?;
         }
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
+        self.passes.glass.choose(&mut self.pipelines, self.live, data.off())?;
 
         let far = self.portraits.far(cmd, self.fields.near.sight());
         if self.passes.raster.is_some() {

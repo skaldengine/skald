@@ -3,7 +3,7 @@ mod scan;
 
 pub use scan::{Seen, scan};
 
-use super::{Ctx, RayImages, fog::Fog, mips::mips, pipes::F16};
+use super::{Ctx, GLASS_PLAIN, RayImages, fog::Fog, mips::mips, pipes::F16};
 use crate::gpu_types::FrameGpu;
 use anyhow::Result;
 use beams::Beams;
@@ -17,17 +17,20 @@ pub struct Images {
     tint: [Image; 2],
     glow: [Image; 2],
     tiles: Buffer,
+    plain: u64,
 }
 impl Images {
     pub fn new(g: &Gpu, w: u32, h: u32) -> Result<Self> {
         let sto = |n: &str, f| g.image(&ImageDesc::d2(n, f, w, h).storage());
+        let list = (16 + 4 * w.div_ceil(8) as u64 * h.div_ceil(8) as u64).next_multiple_of(16);
         Ok(Self {
             back: g.image(&ImageDesc::d2("glass back", F16, w, h).mips(7).storage())?,
             near: sto("glass depth", vk::Format::R32_SFLOAT)?,
             mask: sto("glass mask", vk::Format::R8_UNORM)?,
             tint: [sto("glass tint", vk::Format::R8G8B8A8_UNORM)?, sto("glass tint", vk::Format::R8G8B8A8_UNORM)?],
             glow: [sto("glass glow", F16)?, sto("glass glow", F16)?],
-            tiles: g.gpu_buffer("glass tiles", 16 + 4 * w.div_ceil(8) as u64 * h.div_ceil(8) as u64)?,
+            tiles: g.gpu_buffer("glass tiles", 2 * list)?,
+            plain: list,
         })
     }
     pub fn free(self, g: &Gpu) {
@@ -66,6 +69,7 @@ struct Set {
     pad: u32,
     tiles: u64,
     grid: u64,
+    plain: u64,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -88,12 +92,14 @@ struct Push {
 pub struct Glass {
     find: Pipe,
     shade: Pipe,
+    panes: Pipe,
     tint: Pipe,
     beams: Beams,
     seen: Seen,
     lasting: bool,
     stuck: bool,
     grid: u64,
+    plain: bool,
 }
 impl Glass {
     pub fn new(pl: &mut Pipelines) -> Self {
@@ -101,12 +107,14 @@ impl Glass {
         Self {
             find: pl.compute(file, "find"),
             shade: pl.later(PipeDesc::compute(file, "shade_glass")),
+            panes: pl.later(PipeDesc::compute("glass_panes.slang", "shade_panes")),
             tint: pl.compute(file, "tint"),
             beams: Beams::new(pl),
             seen: Seen::default(),
             lasting: false,
             stuck: false,
             grid: 0,
+            plain: false,
         }
     }
     pub fn rare(&self) -> [Pipe; 2] {
@@ -132,6 +140,16 @@ impl Glass {
         if self.seen.lo.is_some() {
             (d.glass_depth, d.glass_mask) = (im.near.tex, im.mask.tex);
         }
+    }
+    pub fn choose(&mut self, pl: &mut Pipelines, live: bool, off: u64) -> Result<()> {
+        let want = self.seen.panes && self.seen.lo.is_some() && off & GLASS_PLAIN == 0;
+        match (want, live) {
+            (true, true) => pl.beside([self.panes].into_iter()),
+            (true, false) => pl.wake(|| "thin panes".into(), [self.panes].into_iter())?,
+            _ => {}
+        }
+        self.plain = want && pl.made(self.panes);
+        Ok(())
     }
     pub fn marks(&self) -> bool {
         self.stuck || self.seen.n > 0
@@ -200,12 +218,19 @@ impl Glass {
         mips(cmd, &im.back);
         cmd.sampled(&[&im.back, &im.near, &t.depth[x.cur], &im.glow[x.old]]);
         cmd.storage(&[hdr, &t.motion, &im.mask, &t.mask, &im.glow[x.cur]]);
+        if self.plain {
+            cmd.dispatch_indirect(x.pl.get(self.panes), &p, &im.tiles, im.plain);
+            cmd.barrier();
+        }
         cmd.dispatch_indirect(x.pl.get(self.shade), &p, &im.tiles, 0);
     }
     fn find(&self, cmd: &Cmd, x: &Ctx, im: &Images, p: Push) {
         let Some((lo, hi)) = self.seen.lo.zip(self.seen.hi) else { return };
         cmd.barrier();
         cmd.upload(&im.tiles, 0, &[0u32, 1, 1, 0]);
+        if self.plain {
+            cmd.upload(&im.tiles, im.plain, &[0u32, 1, 1, 0]);
+        }
         cmd.barrier();
         cmd.storage(&[&im.near]);
         cmd.dispatch_px(x.pl.get(self.find), &Push { lo, hi, ..p }, x.t.res[0], x.t.res[1]);
@@ -241,6 +266,7 @@ impl Glass {
             pad: 0,
             tiles: im.tiles.addr,
             grid: self.grid,
+            plain: if self.plain { im.tiles.addr + im.plain } else { 0 },
         }
     }
 }

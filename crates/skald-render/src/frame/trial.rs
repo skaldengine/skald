@@ -34,7 +34,8 @@ pub const WATER_UNSEEN: u64 = 1 << 17;
 pub const TRACKS_MARKS: u64 = 1 << 32;
 pub const GEOMETRY_ORDER: u64 = 1 << 37;
 pub const LIGHT_LEAVES: u64 = 1 << 39;
-pub const SAVINGS: [Saving; 31] = [
+pub const GLASS_PLAIN: u64 = 1 << 42;
+pub const SAVINGS: [Saving; 32] = [
     saving(
         DENOISE_GROUP.trailing_zeros(),
         "denoise_group",
@@ -94,6 +95,11 @@ pub const SAVINGS: [Saving; 31] = [
     saving(29, "glass_rest", "calm light in murky glass is asked every fourth frame, not every second"),
     saving(30, "glass_mirror", "weak mirror images leave out glass between the surface and what is close"),
     saving(41, "glass_unseen", "a veil that is clear at a pixel is passed over by the search and never drawn there"),
+    saving(
+        GLASS_PLAIN.trailing_zeros(),
+        "glass_plain",
+        "where nothing but thin panes lies, a small program without bodies and veils draws them",
+    ),
 ];
 pub fn all_savings() -> u64 {
     savings_of("")
@@ -127,7 +133,7 @@ mod tests {
             assert!(text.contains(&line), "{line}");
         }
         assert_eq!(all_savings().count_ones() as usize, SAVINGS.len());
-        assert_eq!(savings_of("glass").count_ones(), 12);
+        assert_eq!(savings_of("glass").count_ones(), 13);
         let causes = T_LEAVES | T_WIND | T_FOAM | T_SPREAD | T_JUMP | T_LIFT | T_SHINE | T_FRESH | T_FAR;
         assert_eq!(all_savings() & causes, 0);
     }

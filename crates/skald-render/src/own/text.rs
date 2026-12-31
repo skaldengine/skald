@@ -4,7 +4,7 @@ mod game;
 use super::{
     Does, OwnShader, Shelf,
     parse::asks_road,
-    part::{GLASS, Part, RAYS, VEILS},
+    part::{GLASS, PANES, Part, RAYS, VEILS},
     prove::CHECK,
 };
 use anyhow::Result;
@@ -66,6 +66,8 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
         own.made.insert(format!("own_{GLASS}"), twin(Part::Glass, GLASS));
         let all = if rays { vec![GLASS.into()] } else { VEILS.map(|e| format!("{GLASS}:{e}")).to_vec() };
         own.twins.extend(all.into_iter().map(|f| (f, format!("own_{GLASS}"))));
+        own.made.insert(format!("own_{PANES}"), twin(Part::Glass, PANES));
+        own.twins.insert(PANES.into(), format!("own_{PANES}"));
     }
     if rays || wet {
         let of = if rays {

@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-const LONG: [(&str, f32); 17] = [
+const LONG: [(&str, f32); 18] = [
     ("shade_glass", 400.0),
     ("lighting_clear", 325.0),
     ("lighting_sparse_clear", 325.0),
@@ -8,6 +8,7 @@ const LONG: [(&str, f32); 17] = [
     ("lighting", 245.0),
     ("lighting_sparse", 245.0),
     ("lighting_many", 245.0),
+    ("shade_panes", 215.0),
     ("volume_update", 145.0),
     ("resolve_rich_marked", 130.0),
     ("cache_update", 125.0),

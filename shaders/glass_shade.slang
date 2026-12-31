@@ -4,6 +4,9 @@
 #include "glass_find.slang"
 #include "glass_path.slang"
 #include "glass_share.slang"
+#ifdef PANES
+#include "glass_through.slang"
+#endif
 
 float4 fog_to(Frame* f, float2 uv, uint2 px, float3 d, float z, float t) {
     float4 c = fog_within(f, pc.s->fog, uv, px, z);
@@ -101,6 +104,9 @@ Cast look(Frame* f, int2 px, float z) {
     lo = max(lo, t * .9999 - .0001);
     HAZE = fog_to(f, uv, px, d, z, t);
     uint s = seed_of(px, f->number, 11);
+#ifdef PANES
+    Sight r = through_panes(f, uv, d, lo, t * 1.0001 + .0002, hi, s);
+#else
     float zap = blue2(f, px, 13).x;
     Sight r = {};
     [loop] for (uint k = 0; k < 3; k++) {
@@ -112,6 +118,7 @@ Cast look(Frame* f, int2 px, float z) {
         else r.c.b = w.c.b;
         if (!r.any || !r.bent || r.first.g.dispersion <= 0 || saves(f, T_GLASS_COLOURS)) break;
     }
+#endif
     if (!r.any) return o;
     if (lum(r.shine.w) > .001) r.c += glints(f, r.shine, s);
     float2 u = blue2(f, px, 14), way = motion_of(f, uv, r.first.prev);
@@ -176,7 +183,12 @@ void shade_glass(uint3 g: SV_GroupID, uint k: SV_GroupIndex) {
     Frame* f = pc.f;
     PREV_HDR = pc.s->prev_hdr;
     PREV_DEPTH = pc.s->prev_depth;
+#ifdef PANES
+    uint t = (&pc.s->plain->list[0])[g.x];
+    if (k == 0) OTHERS = 0;
+#else
     uint t = (&pc.s->tiles->list[0])[g.x];
+#endif
     int2 base = int2(t & 0xffff, t >> 16) * 8, at = int2(k & 7, k >> 3), px = base + at;
     bool here = all(float2(px) < f->res), every2 = saves(f, T_GLASS_HALF), pack = saves(f, T_GLASS_PACK);
     float z = here ? T2[pc.s->near].Load(int3(px, 0)).x : 0;
@@ -185,6 +197,9 @@ void shade_glass(uint3 g: SV_GroupID, uint k: SV_GroupIndex) {
     CAST[k].kind = 0;
     [loop] for (uint turn = 0; turn < (every2 ? 2u : 1u); turn++) {
         bool want = z > 0 && (!every2 || ((at.x + at.y + f->number) & 1) == turn);
+#ifdef PANES
+        if (turn == 1 && OTHERS != 0) want = false;
+#endif
         LIST[k] = NOBODY;
         if (k == 0) COUNT = 0;
         GroupMemoryBarrierWithGroupSync();
@@ -215,4 +230,7 @@ void shade_glass(uint3 g: SV_GroupID, uint k: SV_GroupIndex) {
         }
         GroupMemoryBarrierWithGroupSync();
     }
+#ifdef PANES
+    if (k == 0 && OTHERS != 0) put(pc.s->tiles, uint2(t & 0xffff, t >> 16));
+#endif
 }
