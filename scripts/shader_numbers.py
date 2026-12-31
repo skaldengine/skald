@@ -31,6 +31,7 @@ SUNS = (
     "haze, fog = 0 to 0.003",
 )
 CRACKS = ("tar over a crack", "tar where the noise is flat", "tar over a crack far away")
+MIRRORS = ("a mirror image at rest", "a mirror image at walking pace", "a mirror image at 60 km/h")
 TURF = (
     "a thick meadow",
     "litter that lies flat",
@@ -239,8 +240,24 @@ def road():
     return wrong
 
 
+def mirror():
+    wrong = []
+    for name, row in zip(MIRRORS, numbers("mirror", len(MIRRORS))):
+        noisy, even = [r[0] for r in row], [r[1] for r in row]
+        print(f"{name:29}", *(f"{p} %: {noisy[p]:.0%} ({even[p]:.0%})" for p in (0, 10, 18, 25, 35, 50, 100)))
+        if name == MIRRORS[0]:
+            if max(noisy + even) > 0:
+                wrong.append(f"{name}: what was remembered is given up although nothing moves")
+            continue
+        if max(noisy[2:19]) > 0:
+            wrong.append(f"{name}: the noise of single rays counts as another image")
+        if min(noisy[50:] + even[5:]) < 0.99:
+            wrong.append(f"{name}: an image that has gone is still remembered")
+    return wrong
+
+
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    faults = paint() + water() + turf() + trees() + leaves() + sun() + road()
+    faults = paint() + water() + turf() + trees() + leaves() + sun() + road() + mirror()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

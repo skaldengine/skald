@@ -143,7 +143,7 @@ void temporal(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint3 at: S
     }
     float n = 0;
     float2 mo = float2(lum(d), sq(lum(d)));
-    float brief = lum(dm), spread = dv;
+    float brief = lum(dm), spread = dv, wide = sq(lum(ss)), fresh = 0;
     if (o.sum > .01) {
         float4 hd = o.diff / o.sum, hs = o.spec / o.sum;
         float2 hu = o.sun / o.sum, hm = o.brief / o.sum;
@@ -157,9 +157,11 @@ void temporal(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint3 at: S
         d = lerp(hd.rgb, d, ad);
         mo = lerp(float2(hist, sq(hist) + hd.a), mo, ad);
         float tight = lerp(1.1, 3.2, smoothstep(.12, .6, mt.x));
-        hs.rgb = clamp(hs.rgb, sm - ss * tight, sm + ss * tight);
+        float off = abs(lum(hs.rgb) - lum(sm)), gone = outdated(off, wide, hs.a, lum(hs.rgb) + lum(sm), mv);
+        fresh = (wide + sq(off)) * gone;
+        hs.rgb = lerp(clamp(hs.rgb, sm - ss * tight, sm + ss * tight), sm, gone);
         float nsp = min(n, lerp(9, 30, smoothstep(.1, .6, mt.x)));
-        nsp = min(nsp, still);
+        nsp = min(lerp(nsp, min(nsp, 3), gone), still);
         s = lerp(hs.rgb, s, 1 / (nsp + 1));
         hu.x = clamp(hu.x, um - us * 1.1 - .03, um + us * 1.1 + .03);
         su = lerp(hu.x, su, max(1 / (n + 1), .07));
@@ -167,7 +169,7 @@ void temporal(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint3 at: S
     float vr = max(mo.y - sq(mo.x), 0);
     if (n < 5) vr = max(vr, dv) * (6 - n);
     RW[pc.out_diff][px] = float4(d, min(vr, F16_MOST));
-    RW[pc.out_spec][px] = float4(s, min(sq(lum(ss)) / (min(n, still) + 1), F16_MOST));
+    RW[pc.out_spec][px] = float4(s, min(max(wide / (min(n, still) + 1), fresh), F16_MOST));
     RW[pc.out_sun][px] = float4(su, us * us / (n * .3 + 1), 0, 0);
     uint r = seed_of(id.xy, f->number, 21);
     RW[pc.out_len][px] = pack_memory(n + 1, brief, spread, rnd(r));

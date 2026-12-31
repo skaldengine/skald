@@ -10,6 +10,10 @@ float frames_mirrored(Scene f, float3 p, float2 uv, float2 way, float rough) {
     float soft = (.0012 + 2.5 * rough * rough) * f.res.y;
     return soft / max(length((way - still) * f.res), 1e-3);
 }
+float outdated(float off, float wide, float before, float level, float moved) {
+    float far = off / (sqrt(wide / 13 + before) + .02 * level + 1e-5);
+    return smoothstep(0, 1, far - lerp(2.5, 1, saturate(moved / 8))) * saturate(moved * 1.05 - .05);
+}
 bool unbroken(uint normal, uint depth, int2 px, int2 most, float3 n, float z) {
     for (int i = 0; i < 4; i++) {
         int by = (i & 1) != 0 ? 2 : -2;
