@@ -184,6 +184,8 @@ Values to begin with, again from `lab`:
 | Smoke on a flat sheet | `opacity = 0.75, ragged = 0.85, scale = 0.38, flow = [0.02, 0.16, 0], soft = 0.35, fade = 0.9` |
 | Heat above a road or a chimney, on a flat sheet | `opacity = 0.9, add = true, ragged = 0.3, scale = 0.07, flow = [0, 0.35, 0], distort = 0.035, fade = 0.9` |
 
+Veils that lie in exactly the same plane are all drawn, up to four of them, so two glows with `add = true` add up where they overlap. Without `add` it is undecided which of them lies in front: keep those a few millimetres apart, and a veil that lies on a pane as well.
+
 With `add = true` and no `emissive` a veil only bends what is behind it. `rim` is what makes a ghost readable: seen straight on it is nearly gone, at the outline it is there.
 
 A figure that turns into a ghost and back:
