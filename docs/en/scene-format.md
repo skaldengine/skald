@@ -873,7 +873,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `depth` | 0 | Visible depth in metres: joints and pits shift against the top as you pass (parallax). The outline stays flat. On terrain, with `uv` and without, not on figures without `uv`. Brick 0.02, rubble 0.05. Fades out between 5 and 14 m. Without `uv` the [larger pass](materials.md#layers) runs. |
 | `relief` | 0 | Height in metres by which the surface stands out of the mesh, taken from `<set>_height.png`: real geometry near the camera, with real outlines. At most 0.5. Not for figures, for `cutout` or together with `grain`. Needs smooth normals: at hard edges and texture seams the surface stays where it is. Replaces `depth` where it is visible. Cards without mesh shaders show it as `depth`. |
 | `uv` | false | Use the UVs of the mesh |
-| `detail` | 1 | Fine structure close up and large blotches from afar. Only without `uv`. |
+| `detail` | 1 | Fine structure close up and large blotches from afar. Only without `uv`. On the grounds of a land it is the fine structure up to 24 m away, and only on or off: 0 leaves it out, which saves time where a shader of the game draws the ground anyway |
 | `hex` | automatic | [Pattern without repetition](materials.md#patterns-that-do-not-repeat): 1 turned and shifted, 0 only shifted, −1 off. Automatic: 1 on terrain and the grounds of a land, otherwise −1. Not with `uv` |
 
 Without `uv` a layer is projected from the two axes that face the surface best. Models then need no UVs and show no seams. On walls the top of the picture points up, so bricks lie level on every side; on floors it points along −z.

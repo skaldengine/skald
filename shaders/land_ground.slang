@@ -25,7 +25,8 @@ Surf land_layer(Layer l, Work w, float3 p, bool sides) {
     Surf s = {};
     if (far < .99) {
         s = land_side(l, w, p, sides);
-        if (w.dist < 24) detail(s, l, p + 5, w.n, w.wx, w.wy, max(w.dist + 6, w.dist * 1.584), sides ? 1 : .5);
+        if (w.dist < 24 && l.tint.a > 0)
+            detail(s, l, p + 5, w.n, w.wx, w.wy, max(w.dist + 6, w.dist * 1.584), sides ? 1 : .5);
     }
     if (far > .01) {
         Layer q = l;
