@@ -7,6 +7,11 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      packed:
+        description: "Does the caller pack the engine for Windows and try it there?"
+        type: boolean
+        default: false
 permissions:
   actions: write
   contents: read
@@ -117,7 +122,7 @@ jobs:
           if-no-files-found: error
   engine:
     needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.skip != 'true' }}
+    if: ${{ !cancelled() && needs.plan.outputs.skip != 'true' && !inputs.packed }}
     name: Engine on Windows
     runs-on: windows-latest
     timeout-minutes: 90

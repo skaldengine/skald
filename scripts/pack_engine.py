@@ -4,21 +4,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from imports import check
 from licences import crates
+from programs import EXE, MADE, ROOT, SERVER, SYSTEM, TRY, VERSION, build, commit, take
 
-ROOT = Path(__file__).resolve().parent.parent
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = Path(ARGS[0] if ARGS else ROOT / "dist/engine").resolve()
-EXE = ".exe" if os.name == "nt" else ""
 DRAFT = "--draft" in sys.argv
-PROFILE, TARGET = ("fast", ROOT / "target") if DRAFT else ("dist", ROOT / "target/spiel")
-READY = TARGET / "engine"
-VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text("utf8"))["workspace"]["package"]["version"]
-ARCH = {"amd64": "x86_64", "arm64": "aarch64"}.get(platform.machine().lower(), platform.machine().lower())
-SYSTEM = f"{platform.system().lower()}-{ARCH}"
+READY = ROOT / ("target/engine" if DRAFT else "target/spiel/engine")
 NAME = f"skald-{VERSION}-{SYSTEM}"
-SERVER = f"skald-server-{SYSTEM}{EXE}"
-TRY = f"skald-try{EXE}"
 SERVERS = [Path(a.split("=", 1)[1]) for a in sys.argv[1:] if a.startswith("--servers=")]
+PROGRAMS = [Path(a.split("=", 1)[1]) for a in sys.argv[1:] if a.startswith("--programs=")]
 WEB = [Path(a.split("=", 1)[1]) for a in sys.argv[1:] if a.startswith("--web=")]
 SLANG = ["slangc.exe", "slang-compiler.dll", "slang-glslang.dll"]
 SLANG_LINUX = ["bin/slangc", "lib/libslang-compiler.so*", "lib/libslang-glslang*.so*"]
@@ -57,30 +51,6 @@ cannot do and writes it into skald-try.txt. Nothing is sent.
 Skald is under the Apache License 2.0, see LICENSE. The licences of what it contains are in licences/. A game you
 build contains a part of it: hand out that folder with your game, or name it in the credits.
 """
-
-
-def build():
-    remap = [f"--remap-path-prefix={Path.home()}=~", f"--remap-path-prefix={ROOT}=skald"]
-    static = ["-Ctarget-feature=+crt-static"] if EXE else []
-    draft = {"RUSTFLAGS": " ".join([os.environ.get("RUSTFLAGS", ""), *static]).strip()}
-    env = os.environ | (draft if DRAFT else {"CARGO_ENCODED_RUSTFLAGS": "\x1f".join(remap + static)})
-    READY.mkdir(parents=True, exist_ok=True)
-    for made, crate, name in (
-        ("skald", ["skald-cli"], f"skald{EXE}"),
-        ("skald", ["skald-cli", "--no-default-features"], f"skald-player{EXE}"),
-        ("skald-server", ["skald-server"], SERVER),
-        ("examples/skald-try", ["skald-gpu", "--example", "skald-try"], TRY),
-    ):
-        call = ["cargo", "build", "--locked", "--profile", PROFILE, "--target-dir", str(TARGET), "-p", *crate]
-        subprocess.run(call, cwd=ROOT, env=env, check=True)
-        shutil.copy2(TARGET / PROFILE / (made + EXE), READY / name)
-    (READY / "COMMIT.txt").write_text(commit(), "utf8")
-
-
-def commit():
-    ask = lambda *a: subprocess.run(["git", *a], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
-    changed = ask("status", "--porcelain", "--untracked-files=no", "--", "crates", "shaders", "assets", "Cargo.lock")
-    return f"Skald {VERSION}, commit {ask('rev-parse', 'HEAD')}{', with changes after it' if changed else ''}\n"
 
 
 def put(source, to):
@@ -128,14 +98,14 @@ def personal(folder):
             for m in [find.search(f.read_bytes())] if m]  # fmt: skip
 
 
-def servers(to):
-    put(READY / SERVER, to / "player" / SERVER)
+def servers(to, checked):
+    for f in [READY / SERVER, *checked]:
+        put(f, to / "player" / f.name)
     mark = f"skald-server version {VERSION} for skald".encode()
     for f in [f for d in SERVERS for f in sorted(d.rglob("skald-server-*")) if f.is_file() and f.name != SERVER]:
         if mark not in f.read_bytes():
             sys.exit(f"{f} does not belong to Skald {VERSION}. Leave --servers away, or build it again.")
         put(f, to / "player" / f.name)
-
 
 
 def web(to):
@@ -174,14 +144,17 @@ def archive(folder):
 def main():
     if platform.system() not in ("Windows", "Linux"):
         sys.exit(f"The engine can not be packed on {platform.system()}, only on Windows and Linux.")
-    if "--no-build" not in sys.argv:
-        build()
+    others = [server for folder in PROGRAMS for server in take(folder, READY)]
+    if not PROGRAMS and "--no-build" not in sys.argv:
+        build(MADE, READY, DRAFT)
+    if PROGRAMS or "--no-build" not in sys.argv:
+        (READY / "COMMIT.txt").write_text(commit() + "\n", "utf8")
     new, to = OUT / f"{NAME}.new", OUT / NAME
     shutil.rmtree(new, ignore_errors=True)
     put(READY / f"skald{EXE}", new / f"skald{EXE}")
     put(READY / TRY, new / TRY)
     put(READY / f"skald-player{EXE}", new / f"player/skald-player{EXE}")
-    servers(new)
+    servers(new, others)
     web(new)
     for f in tracked("shaders"):
         put(f, new / "shaders" / f.name)
