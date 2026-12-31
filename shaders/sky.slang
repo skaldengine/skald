@@ -27,8 +27,12 @@ float3 photo_disc(Scene f, float3 d) {
     if (f.sky_img == NONE || f.moon >= .5) return 0;
     return f.sun_color * f.sun_disc * 6 * smoothstep(.99994, .99998, saturate(dot(d, f.sun_dir)));
 }
-float3 sky_open(Scene f, float3 d, bool stars, out float cloud) {
-    cloud = 0;
+float painted_through(Scene f, float n, float up) {
+    float thick = max(n + .28 - (1 - f.cloud), 0);
+    return exp(-5 * sq(thick) * smoothstep(0, .16, up));
+}
+float3 sky_open(Scene f, float3 d, bool stars, out float through) {
+    through = 1;
     if (f.sky_img != NONE) {
         float3 c = sky_photo(f, d, stars ? 0 : 2);
         float s = saturate(dot(d, f.sun_dir));
@@ -70,15 +74,15 @@ float3 sky_open(Scene f, float3 d, bool stars, out float cloud) {
         float3 cc = lerp(f.sky_zenith * .55 + f.sky_horizon * .30,
                         f.sky_horizon * .9 + f.sun_color * .055 * (1 - f.moon * .7), lit)
             * f.sky_intensity;
-        cloud = cl * .85;
-        c = lerp(c, cc, cloud);
+        through = painted_through(f, n, d.y);
+        c = lerp(c, cc, cl * .85);
     }
     if (d.y < 0) c = lerp(c, f.sky_horizon * f.sky_intensity * .35, saturate(-d.y * 4));
     return c;
 }
 float3 sky_open(Scene f, float3 d, bool stars) {
-    float cloud;
-    return sky_open(f, d, stars, cloud);
+    float through;
+    return sky_open(f, d, stars, through);
 }
 float3 sky_full(Scene f, float3 d, bool stars) {
     if (!stars && (view(f.air).on & AIR_SKY) != 0) return sky_map(f, d, 0);
@@ -94,9 +98,9 @@ float3 painted_disc(Scene f, float3 d) {
     return painted_bright(f) * smoothstep(0, .10, r) * cr;
 }
 float3 sky_in_view(Scene f, float3 d) {
-    float cloud;
-    float3 c = sky_open(f, d, true, cloud) * f.sky_look, disc = painted_disc(f, d);
-    if (cloud > 0 && f.moon == 0 && (air(f).on & AIR_CLOUDS) == 0)
-        disc = sun_spread(disc, painted_bright(f), painted_far(f, d), 1 - cloud);
+    float through;
+    float3 c = sky_open(f, d, true, through) * f.sky_look, disc = painted_disc(f, d);
+    if (through < 1 && f.moon == 0 && (air(f).on & AIR_CLOUDS) == 0)
+        disc = sun_spread(disc, painted_bright(f), painted_far(f, d), through);
     return c + disc;
 }

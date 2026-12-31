@@ -14,6 +14,14 @@ float disc(bool computed, float share) {
     Scene f = view(on.f);
     return computed ? lum(sun_disc(f, 1, .3)) : lum(painted_disc(f, f.sun_dir));
 }
+float2 painted(float cloud, float n) {
+    on.f->sun_disc = 1;
+    on.f->cloud = cloud;
+    Scene f = view(on.f);
+    float3 bright = painted_bright(f);
+    float t = painted_through(f, n, .4), all = lum(bright);
+    return float2(lum(sun_spread(bright, bright, 0, t)), lum(sun_spread(0, bright, 1.1, t))) / all;
+}
 float through(float far, float share) {
     on.f->sun_disc = 1;
     return lum(sun_spread(sun_disc(view(on.f), 1, far), sun_bright(view(on.f), 1), far, share));
@@ -29,6 +37,10 @@ void numbers(uint3 id: SV_DispatchThreadID) {
     if (id.x < 2) {
         now = disc(id.x == 0, share) / disc(id.x == 0, 1);
         then = share;
+    } else if (id.x > 2) {
+        float2 p = painted(id.x == 3 ? .2 : .8, share);
+        now = p.x;
+        then = p.y;
     } else {
         now = through(.3, share) / disc(true, 1);
         then = through(1.1, share) / max(through(.9, share), 1e-9);
