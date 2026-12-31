@@ -15,7 +15,7 @@ fn room(name: &str, paths: ShaderPaths) -> ShaderPaths {
     std::fs::remove_dir_all(&dir).ok();
     ShaderPaths { driver: dir.join("pipelines.bin"), ..paths }
 }
-fn slow() -> BTreeSet<String> {
+fn slow(_still_there: &Stage) -> BTreeSet<String> {
     std::mem::take(&mut state().slow)
 }
 fn start(paths: &ShaderPaths, dies: Option<&'static str>) -> Result<Stage> {
@@ -41,7 +41,7 @@ fn the_program_of_a_scene_that_killed_the_driver_is_left_out_for_the_large_one()
         let mut s = begun_on(paths.clone(), worn(&["bark"], true), None)?.0;
         s.frames(3)?;
         ensure!(is_whole(&s)? && s.does("resolve_own") > 0, "the large one draws");
-        ensure!(slow().is_empty(), "nothing is made without optimization");
+        ensure!(slow(&s).is_empty(), "nothing is made without optimization");
         s.right()?;
     }
     Ok(())
@@ -51,20 +51,23 @@ fn small_programs_for_panes_that_killed_the_driver_are_left_out_for_the_large_on
     let paths = room("dying-panes", shaders()?);
     let does = |s: &Stage| ["shade_panes", "shade_mirrors", "shade_glass"].map(|p| s.does(p));
     assert_eq!(does(&start(&paths, Some("shade_panes"))?)[..2], [1, 1]);
-    assert_eq!(does(&start(&paths, None)?), [0, 0, 1]);
-    assert_eq!(slow(), BTreeSet::new());
+    let next = start(&paths, None)?;
+    assert_eq!(does(&next), [0, 0, 1]);
+    assert_eq!(slow(&next), BTreeSet::new());
     Ok(())
 }
 #[test]
 fn a_program_nothing_can_stand_in_for_is_made_without_optimization_alone() -> Result<()> {
     let paths = room("dying-light", shaders()?);
     let stored = |ending: &str| paths.driver.with_extension(ending).exists();
-    drop(start(&paths, Some("lighting"))?);
-    assert!(slow().is_empty() && stored("careful"));
-    drop(start(&paths, Some("lighting"))?);
-    assert_eq!(slow().into_iter().collect::<Vec<_>>(), ["rt.slang:lighting"]);
-    let s = start(&paths, None)?;
-    assert!(slow().len() > 20, "twice is too much, everything is made carefully");
-    assert_eq!(s.does("rt.slang:lighting"), 1);
+    let first = start(&paths, Some("lighting"))?;
+    assert!(slow(&first).is_empty() && stored("careful"));
+    drop(first);
+    let second = start(&paths, Some("lighting"))?;
+    assert_eq!(slow(&second).into_iter().collect::<Vec<_>>(), ["rt.slang:lighting"]);
+    drop(second);
+    let third = start(&paths, None)?;
+    assert!(slow(&third).len() > 20, "twice is too much, everything is made carefully");
+    assert_eq!(third.does("rt.slang:lighting"), 1);
     Ok(())
 }
