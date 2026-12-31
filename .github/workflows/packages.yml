@@ -38,6 +38,8 @@ jobs:
       actions: write
       contents: read
     uses: ./.github/workflows/full.yml
+    with:
+      packed: true
   server:
     name: Server for ${{ matrix.system }}
     needs: plan
@@ -51,25 +53,24 @@ jobs:
           - { runner: windows-latest, system: windows-x86_64, end: .exe }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
+    env:
+      SKALD_NIGHTLY: ${{ github.ref == 'refs/heads/main' && !inputs.tag && '1' || '' }}
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
       - uses: ./.github/actions/setup
         with:
           sound: "false"
           shaders: "false"
-      - name: Tests
-        run: cargo test --release --locked -p skald-server
       - name: Build
         run: |
-          export RUSTFLAGS="--remap-path-prefix=$HOME=~ --remap-path-prefix=$PWD=skald"
-          if [ "$RUNNER_OS" = Windows ]; then RUSTFLAGS="$RUSTFLAGS -C target-feature=+crt-static"; fi
-          cargo build --locked --profile dist -p skald-server
-          mkdir -p out
-          cp "target/dist/skald-server${{ matrix.end }}" "out/skald-server-${{ matrix.system }}${{ matrix.end }}"
-          "out/skald-server-${{ matrix.system }}${{ matrix.end }}" --version
+          python scripts/programs.py out server
+          out/skald-server-${{ matrix.system }}${{ matrix.end }} --version
       - name: It needs only what every system has
         if: runner.os == 'Linux'
         run: |
@@ -83,7 +84,67 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: skald-server-${{ matrix.system }}
-          path: out/*
+          path: out/skald-server-*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: programs-${{ matrix.system }}-server
+          path: out
+          if-no-files-found: error
+  server-tests:
+    name: Tests of the server on ${{ matrix.system }}
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-22.04, system: linux-x86_64 }
+          - { runner: ubuntu-22.04-arm, system: linux-aarch64 }
+          - { runner: windows-latest, system: windows-x86_64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          sound: "false"
+          shaders: "false"
+      - run: cargo test --release --locked -p skald-server
+  programs:
+    name: Programs for ${{ matrix.system }}, ${{ matrix.programs }}
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-22.04, system: linux-x86_64, programs: skald player try, name: all }
+          - { runner: windows-latest, system: windows-x86_64, programs: skald try, name: skald }
+          - { runner: windows-latest, system: windows-x86_64, programs: player, name: player }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 100
+    env:
+      SKALD_NIGHTLY: ${{ github.ref == 'refs/heads/main' && !inputs.tag && '1' || '' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: ./.github/actions/setup
+        with:
+          shaders: "false"
+      - run: python scripts/programs.py out ${{ matrix.programs }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: programs-${{ matrix.system }}-${{ matrix.name }}
+          path: out
           if-no-files-found: error
   player:
     name: The player for browsers
@@ -115,8 +176,8 @@ jobs:
           if-no-files-found: error
   engine:
     name: Engine for ${{ matrix.system }}
-    needs: [server, player]
-    if: ${{ !cancelled() && needs.server.result == 'success' }}
+    needs: [server, programs, player]
+    if: ${{ !cancelled() && needs.server.result == 'success' && needs.programs.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -124,7 +185,7 @@ jobs:
           - { runner: ubuntu-22.04, system: linux-x86_64 }
           - { runner: windows-latest, system: windows-x86_64 }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 150
+    timeout-minutes: 60
     env:
       SKALD_NIGHTLY: ${{ github.ref == 'refs/heads/main' && !inputs.tag && '1' || '' }}
     defaults:
@@ -138,8 +199,8 @@ jobs:
       - uses: ./.github/actions/setup
       - uses: actions/download-artifact@v8
         with:
-          pattern: skald-server-*
-          path: servers
+          pattern: "programs-{*-server,${{ matrix.system }}-*}"
+          path: programs
       - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
@@ -148,9 +209,9 @@ jobs:
           merge-multiple: true
       - name: Pack
         run: |
-          pack() { python scripts/pack_engine.py "$RUNNER_TEMP/engine" --zip --servers=servers "$@"; }
+          pack() { python scripts/pack_engine.py "$RUNNER_TEMP/engine" --zip --programs=programs "$@"; }
           if [ -f browser/player.json ]; then
-            pack --web=browser || { echo "::warning::Packed again without the player for browsers"; pack --no-build; }
+            pack --web=browser || { echo "::warning::Packed again without the player for browsers"; pack; }
           else
             echo "::warning::Without the player for browsers"
             pack
@@ -176,12 +237,22 @@ jobs:
             ${{ runner.temp }}/engine/*.zip
           if-no-files-found: error
           compression-level: 0
+      - name: Shaders
+        if: runner.os == 'Windows'
+        run: bash scripts/check_shaders.sh
+      - name: Add, update and remove published packages
+        if: runner.os == 'Windows'
+        run: python scripts/try_packages.py "$RUNNER_TEMP"/engine/skald-*/
+      - name: The guides do what they say
+        if: runner.os == 'Windows'
+        run: python scripts/check_guides.py --skald "$(ls -d "$RUNNER_TEMP"/engine/skald-*/skald.exe)"
   nightly:
     name: Nightly
-    needs: [plan, full, server, engine]
+    needs: [plan, full, server, server-tests, engine]
     if: >
       !cancelled() && github.ref == 'refs/heads/main' && !inputs.tag
-      && needs.server.result == 'success' && needs.engine.result == 'success'
+      && needs.server.result == 'success' && needs.server-tests.result == 'success'
+      && needs.engine.result == 'success'
       && (needs.full.result == 'success' || needs.plan.outputs.tested == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -206,8 +277,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
   attach:
     name: Servers for ${{ inputs.tag }}
-    needs: server
-    if: ${{ !cancelled() && inputs.tag && needs.server.result == 'success' }}
+    needs: [server, server-tests]
+    if: >
+      !cancelled() && inputs.tag && needs.server.result == 'success' && needs.server-tests.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write

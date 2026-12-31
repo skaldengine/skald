@@ -1,6 +1,7 @@
-import unittest
+import io, tarfile, tempfile, unittest, zipfile
+from pathlib import Path
 
-from nightly import FULL, ROOT, TEXT, green
+from nightly import FULL, ROOT, TEXT, commit_of, green
 from whats_new import GREETING, LIST, MOST, points, protocol, section
 
 
@@ -78,6 +79,18 @@ class Green(unittest.TestCase):
 
 
 class Files(unittest.TestCase):
+    def test_a_packed_engine_says_its_commit(self):
+        name, said = "skald-1.2.3-here/COMMIT.txt", b"Skald 1.2.3, commit abc\n"
+        with tempfile.TemporaryDirectory() as home:
+            one, two = Path(home) / "a.zip", Path(home) / "a.tar.gz"
+            with zipfile.ZipFile(one, "w") as pack:
+                pack.writestr(name, said)
+            with tarfile.open(two, "w:gz") as pack:
+                info = tarfile.TarInfo(name)
+                info.size = len(said)
+                pack.addfile(info, io.BytesIO(said))
+            self.assertEqual([commit_of(one), commit_of(two)], [said.decode()] * 2)
+
     def test_the_list_has_one_line_for_each_thing(self):
         lines = (ROOT / LIST).read_text("utf8").splitlines()
         self.assertEqual([line for line in lines if not line.startswith("- ")], [])

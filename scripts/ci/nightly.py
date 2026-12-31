@@ -30,6 +30,15 @@ def browser(file):
     return any(name.endswith("/player/web/player.json") for name in names)
 
 
+def commit_of(file):
+    name = "COMMIT.txt"
+    if file.suffix == ".zip":
+        with zipfile.ZipFile(file) as pack:
+            return next(pack.read(n) for n in pack.namelist() if n.count("/") == 1 and n.endswith(name)).decode("utf8")
+    with tarfile.open(file) as pack:
+        return next(pack.extractfile(i).read() for i in pack if i.name.endswith("/" + name)).decode("utf8")
+
+
 def tests(folder):
     file = folder / "forgiven.txt" if folder else None
     if not file or not file.is_file():
@@ -75,20 +84,23 @@ def plan(repo, commit, daily):
     Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf8").write(lines)
 
 
-def gather(source, to):
+def gather(source, to, commit):
     to.mkdir(parents=True)
     for file in (f for f in source.rglob("*") if f.is_file()):
         shutil.copy2(file, to / re.sub(r"^skald-\d[^-]*(?:-(?!windows|linux)[^-]+)*-", "skald-nightly-", file.name))
     names = {f.name for f in to.iterdir()}
     if names != WANTED:
         sys.exit(f"Missing: {sorted(WANTED - names)}. Unexpected: {sorted(names - WANTED)}")
+    for name in sorted(n for n in names if n.startswith("skald-nightly-")):
+        if not (said := commit_of(to / name).strip()).endswith(f"commit {commit}"):
+            sys.exit(f"{name} is not made from {commit}. It says: {said}")
     sums = [f"{hashlib.sha256((to / n).read_bytes()).hexdigest()}  {n}\n" for n in sorted(names)]
     (to / "SHA256SUMS").write_text("".join(sums), "utf8", newline="\n")
 
 
 def publish(repo, commit, source, forgiven, dry):
     out = source.parent / "nightly"
-    gather(source, out)
+    gather(source, out, commit)
     old = published(repo)
     since = f", [what is new](https://github.com/{repo}/compare/{old}...{commit})" if old and old != commit else ""
     date = call("git", "show", "-s", "--format=%cd", "--date=format:%Y-%m-%d", commit)
