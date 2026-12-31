@@ -62,6 +62,7 @@ fn a_wiper_on_glass_marks_nothing_else() -> Result<()> {
 }
 #[test]
 fn tar_over_cracks_is_computed_only_where_a_picture_shows_a_road() -> Result<()> {
+    assert!(materials().iter().any(|m| m.1.decal.is_some()), "decals in the game, none in the first pictures");
     let mut s = Stage::plain()?;
     let tar = paint([0.1; 3], 0.9);
     let road = MaterialDesc { special: "road".into(), b: Some(tar.a.clone()), ..tar };

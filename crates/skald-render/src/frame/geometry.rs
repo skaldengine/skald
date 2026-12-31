@@ -132,7 +132,7 @@ impl Geometry {
     }
     pub fn rare(&self, marked: bool, rich: bool, fine: bool) -> impl Iterator<Item = Pipe> + use<> {
         let [[_, stuck], [large, both]] = self.resolve;
-        let all = [(marked, stuck), (rich, large), (marked && rich, both), (fine && !marked, self.slim_fine)];
+        let all = [(marked, stuck), (rich, large), (marked && rich, both), (fine, self.slim_fine)];
         all.into_iter().filter(|p| p.0).map(|p| p.1)
     }
     pub fn sleepers(&self, land: bool, r: super::Rare) -> impl Iterator<Item = Pipe> + use<> {
