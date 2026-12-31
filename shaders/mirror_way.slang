@@ -2,7 +2,7 @@
 #include "math.slang"
 
 static const float RIDES = 1.0 / 255, TOLD = -6e4, LOST = 4;
-static const float SEEN_EDGE = .12, BESIDE = .25;
+static const float SEEN_EDGE = .12, BESIDE = .25, NEARER = .9;
 
 bool told(float mask, float drift) { return abs(mask - RIDES) < RIDES * .5 && drift < TOLD * .9; }
 
@@ -18,6 +18,23 @@ struct Trail {
     float off;
 };
 
+struct Around {
+    float3 light;
+    float2 way;
+    float far, low, high;
+    [mutating]
+    void add(float3 seen, float4 trail, float sun) {
+        if (lum(seen) > lum(light)) light = seen;
+        low = min(low, sun);
+        high = max(high, sun);
+        if (trail.z >= 1 || trail.w >= far) return;
+        way = trail.xy;
+        far = trail.w * NEARER;
+    }
+    bool shaded() { return high - low > .15; }
+};
+static const Around NOTHING = { float3(0), float2(LOST), 1e6, 1, 0 };
+
 struct Edge {
     float2 dir;
     float much;
@@ -31,8 +48,9 @@ float2 across(float mid, float right, float left, float down, float up) {
 }
 Edge edge_in(float v[9]) {
     float2 g = float2(v[2] - v[0] + 2 * (v[5] - v[3]) + v[8] - v[6], v[6] - v[0] + 2 * (v[7] - v[1]) + v[8] - v[2]) / 8;
-    float steep = length(g);
-    return { g / max(steep, 1e-6), saturate(steep / .03 - .3) };
+    float steep = length(g), mean = 0;
+    for (int i = 0; i < 9; i++) mean += v[i] / 9;
+    return { g / max(steep, 1e-6), saturate(12 * steep / max(mean, .005) - .3) };
 }
 float along(float2 d, float2 dir) {
     float2 q = float2(dot(d, dir), d.y * dir.x - d.x * dir.y);

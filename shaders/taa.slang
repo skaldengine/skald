@@ -145,7 +145,7 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
     }
     float quick = saturate(mask.y * 4 - 3) * saturate(1 - mask.x * 2);
     float hold = saturate(lock.x * 2 - 1) * saturate(1 - spd / 20) * (1 - quick) * (rides ? 0 : 1);
-    float g = rides ? 1 : lerp(1.5, 1.0, saturate(max(spd / 12, mask.x * 2)));
+    float g = rides ? .5 : lerp(1.5, 1.0, saturate(max(spd / 12, mask.x * 2)));
     float3 a = max(m1 - sd * g, lo), b = min(m1 + sd * g, hi);
     float3 cen = (a + b) * .5, ext = (b - a) * .5 + 1e-4;
     float3 v = hc - cen;
@@ -158,9 +158,9 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
     al = max(al, mx > 1 ? .07 * best * (1 - hold) : 0);
     al = max(al, mask.x * .5);
     float drawn = 0;
-    if (rides && spd > 1) {
+    if (rides) {
         float4 e = drawn_along(f, c, sp, lums);
-        drawn = e.a * saturate((spd - 1) / 3);
+        drawn = e.a;
         cur = lerp(cur, e.rgb, drawn);
     }
     cur = lerp(cur, m1, saturate((al - .4) * 1.6) * saturate(1.2 - best) * (1 - drawn));
