@@ -514,7 +514,9 @@ Plants make room for everything of a scene or zone that does not move, has a `co
 - When such a thing is moved, removed or put there while the game runs, the plants follow a third of a second after it has come to rest. Where a house has broken, they come back when its rubble has gone.
 - Something longer than 80 m clears the ground below its `collider`, not the whole box, because a race track or a wall of that size often stands around a wood. Where there are 12 m of air or more below it, as under a high bridge, plants stay, and nothing below the ground clears anything.
 - Things longer than 500 m clear nothing.
-- Grass does not make room for houses, only for a [race track](racing.md) that is laid over the land: nothing of `[[grass]]` grows on its road, kerbs, run-off and verge, by the same rule as [`[[scatter]]`](scene-format.md#scatter-many-copies), and a track that changes while the game runs takes its strip along. Height does not count, so the ground under a bridge of the track is bare too. A `[[plant]]` does stand on such a track. Keep it away with `where`.
+- Plants no longer grow on a [race track](racing.md) that is laid over the land, and neither does grass: road, kerbs, run-off and verge stay free, by the same rule as for [`[[scatter]]`](scene-format.md#scatter-many-copies). What counts is the foot of a plant, so branches may reach over the road. A track that changes while the game runs takes its strip along.
+- The height of the track does not count: plants and grass under a bridge of it are gone too.
+- Grass does not make room for houses.
 - A thing with `tags = ["land"]` counts as part of the landscape, and plants stay where they are.
 
 | Key of `[[grass]]` | Default | Meaning |

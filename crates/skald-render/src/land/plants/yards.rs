@@ -30,7 +30,7 @@ impl Plants {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use skald_land::{Flora, Land, LandDesc, Sources, Yard};
+    use skald_land::{Flora, Land, LandDesc, Paving, Sources, Yard};
     use std::collections::HashSet;
 
     const WOOD: &str = r#"
@@ -93,9 +93,13 @@ models = ["g"]
         late.iter().for_each(|k| p.put(*k, sower.sow(*k), false));
         assert_eq!(shown(&p), want(&town));
         assert!(all.len() > want(&town).len() + 200, "{} of {}", want(&town).len(), all.len());
-        let other = Arc::new(Yards::new((20..80).map(yard).collect()));
+        let mut road = Paving::default();
+        road.add([[-128.0, -20.0], [128.0, 0.0], [128.0, 12.0], [-128.0, -8.0]].map(Vec2::from));
+        let free = want(&Yards::new((20..80).map(yard).collect())).len();
+        let other = Arc::new(Yards::new((20..80).map(yard).collect()).beside(Some(Arc::new(road))));
         p.make_room(&other);
         assert_eq!(shown(&p), want(&other), "some went and some came");
+        assert!(want(&other).len() + 20 < free, "the road takes {} of {free}", free - want(&other).len());
         p.make_room(&Arc::default());
         assert_eq!(shown(&p).len(), all.len(), "everything is back");
     }

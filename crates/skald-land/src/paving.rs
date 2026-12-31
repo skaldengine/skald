@@ -1,9 +1,11 @@
+use crate::dig::Area;
 use glam::{IVec2, Vec2};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 const CELL: f32 = 0.25;
 const SIDE: i32 = 32;
 const TILE: f32 = CELL * SIDE as f32;
+const BLOCK: i32 = 8;
 
 #[derive(Debug, Default)]
 pub struct Paving {
@@ -48,6 +50,18 @@ impl Paving {
         let own = c.rem_euclid(side);
         self.tiles.get(&c.div_euclid(side)).is_some_and(|rows| rows[own.y as usize] >> own.x & 1 != 0)
     }
+    pub fn changes(&self, old: &Self) -> Vec<Area> {
+        let other = |a: &Self, b: &Self| {
+            let new = a.tiles.iter().filter(|(k, rows)| b.tiles.get(*k) != Some(*rows));
+            new.map(|(k, _)| (k.x.div_euclid(BLOCK), k.y.div_euclid(BLOCK))).collect::<BTreeSet<_>>()
+        };
+        let edge = TILE * BLOCK as f32;
+        let area = |(x, z): &(i32, i32)| {
+            let lo = Vec2::new(*x as f32, *z as f32) * edge;
+            (lo, lo + edge)
+        };
+        other(self, old).union(&other(old, self)).map(area).collect()
+    }
     pub fn meets(&self, lo: Vec2, hi: Vec2) -> bool {
         let (a, b) = ((lo / TILE).floor().as_ivec2(), (hi / TILE).floor().as_ivec2());
         (a.y..=b.y).any(|z| (a.x..=b.x).any(|x| self.tiles.contains_key(&IVec2::new(x, z))))
@@ -82,6 +96,20 @@ mod tests {
             }
         }
         assert!((5000..60_000).contains(&taken), "{taken}");
+    }
+    #[test]
+    fn only_the_blocks_that_differ_are_a_change() {
+        let road = |all: &[f32]| {
+            let mut p = Paving::default();
+            let slab = |x: f32| [[x, 10.0], [x + 9.0, 10.0], [x + 9.0, 20.0], [x, 20.0]].map(Vec2::from);
+            all.iter().for_each(|x| p.add(slab(*x)));
+            p
+        };
+        let (a, b) = (road(&[10.0, 90.0]), road(&[10.0, -30.0]));
+        let block = |x: f32| (Vec2::new(x, 0.0), Vec2::new(x + 64.0, 64.0));
+        assert_eq!(b.changes(&a), [block(-64.0), block(64.0)]);
+        assert!(a.changes(&road(&[90.0, 10.0])).is_empty());
+        assert_eq!(a.changes(&Paving::default()), Paving::default().changes(&a));
     }
     #[test]
     fn slabs_side_by_side_leave_no_gap() {
