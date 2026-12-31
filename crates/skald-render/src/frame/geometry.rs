@@ -1,7 +1,8 @@
 use super::{
     Ctx, GEOMETRY_ORDER,
+    land_steps::LandSteps,
     own_steps::OwnSteps,
-    pipes::{Soil, land_own, solid, stuck},
+    pipes::{Soil, solid, stuck},
     portraits::{Far, Pipes},
     pyramid::Pyramid,
     sieve::*,
@@ -54,8 +55,8 @@ pub struct Geometry {
     geo_patch: Pipe,
     resolve: [[Pipe; 2]; 2],
     slim_fine: Pipe,
-    land: [Pipe; 2],
-    land_own: Option<[Pipe; 2]>,
+    pub(super) land: [Pipe; 2],
+    pub land_own: Option<LandSteps>,
     pub soil: Soil,
     pub own: Option<OwnSteps>,
     pub own_large: bool,
@@ -104,7 +105,7 @@ impl Geometry {
             ],
             slim_fine: pl.later(PipeDesc::compute(file, "resolve_fine")),
             land: ["resolve_land", "resolve_land_stuck"].map(|e| pl.later(PipeDesc::compute("land.slang", e))),
-            land_own: land_own(pl),
+            land_own: LandSteps::new(pl),
             soil: Soil::default(),
             rich: false,
             fine: false,
@@ -120,17 +121,6 @@ impl Geometry {
         })
     }
 
-    pub fn want_land(&mut self, pl: &mut Pipelines, stuck: bool, own: bool) -> Result<()> {
-        if own && self.land_own.is_none() {
-            self.land_own = land_own(pl);
-        }
-        let all = [Some(self.land), self.land_own.filter(|_| own)].into_iter().flatten();
-        pl.wake(|| "a landscape".into(), all.flat_map(|p| p.into_iter().take(1 + stuck as usize)))
-    }
-
-    pub fn has_land(&self, pl: &Pipelines) -> bool {
-        pl.made(self.land[0]) || self.land_own.is_some_and(|l| pl.made(l[0]))
-    }
     pub fn rare(&self, marked: bool, rich: bool, fine: bool) -> impl Iterator<Item = Pipe> + use<> {
         let [[_, stuck], [large, both]] = self.resolve;
         let all = [(marked, stuck), (rich, large), (marked && rich, both), (fine, self.slim_fine)];
@@ -139,7 +129,8 @@ impl Geometry {
     pub fn sleepers(&self, land: bool, r: super::Rare) -> impl Iterator<Item = Pipe> + use<> {
         let large = self.own.filter(|_| r.own_rich || r.decals || r.contact);
         let rest = [self.stuck.filter(|_| r.decals), large.map(|o| o.first()[1])];
-        let ground = [Some(self.land), self.land_own].into_iter().filter(move |_| land).flatten().flatten();
+        let own = self.land_own.map(|l| l.set.first());
+        let ground = [Some(self.land), own].into_iter().filter(move |_| land).flatten().flatten();
         ground.chain(rest.into_iter().flatten()).chain(self.far.pipes().into_iter().filter(move |_| r.far))
     }
     pub fn want_stuck(&mut self, pl: &mut Pipelines) -> Result<()> {
@@ -249,7 +240,7 @@ impl Geometry {
                 cmd.dispatch_px(pl.get(pipe), &GeoPush { phase: 2 * both as u32, ..deep }, t.res[0], t.res[1]);
             }
             if x.v.land.is_some() {
-                let p = self.soil.of(self.land_own, self.land).find(made).unwrap_or(self.land[0]);
+                let p = self.soil.of(self.land_own.map(|l| l.shown), self.land).find(made).unwrap_or(self.land[0]);
                 cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
             }
             if j.far.at != 0 {

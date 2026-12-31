@@ -21,6 +21,7 @@ fn paths(root: &Path) -> ShaderPaths {
         made: pair("own_a.slang", "#include \"a.slang\"\n"),
         twins: pair("a.slang:first", "own_a.slang"),
         chosen: None,
+        ground: None,
     };
     let (src, ready) = (root.join("shaders"), root.join("spirv"));
     let spirv = root.join("cache/shaders");

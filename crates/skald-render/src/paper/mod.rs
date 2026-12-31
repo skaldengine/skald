@@ -29,6 +29,8 @@ mod shapes;
 #[cfg(test)]
 mod ship;
 #[cfg(test)]
+mod soil;
+#[cfg(test)]
 mod stage;
 #[cfg_attr(not(test), allow(dead_code))]
 mod state;

@@ -1,4 +1,7 @@
-use crate::{Dressed, Renderer, Shelf, Worn, frame::OwnSteps};
+use crate::{
+    Dressed, Renderer, Shelf, Worn,
+    frame::{LandSteps, OwnSteps, part},
+};
 use anyhow::Result;
 use skald_gpu::{Own, ShaderPaths};
 use std::sync::Arc;
@@ -27,51 +30,80 @@ impl Renderer {
         Ok(())
     }
     pub fn is_dressed(&mut self, wait: bool) -> Result<bool> {
-        let large = self.res.own_rich || self.res.has_decals();
-        let Some(mut o) = self.own_steps() else { return Ok(true) };
-        o.follow(&mut self.pipelines);
-        self.set_own_steps(o);
-        if o.is_ready(&self.pipelines, large) {
+        let stuck = self.res.has_decals();
+        let large = self.res.own_rich || stuck;
+        let lies = self.worn.as_ref().is_some_and(|w| !w.grounds.is_empty());
+        let mut first = vec![];
+        if let Some(mut o) = self.own_steps() {
+            o.follow(&mut self.pipelines);
+            self.set_own_steps(o);
+            if !o.set.is_ready(&self.pipelines, large) {
+                first.extend(part(o.first(), large));
+            }
+        }
+        if let Some(mut l) = self.land_steps().filter(|_| lies) {
+            l.follow(&mut self.pipelines);
+            self.set_land_steps(l);
+            if !l.set.is_ready(&self.pipelines, stuck) {
+                first.extend(part(l.set.first(), stuck));
+            }
+        }
+        if first.is_empty() {
             return Ok(true);
         }
-        let first = o.first().into_iter().take(1 + large as usize);
         if wait {
-            self.pipelines.wake(|| "the shaders of the scene".into(), first)?;
+            self.pipelines.wake(|| "the shaders of the scene".into(), first.into_iter())?;
             return Ok(true);
         }
-        self.pipelines.first_beside(first);
+        self.pipelines.first_beside(first.into_iter());
         self.pipelines.tend();
         Ok(false)
     }
     pub(crate) fn renew_own(&mut self, before: Arc<Own>) -> Result<()> {
-        let old = self.own_steps();
+        let (old, trodden) = (self.own_steps(), self.land_steps());
         let new = OwnSteps::again(&mut self.pipelines);
+        let ground = LandSteps::again(&mut self.pipelines);
         if let Err(e) = self.pipelines.refresh() {
             self.pipelines.restore_own(before);
-            old.into_iter().for_each(|o| o.back(&mut self.pipelines));
+            old.map(|o| o.set).into_iter().chain(trodden.map(|l| l.set)).for_each(|s| s.back(&mut self.pipelines));
             self.pipelines.refresh()?;
             return Err(e);
         }
         if let Some(new) = new {
-            let new = new.settle(&mut self.pipelines, old);
+            new.set.settle(&mut self.pipelines, old.map(|o| o.set));
             self.set_own_steps(new);
+        }
+        if let Some(l) = ground {
+            l.set.settle(&mut self.pipelines, trodden.map(|l| l.set));
+            self.set_land_steps(l);
         }
         Ok(())
     }
     pub fn enlist_worn(&mut self, worn: &Worn) -> Result<()> {
         let new = self.res.own.shelf.own_for(Some(worn), self.pipelines.paths())?;
-        if new.chosen.is_none() {
+        if new.chosen.is_none() && new.ground.is_none() {
             return Ok(());
         }
         let mut all = self.pipelines.own().clone();
         all.made.extend(new.made);
-        all.chosen = new.chosen;
+        (all.chosen, all.ground) = (new.chosen, new.ground);
         self.pipelines.set_own(all);
         OwnSteps::new(&mut self.pipelines, false);
+        LandSteps::new(&mut self.pipelines);
         Ok(())
     }
     fn own_steps(&self) -> Option<OwnSteps> {
         self.passes.there()?.rays.as_ref()?.geometry.own
+    }
+    fn land_steps(&self) -> Option<LandSteps> {
+        self.passes.there()?.rays.as_ref()?.geometry.land_own
+    }
+    fn set_land_steps(&mut self, l: LandSteps) {
+        if self.is_3d()
+            && let Some(r) = &mut self.passes.rays
+        {
+            r.geometry.land_own = Some(l);
+        }
     }
     fn set_own_steps(&mut self, o: OwnSteps) {
         if self.is_3d()

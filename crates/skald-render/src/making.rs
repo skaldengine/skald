@@ -18,10 +18,12 @@ impl Renderer {
     fn missing(&self) -> impl Iterator<Item = Pipe> {
         let pl = &self.pipelines;
         let there = self.passes.there();
-        let geometry = there.and_then(|p| p.rays.as_ref()).map(|r| &r.geometry).filter(|g| g.mine);
-        let own = geometry.and_then(|g| g.own?.wished);
+        let geometry = there.and_then(|p| p.rays.as_ref()).map(|r| &r.geometry);
+        let own = geometry.filter(|g| g.mine).and_then(|g| g.own?.wished);
+        let ground = geometry.filter(|g| g.soil.own).and_then(|g| g.land_own?.wished);
         let light = there.map(|p| p.light(&self.quality, self.needed.decals || self.needed.clear));
-        own.into_iter().chain(light.into_iter().flatten()).filter(move |p| pl.is_begun(*p) || pl.is_in_line(*p))
+        let own = own.into_iter().chain(ground);
+        own.chain(light.into_iter().flatten()).filter(move |p| pl.is_begun(*p) || pl.is_in_line(*p))
     }
     pub fn draws_with_more(&self) -> bool {
         self.missing().next().is_some()
@@ -38,6 +40,8 @@ impl Renderer {
             let large = Some(o.shown[1]).filter(|_| large);
             [Some(o.shown[0]), large, o.lean].into_iter().flatten()
         });
+        let soil = rays.map(|r| &r.geometry).filter(|g| g.soil.own);
+        let draws = draws.chain(soil.and_then(|g| Some(g.land_own?.shown[g.soil.stuck as usize])));
         Making {
             draws: draws.filter(|p| pl.made(*p)).map(|p| name(pl, p)).collect(),
             begun: names(true),

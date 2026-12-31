@@ -21,6 +21,7 @@ pub struct Own {
     pub made: BTreeMap<String, String>,
     pub twins: BTreeMap<String, String>,
     pub chosen: Option<Chosen>,
+    pub ground: Option<Chosen>,
 }
 impl Own {
     fn dir(&self) -> String {
