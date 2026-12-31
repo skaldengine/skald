@@ -30,7 +30,26 @@ bool maybe(Frame* f, uint2 tile) {
     return false;
 }
 
+bool only_panes(Frame* f, float3 d, float lo, float hi) {
+    RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES | RAY_FLAG_FORCE_NON_OPAQUE> q;
+    RayDesc r;
+    r.Origin = f->cam;
+    r.Direction = d;
+    r.TMin = lo;
+    r.TMax = max(hi, lo);
+    q.TraceRayInline(RaytracingAccelerationStructure(f->clear_world), RAY_FLAG_NONE, SHOWN, r);
+    while (q.Proceed()) {
+        if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
+        Instance* i = f->instances + q.CandidateInstanceID();
+        uint mat = ray_tri(i, f->meshes + i->mesh, q.CandidatePrimitiveIndex()).w;
+        Material* m = f->materials + i->materials[mat];
+        if ((m->flags & M_GLASS) != 0 && m->glass.kind != G_PANE) return false;
+    }
+    return true;
+}
+
 groupshared uint found;
+static const uint F_ANY = 1, F_OTHER = 2;
 
 [shader("compute")] [numthreads(8, 8, 1)]
 void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIndex) {
@@ -70,7 +89,16 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
                 lo = t * (1 + 2e-6) + 1e-4;
             }
         }
-        if (near > 0) InterlockedOr(found, 1);
+        if (near > 0) {
+            uint what = F_ANY;
+            if (pc.s->plain != nullptr && all((id.xy & 1) == 0)) {
+                float3 d = ray_dir(f, (float2(px) + .5) * f->res_inv);
+                float lo, hi;
+                span(f, px, (float2(px) + .5) * f->res_inv, d, lo, hi);
+                if (!only_panes(f, d, near / dot(d, ahead(f)) * .999, hi)) what |= F_OTHER;
+            }
+            InterlockedOr(found, what);
+        }
         if (pc.id == 0)
             RW[pc.s->mask_out][px] = 0;
         else if (near == 0)
@@ -78,9 +106,5 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
         RW[pc.s->near_out][px] = near;
     }
     GroupMemoryBarrierWithGroupSync();
-    if (k == 0 && found != 0) {
-        uint at;
-        InterlockedAdd(pc.s->tiles->args[0], 1, at);
-        (&pc.s->tiles->list[0])[at] = g.x | g.y << 16;
-    }
+    if (k == 0 && found != 0) put(found == F_ANY && pc.s->plain != nullptr ? pc.s->plain : pc.s->tiles, g.xy);
 }

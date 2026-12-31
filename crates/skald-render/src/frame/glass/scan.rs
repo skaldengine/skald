@@ -2,7 +2,7 @@ use super::super::eye::Eye;
 use crate::{
     Instance, Lamp,
     gpu_types::InstanceGpu,
-    res::{Resources, SOLID},
+    res::{PANE, Resources, SOLID},
     view::{I_GLASS, I_UNSEEN},
 };
 use glam::{Vec2, Vec3, Vec4Swizzles};
@@ -21,6 +21,7 @@ pub struct Seen {
     pub hi: Option<[u32; 2]>,
     pub grid: Vec<u32>,
     pub casters: Vec<Caster>,
+    pub panes: bool,
 }
 
 pub fn scan(res: &Resources, things: &[Instance], table: &[InstanceGpu], eye: &Eye, copies: &[(Vec3, f32)]) -> Seen {
@@ -42,6 +43,7 @@ pub fn scan(res: &Resources, things: &[Instance], table: &[InstanceGpu], eye: &E
         }
         if g.flags & I_UNSEEN == 0 {
             part.add(eye, mid, r);
+            s.panes |= g.flags >> 8 & PANE != 0 && eye.sees(mid, r);
         }
     }
     let (lo, hi) = (part.lo.max(Vec2::ZERO), part.hi.min(eye.res));

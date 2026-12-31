@@ -2,7 +2,7 @@ use super::{
     scenes::{flat, stain},
     stage::{Stage, materials, paint},
 };
-use crate::{Decal, I_UNSEEN, MaterialDesc, Wipe};
+use crate::{Decal, GlassDesc, I_UNSEEN, MaterialDesc, Wipe, frame::GLASS_PLAIN};
 use anyhow::{Context, Result};
 use glam::Vec3;
 use std::sync::Arc;
@@ -109,4 +109,42 @@ fn a_mirror_that_sees_far_is_computed_only_where_a_picture_shows_one() -> Result
     s.frames(3)?;
     assert_eq!(steps(&s), [1, 1], "the ordinary light stays as it is");
     Ok(())
+}
+fn glazed() -> Result<Stage> {
+    let (mut s, mut all) = (Stage::plain()?, materials());
+    let glass = Some(GlassDesc { thin: 0.005, ..Default::default() });
+    all.push(("pane".into(), MaterialDesc { glass, ..Default::default() }));
+    s.r.res.set_materials(&all)?;
+    Ok(s)
+}
+#[test]
+fn only_a_thin_pane_asks_for_the_small_program() -> Result<()> {
+    let mut s = glazed()?;
+    s.put("glass", Vec3::new(0.0, 1.0, 2.0), Vec3::splat(0.6))?;
+    s.frames(3)?;
+    let does = |s: &Stage| ["shade_panes", "shade_mirrors", "shade_glass"].map(|p| s.does(p));
+    assert_eq!(does(&s), [0, 0, 1], "a body needs the large one");
+    s.put("pane", Vec3::new(1.0, 1.0, 2.0), Vec3::splat(0.6))?;
+    s.frames(1)?;
+    assert_eq!(does(&s), [1, 1, 1], "what the small one cannot draw goes to the large one");
+    s.r.tests |= GLASS_PLAIN;
+    s.frames(1)?;
+    assert_eq!(does(&s), [0, 0, 1]);
+    Ok(())
+}
+#[test]
+fn a_running_game_draws_panes_while_their_program_is_made() -> Result<()> {
+    let mut s = glazed()?;
+    s.r.live = true;
+    s.put("pane", Vec3::new(0.0, 1.0, 2.0), Vec3::splat(0.6))?;
+    s.frames(1)?;
+    assert_eq!([s.does("shade_panes"), s.does("shade_glass")], [0, 1], "nobody waits");
+    for _ in 0..600 {
+        s.frames(1)?;
+        if s.does("shade_panes") == 1 {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    anyhow::bail!("the small program never came")
 }

@@ -4,6 +4,10 @@
 #include "glass_find.slang"
 #include "glass_path.slang"
 #include "glass_share.slang"
+#ifdef PANES
+#include "glass_notes.slang"
+#include "glass_through.slang"
+#endif
 
 float4 fog_to(Frame* f, float2 uv, uint2 px, float3 d, float z, float t) {
     float4 c = fog_within(f, pc.s->fog, uv, px, z);
@@ -91,30 +95,9 @@ Old recall(Frame* f, int2 px, float2 uv, float2 motion, float most) {
     return o;
 }
 
-Cast look(Frame* f, int2 px, float z) {
-    Cast o = {};
-    for (uint i = 0; i < 3; i++) HAZY[i * 64 + SLOT].kind = 0;
-    float2 uv = (float2(px) + .5) * f->res_inv;
-    float3 d = ray_dir(f, uv);
-    float lo, hi, t = z / dot(d, ahead(f));
-    if (!span(f, px, uv, d, lo, hi)) return o;
-    lo = max(lo, t * .9999 - .0001);
-    HAZE = fog_to(f, uv, px, d, z, t);
-    uint s = seed_of(px, f->number, 11);
-    float zap = blue2(f, px, 13).x;
-    Sight r = {};
-    [loop] for (uint k = 0; k < 3; k++) {
-        if (k == 1) HAZY[SLOT].w_c.x = 0;
-        if (k == 2) HAZY[SLOT].w_c.z = 0;
-        Sight w = sight(f, uv, d, lo, t * 1.0001 + .0002, hi, k == 0 ? 3 : k * 2 - 2, zap, s);
-        if (k == 0) r = w;
-        else if (k == 1) r.c.r = w.c.r;
-        else r.c.b = w.c.b;
-        if (!r.any || !r.bent || r.first.g.dispersion <= 0 || saves(f, T_GLASS_COLOURS)) break;
-    }
-    if (!r.any) return o;
+void lights(Frame* f, int2 px, float2 uv, float2 way, inout Sight r, inout Cast o, inout uint s) {
     if (lum(r.shine.w) > .001) r.c += glints(f, r.shine, s);
-    float2 u = blue2(f, px, 14), way = motion_of(f, uv, r.first.prev);
+    float2 u = blue2(f, px, 14);
     if (lum(r.mirror[0].w) > .0015) r.c += mirrored(f, r.mirror[0], u, HAZY_FRONT, s);
     float3 share = r.ask.all + r.mirror[1].w;
     if (lum(share) > 1e-4) {
@@ -136,6 +119,41 @@ Cast look(Frame* f, int2 px, float z) {
         o.glow = float4(c, old.n + (now ? 1 : 0));
         r.c += c * share;
     }
+}
+Cast look(Frame* f, int2 px, float z) {
+    Cast o = {};
+#ifndef PANES
+    for (uint i = 0; i < 3; i++) HAZY[i * 64 + SLOT].kind = 0;
+#endif
+    float2 uv = (float2(px) + .5) * f->res_inv;
+    float3 d = ray_dir(f, uv);
+    float lo, hi, t = z / dot(d, ahead(f));
+    if (!span(f, px, uv, d, lo, hi)) return o;
+    lo = max(lo, t * .9999 - .0001);
+    HAZE = fog_to(f, uv, px, d, z, t);
+    uint s = seed_of(px, f->number, 11);
+#ifdef PANES
+    Sight r = through_panes(f, uv, d, lo, t * 1.0001 + .0002, hi, s);
+#else
+    float zap = blue2(f, px, 13).x;
+    Sight r = {};
+    [loop] for (uint k = 0; k < 3; k++) {
+        if (k == 1) HAZY[SLOT].w_c.x = 0;
+        if (k == 2) HAZY[SLOT].w_c.z = 0;
+        Sight w = sight(f, uv, d, lo, t * 1.0001 + .0002, hi, k == 0 ? 3 : k * 2 - 2, zap, s);
+        if (k == 0) r = w;
+        else if (k == 1) r.c.r = w.c.r;
+        else r.c.b = w.c.b;
+        if (!r.any || !r.bent || r.first.g.dispersion <= 0 || saves(f, T_GLASS_COLOURS)) break;
+    }
+#endif
+    if (!r.any) return o;
+    float2 way = motion_of(f, uv, r.first.prev);
+#ifdef PANES
+    NOTE[SLOT] = noted(f, r, d, way);
+#else
+    lights(f, px, uv, way, r, o, s);
+#endif
     o.c = select(isfinite(r.c), max(r.c, 0), float3(0));
     o.keep = r.keep;
     o.off = r.off;
@@ -176,7 +194,13 @@ void shade_glass(uint3 g: SV_GroupID, uint k: SV_GroupIndex) {
     Frame* f = pc.f;
     PREV_HDR = pc.s->prev_hdr;
     PREV_DEPTH = pc.s->prev_depth;
+#ifdef PANES
+    uint t = (&pc.s->plain->list[0])[g.x];
+    if (k == 0) OTHERS = 0;
+    if (k < 2) TRACED[k] = LENT[k] = 0;
+#else
     uint t = (&pc.s->tiles->list[0])[g.x];
+#endif
     int2 base = int2(t & 0xffff, t >> 16) * 8, at = int2(k & 7, k >> 3), px = base + at;
     bool here = all(float2(px) < f->res), every2 = saves(f, T_GLASS_HALF), pack = saves(f, T_GLASS_PACK);
     float z = here ? T2[pc.s->near].Load(int3(px, 0)).x : 0;
@@ -185,6 +209,9 @@ void shade_glass(uint3 g: SV_GroupID, uint k: SV_GroupIndex) {
     CAST[k].kind = 0;
     [loop] for (uint turn = 0; turn < (every2 ? 2u : 1u); turn++) {
         bool want = z > 0 && (!every2 || ((at.x + at.y + f->number) & 1) == turn);
+#ifdef PANES
+        if (turn == 1 && OTHERS != 0) want = false;
+#endif
         LIST[k] = NOBODY;
         if (k == 0) COUNT = 0;
         GroupMemoryBarrierWithGroupSync();
@@ -194,6 +221,9 @@ void shade_glass(uint3 g: SV_GroupID, uint k: SV_GroupIndex) {
             float3 d = ray_dir(f, uv);
             HAZE = fog_to(f, uv, px, d, z, z / dot(d, ahead(f)));
             finish(f, px, o);
+#ifdef PANES
+            InterlockedOr(LENT[k >> 5], 1u << (k & 31));
+#endif
             want = false;
         }
         if (want) enlist(k, pack);
@@ -208,11 +238,26 @@ void shade_glass(uint3 g: SV_GroupID, uint k: SV_GroupIndex) {
             int2 q = base + int2(i & 7, i >> 3);
             SLOT = i;
             o = CAST[i];
+#ifdef PANES
+            if (o.kind != 0) InterlockedOr(TRACED[i >> 5], 1u << (i & 31));
+#else
             if (o.kind != 0) add_hazy(f, o);
+#endif
             CAST[i] = o;
             if (o.kind != 0) finish(f, q, o);
             else if (pc.behind == 0) RW[pc.s->glow_out][q] = 0;
         }
         GroupMemoryBarrierWithGroupSync();
     }
+#ifdef PANES
+    if (k == 0) {
+        uint2 tile = uint2(t & 0xffff, t >> 16);
+        BLOCK = SPILLED;
+        if (OTHERS != 0) put(pc.s->tiles, tile);
+        else reserve(f, tile);
+    }
+    GroupMemoryBarrierWithGroupSync();
+    if (BLOCK == SPILLED || !has(uint2(TRACED[0], TRACED[1]), k)) return;
+    pc.s->notes[block_of(f, k, BLOCK, BLOCK + 1)] = NOTE[k];
+#endif
 }

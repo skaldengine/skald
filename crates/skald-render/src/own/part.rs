@@ -1,6 +1,7 @@
 use super::{OwnShader, Shelf};
 
 pub(super) const GLASS: &str = "glass.slang";
+pub(super) const PANES: [&str; 2] = ["glass_mirrors.slang", "glass_panes.slang"];
 pub(super) const VEILS: [&str; 2] = ["find", "shade_glass"];
 pub(super) const RAYS: [&str; 10] = [
     "cache_update.slang",
@@ -91,13 +92,16 @@ mod tests {
         let of =
             |o: &skald_gpu::Own, part: Part, name: &str| o.made[part.file()].contains(&format!("s_{name}::surface"));
         let traced = |o: &skald_gpu::Own| o.twins.keys().filter(|f| f.contains("glass")).cloned().collect::<Vec<_>>();
-        assert_eq!(traced(&o), ["glass.slang:find", "glass.slang:shade_glass"]);
+        assert_eq!(
+            traced(&o),
+            ["glass.slang:find", "glass.slang:shade_glass", "glass_mirrors.slang", "glass_panes.slang"]
+        );
         assert!(!o.twins.contains_key("rt.slang") && !o.twins.contains_key("water.slang:shade_water"));
         assert!(of(&o, Part::Glass, "glow") && !of(&o, Part::Glass, "asphalt"));
         assert!(!of(&o, Part::Rays, "glow") && !of(&o, Part::Things, "glow") && of(&o, Part::Things, "asphalt"));
         assert!(!own(&[glow]).made.contains_key("own_resolve.slang"), "nothing solid wears a shader");
         let o = own(&[glow, ("frost", SEEN, VEIL)]);
-        assert_eq!(traced(&o), ["glass.slang"]);
+        assert_eq!(traced(&o), ["glass.slang", "glass_mirrors.slang", "glass_panes.slang"]);
         assert!(of(&o, Part::Rays, "frost") && !of(&o, Part::Rays, "glow") && of(&o, Part::Glass, "glow"));
         assert!(o.made["own_rt.slang"].contains(Part::Rays.file()));
     }
