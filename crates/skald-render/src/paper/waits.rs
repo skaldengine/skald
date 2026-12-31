@@ -23,7 +23,8 @@ fn what_the_picture_shows_is_made_before_what_only_a_lower_quality_needs() -> Re
     ensure!(s.r.draws_with_more());
     until(&mut s, "the smallest program never came", |s| s.frames(1).map(|()| !s.r.draws_with_more()))?;
     let m = s.r.making();
-    ensure!(has(&m.draws, LEAN) && m.begun.is_empty() && m.in_line.is_empty(), "{m:?}");
+    ensure!(has(&m.draws, LEAN), "what is made draws in the same picture, not one later: {m:?}");
+    ensure!(m.begun.is_empty() && m.in_line.is_empty(), "{m:?}");
     s.right()
 }
 #[test]

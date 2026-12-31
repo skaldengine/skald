@@ -59,12 +59,18 @@ impl Pipelines {
         !self.aside.jobs.is_empty() || !self.aside.next.is_empty()
     }
     pub fn tend(&mut self) {
+        self.take_finished();
+        self.begin_next();
+    }
+    pub fn take_finished(&mut self) {
         let ready: Vec<_> = self.aside.jobs.iter().filter(|j| j.1.is_finished()).map(|j| *j.0).collect();
         for i in ready {
             if let Err(e) = self.fetch(i) {
                 log::warn!("{e:#}");
             }
         }
+    }
+    pub fn begin_next(&mut self) {
         while self.aside.jobs.len() < AT_ONCE && !self.aside.next.is_empty() {
             let i = self.aside.next.remove(0);
             if !self.asleep.contains(&i) {

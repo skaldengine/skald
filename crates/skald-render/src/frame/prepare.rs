@@ -120,7 +120,7 @@ impl Renderer {
             r.geometry.choose_own(&mut self.pipelines, seen, large, self.gentle)?;
         }
         if self.live && full {
-            self.pipelines.tend();
+            self.pipelines.begin_next();
         }
         if let Some(r) = &mut self.passes.rays {
             r.world.make_room(&self.gpu, &self.res, &skins, rays)?;
