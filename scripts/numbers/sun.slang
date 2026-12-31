@@ -37,6 +37,22 @@ float2 fogged(float density) {
     float inner = lum(sun_spread(sun_disc(f, 1, .9), bright, .9, t));
     return float2(mid / clear, lum(sun_spread(0, bright, 1.1, t)) / max(inner, 1e-9));
 }
+float2 hazy(float haze, float high, float degrees) {
+    on.f->sun_disc = 1;
+    on.f->cam = float3(0, 10, 0);
+    on.a->haze = haze;
+    float up = high + degrees * PI / 180;
+    on.a->sun_dir = float3(0, sin(high), cos(high));
+    Scene f = view(on.f);
+    float3 d = float3(0, sin(up), cos(up)), bright = sun_bright(f, 1);
+    float far = sun_far(f, d);
+    return float2(lum(sun_aureole(f, d, 1)), lum(sun_spread(sun_disc(f, 1, far), bright, far, haze_veil(f))));
+}
+float2 edge(float haze) {
+    float radius = on.f->sun_radius * 180 / PI, all = hazy(0, .31, radius * .3).y;
+    float inner = hazy(haze, .31, radius * .9).y;
+    return float2(hazy(haze, .31, radius * .3).y / all, hazy(haze, .31, radius * 1.1).y / inner);
+}
 float through(float far, float share) {
     on.f->sun_disc = 1;
     return lum(sun_spread(sun_disc(view(on.f), 1, far), sun_bright(view(on.f), 1), far, share));
@@ -54,6 +70,10 @@ void numbers(uint3 id: SV_DispatchThreadID) {
         then = share;
     } else if (id.x == 5) {
         float2 p = fogged(share * .003);
+        now = p.x;
+        then = p.y;
+    } else if (id.x > 5) {
+        float2 p = id.x == 9 ? edge(.5 + share * 2.5) : hazy(id.x == 8 ? 1 : 1.8, id.x == 6 ? .052 : .31, share * 10 - 5);
         now = p.x;
         then = p.y;
     } else if (id.x > 2) {

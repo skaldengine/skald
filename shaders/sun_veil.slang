@@ -21,6 +21,6 @@ float3 through_clouds(Scene f, float3 d, float3 c, float through) {
     float3 disc = computed ? sun_disc(f, d) * f.sky_intensity * f.sky_look
                            : painted_disc(f, d) + photo_disc(f, d) * f.sky_look;
     float3 bright = computed ? sun_bright(f, sun_arriving(f, d)) * f.sky_intensity * f.sky_look : painted_bright(f);
-    float fog = computed ? max(fog_before_sun(f, d), 1e-3) : 1;
-    return max(c - disc, 0) * through + sun_spread(disc, bright, far, through * fog) / fog;
+    float fog = computed ? max(fog_before_sun(f, d), 1e-3) : 1, veil = computed ? haze_veil(f) : 1;
+    return max(c - disc, 0) * through + sun_spread(disc, bright, far, through * fog * veil) / fog;
 }
