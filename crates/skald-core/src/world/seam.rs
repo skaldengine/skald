@@ -186,7 +186,7 @@ impl Entity {
         (self.wet, self.soak, self.dirt, self.dirt_color) = (a.wet, a.soak, a.dirt, a.dirt_color);
         (self.snow, self.glow, self.tint, self.variation) = (a.snow, a.glow, a.tint, a.variation);
         (self.dissolve, self.visible, self.wind, self.far) = (a.dissolve, a.visible, a.wind, a.far);
-        (self.rt, self.rt_detail) = (a.rt, a.rt_detail);
+        (self.rt, self.rt_detail, self.switched_off) = (a.rt, a.rt_detail, a.switched_off);
         (self.light, self.fire, self.paint) = (a.light.clone(), a.fire.clone(), a.paint.clone());
         self.mist = a.mist;
         self.decals = Arc::new(a.decals.iter().filter(|d| d.wipe.is_none()).cloned().collect());

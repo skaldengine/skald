@@ -3,7 +3,7 @@ use super::{
     args::{Args, Kind::*, may},
     only::{alone, framed},
     perf::savings::{bits, without},
-    view::view,
+    view::{note, view},
 };
 use crate::{
     dev::Dev,
@@ -56,6 +56,6 @@ fn look(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     });
     Ok(json!({
         "images": [p], "time": w.seconds(), "scene": w.scene_name, "camera": camera,
-        "gpu_ms": r2(s.e.gpu_ms()), "error": s.error,
+        "gpu_ms": r2(s.e.gpu_ms()), "error": s.error, "note": note(&s.e, &d.eye),
     }))
 }

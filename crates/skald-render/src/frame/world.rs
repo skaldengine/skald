@@ -128,7 +128,8 @@ impl World {
         self.figures(cmd, res, skins, n);
         cmd.barrier();
         let first = self.all.send(cmd, &all.all, exact);
-        let second = if all.clear.is_empty() { Way::Stay } else { self.clear.send(cmd, &all.clear, exact) };
+        let none = all.clear.is_empty() && self.clear.card.old().is_empty();
+        let second = if none { Way::Stay } else { self.clear.send(cmd, &all.clear, exact) };
         cmd.barrier();
         self.all.build(cmd, first);
         self.clear.build(cmd, second);

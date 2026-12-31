@@ -118,7 +118,7 @@ impl UserData for Ent {
             object::alive(lua, t, "pos", |w| Ok(w.change_place(t.0, |p| p.pos = v.0)))
         });
         info(f, "smooth_pos", |e| V3(e.map_or(Vec3::ZERO, smooth_pos)));
-        value(f, "visible", |e| e.visible, |e, v| e.visible = v);
+        value(f, "visible", |e| e.visible, |e, v| e.switch(v));
         value(f, "glow", |e| e.glow, |e, v| e.glow = v);
         value(f, "snow", |e| e.snow, |e, v| e.snow = v);
         value(f, "dissolve", |e| e.dissolve, |e, v| e.dissolve = v);

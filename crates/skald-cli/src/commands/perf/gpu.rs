@@ -1,4 +1,7 @@
-use super::super::{args::Args, view::view};
+use super::super::{
+    args::Args,
+    view::{note, view},
+};
 use crate::{
     dev::Dev,
     engine::measure::{measure, r2},
@@ -31,6 +34,7 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
         },
         "lights": { "on": on, "near": near, "visible": visible },
         "warnings": warnings(s, sum),
+        "note": note(&s.e, &e),
     });
     let own = own_steps(s, &t);
     if !own.is_empty() {

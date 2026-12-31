@@ -440,7 +440,7 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `damage` | 0–1 |
 | `scratches` | Front, rear, left, right, each 0–1: paint that crashes and walls have scraped off. Can be set |
 | `dirt` | 0–1, comes from loose ground and wet roads. Can be set, `car.dirt = 0` washes it |
-| `things` | Everything that belongs to it: wheels, calipers, windows, driver, parts, lamps. [`cam:hide(car)`](building-blocks.md#skaldplayers) hides all of them with the car. Only the body goes with `car.unseen = true`, in every picture, and `cam:hide(thing)` hides one of the things. The view from the seat needs neither, see `inside` |
+| `things` | Everything that belongs to it: wheels, calipers, windows, driver, parts, lamps. [`cam:hide(car)`](building-blocks.md#skaldplayers) hides all of them with the car. Only the body goes with `car.unseen = true`, in every picture, and `cam:hide(thing)` hides one of the things in one picture. `thing.visible = false` takes it out of every picture with its shadow and reflection, until a script sets it to true. The view from the seat needs neither, see `inside` |
 | `lights` | 0–1, headlamps and tail lamps |
 | `wipers` | 0–1, or nil = as the rain needs it, see [`[[wiper]]`](#wiper) |
 | `inside`, `car:sit(n, on)` | true = the camera sits in the car, so the driver is not drawn. `n` is a picture of a [split screen](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/race.md#several-people): the others still see somebody at the wheel. `drive.camera` sets it |

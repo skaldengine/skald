@@ -48,6 +48,13 @@ pub fn view(e: &Engine, a: &Args) -> Result<Option<Eye>> {
     Ok((o.free() || o.debug != 0).then_some(o))
 }
 
+pub fn note(e: &Engine, eye: &Eye) -> Option<&'static str> {
+    (eye.free() && e.game.world.borrow().leaves_out()).then_some(
+        "A free camera also shows and measures what cam:hide and unseen leave out of the picture of the game, \
+         skald look --reset goes back to the camera of the game",
+    )
+}
+
 pub fn frame(e: &Engine, at: &str, dist: f32) -> Result<Eye> {
     let (s, fov) = (sight(e, at)?, 32.0);
     Ok(Eye { pos: Some(s.camera(e, "oblique", fov, dist)?), target: Some(s.center), fov: Some(fov), debug: 0 })

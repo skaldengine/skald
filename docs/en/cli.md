@@ -995,7 +995,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `--at NAME` | Frame this entity: a name, a model, or `model#number` as `describe` and `inspect` print it. `NAME:bone` frames the area around a bone, such as `hero:head`. |
 | `--side` | `oblique` (default), `front`, `back`, `left`, `right`, `top` or an angle in degrees |
 | `--dist` | Distance as a multiple of the size, default 1 |
-| `--cam x,y,z`, `--target x,y,z` | A free camera. The picture shows what one would see there: `far`, zones, and mood and weather of a [region](land.md#regions) count from it, not from the player. Wet ground and snow that fell stay as they are where the player is, and scripts go on asking the camera of the game |
+| `--cam x,y,z`, `--target x,y,z` | A free camera. The picture shows what one would see there: `far`, zones, and mood and weather of a [region](land.md#regions) count from it, not from the player. Wet ground and snow that fell stay as they are where the player is, and scripts go on asking the camera of the game. It also shows what [`cam:hide`](building-blocks.md#skaldplayers) and `unseen` leave out of the picture of the game, and `note` in the answer of `look` and `perf` says so. To see and measure a picture without these things, go back with `skald look --reset` |
 | `--fov` | Field of view, 32 with `--at` |
 | `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](moves.md), the wanted path (yellow) and the path of the recording (magenta), 9 movement since the last frame (colour = direction, full strength at 16 pixels), 10 what is left when the last frame is moved along: black where the movement is right, 11 cells of the light cache with the light they remember (dark red: none yet), 12 how often each cell was measured (blue: new, yellow: settled), 13 the light field, which lights fog, water and particles |
 
@@ -1016,7 +1016,7 @@ What comes back, beside `scene` and `time`:
 
 | Command | Fields |
 |---|---|
-| `look` | `images`, `camera` with `pos`, `target`, `fov`, `gpu_ms`, `error` |
+| `look` | `images`, `camera` with `pos`, `target`, `fov`, `gpu_ms`, `error`, `note` |
 | `change` | `id`, `files`, `errors`, `ms`, `changed_percent`, `difference`, `gpu_ms` and `vram_mb` with `before` and `after`, `warnings`, `images`. If nothing was saved: `{"id":0,"note":"No file has changed since the start"}` |
 | `describe` | `sky_percent`, `camera`, `looking_at`, `visible`, `around`, `hidden`, `fade`, `left_out`: how many things did not fit into the budget. In 2D `background_percent` |
 | `inspect` | `findings`, `count`, `accepted`, `checked` with how much was looked at, `not_listed`. `--only list` names the kinds of findings |

@@ -29,6 +29,7 @@ pub struct Entity {
     pub variation: f32,
     pub dissolve: f32,
     pub visible: bool,
+    pub switched_off: bool,
     pub wind: bool,
     pub rt: bool,
     pub rt_detail: f32,
@@ -89,6 +90,12 @@ pub(crate) fn ends_with(path: &str, word: &str) -> bool {
 impl Entity {
     pub(crate) fn is_called(&self, word: &str) -> bool {
         ends_with(&self.name, word)
+    }
+    pub(crate) fn switch(&mut self, on: bool) {
+        (self.visible, self.switched_off) = (on, !on);
+    }
+    pub(crate) fn appears(&self, with: bool) -> bool {
+        with && !self.switched_off
     }
     #[inline]
     pub fn xform(&self) -> Mat4 {

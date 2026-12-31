@@ -86,9 +86,17 @@ impl World {
         for (id, _) in self.panes.unseen.iter().filter(|u| u.1 >> self.panes.now & 1 == 1) {
             all.extend(self.with_parts(*id));
         }
+        for v in self.garage.iter().flat_map(|g| g.cars.values()).filter(|_| self.panes.count() > 1) {
+            let own = v.cabin.unseen_from(self.panes.now, v.make.desc.cabin.clear);
+            all.extend(own.flat_map(|t| self.tree.stretch(t)));
+        }
         all.sort_unstable();
         all.dedup();
         all
+    }
+    pub fn leaves_out(&self) -> bool {
+        let faded = self.panes.sheer.iter().any(|s| s.1 == self.panes.now);
+        faded || !self.hidden_here().is_empty() || self.entities.iter().any(|e| e.unseen)
     }
     pub(crate) fn veil_here(&self) -> Veil {
         let mut sheer = vec![];
