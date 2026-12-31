@@ -38,7 +38,7 @@ Every topic there has `scenes/<topic>.toml`, `scripts/<topic>.luau`, its materia
 | Light, picture and lens | `light`, `ambient`, `picture` | [Lights](lights.md), [picture](picture.md) |
 | Sky, clouds, weather | `sky`, `sky_roof`, `sky_flight` | [Weather](weather.md) |
 | Surfaces, wear, paint, cloth | `surfaces`, `surfaces_abrasion`, `surfaces_lacquer`, `surfaces_store`, `surfaces_fabric` | [Materials](materials.md) |
-| Glass, liquids, rain on panes | `glass`, `glass_breakage`, `glass_drive`, `glass_rain` | [Transparency](transparency.md) |
+| Glass, liquids, rain on panes | `glass`, `glass_breakage`, `glass_drive`, `glass_rain`, `glass_trail` | [Transparency](transparency.md) |
 | Hair and faces | `hair`, `faces` | [Hair](hair.md), [faces](faces.md) |
 | Water and sea | `water`, `water_coast`, `sea`, `sea_beach` | [Scene format](scene-format.md) |
 | Particles and effects | `effects`, `effects_show`, `spell` | [Effects](effects.md) |

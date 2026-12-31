@@ -47,6 +47,12 @@ ROOFS = (
     "where the fine map ends",
     "where the coarse map ends",
 )
+TRAILS = (
+    "a tail light leaves its shadow",
+    "clear glass leaves its shadow",
+    "red glass passes in the sun",
+    "the edge of a still pane",
+)
 TURF = (
     "a thick meadow",
     "litter that lies flat",
@@ -248,9 +254,26 @@ def shelter():
     return wrong
 
 
+def trail():
+    wrong = []
+    for name, row in zip(TRAILS, numbers("trail", len(TRAILS))):
+        if name == TRAILS[-1]:
+            now, then = (sum(r[k] for r in row) / STEPS for k in (0, 1))
+            print(f"{name:29} wavers by {now:.4f}, with a plain mean by {then:.4f}")
+            if now > then * 1.1:
+                wrong.append(f"{name}: coloured sunlight wavers {now / then:.2f} times as much as with a plain mean")
+            continue
+        print(f"{name:29}", *(f"after {k}: {row[k][0]:.0%} ({row[k][1]:.0%})" for k in (0, 1, 2, 5, 10)))
+        if row[0][0] < 0.9:
+            wrong.append(f"{name}: only {row[0][0]:.0%} of its colour arrive in the first picture")
+        if row[1][0] > 0.03:
+            wrong.append(f"{name}: {row[1][0]:.0%} of its colour stay on the road one picture later")
+    return wrong
+
+
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
     faults = paint() + water() + turf() + trees() + leaves() + cards() + sun() + road()
-    faults += mirrors() + mist() + shelter() + normals()
+    faults += mirrors() + mist() + shelter() + normals() + trail()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

@@ -1,0 +1,2 @@
+[glass_tail]                              # a strip of red glass behind a car, as thin as a pane
+glass = { color = [0.45, 0.012, 0.012], thin = 0.004 }
