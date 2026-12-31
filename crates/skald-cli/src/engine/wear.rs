@@ -41,6 +41,16 @@ impl Engine {
         }
         self.take_worn(!self.gentle).map(drop)
     }
+    #[cfg(feature = "dev")]
+    pub fn as_played(&mut self) -> Result<()> {
+        if self.gentle || self.is_waiting() {
+            return Ok(());
+        }
+        if self.r.worn().is_none() && self.wearing.job.is_none() {
+            self.ask_worn();
+        }
+        self.dress(true).map(drop)
+    }
     fn take_worn(&mut self, wait: bool) -> Result<bool> {
         let Some(job) = self.wearing.job.take_if(|j| wait || j.is_finished()) else {
             return Ok(self.wearing.job.is_none());

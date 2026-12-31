@@ -10,6 +10,7 @@ use crate::{
 };
 use anyhow::Result;
 use serde_json::{Value, json};
+use skald_render::Making;
 
 pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value> {
     let e = view(&s.e, a)?.unwrap_or(d.eye);
@@ -36,6 +37,12 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
         "warnings": warnings(s, sum),
         "note": note(&s.e, &e),
     });
+    let m = s.e.r.making();
+    if m != Making::default() {
+        j["programs"] = json!({
+            "draw": m.draws, "being_made": m.begun, "in_line": m.in_line, "for_later": m.later,
+        });
+    }
     let own = own_steps(s, &t);
     if !own.is_empty() {
         j["shaders_of_the_game"] = own.into();

@@ -104,6 +104,8 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `glass find`, `glass`, `glass light` | Finding, tracing and lighting of [glass and veils](transparency.md#cost), patterns of light. Missing when nothing transparent is in view | Glass that fills the screen, many layers, cut stones close up | Lower `bounces`, `thin` for panes |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post`, `frame generation` | Snow tracks and sky, particles, composition, upscaling, post-processing, computed frames | Small and mostly constant | |
 
+In a game with [shaders of its own](shaders.md), `programs` says which programs draw their surfaces: `draw` the ones at work, `being_made` and `in_line` the smaller ones this picture still waits for, `for_later` how many others are prepared beside the game. While something is being made or in line, a larger program draws the same picture and `gpu_ms` is too high. A line under `warnings` says so too, also in `skald state`. Measure again when it is gone. Without a window, `skald perf` first waits for the programs a player would see, which takes up to a minute after a shader has changed. With `--bench`, `larger_programs` says in how many frames that was the case, and `skald perf record` puts a `warning` into its answer.
+
 `waves` and most of `water` cost next to nothing while no water lies in the view, or while hills, houses or a wood hide all of it.
 
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.

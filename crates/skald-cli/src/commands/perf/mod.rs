@@ -46,6 +46,9 @@ pub const PERF: Command = Command::new(
 
 fn perf(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let frames = |usual: f32| (a.num("frames").unwrap_or(usual) as u32).clamp(8, 20_000);
+    if matches!(a.text("what"), None | Some("cpu" | "cores" | "savings" | "budget" | "record")) {
+        s.e.as_played()?;
+    }
     match a.text("what") {
         None => savings::without(s, savings::bits(&a.list("without"))?, |s| gpu::gpu(d, s, a, frames(90.0))),
         Some("cpu") => cpu::cpu(s, frames(240.0)),

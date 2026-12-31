@@ -28,16 +28,20 @@ fn looks(wear: f32) -> Vec<(String, MaterialDesc)> {
 fn begun(first: Worn) -> Result<Option<(Stage, Names)>> {
     real_shaders().map(|paths| begun_on(paths, first, None)).transpose()
 }
-pub(super) fn begun_on(paths: ShaderPaths, first: Worn, dies: Option<&'static str>) -> Result<(Stage, Names)> {
+pub(super) fn set_out(paths: ShaderPaths, first: Option<Worn>, dies: Option<&'static str>) -> Result<Stage> {
     let mut s = Stage::real(Host::Strong, paths)?;
     state().dies = dies;
-    s.r.worn = Some(first);
+    s.r.worn = first;
     let on = On { things: true, ..On::NONE };
     let file = |n: &str| ShaderFile { name: n.into(), path: n.into(), label: n.into(), text: Some(TEXT.into()), on };
     s.r.ready_for(NAMES.map(file).into(), false, false)?;
     s.r.res.set_materials(&looks(0.0))?;
     s.scenery()?;
     s.put("bark", Vec3::Y, Vec3::ONE)?;
+    Ok(s)
+}
+pub(super) fn begun_on(paths: ShaderPaths, first: Worn, dies: Option<&'static str>) -> Result<(Stage, Names)> {
+    let mut s = set_out(paths, Some(first), dies)?;
     s.r.gentle = true;
     s.frames(1)?;
     s.r.live = true;
@@ -54,7 +58,7 @@ fn shown(s: &Stage) -> Result<&'static str> {
 pub(super) fn is_whole(s: &Stage) -> Result<bool> {
     Ok(shown(s)? == "own_resolve.slang")
 }
-fn dress(s: &mut Stage, names: &[&str]) -> Result<()> {
+pub(super) fn dress(s: &mut Stage, names: &[&str]) -> Result<()> {
     let (shelf, paths) = s.r.wardrobe().context("the game has no shaders")?;
     s.r.wear(Dressed::new(shelf, worn(names, true), &paths)?)
 }

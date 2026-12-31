@@ -46,6 +46,15 @@ impl Pipelines {
             }
         }
     }
+    pub fn is_begun(&self, p: Pipe) -> bool {
+        self.aside.has(p.0)
+    }
+    pub fn is_in_line(&self, p: Pipe) -> bool {
+        self.asleep.contains(&p.0) && self.aside.next.contains(&p.0)
+    }
+    pub fn beside_left(&self) -> usize {
+        self.aside.jobs.len() + self.aside.next.iter().filter(|i| self.asleep.contains(i)).count()
+    }
     pub fn has_beside(&self) -> bool {
         !self.aside.jobs.is_empty() || !self.aside.next.is_empty()
     }

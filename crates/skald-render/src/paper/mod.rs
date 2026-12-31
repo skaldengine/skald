@@ -38,6 +38,8 @@ mod strict;
 mod submit;
 mod table;
 #[cfg(test)]
+mod waits;
+#[cfg(test)]
 mod weak;
 #[cfg(test)]
 mod worn;

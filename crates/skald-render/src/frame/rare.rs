@@ -112,7 +112,6 @@ impl Renderer {
             return pl.wake(|| need.since(old), light);
         }
         pl.beside(light.chain(p.spare(need, self.worn.as_ref())));
-        pl.tend();
         Ok(())
     }
 }

@@ -1,4 +1,6 @@
 use super::{beside::alone, *};
+use glam::{Vec3, Vec3Swizzles};
+use skald_asset::{RawMesh, Vertex, pack_normal};
 use std::fs::write;
 
 const MATERIALS: &str =
@@ -77,4 +79,32 @@ fn a_shader_that_changes_reaches_the_program_of_the_scene() {
     assert_eq!(chosen(&e), Some(room));
     let text = &e.r.pipelines.own().made[&room.replace("own_resolve", "own_game_things")];
     assert!(text.contains("s.glow = 2"));
+}
+#[test]
+fn what_is_measured_without_a_window_is_what_a_player_would_see() {
+    let _one = alone();
+    let Some(p) = game("worn-measured") else { return };
+    let game = p.0.join("games/t");
+    let mut tile = RawMesh { materials: vec!["lamp".into()], ..Default::default() };
+    for (k, n) in [Vec3::X, Vec3::NEG_X, Vec3::Y, Vec3::NEG_Y, Vec3::Z, Vec3::NEG_Z].into_iter().enumerate() {
+        let (u, first) = (n.yzx(), k as u32 * 4);
+        for (a, b) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+            let pos = (n + u * a + n.cross(u) * b).into();
+            tile.vertices.push(Vertex { pos, normal: pack_normal(n), ..Default::default() });
+        }
+        tile.indices.extend([0, 1, 2, 0, 2, 3].map(|i| first + i));
+        tile.tri_material.extend([0, 0]);
+    }
+    std::fs::create_dir_all(game.join("models")).unwrap();
+    tile.save(&game.join("models/tile.skraw")).unwrap();
+    write(game.join("scenes/room.toml"), "[[entity]]\nmodel = \"tile\"\n").unwrap();
+    let mut e = p.engine(Some("room"));
+    frame(&mut e);
+    assert_eq!(chosen(&e), None, "the model was not prepared when the programs were chosen");
+    e.as_played().unwrap();
+    frame(&mut e);
+    let room = chosen(&e).unwrap();
+    let m = e.r.making();
+    assert!(m.draws.iter().any(|n| n.starts_with(room)), "the right one is waited for: {m:?}");
+    assert!(m.begun.is_empty() && m.in_line.is_empty(), "{m:?}");
 }

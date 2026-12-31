@@ -27,6 +27,7 @@ pub struct Bench {
     apart: usize,
     start: f32,
     seen: usize,
+    larger: usize,
 }
 impl Bench {
     pub fn after(seconds: f32) -> Self {
@@ -60,6 +61,7 @@ impl Bench {
         if s.meter.frames.len() > 30 || !self.log.frames.is_empty() {
             self.log.push(s, real);
             self.apart += s.apart as usize;
+            self.larger += s.e.aside.larger as usize;
             self.work.add(s.work.last());
             if self.seen > 0 || left < RECORD {
                 if self.seen == 0 {
@@ -107,6 +109,10 @@ impl Bench {
         r["start_s"] = json!(r2(self.start));
         r["apart"] = json!(r2(self.apart as f32 / self.log.frames.len().max(1) as f32));
         r["low_latency"] = self.low_latency(s);
+        if self.larger > 0 {
+            let m = s.e.r.making();
+            r["larger_programs"] = json!({"frames": self.larger, "still_making": [m.begun, m.in_line].concat()});
+        }
         r["ram_mb"] = ram();
         r["vram_mb"] = json!(s.e.gpu.memory().0 >> 20);
         r["columns"] = json!(COLUMNS);
