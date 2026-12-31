@@ -1,16 +1,20 @@
+mod ahead;
 mod area;
 mod cells;
+mod grid;
 mod taken;
 #[cfg(test)]
 mod tests;
 
 use super::{Rng, Surface, random::noise};
 use crate::Height;
+use ahead::ahead;
 use area::Areas;
 use glam::{EulerRot, Quat, Vec2, Vec3, Vec3Swizzles};
+use grid::Grid;
 use serde::{Deserialize, Serialize};
 use skald_drive::track::Road;
-use std::{collections::HashMap, f32::consts::TAU};
+use std::f32::consts::TAU;
 use taken::Taken;
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
@@ -94,6 +98,27 @@ pub struct Placed {
 struct Spot {
     p: Vec2,
     on: Option<(f32, Vec3)>,
+    beside: Option<f32>,
+}
+struct Plant {
+    p: Vec2,
+    ground: (f32, Vec3),
+    scale: f32,
+    dice: [f32; 6],
+}
+enum Try {
+    Plant(Plant),
+    Miss,
+    Never,
+}
+struct By<'a> {
+    height: Option<&'a Height>,
+    on: Option<&'a Surface>,
+    road: Option<&'a Road>,
+    band: Band<'a>,
+    areas: Areas<'a>,
+    taken: Taken,
+    other: bool,
 }
 enum Draw {
     Spot(Spot),
@@ -104,10 +129,6 @@ struct Band<'a> {
     line: &'a [Vec2],
     run: Vec<f32>,
 }
-struct Grid {
-    size: f32,
-    cells: HashMap<(i32, i32), Vec<u32>>,
-}
 
 impl ScatterDesc {
     pub fn place(&self, h: Option<&Height>, on: Option<&Surface>, road: Option<&Road>) -> Vec<Placed> {
@@ -116,83 +137,112 @@ impl ScatterDesc {
         if self.models.is_empty() {
             return out;
         }
-        let band = Band::new(&self.along);
-        let areas = Areas::new(&self.areas, self.row, self.margin);
-        let taken = Taken::new(self);
-        let mut grid = Grid::new(self.spacing * self.scale[0].max(self.scale[1]));
         let other = on.is_some() || self.verge[1] > 0.0 || self.road[1] > 0.0 || self.along.len() > 1;
-        let other = other && !self.areas.is_empty();
-        let mut tries = 0;
-        while (out.len() as u32) < self.count && tries < self.count * 30 {
-            tries += 1;
-            let spot = match self.draw(&mut r, on, (&band, &areas), road) {
-                Draw::Spot(s) => s,
-                Draw::Miss => continue,
-                Draw::Never => break,
-            };
-            let dice: [f32; 6] = std::array::from_fn(|_| r.f());
-            let scale = self.scale[0] + (self.scale[1] - self.scale[0]) * dice[1] * dice[1];
-            let verge = self.verge[1] > 0.0;
-            if other && !areas.holds(spot.p) {
-                continue;
+        let by = By {
+            height: h,
+            on,
+            road,
+            band: Band::new(&self.along),
+            areas: Areas::new(&self.areas, self.row, self.margin),
+            taken: Taken::new(self),
+            other: other && !self.areas.is_empty(),
+        };
+        let mut grid = Grid::new(self.spacing * self.scale[0].max(self.scale[1]));
+        let (mut tries, most) = (0, self.count * 30);
+        while (out.len() as u32) < self.count && tries < most {
+            let wanted = self.wanted(out.len() as u32, tries);
+            let all = ahead(&mut r, wanted, |r| self.attempt(r, &by, &grid, &out));
+            for t in all {
+                if out.len() as u32 >= self.count || tries >= most {
+                    break;
+                }
+                tries += 1;
+                let Plant { p, ground: (y, n), scale, dice } = match t {
+                    Try::Plant(p) => p,
+                    Try::Miss => continue,
+                    Try::Never => return out,
+                };
+                if self.spacing > 0.0 {
+                    if grid.crowded(&out, p, scale, self.spacing) {
+                        continue;
+                    }
+                    grid.add(p, out.len() as u32);
+                }
+                out.push(self.settle(Vec3::new(p.x, y, p.y), n, scale, dice));
             }
-            if !verge && road.is_some_and(|r| r.outside(spot.p.x, spot.p.y) < self.road[0].max(0.2)) {
-                continue;
-            }
-            if taken.holds(spot.p)
-                || self.is_clearing(spot.p)
-                || (self.spacing > 0.0 && grid.crowded(&out, spot.p, scale, self.spacing))
-            {
-                continue;
-            }
-            let Some((y, n)) = self.stand(h, &spot) else { continue };
-            if self.spacing > 0.0 {
-                grid.add(spot.p, out.len() as u32);
-            }
-            out.push(self.settle(Vec3::new(spot.p.x, y, spot.p.y), n, scale, dice));
         }
         out
     }
+    fn wanted(&self, found: u32, tries: u32) -> u32 {
+        let each = if tries > 0 { tries as f32 / found.max(1) as f32 } else { 1.0 };
+        ((self.count - found) as f32 * each * 1.2).min((self.count * 30 - tries) as f32).ceil() as u32
+    }
+    fn attempt(&self, r: &mut Rng, by: &By, grid: &Grid, out: &[Placed]) -> Try {
+        let spot = match self.draw(r, by.on, (&by.band, &by.areas), by.road) {
+            Draw::Spot(s) => s,
+            Draw::Miss => return Try::Miss,
+            Draw::Never => return Try::Never,
+        };
+        let dice: [f32; 6] = std::array::from_fn(|_| r.f());
+        let scale = self.scale[0] + (self.scale[1] - self.scale[0]) * dice[1] * dice[1];
+        let p = spot.p;
+        if by.other && !by.areas.holds(p) {
+            return Try::Miss;
+        }
+        let beside = |r: &Road| spot.beside.unwrap_or_else(|| r.outside(p.x, p.y));
+        if self.verge[1] <= 0.0 && by.road.is_some_and(|r| beside(r) < self.road[0].max(0.2)) {
+            return Try::Miss;
+        }
+        if by.taken.holds(p) || self.is_clearing(p) || (self.spacing > 0.0 && grid.crowded(out, p, scale, self.spacing))
+        {
+            return Try::Miss;
+        }
+        self.stand(by.height, &spot).map_or(Try::Miss, |ground| Try::Plant(Plant { p, ground, scale, dice }))
+    }
     fn draw(&self, r: &mut Rng, on: Option<&Surface>, (band, areas): (&Band, &Areas), road: Option<&Road>) -> Draw {
         let ring = self.radius[0]..=self.radius[1];
+        let at = |p: Vec2| Spot { p, on: None, beside: None };
         let (a, u) = (r.f() * TAU, r.f());
         if let Some(s) = on {
             let Some((q, n)) = s.pick(r) else { return Draw::Never };
             if self.center != Vec2::ZERO && !ring.contains(&q.xz().distance(self.center)) {
                 return Draw::Miss;
             }
-            return Draw::Spot(Spot { p: q.xz(), on: Some((q.y, n)) });
+            return Draw::Spot(Spot { p: q.xz(), on: Some((q.y, n)), beside: None });
         }
         if self.verge[1] > 0.0 {
             let Some(road) = road else { return Draw::Never };
             let at = road.bank(a / TAU, u * 2.0 - 1.0, self.verge);
-            return at.map_or(Draw::Miss, |(p, on)| Draw::Spot(Spot { p, on }));
+            return at.map_or(Draw::Miss, |(p, on)| Draw::Spot(Spot { p, on, beside: None }));
         }
         if self.road[1] > 0.0 {
             let Some(road) = road else { return Draw::Never };
             let p = road.verge(a / TAU, u * 2.0 - 1.0, self.road[1]);
-            return if road.outside(p.x, p.y) <= self.road[1] { Draw::Spot(Spot { p, on: None }) } else { Draw::Miss };
+            let past = road.outside(p.x, p.y);
+            return if past <= self.road[1] { Draw::Spot(Spot { beside: Some(past), ..at(p) }) } else { Draw::Miss };
         }
         if self.along.len() > 1 {
             let p = band.pick(r, self.radius[1]);
-            return if ring.contains(&to_line(&self.along, p)) { Draw::Spot(Spot { p, on: None }) } else { Draw::Miss };
+            return if ring.contains(&to_line(&self.along, p)) { Draw::Spot(at(p)) } else { Draw::Miss };
         }
         if !self.areas.is_empty() {
-            return areas.pick(r).map_or(Draw::Miss, |p| Draw::Spot(Spot { p, on: None }));
+            return areas.pick(r).map_or(Draw::Miss, |p| Draw::Spot(at(p)));
         }
         let rad = (self.radius[0].powi(2) * (1.0 - u) + self.radius[1].powi(2) * u).sqrt();
-        Draw::Spot(Spot { p: self.center + Vec2::new(a.cos(), a.sin()) * rad, on: None })
+        Draw::Spot(at(self.center + Vec2::new(a.cos(), a.sin()) * rad))
     }
     fn is_clearing(&self, p: Vec2) -> bool {
         self.clump > 0.0 && noise(p.x * 0.45, p.y * 0.45, self.seed) < self.clump * 0.62
     }
     fn stand(&self, h: Option<&Height>, spot: &Spot) -> Option<(f32, Vec3)> {
         let p = spot.p;
-        let ground = h.map_or((0.0, Vec3::Y), |h| (h.at(p.x, p.y), h.normal(p.x, p.y)));
-        let (y, n) = spot.on.unwrap_or(ground);
-        if spot.on.is_some() && h.is_some_and(|h| h.covers(p.x, p.y)) && y < ground.0 {
-            return None;
-        }
+        let under = |y: f32| h.is_some_and(|h| h.covers(p.x, p.y) && y < h.at(p.x, p.y));
+        let (y, n) = match (spot.on, h) {
+            (Some((y, _)), _) if under(y) => return None,
+            (Some(on), _) => on,
+            (None, Some(h)) => (h.at(p.x, p.y), h.normal(p.x, p.y)),
+            (None, None) => (0.0, Vec3::Y),
+        };
         let flat = n.y >= self.max_slope.to_radians().cos();
         (flat && (self.height[0]..=self.height[1]).contains(&y)).then_some((y, n))
     }
@@ -224,26 +274,6 @@ impl<'a> Band<'a> {
         let (a, b) = (self.line[k - 1], self.line[k]);
         let side = (b - a).normalize_or(Vec2::X).perp();
         a.lerp(b, (x - run[k - 1]) / (run[k] - run[k - 1]).max(1e-6)) + side * (r.f() * 2.0 - 1.0) * wide
-    }
-}
-impl Grid {
-    fn new(size: f32) -> Self {
-        Self { size: size.max(0.01), cells: HashMap::new() }
-    }
-    fn cell(&self, p: Vec2) -> (i32, i32) {
-        ((p.x / self.size).floor() as i32, (p.y / self.size).floor() as i32)
-    }
-    fn add(&mut self, p: Vec2, nr: u32) {
-        self.cells.entry(self.cell(p)).or_default().push(nr);
-    }
-    fn crowded(&self, all: &[Placed], p: Vec2, scale: f32, spacing: f32) -> bool {
-        let g = self.cell(p);
-        let close = |q: &u32| {
-            let q = &all[*q as usize];
-            q.pos.xz().distance(p) < spacing * 0.5 * (scale + q.scale)
-        };
-        let near = (-1..=1).flat_map(|i| (-1..=1).map(move |j| (g.0 + i, g.1 + j)));
-        near.filter_map(|c| self.cells.get(&c)).any(|c| c.iter().any(close))
     }
 }
 fn to_line(line: &[Vec2], p: Vec2) -> f32 {

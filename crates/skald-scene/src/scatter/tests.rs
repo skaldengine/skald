@@ -1,5 +1,14 @@
 use super::*;
-use std::cell::Cell;
+use crate::height::Soil;
+use rayon::ThreadPoolBuilder;
+use skald_drive::{Surfaces, track::TrackDesc};
+use std::{
+    cell::Cell,
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering::Relaxed},
+    },
+};
 
 thread_local! {
     static OLD: Cell<usize> = const { Cell::new(0) };
@@ -30,31 +39,49 @@ fn was_inside(line: &[Vec2], p: Vec2) -> bool {
     };
     line.len() > 2 && edges.filter(over).count() % 2 == 1
 }
-fn before(d: &ScatterDesc) -> Vec<Placed> {
+fn before(d: &ScatterDesc, h: Option<&Height>, on: Option<&Surface>, road: Option<&Road>) -> Vec<Placed> {
     let mut r = Rng(d.seed.wrapping_mul(0x5851F42D4C957F2D));
     let mut out: Vec<Placed> = vec![];
     let (band, areas) = (Band::new(&d.along), Areas::new(&d.areas, d.row, d.margin));
     let mut grid = Grid::new(d.spacing * d.scale[0].max(d.scale[1]));
+    let other = on.is_some() || d.verge[1] > 0.0 || d.road[1] > 0.0 || d.along.len() > 1;
     let mut tries = 0;
     while (out.len() as u32) < d.count && tries < d.count * 30 {
         tries += 1;
-        let Draw::Spot(spot) = d.draw(&mut r, None, (&band, &areas), None) else { continue };
+        let spot = match d.draw(&mut r, on, (&band, &areas), road) {
+            Draw::Spot(s) => s,
+            Draw::Miss => continue,
+            Draw::Never => break,
+        };
         let dice: [f32; 6] = std::array::from_fn(|_| r.f());
         let scale = d.scale[0] + (d.scale[1] - d.scale[0]) * dice[1] * dice[1];
-        if d.along.len() > 1 && !d.areas.is_empty() && !d.areas.iter().any(|a| was_inside(a, spot.p)) {
+        if other && !d.areas.is_empty() && !d.areas.iter().any(|a| was_inside(a, spot.p)) {
+            continue;
+        }
+        if d.verge[1] <= 0.0 && road.is_some_and(|r| r.outside(spot.p.x, spot.p.y) < d.road[0].max(0.2)) {
             continue;
         }
         let bare = d.clump > 0.0 && noise(spot.p.x * 0.45, spot.p.y * 0.45, d.seed) < d.clump * 0.62;
         if was_taken(d, spot.p) || bare || (d.spacing > 0.0 && grid.crowded(&out, spot.p, scale, d.spacing)) {
             continue;
         }
-        let Some((y, n)) = d.stand(None, &spot) else { continue };
+        let Some((y, n)) = was_standing(d, h, &spot) else { continue };
         if d.spacing > 0.0 {
             grid.add(spot.p, out.len() as u32);
         }
         out.push(d.settle(Vec3::new(spot.p.x, y, spot.p.y), n, scale, dice));
     }
     out
+}
+fn was_standing(d: &ScatterDesc, h: Option<&Height>, spot: &Spot) -> Option<(f32, Vec3)> {
+    let p = spot.p;
+    let ground = h.map_or((0.0, Vec3::Y), |h| (h.at(p.x, p.y), h.normal(p.x, p.y)));
+    let (y, n) = spot.on.unwrap_or(ground);
+    if spot.on.is_some() && h.is_some_and(|h| h.covers(p.x, p.y)) && y < ground.0 {
+        return None;
+    }
+    let flat = n.y >= d.max_slope.to_radians().cos();
+    (flat && (d.height[0]..=d.height[1]).contains(&y)).then_some((y, n))
 }
 fn bits(all: &[Placed]) -> Vec<(usize, [u32; 9])> {
     let one = |p: &Placed| {
@@ -135,20 +162,125 @@ fn the_same_plants_stand_at_the_same_places() {
     let rim = ScatterDesc { margin: 3.0, count: 800, ..whole.clone() };
     let everywhere = ScatterDesc { path_width: f32::INFINITY, count: 9, ..alone.clone() };
     for (what, d) in [("areas", whole), ("round", alone), ("band", band), ("rows", rows), ("rim", rim)] {
-        let (new, old) = (d.place(None, None, None), before(&d));
+        let (new, old) = (d.place(None, None, None), before(&d, None, None, None));
         assert_eq!(bits(&new), bits(&old), "{what}");
         assert!(new.len() > 300, "{what}: {}", new.len());
     }
-    assert!(everywhere.place(None, None, None).is_empty() && before(&everywhere).is_empty());
+    assert!(everywhere.place(None, None, None).is_empty() && before(&everywhere, None, None, None).is_empty());
 }
 #[test]
 fn a_place_asks_only_what_lies_near() {
     let d = ScatterDesc { along: wood().paths[0].clone(), radius: [1.0, 30.0], count: 1500, ..wood() };
-    let count = |c: &'static std::thread::LocalKey<Cell<usize>>, work: &dyn Fn() -> Vec<Placed>| {
-        c.set(0);
-        assert!(work().len() > 300);
-        c.get()
+    let alone = ThreadPoolBuilder::new().num_threads(1).build().unwrap();
+    let count = |c: &'static std::thread::LocalKey<Cell<usize>>, work: &(dyn Fn() -> Vec<Placed> + Sync)| {
+        alone.install(|| {
+            c.set(0);
+            assert!(work().len() > 300);
+            c.get()
+        })
     };
-    let (new, old) = (count(&ASKED, &|| d.place(None, None, None)), count(&OLD, &|| before(&d)));
+    let (new, old) = (count(&ASKED, &|| d.place(None, None, None)), count(&OLD, &|| before(&d, None, None, None)));
     assert!(new * 10 < old, "{new} questions instead of {old}");
+}
+struct Hills(AtomicUsize, AtomicUsize);
+impl Soil for Hills {
+    fn at(&self, p: Vec2) -> f32 {
+        self.0.fetch_add(1, Relaxed);
+        (p.x * 0.05).sin() * 6.0 + (p.y * 0.07).cos() * 5.0 - 1.0
+    }
+    fn normal(&self, p: Vec2) -> Vec3 {
+        self.1.fetch_add(1, Relaxed);
+        Vec3::new((p.x * 0.05).cos() * -0.3, 1.0, (p.y * 0.07).sin() * 0.35).normalize()
+    }
+    fn wide(&self, p: Vec2) -> f32 {
+        self.at(p)
+    }
+    fn gap(&self, _: Vec3) -> bool {
+        false
+    }
+    fn open(&self, _: Vec2) -> bool {
+        false
+    }
+    fn size(&self) -> (f32, usize) {
+        (1000.0, 1001)
+    }
+}
+fn course() -> Road {
+    let text = r#"
+columns = "x z y width bank"
+shoulder = 3
+points = """
+0 0 0
+0 -200 2
+30 -260 3 11 3
+120 -280 6
+200 -220 9
+190 -100 6 12 -2
+140 -40 2
+160 60 0
+90 110 -1
+20 80 0
+"""
+[[patch]]
+from = 230
+to = 330
+side = "left"
+width = 10
+gap = 3
+"#;
+    Road::new(&TrackDesc::parse(text).unwrap(), &Surfaces::default(), &|_, _| 0.0).unwrap()
+}
+#[test]
+fn beside_a_road_and_on_hills_stand_the_same_plants() {
+    let (road, hills) = (course(), Arc::new(Hills(0.into(), 0.into())));
+    let height = Height::of_land(hills.clone()).moved(Vec3::new(3.0, 0.5, -2.0));
+    let plain = ScatterDesc { models: vec!["a".into(), "b".into()], count: 4000, max_slope: 18.0, ..wood() };
+    let free = ScatterDesc { areas: vec![], ..plain.clone() };
+    let field = ScatterDesc { road: [0.6, 30.0], ..free.clone() };
+    let away = ScatterDesc { road: [11.0, 0.0], ..plain.clone() };
+    let parts = ScatterDesc { road: [0.6, 30.0], ..plain.clone() };
+    let far = ScatterDesc { road: [20.0, 90.0], clump: 0.8, ..free.clone() };
+    let verge = ScatterDesc { verge: [1.0, 2.6], spacing: 0.6, count: 2500, ..free.clone() };
+    let full = ScatterDesc { spacing: 3.0, clump: 0.0, ..verge.clone() };
+    let round = ScatterDesc { radius: [0.0, 300.0], ..free.clone() };
+    let tris: Vec<[Vec3; 3]> = (0..400)
+        .map(|k| Vec3::new((k % 20) as f32 * 9.0, (k % 7) as f32, (k / 20) as f32 * -9.0))
+        .map(|p| [p, p + Vec3::new(0.0, 0.4, 9.0), p + Vec3::new(9.0, 0.0, 0.0)])
+        .collect();
+    let roof = Surface::new(vec![(Arc::new(tris), glam::Mat4::IDENTITY)], 60.0);
+    let on = ScatterDesc { center: Vec2::new(80.0, -80.0), radius: [5.0, 95.0], max_slope: 60.0, ..free.clone() };
+    let cases = [
+        ("field", field, None),
+        ("parts", parts, None),
+        ("far", far, None),
+        ("verge", verge, None),
+        ("full", full, None),
+        ("round", round, None),
+        ("roof", on, Some(&roof)),
+        ("away", away, None),
+    ];
+    for (what, d, on) in &cases {
+        for h in [None, Some(&height)] {
+            let old = before(d, h, *on, Some(&road));
+            let few = ThreadPoolBuilder::new().num_threads(3).build().unwrap();
+            for new in [d.place(h, *on, Some(&road)), few.install(|| d.place(h, *on, Some(&road)))] {
+                assert!(new.len() > 100, "{what}: {}", new.len());
+                assert_eq!(bits(&new), bits(&old), "{what}");
+            }
+        }
+    }
+    assert!(cases[4].1.place(None, None, Some(&road)).len() < 2500);
+    let away = cases[7].1.place(None, None, Some(&road));
+    assert!(away.iter().all(|p| road.outside(p.pos.x, p.pos.z) >= 11.0));
+    let asked = |d: &ScatterDesc, on| {
+        hills.0.store(0, Relaxed);
+        hills.1.store(0, Relaxed);
+        let n = d.place(Some(&height), on, None).len();
+        (hills.0.load(Relaxed), hills.1.load(Relaxed), n)
+    };
+    let (at, normal, n) = asked(&cases[6].1, Some(&roof));
+    assert!(normal == 0 && at >= n, "{at} heights and {normal} slopes for {n} plants with a place of their own");
+    let bare = ScatterDesc { avoid: vec![], paths: vec![], path: vec![], clump: 0.0, max_slope: 90.0, ..free };
+    let (at, normal, n) = asked(&bare, None);
+    assert!(at == normal && at < n * 2, "{at} heights and {normal} slopes for {n} plants");
 }
