@@ -4,7 +4,7 @@ use super::{
 };
 use skald_gpu::{Gpu, vk};
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     sync::{
         Arc, LazyLock, Mutex, MutexGuard, PoisonError, Weak,
         atomic::{AtomicU64, Ordering},
@@ -95,6 +95,8 @@ pub(super) struct State {
     pub finished: Vec<u32>,
     pub store: Store,
     pub spots: BTreeMap<u64, u64>,
+    pub dies: Option<&'static str>,
+    pub slow: BTreeSet<String>,
 }
 impl State {
     pub fn number(&mut self, kind: &str) -> u32 {

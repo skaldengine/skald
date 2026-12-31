@@ -1,4 +1,4 @@
-use super::{PipeDesc, ShaderPaths, build::Built, cold, once::Once};
+use super::{PipeDesc, ShaderPaths, build::Built, care::Care, cold, once::Once};
 use crate::Gpu;
 use anyhow::Result;
 use ash::vk;
@@ -22,7 +22,7 @@ pub(super) struct Maker {
     pub gpu: Arc<Gpu>,
     pub paths: ShaderPaths,
     pub cache: Arc<Cache>,
-    pub careful: bool,
+    pub care: Arc<Care>,
 }
 pub(super) struct Cache {
     gpu: Arc<Gpu>,
@@ -46,14 +46,14 @@ impl Cache {
     pub fn none(gpu: &Arc<Gpu>) -> Self {
         Self::with(gpu, vk::PipelineCache::null(), PathBuf::new(), 0)
     }
-    pub fn read(gpu: &Arc<Gpu>, paths: &ShaderPaths, forget: bool) -> Result<Arc<Self>> {
-        let blob = if forget || cold::forgets() { vec![] } else { std::fs::read(&paths.driver).unwrap_or_default() };
+    pub fn read(gpu: &Arc<Gpu>, (file, forget): (PathBuf, bool)) -> Result<Arc<Self>> {
+        let blob = if forget || cold::forgets() { vec![] } else { std::fs::read(&file).unwrap_or_default() };
         let mut ci = vk::PipelineCacheCreateInfo::default();
         if !blob.is_empty() {
             ci = ci.initial_data(&blob);
         }
         let raw = unsafe { gpu.dev.create_pipeline_cache(&ci, None)? };
-        let new = Arc::new(Self::with(gpu, raw, paths.driver.clone(), blob.len()));
+        let new = Arc::new(Self::with(gpu, raw, file, blob.len()));
         let mut open = OPEN.lock();
         open.retain(|c| c.strong_count() > 0);
         open.push(Arc::downgrade(&new));
@@ -110,15 +110,17 @@ pub fn keep_pipelines() {
 
 impl Maker {
     pub fn print(&self, d: &PipeDesc, files: &mut HashMap<String, u64>) -> Result<u64> {
-        let mut all = 0u64;
         for (e, _) in &d.entries {
             let file = self.paths.real(d.file, e);
             if !files.contains_key(file) {
                 files.insert(file.into(), self.paths.source_hash(file)?);
             }
-            all = all.rotate_left(1) ^ files[file];
         }
-        Ok(all | 1)
+        Ok(self.sum(d, files))
+    }
+    pub fn sum(&self, d: &PipeDesc, files: &HashMap<String, u64>) -> u64 {
+        let all = d.entries.iter().fold(0u64, |all, (e, _)| all.rotate_left(1) ^ files[self.paths.real(d.file, e)]);
+        all | 1
     }
     pub fn free(&self, b: Built) {
         match b {

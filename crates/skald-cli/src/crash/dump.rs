@@ -1,4 +1,4 @@
-use skald_gpu::fault::{Pointers, describe};
+use skald_gpu::fault::{Pointers, describe, is_ours};
 use std::{
     ffi::c_void,
     fs::{File, OpenOptions},
@@ -38,8 +38,9 @@ pub fn watch() {
     unsafe { SetUnhandledExceptionFilter(died) };
 }
 unsafe extern "system" fn died(p: *const Pointers) -> i32 {
-    skald_gpu::remember_death();
-    if let Some(dir) = super::record(&format!("The program died with {}", describe(unsafe { &*p })))
+    let made = skald_gpu::remember_death(is_ours(unsafe { &*p }));
+    let made = made.map_or(String::new(), |m| format!("\nThe graphics driver was making {m}"));
+    if let Some(dir) = super::record(&format!("The program died with {}{made}", describe(unsafe { &*p })))
         && let Err(e) = unsafe { write(p, &dir.join("crash.dmp")) }
         && let Ok(mut f) = OpenOptions::new().append(true).open(dir.join("crash.txt"))
     {

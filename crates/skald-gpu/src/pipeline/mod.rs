@@ -8,6 +8,7 @@ mod desc;
 mod fork;
 mod make;
 mod needs;
+mod note;
 mod once;
 pub(crate) mod order;
 mod own;
@@ -21,10 +22,10 @@ pub(crate) mod tables;
 #[cfg(test)]
 mod tests;
 
-pub use care::{is_making, remember_death};
 pub use crew::Crew;
 pub use desc::{Blend, Kind, PipeDesc};
 pub use make::keep_pipelines;
+pub use note::{is_making, remember_death};
 pub use own::{Chosen, OWN, Own};
 pub(crate) use pushed::{MOST, Nothing};
 pub use rays::Rays;
@@ -33,6 +34,7 @@ use crate::Gpu;
 use anyhow::Result;
 use ash::vk;
 use aside::Aside;
+use care::Care;
 use make::{Cache, Maker};
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
@@ -80,13 +82,14 @@ impl Drop for Pipelines {
 impl Pipelines {
     pub fn new(gpu: &Arc<Gpu>, paths: ShaderPaths) -> Result<Self> {
         let mut p = Self::none(gpu, paths);
-        p.make.careful = care::needed(gpu, &p.make.paths.driver);
-        p.make.cache = Cache::read(gpu, &p.make.paths, p.make.careful)?;
+        let (driver, care) = (&p.make.paths.driver, Care::of(gpu, &p.make.paths.driver));
+        p.make.cache = Cache::read(gpu, care.store(driver))?;
+        p.make.care = care.into();
         Ok(p)
     }
     pub fn none(gpu: &Arc<Gpu>, paths: ShaderPaths) -> Self {
         Self {
-            make: Maker { gpu: gpu.clone(), paths, cache: Cache::none(gpu).into(), careful: false },
+            make: Maker { gpu: gpu.clone(), paths, cache: Cache::none(gpu).into(), care: Default::default() },
             descs: vec![],
             raw: vec![],
             asleep: HashSet::new(),
@@ -129,6 +132,11 @@ impl Pipelines {
         for p in all {
             self.asleep.remove(&p.0);
         }
+    }
+    pub fn died(&self, p: Pipe) -> bool {
+        let d = &self.descs[p.0];
+        let sum = || self.make.print(d, &mut HashMap::new());
+        !self.make.care.is_calm() && sum().is_ok_and(|n| self.make.care.died(&build::program(d, n)))
     }
     pub fn late(&self) -> impl Iterator<Item = &'static str> {
         self.late.iter().copied()

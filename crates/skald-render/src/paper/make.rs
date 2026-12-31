@@ -70,14 +70,22 @@ pub(super) unsafe fn chained<'a, T: vk::TaggedStructure>(first: *const c_void) -
         at.cast::<T>().as_ref()
     }
 }
-fn pipe(stages: &[vk::PipelineShaderStageCreateInfo<'_>]) -> vk::Pipeline {
+fn pipe(stages: &[vk::PipelineShaderStageCreateInfo<'_>], how: vk::PipelineCreateFlags) -> vk::Pipeline {
     let (id, mut s) = (fresh(), state());
     let names: Vec<_> = stages.iter().map(|i| s.modules[&raw(i.module)].clone()).collect();
     let read: Vec<_> = stages.iter().filter_map(|i| s.read.get(&raw(i.module)).cloned()).collect();
     if !read.is_empty() {
         s.shaders.insert(id, read);
     }
-    s.pipes.insert(id, names.join(" + "));
+    let name = names.join(" + ");
+    if s.dies.is_some_and(|d| name.rsplit(':').next() == Some(d)) {
+        s.dies = None;
+        skald_gpu::remember_death(true);
+    }
+    if how.contains(vk::PipelineCreateFlags::DISABLE_OPTIMIZATION) {
+        s.slow.insert(name.clone());
+    }
+    s.pipes.insert(id, name);
     vk::Pipeline::from_raw(id)
 }
 pub(super) unsafe extern "system" fn compute(
@@ -90,7 +98,7 @@ pub(super) unsafe extern "system" fn compute(
 ) -> vk::Result {
     unsafe {
         for (k, i) in slice(infos, count).iter().enumerate() {
-            *out.add(k) = pipe(&[i.stage]);
+            *out.add(k) = pipe(&[i.stage], i.flags);
         }
     }
     vk::Result::SUCCESS
@@ -105,7 +113,7 @@ pub(super) unsafe extern "system" fn graphics(
 ) -> vk::Result {
     unsafe {
         for (k, i) in slice(infos, count).iter().enumerate() {
-            let new = pipe(slice(i.p_stages, i.stage_count));
+            let new = pipe(slice(i.p_stages, i.stage_count), i.flags);
             let on = chained::<vk::PipelineRenderingCreateInfo<'_>>(i.p_next).map(|r| Surface {
                 colors: slice(r.p_color_attachment_formats, r.color_attachment_count).into(),
                 depth: r.depth_attachment_format,

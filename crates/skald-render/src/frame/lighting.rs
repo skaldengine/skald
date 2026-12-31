@@ -10,6 +10,7 @@ pub struct Lighting {
     sparse: Pipe,
     many: [Pipe; 2],
     rays: Pipe,
+    dead: Vec<Pipe>,
 }
 pub struct How<'a> {
     pub q: &'a Quality,
@@ -39,7 +40,7 @@ impl Lighting {
             ("leaf", S::ANY_HIT_KHR),
         ];
         let file = "rt_rays.slang";
-        Self {
+        let mut new = Self {
             first: pl.compute("lamp_first.slang", "lamp_first"),
             pipe: pl.compute("rt.slang", "lighting"),
             clear: [
@@ -50,7 +51,11 @@ impl Lighting {
             many: [("rt_many.slang", "lighting_many"), ("rt_many_clear.slang", "lighting_many_clear")]
                 .map(|(file, entry)| pl.later(PipeDesc::compute(file, entry))),
             rays: pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } }),
-        }
+            dead: vec![],
+        };
+        let small = [new.sparse, new.clear[1], new.many[0], new.many[1]];
+        new.dead = small.into_iter().filter(|p| pl.died(*p)).collect();
+        new
     }
     fn fit(&self, q: &Quality, clear: bool) -> Pipe {
         match clear {
@@ -61,7 +66,9 @@ impl Lighting {
         }
     }
     pub fn wanted(&self, q: &Quality, clear: bool) -> impl Iterator<Item = Pipe> + use<> {
-        [Some(self.fit(q, false)), clear.then(|| self.fit(q, true))].into_iter().flatten()
+        let there = |p: &Pipe| !self.dead.contains(p);
+        let all = [Some(self.fit(q, false)), clear.then(|| self.fit(q, true))];
+        all.map(|p| p.filter(there)).into_iter().flatten()
     }
     pub fn rare(&self) -> impl Iterator<Item = Pipe> + use<> {
         std::iter::once(self.clear[0])
