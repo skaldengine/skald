@@ -18,9 +18,15 @@ one() {
 }
 export -f one
 entries='while (/\[shader\("(\w+)"\)\](?:\s*\[[^\]]*\])*\s*\w+\s+(\w+)\s*\(/g) { print "$2 $1\n" }'
-for f in shaders/*.slang; do
-  perl -0777 -ne "$entries" "$f" | while read -r e s; do echo "$f $e $s"; done
-done | xargs -P "${JOBS:-10}" -L 1 bash -c 'one "$@"' _
+PY=$(command -v python || command -v python3)
+mkdir "$T/game"
+"$PY" scripts/compare_shaders.py --write "$T/game" > "$T/list" || touch "$T/failed"
+{
+  for f in shaders/*.slang; do
+    perl -0777 -ne "$entries" "$f" | while read -r e s; do echo "$f $e $s"; done
+  done
+  tr -d '\r' < "$T/list" | sed "s|^|$T/game/|"
+} | xargs -P "${JOBS:-10}" -L 1 bash -c 'one "$@"' _
 lacks='
   use List::Util qw(sum0);
   BEGIN {

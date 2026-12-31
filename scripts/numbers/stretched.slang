@@ -1,3 +1,5 @@
+#define OWN_DECALS
+#include "decals_flat.slang"
 #include "material_layers.slang"
 #include "own_api.slang"
 
@@ -8,6 +10,8 @@ struct On {
 };
 [[vk::push_constant]] ConstantBuffer<On> on;
 
+static own::Point GOT;
+void own_decal_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p) { GOT = p; }
 float3 own_move_of(Frame* f, uint nr, uint at, own::Point p) { return 0; }
 
 static const float DEG = 180 / PI;
@@ -59,6 +63,27 @@ float stuck(float3x3 t, float3 s, float3 p) {
     return off(q.m0.xyz, d[0]) + off(q.m1.xyz, d[1]) + off(q.m2.xyz, d[2])
         + length(xform(q.m0, q.m1, q.m2, at) - xform(o.m0, o.m1, o.m2, p));
 }
+float pasted(float3x3 t, float3 s, float3 p, bool wide) {
+    float3x3 r = turned_by(.7, 1.1), d = mul(r, 4);
+    float3 low = float3(5, -2, 9), at = xform(on.i->m0, on.i->m1, on.i->m2, p), n = normalize(mul(t, p / s));
+    Decal o = {};
+    o.own = 1;
+    o.m0 = float4(mul(d[0], t) * s, dot(d[0], low));
+    o.m1 = float4(mul(d[1], t) * s, dot(d[1], low));
+    o.m2 = float4(mul(d[2], t) * s, dot(d[2], low));
+    if (wide) o = in_world(o, on.i->m0, on.i->m1, on.i->m2);
+    under_ray(view(on.f), on.i, !wide, o, at, n, .01);
+    on.f->own = (float4*)(on.i + 8);
+    on.f->own[0] = 1;
+    Surf a = {};
+    float3 glow = 0;
+    float share = 1;
+    float3 there = wide ? at : p;
+    own_dab(on.f, o, UNDER, xform(o.m0, o.m1, o.m2, there), wide ? n : p, UNDER.wx, UNDER.wy, a, glow, share);
+    float bad = off(GOT.tangent, r[0]) + off(GOT.across, -r[1]) + off(GOT.rest, mul(r, n)) + off(GOT.normal, n);
+    if (wide) bad += length(GOT.local - mul(r, at)) + length(GOT.at) + off(GOT.dlx * 100, mul(r, UNDER.wx) * 100);
+    return bad;
+}
 float beside(float3 p) {
     own::Point a = own_begin(on.f, on.i, xform(on.i->m0, on.i->m1, on.i->m2, p));
     a.local = p;
@@ -86,7 +111,7 @@ void numbers(uint3 id: SV_DispatchThreadID) {
     } else
         o.x = before(p);
     if (id.x < 3) o.y += stuck(t, s, p);
-    o.y += beside(p) * DEG;
+    o.y += beside(p) * DEG + pasted(t, s, p, id.x < 3);
     on.o[(id.x * 101 + id.y) * 2] = o.x;
     on.o[(id.x * 101 + id.y) * 2 + 1] = o.y;
 }

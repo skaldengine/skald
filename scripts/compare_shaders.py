@@ -1,6 +1,7 @@
 """Does every shader still compile to the same SPIR-V as in another commit? Needs slangc, no graphics card.
 python scripts/compare_shaders.py [COMMIT] [--only TEXT]   Without a commit: where this branch left origin/main.
-Ends with 1 when an entry point differs. Also compares the versions with a shader of a game built in."""
+python scripts/compare_shaders.py --write FOLDER          Only writes the versions with a shader of a game built in
+and lists them, for scripts/check_shaders.sh. Ends with 1 when an entry point differs."""
 
 import argparse, collections, io, os, re, struct, subprocess, sys, tarfile, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -48,6 +49,9 @@ void resolve_own(uint3 g: SV_GroupID, uint t: SV_GroupIndex) { RICH = false; STU
 [shader("compute")] [numthreads(64, 1, 1)]
 void resolve_own_large(uint3 g: SV_GroupID, uint t: SV_GroupIndex) { RICH = true; STUCK = true; own_pixel(g, t); }
 """
+STUCK = """[shader("compute")] [numthreads(64, 1, 1)]
+void resolve_own_bare(uint3 g: SV_GroupID, uint t: SV_GroupIndex) { BARE = true; own_pixel(g, t); }
+"""
 BEND = """[shader("compute")] [numthreads(64, 1, 1)]
 void own_bend(uint3 g: SV_GroupID, uint t: SV_GroupIndex) { bend(g, t); }
 """
@@ -64,6 +68,15 @@ TWINS = [
     ("rt", "lighting compute", ""),
     ("water", "shade_water compute", ""),
 ]
+STICKERS = [
+    ("geometry", "resolve_own compute, resolve_own_large compute, resolve_own_bare compute", OWN + STUCK),
+    ("land", "resolve_land_own compute, resolve_land_own_stuck compute", LAND),
+    ("rt", "lighting compute", ""),
+    ("rt_mirror", "lighting_mirror compute", ""),
+    ("cache_update", "cache_update compute", ""),
+    ("glass", "find compute, shade_glass compute", ""),
+    ("water", "shade_water compute", ""),
+]
 
 
 def compiler():
@@ -78,21 +91,26 @@ def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True).stdout
 
 
+def twins(made):
+    jobs = {}
+    (made / "own_game.slang").write_text(GAME, "utf8")
+    for what, all_, more_head in (("a shader", TWINS, ""), ("a sticker", STICKERS, "#define OWN_DECALS\n")):
+        for of, entries, more in all_:
+            head = more_head + "#define OWN_MOVES\n#define OWN\n" + "#define OWN_WATER\n" * (of == "water")
+            file = made / f"{of}_with_{what[2:]}.slang"
+            file.write_text(f'{head}#include "{of}.slang"\n#include "own_game.slang"\n{more}', "utf8")
+            for entry, stage in (e.split() for e in entries.split(", ")):
+                jobs[f"{of} {entry} with {what} of a game"] = (file, stage, entry)
+    return jobs
+
+
 def prepare(folder):
     jobs = {}
     for p in sorted((folder / "shaders").glob("*.slang")):
         for stage, entry in ENTRY.findall(p.read_text("utf8")):
             jobs[f"{p.stem} {entry}"] = (p, stage, entry)
-    made = folder / "made"
-    made.mkdir()
-    (made / "own_game.slang").write_text(GAME, "utf8")
-    for nr, (of, entries, more) in enumerate(TWINS):
-        head = "#define OWN_MOVES\n#define OWN\n" + ("#define OWN_WATER\n" if of == "water" else "")
-        file = made / f"twin_{nr}.slang"
-        file.write_text(f'{head}#include "{of}.slang"\n#include "own_game.slang"\n{more}', "utf8")
-        for entry, stage in (e.split() for e in entries.split(", ")):
-            jobs[f"{of} {entry} with a shader of a game"] = (file, stage, entry)
-    return jobs
+    (folder / "made").mkdir()
+    return jobs | twins(folder / "made")
 
 
 def build(slangc, folder, name, job):
@@ -128,9 +146,13 @@ def verdict(old, new):
 def main():
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("commit", nargs="?", help="compare with this commit")
+    ask.add_argument("--write", type=Path, help="write the versions with a shader of a game there and list them")
     ask.add_argument("--only", default="", help="only entry points whose file and name contain this text")
     ask.add_argument("--jobs", type=int, default=os.cpu_count(), help="how many compile at the same time")
     args = ask.parse_args()
+    if args.write:
+        lines = {" ".join((file.name, entry, stage)) for file, stage, entry in twins(args.write).values()}
+        return print("\n".join(sorted(lines)))
     slangc = compiler()
     commit = args.commit or git("merge-base", "origin/main", "HEAD").decode().strip()
     with tempfile.TemporaryDirectory() as t, ThreadPoolExecutor(args.jobs) as pool:

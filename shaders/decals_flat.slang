@@ -14,10 +14,10 @@ void press(inout Flat s, Dab o, Decal d) {
     s.cover = lerp(s.cover, 1, o.a * d.color);
 }
 #ifdef OWN_DECALS
-void under_ray(Scene f, Instance* i, Decal d, float3 p, float3 n, float px) {
+void under_ray(Scene f, Instance* i, bool local, Decal d, float3 p, float3 n, float px) {
     if (d.own == 0) return;
     float3 x = normalize(d.m0.xyz), y = normalize(d.m1.xyz), t, b;
-    if (i != nullptr) {
+    if (local) {
         x = normalize(float3(dot(i.m0.xyz, x), dot(i.m1.xyz, x), dot(i.m2.xyz, x)));
         y = normalize(float3(dot(i.m0.xyz, y), dot(i.m1.xyz, y), dot(i.m2.xyz, y)));
     }
@@ -44,7 +44,7 @@ void decals_flat(Scene f, Instance* i, float3 p, float3 n, float3 lp, float3 ln,
             Decal d = i.decals[j];
             if (wide) d = in_world(d, i.m0, i.m1, i.m2);
 #ifdef OWN_DECALS
-            under_ray(f, wide ? nullptr : i, d, p, n, px);
+            under_ray(f, i, !wide, d, p, n, px);
 #endif
             if (dab(f, d, lp, ln, t * k, b * k, o)) press(s, o, d);
         }
@@ -55,7 +55,7 @@ void decals_flat(Scene f, Instance* i, float3 p, float3 n, float3 lp, float3 ln,
     basis(n, t, b);
     for (uint j = 0; j < c; j++) {
 #ifdef OWN_DECALS
-        under_ray(f, nullptr, f.decals[id[j]], p, n, px);
+        under_ray(f, i, false, f.decals[id[j]], p, n, px);
 #endif
         if (dab(f, f.decals[id[j]], p, n, t * px, b * px, o)) press(s, o, f.decals[id[j]]);
     }

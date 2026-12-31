@@ -7,6 +7,7 @@ EVERYTHING = ("Cargo.toml", "Cargo.lock", ".cargo/", ".github/workflows/fast.yml
 SHADERS = (
     "shaders/",
     "scripts/check_shaders.sh",
+    "scripts/compare_shaders.py",
     "scripts/shader_mirrors.py",
     "scripts/shader_numbers.py",
     "scripts/numbers/",
