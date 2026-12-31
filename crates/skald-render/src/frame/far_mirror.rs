@@ -1,18 +1,9 @@
-use super::{Ctx, RayImages, glass::Glass, sieve::CLUSTERS};
-use bytemuck::{Pod, Zeroable};
+use super::{Ctx, RayImages, glass::Glass, lighting::Push, sieve::CLUSTERS};
 use skald_gpu::{Cmd, Pipe, PipeDesc, Pipelines};
 
 pub struct FarMirror {
     pipe: Pipe,
     pub shown: bool,
-}
-#[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
-struct Push {
-    f: u64,
-    pools: [u64; 2],
-    visible: u64,
-    v: [u32; 14],
 }
 impl FarMirror {
     pub fn new(pl: &mut Pipelines) -> Self {
@@ -45,7 +36,9 @@ impl FarMirror {
                 1,
                 0,
                 t.motion.tex,
+                0,
                 CLUSTERS,
+                0,
             ];
             let p = Push { f: x.f, pools: [0; 2], visible, v };
             cmd.dispatch_px(x.pl.get(self.pipe), &p, t.res[0], t.res[1]);

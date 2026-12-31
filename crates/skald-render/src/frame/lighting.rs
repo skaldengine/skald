@@ -1,4 +1,4 @@
-use super::{Ctx, RayImages, glass::Glass};
+use super::{Ctx, RayImages, glass::Glass, sieve::CLUSTERS};
 use crate::Quality;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Extra, Image, Kind, Pipe, PipeDesc, Pipelines, vk};
@@ -22,11 +22,11 @@ pub struct How<'a> {
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct Push {
-    f: u64,
-    pools: [u64; 2],
-    visible: u64,
-    v: [u32; 14],
+pub(super) struct Push {
+    pub f: u64,
+    pub pools: [u64; 2],
+    pub visible: u64,
+    pub v: [u32; 16],
 }
 
 impl Lighting {
@@ -91,7 +91,7 @@ impl Lighting {
         cmd.anew(&g.noisy.each_ref()).sampled(&read).storage(&g.noisy.each_ref());
         if lamps > 0 {
             cmd.scope("lamps", |cmd| {
-                let mut v = [0; 14];
+                let mut v = [0; 16];
                 v[..10].copy_from_slice(&[
                     t.depth[cur].tex,
                     g.normal[cur].tex,
@@ -125,6 +125,8 @@ impl Lighting {
                 plain,
                 t.motion.tex,
                 g.hist[old][2].tex,
+                CLUSTERS,
+                0,
             ];
             let p = Push { f: x.f, pools: [now, last], visible, v };
             let clear = glass.marks();

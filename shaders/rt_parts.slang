@@ -22,11 +22,7 @@ struct Push {
     uint2* visible;
     uint depth, normal, material, albedo, vis, prev_hdr, prev_depth, out_diff, out_spec, out_sun, quality;
     uint plain;
-#ifdef FAR_MIRROR
-    uint motion, clusters;
-#else
-    uint motion, hist_sun;
-#endif
+    uint motion, hist_sun, clusters, pad;
 };
 [[vk::push_constant]] Push pc;
 
