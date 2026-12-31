@@ -5,12 +5,12 @@ use std::fs::write;
 
 const MATERIALS: &str =
     "[lamp]\na = { set = \"\" }\nshader = \"glow\"\n[pane]\na = { set = \"\" }\nshader = \"mist\"\n";
-const PLAIN: &str = "#pragma rays plain\nvoid surface(inout Surface s, Point p, Values v) { s.glow = 1; }\n";
+pub(super) const PLAIN: &str = "#pragma rays plain\nvoid surface(inout Surface s, Point p, Values v) { s.glow = 1; }\n";
 
 fn chosen(e: &Engine) -> Option<&'static str> {
     e.r.pipelines.own().chosen.map(|c| c.file)
 }
-fn game(name: &str) -> Option<Place> {
+pub(super) fn game(name: &str) -> Option<Place> {
     let p = Place::new(name);
     if !crate::boot::slangc(&p.root()).is_file() {
         assert!(std::env::var_os("CI").is_none(), "the shader compiler is missing");

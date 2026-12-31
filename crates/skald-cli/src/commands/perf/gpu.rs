@@ -41,9 +41,11 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
         "note": note(&s.e, &e),
     });
     let m = s.e.r.making();
-    if m != Making::default() {
+    let held = d.being_made();
+    if m != Making::default() || !held.is_empty() {
+        let begun: Vec<_> = held.into_iter().chain(m.begun).collect();
         j["programs"] = json!({
-            "draw": m.draws, "being_made": m.begun, "in_line": m.in_line, "for_later": m.later,
+            "draw": m.draws, "being_made": begun, "in_line": m.in_line, "for_later": m.later,
         });
         let all = larger(s, &e);
         if !all.is_empty() {

@@ -61,7 +61,7 @@ $ skald change
 
 After a change to a scene or a script, the engine rebuilds the world and replays the recorded inputs up to the same moment. The before and after pictures therefore show the same situation. If the replay would take longer than five seconds, the scene starts again from the beginning.
 
-A new or changed shader can keep the graphics driver busy for minutes. The game runs on as it was, and `look`, `state` and all other commands answer, with `waiting` in the answer as long as they show the state before the change. If `skald change` has waited for 45 seconds, it answers with nothing but `waiting`: the files, the programs that are still missing and the seconds so far. Run it again until `id` is there.
+A new or changed shader can keep the graphics driver busy for minutes. The game runs on as it was, and `look`, `state` and all other commands answer, with `waiting` in the answer as long as they show the state before the change. Only `skald perf` waits up to 90 seconds before it [measures](performance.md#reading-skald-perf). If the shader has a mistake, `look` and `perf` say in a warning that the one from before is still drawn. If `skald change` has waited for 45 seconds, it answers with nothing but `waiting`: the files, the programs that are still missing and the seconds so far. Run it again until `id` is there.
 
 The shape of the answer:
 
