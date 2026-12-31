@@ -61,6 +61,7 @@ pub struct Does {
     pub water: bool,
     pub ui: bool,
     pub plain: bool,
+    pub road: bool,
 }
 impl Does {
     pub fn things(self) -> bool {
@@ -143,7 +144,10 @@ fn tokens(t: &str) -> Vec<Token<'_>> {
     out
 }
 pub(super) fn asks_road(t: &str) -> bool {
-    tokens(&bare(t)).iter().any(|t| t.0.ends_with(".rubber") || t.0.ends_with(".dry"))
+    reads_road(&tokens(&bare(t)))
+}
+fn reads_road(all: &[Token]) -> bool {
+    all.iter().any(|t| t.0.ends_with(".rubber") || t.0.ends_with(".dry"))
 }
 fn line(t: &str, at: usize) -> usize {
     t[..at].matches('\n').count() + 1
@@ -154,6 +158,7 @@ pub(super) fn read(text: &str) -> Result<Head> {
     let all = tokens(&clean);
     let mut h = Head::default();
     h.does.plain = super::variant::plain(&clean)?;
+    h.does.road = reads_road(&all);
     let (mut deep, mut empty) = (0i32, None);
     for (k, t) in all.iter().enumerate() {
         match t.0 {

@@ -42,7 +42,7 @@ impl Resources {
             self.dirty = true;
             self.edition += 1;
         }
-        out[..descs.len()].iter_mut().for_each(rich::mark);
+        out.iter_mut().zip(descs).for_each(|(m, d)| rich::mark(m, self.reads_road(&d.1)));
         self.rich = out[..descs.len()].iter().any(rich::needs);
         self.own_rich = out[..descs.len()].iter().any(rich::needs_own);
         self.mirrors = out[..descs.len()].iter().any(rich::sees_far);
@@ -63,7 +63,8 @@ impl Resources {
                 let (at, n) = (self.materials[i].stack, self.materials[i].stack_n);
                 let ends = stack::ends(&d.layers);
                 self.materials[i] = MaterialGpu { stack: at, stack_n: n, ends, ..self.material(name, d)? };
-                rich::mark(&mut self.materials[i]);
+                let reads_road = self.reads_road(d);
+                rich::mark(&mut self.materials[i], reads_road);
                 for (k, l) in d.layers.iter().enumerate() {
                     self.materials[at as usize + k] = stack::row(l, self.layer(name, d, &l.a)?.0);
                 }

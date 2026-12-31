@@ -15,6 +15,8 @@ mod fields;
 #[cfg(test)]
 mod games;
 #[cfg(test)]
+mod larger;
+#[cfg(test)]
 mod list;
 mod make;
 mod memory;
