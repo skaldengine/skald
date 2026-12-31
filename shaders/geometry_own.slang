@@ -59,6 +59,9 @@ uint own_key(uint2 px) {
     uint list = needs_large(pc.f, i, m, px) ? LARGE : at < pc.w->max_clusters && is_lean(pc.f, i, m, px) ? LEAN : 0;
     return id + 1 | list << 30;
 }
+Queue* own_queue(uint list) {
+    return list == LEAN ? (Queue*)(pc.w->own_px + pc.size.x * pc.size.y * 2) : &pc.w->l->q[Q_OWN + list];
+}
 uint own_place(uint k, uint list) {
     uint most = pc.size.x * pc.size.y;
     return list == LARGE ? most - 1 - k : list == LEAN ? most + k : k;
@@ -74,7 +77,7 @@ void own_gather(uint3 id: SV_DispatchThreadID, uint t: SV_GroupIndex) {
         for (uint l = 0; l < LISTS; l++) {
             uint n = all[l], at = 0;
             if (n == 0) continue;
-            Queue* q = &pc.w->l->q[Q_OWN + l];
+            Queue* q = own_queue(l);
             InterlockedAdd(q->n, n, at);
             uint g = (at + n + 63) / 64;
             InterlockedMax(q->x, min(g, WIDE));
@@ -93,7 +96,7 @@ void own_gather(uint3 id: SV_DispatchThreadID, uint t: SV_GroupIndex) {
 }
 void own_pixel(uint3 g, uint t) {
     uint k = queue_index(g) * 64 + t, list = BARE ? LEAN : RICH ? LARGE : 0;
-    if (k >= pc.w->l->q[Q_OWN + list].n) return;
+    if (k >= own_queue(list)->n) return;
     uint p = pc.w->own_px[own_place(k, list)];
     pixel(uint3(p & 0xffff, p >> 16, 0));
 }

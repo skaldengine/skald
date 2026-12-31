@@ -234,9 +234,12 @@ impl Geometry {
             let own = self.own.filter(|_| self.mine);
             let own_large = own.map(|o| o.shown[1]).filter(|p| self.own_large && made(p));
             let deep = GeoPush { level: t.depth[x.cur].tex, ..base };
+            let mut lean = None;
             if let Some(o) = own {
                 cmd.barrier();
-                let push = GeoPush { phase: own_large.is_some() as u32 | 2 * o.lean.is_some() as u32, ..deep };
+                lean = o.lean.and_then(|p| Some((p, s.lean(cmd, t.res)?)));
+                cmd.barrier();
+                let push = GeoPush { phase: own_large.is_some() as u32 | 2 * lean.is_some() as u32, ..deep };
                 cmd.dispatch_px(pl.get(o.gather), &push, t.res[0], t.res[1]);
             }
             let both = self.rich && stuck.is_none();
@@ -254,9 +257,9 @@ impl Geometry {
             }
             if let Some(o) = own {
                 cmd.barrier();
-                for (p, list) in [(Some(o.shown[0]), 0), (own_large, 1), (o.lean, 2)] {
-                    p.into_iter().for_each(|p| indirect(cmd, p, &base, Q_OWN + list));
-                }
+                indirect(cmd, o.shown[0], &base, Q_OWN);
+                own_large.into_iter().for_each(|p| indirect(cmd, p, &base, Q_OWN + 1));
+                lean.into_iter().for_each(|(p, (b, at))| cmd.dispatch_indirect(pl.get(p), &base, b, at));
             }
         });
     }

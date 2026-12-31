@@ -25,7 +25,7 @@ static const uint Q_LEAVING = 36;
 static const uint Q_PORTRAIT = 37;
 static const uint Q_ORDER = 39;
 static const uint Q_OWN = 40;
-static const uint QUEUES = 43;
+static const uint QUEUES = 42;
 static const uint WIDE = 256;
 
 float3 obj_center(InstanceView i, float4 s) {

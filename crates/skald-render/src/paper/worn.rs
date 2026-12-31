@@ -5,10 +5,14 @@ use super::{
 use crate::{Dressed, MaterialDesc, On, ShaderFile, Worn, frame::OwnSteps, view::I_OWN};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
-use std::time::{Duration, Instant};
+use std::{
+    collections::BTreeSet,
+    time::{Duration, Instant},
+};
 
 const NAMES: [&str; 3] = ["bark", "curb", "moss"];
 const TEXT: &str = "#pragma rays plain\nvoid surface(inout Surface s, Point p, Values v) { s.color.r = 1; }\n";
+type Names = BTreeSet<&'static str>;
 const PATIENCE: Duration = Duration::from_secs(300);
 
 fn worn(names: &[&str], alone: bool) -> Worn {
@@ -19,7 +23,7 @@ fn looks(wear: f32) -> Vec<(String, MaterialDesc)> {
     let own = NAMES.map(|n| (n.to_string(), MaterialDesc { shader: Some(n.into()), ..plain.clone() }));
     materials().into_iter().filter(|m| m.1.decal.is_none()).chain(own).collect()
 }
-fn begun(first: Worn) -> Result<Option<Stage>> {
+fn begun(first: Worn) -> Result<Option<(Stage, Names)>> {
     let Some(shaders) = real_shaders() else { return Ok(None) };
     let mut s = Stage::real(Host::Strong, shaders)?;
     s.r.worn = Some(first);
@@ -32,7 +36,9 @@ fn begun(first: Worn) -> Result<Option<Stage>> {
     s.r.gentle = true;
     s.frames(1)?;
     s.r.live = true;
-    Ok(Some(s))
+    let before: Names = s.r.pipelines.late().collect();
+    ensure!(!before.iter().any(|n| n.starts_with("resolve_own")), "the program of the scene was not made at once");
+    Ok(Some((s, before)))
 }
 fn steps(s: &Stage) -> Result<OwnSteps> {
     s.r.passes.rays.as_ref().and_then(|r| r.geometry.own).context("there are no steps for shaders of the game")
@@ -55,13 +61,13 @@ fn until(s: &mut Stage, what: &str, done: impl Fn(&mut Stage) -> Result<bool>) -
     }
     Ok(())
 }
-fn waited(s: &Stage) -> Vec<&'static str> {
-    s.r.pipelines.late().filter(|n| n.starts_with("resolve_own")).collect()
+fn waited(s: &Stage, before: &Names) -> Vec<&'static str> {
+    s.r.pipelines.late().filter(|n| !before.contains(n)).collect()
 }
 
 #[test]
 fn a_late_material_is_drawn_plain_until_the_program_with_everything_is_made() -> Result<()> {
-    let Some(mut s) = begun(worn(&["bark"], true))? else { return Ok(()) };
+    let Some((mut s, before)) = begun(worn(&["bark"], true))? else { return Ok(()) };
     let own = |s: &Stage| s.r.lists.table.iter().rev().take(2).map(|i| i.flags & I_OWN != 0).collect::<Vec<_>>();
     until(&mut s, "what a lower quality needs never came", |s| {
         s.frames(1)?;
@@ -76,23 +82,24 @@ fn a_late_material_is_drawn_plain_until_the_program_with_everything_is_made() ->
     s.view().instances.pop();
     s.frames(1)?;
     ensure!(!is_whole(&s)?, "the small program is enough again");
-    ensure!(waited(&s).is_empty(), "the picture waited for {:?}", waited(&s));
+    ensure!(waited(&s, &before).is_empty(), "the picture waited for {:?}", waited(&s, &before));
     s.right()
 }
 #[test]
 fn plain_surfaces_take_the_smallest_program_as_soon_as_it_is_made() -> Result<()> {
-    let Some(mut s) = begun(worn(&["bark"], true))? else { return Ok(()) };
+    let Some((mut s, before)) = begun(worn(&["bark"], true))? else { return Ok(()) };
     let lean = |s: &mut Stage| s.frames(1).and_then(|()| Ok(steps(s)?.lean.is_some()));
     until(&mut s, "the smallest program never came", lean)?;
     ensure!(s.does("resolve_own_bare") == 1);
     s.r.res.set_materials(&looks(0.5))?;
     ensure!(!lean(&mut s)?, "a surface that ages needs more");
-    ensure!(s.does("resolve_own_bare") == 0 && waited(&s).is_empty(), "the picture waited for {:?}", waited(&s));
+    ensure!(s.does("resolve_own_bare") == 0);
+    ensure!(waited(&s, &before).is_empty(), "the picture waited for {:?}", waited(&s, &before));
     s.right()
 }
 #[test]
 fn a_picture_that_nobody_plays_waits_for_the_right_program() -> Result<()> {
-    let Some(mut s) = begun(worn(&["bark"], false))? else { return Ok(()) };
+    let Some((mut s, _)) = begun(worn(&["bark"], false))? else { return Ok(()) };
     (s.r.live, s.r.gentle) = (false, false);
     s.put("moss", Vec3::X * 3.0, Vec3::ONE)?;
     s.frames(1)?;
@@ -101,7 +108,7 @@ fn a_picture_that_nobody_plays_waits_for_the_right_program() -> Result<()> {
 }
 #[test]
 fn another_scene_changes_the_program_without_a_wait_in_the_picture() -> Result<()> {
-    let Some(mut s) = begun(worn(&["bark"], true))? else { return Ok(()) };
+    let Some((mut s, before)) = begun(worn(&["bark"], true))? else { return Ok(()) };
     let first = shown(&s)?;
     dress(&mut s, &["bark", "curb"])?;
     ensure!(!s.r.is_dressed(false)?, "neither its own program nor the large one is made");
@@ -127,12 +134,12 @@ fn another_scene_changes_the_program_without_a_wait_in_the_picture() -> Result<(
     s.frames(1)?;
     ensure!(is_whole(&s)? && s.r.pipelines.has_beside());
     until(&mut s, "the program of the third scene never came", |s| s.frames(1).and_then(|()| Ok(!is_whole(s)?)))?;
-    ensure!(waited(&s).is_empty(), "the picture waited for {:?}", waited(&s));
+    ensure!(waited(&s, &before).is_empty(), "the picture waited for {:?}", waited(&s, &before));
     s.right()
 }
 #[test]
 fn a_finished_game_takes_along_the_program_of_every_scene() -> Result<()> {
-    let Some(mut s) = begun(worn(&["bark"], true))? else { return Ok(()) };
+    let Some((mut s, _)) = begun(worn(&["bark"], true))? else { return Ok(()) };
     let mut files = vec![];
     for names in [&["bark", "moss"][..], &["curb"], &["moss", "bark"], &NAMES] {
         s.r.enlist_worn(&worn(names, true))?;

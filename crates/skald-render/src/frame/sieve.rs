@@ -1,7 +1,7 @@
 use super::{Ctx, portraits::Far};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Buffer, FRAMES, Gpu, gpu_location_readback};
+use skald_gpu::{Buffer, Cmd, FRAMES, Gpu, gpu_location_readback};
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -57,7 +57,7 @@ pub const Q_LEAVING: u64 = 36;
 pub const Q_PORTRAIT: u64 = 37;
 pub const Q_ORDER: u64 = 39;
 pub const Q_OWN: u64 = 40;
-const QUEUES: u64 = 43;
+const QUEUES: u64 = 42;
 const BINS: u64 = 64 * 8;
 pub const QUEUE: u64 = 16;
 
@@ -149,11 +149,17 @@ impl Sieve {
         Ok(())
     }
     pub fn allow_own(&mut self, gpu: &Gpu, [w, h]: [u32; 2], lean: bool) -> Result<()> {
-        let need = w as u64 * h as u64 * 4 * (1 + lean as u64);
+        let list = w as u64 * h as u64 * 4;
+        let need = if lean { list * 2 + QUEUE } else { list };
         if self.own_px.as_ref().is_none_or(|b| b.size < need) {
             self.own_px = Some(gpu.gpu_buffer("own pixels", need)?);
         }
         Ok(())
+    }
+    pub fn lean(&self, cmd: &Cmd, [w, h]: [u32; 2]) -> Option<(&Buffer, u64)> {
+        let (b, at) = (self.own_px.as_ref()?, w as u64 * h as u64 * 8);
+        cmd.upload(b, at, &[0u32, 0, 1, 0]);
+        Some((b, at))
     }
     pub fn gpu(&self, x: &Ctx, n: u64, fields: u64, rows: [u32; 2], far: &Far) -> SieveGpu {
         let hz = &x.t.hzb;
