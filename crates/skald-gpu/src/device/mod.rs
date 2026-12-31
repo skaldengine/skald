@@ -36,7 +36,7 @@ pub(crate) use garbage::{Bin, Garbage};
 pub use guest::{Guest, Guests};
 pub use image::{Image, ImageDesc};
 pub use instance::{Messages, has_validation};
-pub use loader::Loader;
+pub use loader::{Loader, Waits};
 pub use menus::Menus;
 pub use record::card_file;
 pub(crate) use rest::Rest;

@@ -1,4 +1,5 @@
 mod ahead;
+mod cost;
 mod crew;
 mod dug;
 mod hands;

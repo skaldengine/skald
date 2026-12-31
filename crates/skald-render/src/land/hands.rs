@@ -1,4 +1,5 @@
 use super::{
+    cost::{Cost, Watch},
     crew::{fetch, humble},
     pack::{self, Shape, Tris},
     slots::{Slot, Slots},
@@ -40,6 +41,7 @@ struct Desk {
     busy: HashSet<Key>,
     calm: bool,
     stop: bool,
+    cost: Cost,
 }
 type Shared = Arc<(Mutex<Desk>, Condvar)>;
 type Made = (Tile, Vec<u8>, Option<(Topology, Tris)>, u64);
@@ -80,6 +82,10 @@ impl Hands {
     }
     pub fn calm(&self, on: bool) {
         self.desk.0.lock().unwrap().calm = on;
+    }
+    pub fn cost(&self) -> Cost {
+        let threads = self.all.len() - 1;
+        Cost { threads, ..std::mem::take(&mut self.desk.0.lock().unwrap().cost) }
     }
     pub fn take(&self, wait: Duration) -> Option<Result<Vec<Done>>> {
         let r = fetch(&self.rx, wait)?;
@@ -123,12 +129,14 @@ fn compute(desk: &Shared, land: &Land, slots: &Slots, give: &SyncSender<Made>, t
                 d = desk.1.wait(d).unwrap();
             }
         };
+        let watch = Watch::new();
         let t = land.tile_dug(key, key.level >= top, dug.as_deref());
         let own = pack::own(&t).map(|o| {
             let tris = pack::tris(&o, true);
             (o, tris)
         });
         let data = pack::tile(&t, land.desc.cell, own.as_ref().map_or(&slots.topo, |o| &o.0));
+        desk.0.lock().unwrap().cost.made(watch.took());
         if give.send((t, data, own, turn)).is_err() {
             return;
         }
@@ -144,6 +152,7 @@ fn upload(
 ) {
     humble();
     l.what = "land".into();
+    l.take_waits();
     while let Ok(first) = take.recv() {
         let mut all = vec![first];
         while all.len() < BUNDLE
@@ -152,7 +161,9 @@ fn upload(
             all.push(t);
         }
         l.calm = desk.0.lock().unwrap().calm;
+        let watch = Watch::new();
         let made = ready(&mut l, slots, &all, cell);
+        desk.0.lock().unwrap().cost.sent(watch.took(), l.take_waits());
         if made.is_err() {
             let mut d = desk.0.lock().unwrap();
             for t in &all {
