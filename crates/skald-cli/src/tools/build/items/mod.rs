@@ -33,7 +33,7 @@ impl Items {
         a.upload_tables(r)?;
         let mut i = Self::default();
         i.texts(game, a)?;
-        i.shaders(root, r)?;
+        i.shaders(root, a, r)?;
         i.art(a, &need)?;
         i.sources(a)?;
         i.nets(a)?;
@@ -75,7 +75,10 @@ impl Items {
         }
         Ok(())
     }
-    fn shaders(&mut self, root: &Workspace, r: &mut Renderer) -> Result<()> {
+    fn shaders(&mut self, root: &Workspace, a: &Assets, r: &mut Renderer) -> Result<()> {
+        for s in a.solid_scenes() {
+            r.enlist_worn(&a.worn_by(&s, &[])?)?;
+        }
         let own = |v: Vec<PathBuf>| v.into_iter().filter(|p| !editor(p)).collect();
         self.all(own(list(root.engine("shaders"))), "shaders");
         self.all(own(r.shader_files()?), "cache/shaders");

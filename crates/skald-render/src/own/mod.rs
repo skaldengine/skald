@@ -1,3 +1,4 @@
+mod choice;
 mod given;
 mod kept;
 mod look;
@@ -15,6 +16,8 @@ mod tests;
 mod text;
 mod variant;
 
+pub(crate) use choice::bit;
+pub use choice::{Dressed, Worn};
 pub(crate) use given::names;
 pub use given::{Given, Shade};
 pub use look::{Hook, OwnLook};

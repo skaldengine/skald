@@ -22,6 +22,7 @@ mod snapshot;
 mod split;
 mod view;
 mod water;
+mod wear;
 mod wide;
 mod workshop;
 
@@ -40,9 +41,9 @@ pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown, TurfLook};
 pub use marks::Marks;
 pub use overlay::Overlay;
 pub use own::{
-    CellAnswer, CellAnswers, ComputeDesc, Does, Given, Hook, Kind as OwnKind, MOST_ASKED, On, OwnLook, OwnShader,
-    OwnValue, PictureDesc, PictureFormat, PictureSize, ScreenAt, ScreenDesc, ScreenView, Shade, ShaderFile, Shelf,
-    check_pictures,
+    CellAnswer, CellAnswers, ComputeDesc, Does, Dressed, Given, Hook, Kind as OwnKind, MOST_ASKED, On, OwnLook,
+    OwnShader, OwnValue, PictureDesc, PictureFormat, PictureSize, ScreenAt, ScreenDesc, ScreenView, Shade, ShaderFile,
+    Shelf, Worn, check_pictures,
 };
 #[cfg(feature = "paper")]
 pub use paper::paper;

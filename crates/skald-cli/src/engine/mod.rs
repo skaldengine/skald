@@ -18,6 +18,7 @@ mod stop;
 mod stream;
 mod supply;
 mod thrift;
+mod wear;
 
 pub use ahead::Ahead;
 #[cfg(feature = "dev")]
@@ -84,6 +85,7 @@ pub struct Engine {
     pub eye: Eye,
     pub second: beside::Second,
     land: Option<land::Ground>,
+    wearing: wear::Wearing,
     #[cfg(feature = "dev")]
     held: Option<skald_core::script::debug::Held>,
 }
@@ -136,6 +138,7 @@ impl Engine {
             eye: Eye::default(),
             second: Default::default(),
             land: None,
+            wearing: Default::default(),
             #[cfg(feature = "dev")]
             held: None,
             moving: Default::default(),
@@ -231,7 +234,8 @@ impl Engine {
     #[cfg(feature = "dev")]
     pub fn look_ahead(&mut self, files: bool) -> Result<()> {
         let mats = self.a.materials()?;
-        self.r.look_ahead(&self.a.shaders(), &mats, files)
+        let worn = self.worn_now();
+        self.r.look_ahead(&self.a.shaders(), &mats, worn, files)
     }
     #[cfg(feature = "dev")]
     fn renew_with(&mut self, own: Vec<skald_render::ShaderFile>) -> Result<()> {

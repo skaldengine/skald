@@ -84,6 +84,7 @@ impl Engine {
         }
         let w = self.game.world.borrow();
         let g = Gaze::new(&cam, self.size[1], self.r.quality.textures).all(&w).and(other);
+        self.r.gentle = self.gentle;
         self.r.live = self.gentle && !std::mem::take(&mut self.fresh);
         if beside.is_none_or(|b| !b.same) {
             part!("streaming");

@@ -47,6 +47,7 @@ impl Engine {
         self.base = base;
         self.key = Default::default();
         self.follow_needs();
+        self.ask_worn();
     }
     #[cfg(feature = "dev")]
     pub fn drop_unmade(&mut self, gone: &std::collections::BTreeSet<&String>) {
@@ -94,6 +95,7 @@ impl Engine {
             let mut w = self.game.world.borrow_mut();
             (w.scene_name.clone(), w.scene.brought.clone(), w.moved.take())
         };
+        self.follow_worn()?;
         let changed = std::mem::replace(&mut self.changes, self.game.changes) != self.game.changes;
         if changed && moved.is_none() {
             self.backlog.clear();
@@ -149,7 +151,8 @@ impl Engine {
             let g = Gaze::new(&w.cam, self.size[1], self.r.quality.textures).all(&w);
             self.stock.fill(&mut self.r, &w, &g, limit)?
         };
-        if !done || !there {
+        let dressed = there && self.dress(limit == Duration::MAX)?;
+        if !done || !dressed {
             return Ok(());
         }
         self.waiting = None;

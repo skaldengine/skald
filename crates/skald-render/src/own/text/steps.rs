@@ -1,0 +1,27 @@
+use super::{super::Shelf, Own, Part, asks_road, game};
+use anyhow::Result;
+
+pub(in super::super) const STEPS: [&str; 2] = ["resolve_own", "resolve_own_large"];
+
+pub(super) fn head(shelf: &Shelf, part: Part, road: bool) -> String {
+    let stick = shelf.shaders.iter().any(|s| s.does.decal);
+    let moves = shelf.of(part).any(|(_, s)| s.is_worn() && s.does.moves && part.pierces(s));
+    let words = [(stick, "OWN_DECALS"), (moves, "OWN_MOVES"), (road && part == Part::Things, "OWN_ROAD")];
+    words.into_iter().filter(|w| w.0).map(|w| format!("#define {}\n", w.1)).collect()
+}
+pub(super) fn resolve() -> String {
+    let one = |(name, on)| {
+        format!(
+            "[shader(\"compute\")] [numthreads(64, 1, 1)]\nvoid {name}(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {{\n    \
+             RICH = {on};\n    STUCK = {on};\n    own_pixel(g, t);\n}}\n"
+        )
+    };
+    STEPS.into_iter().zip([false, true]).map(one).collect()
+}
+pub(in super::super) fn few(shelf: &Shelf, file: &str, own: &mut Own) -> Result<()> {
+    let (text, name) = (game(shelf, Part::Things)?, file.replace("own_resolve", "own_game_things"));
+    let head = head(shelf, Part::Things, asks_road(&text));
+    let step = format!("{head}#define OWN\n#include \"geometry.slang\"\n#include \"{name}\"\n{}", resolve());
+    own.made.extend([(name, text), (file.into(), step)]);
+    Ok(())
+}

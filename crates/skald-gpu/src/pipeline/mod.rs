@@ -25,7 +25,7 @@ pub use care::{is_making, remember_death};
 pub use crew::Crew;
 pub use desc::{Blend, Kind, PipeDesc};
 pub use make::keep_pipelines;
-pub use own::{OWN, Own};
+pub use own::{Chosen, OWN, Own};
 pub(crate) use pushed::{MOST, Nothing};
 pub use rays::Rays;
 
@@ -167,6 +167,12 @@ impl Pipelines {
     }
     pub fn count(&self) -> usize {
         self.descs.len() - self.asleep.len()
+    }
+    pub fn knows(&self, file: &str) -> bool {
+        self.descs.iter().any(|d| d.file == file)
+    }
+    pub fn desc(&self, p: Pipe) -> &PipeDesc {
+        &self.descs[p.0]
     }
     pub fn get(&self, p: Pipe) -> vk::Pipeline {
         self.raw[p.0].1

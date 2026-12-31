@@ -17,6 +17,7 @@ mod steady;
 mod tables;
 mod upload;
 mod volumes;
+mod worn;
 
 pub use cooker::{Cooker, OutlookInfo, ShardNames, Start, Take, is_outlook, shard_name, voice_name};
 pub use faces::Surface;

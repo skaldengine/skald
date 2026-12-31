@@ -21,6 +21,11 @@ impl Needs {
         self.sets.extend(n.sets.iter().cloned());
     }
 }
+pub(super) struct Named {
+    pub models: BTreeSet<String>,
+    pub used: BTreeSet<String>,
+    pub bare: BTreeSet<String>,
+}
 pub(super) fn base_sets(mats: &[(String, MaterialDesc)], flat: bool) -> BTreeSet<String> {
     if flat {
         return BTreeSet::new();
@@ -169,34 +174,29 @@ impl Assets {
             sets.extend(self.shader_sets(Some(scene))?);
         }
         rest().await;
-        let (models, used) = self.scene_needs(scene, more, mats).await?;
+        let Named { models, mut used, .. } = self.named(&self.scene_with(scene, more)?, mats).await?;
+        rest().await;
+        used.extend(self.wear(&models).await?.into_iter().flat_map(|m| m.1));
         rest().await;
         let shelf = self.shelf_for(mats);
         sets.extend(mats.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| m.every_set(&shelf)).cloned());
         Ok(Needs { models, sets })
     }
-    async fn scene_needs(
-        &self,
-        scene: &str,
-        more: &[String],
-        mats: &[(String, MaterialDesc)],
-    ) -> Result<(BTreeSet<String>, BTreeSet<String>)> {
-        let d = self.scene_with(scene, more)?;
+    pub(super) async fn named(&self, d: &SceneDesc, mats: &[(String, MaterialDesc)]) -> Result<Named> {
         rest().await;
-        let mut models: BTreeSet<String> = d.models().cloned().collect();
-        models.extend(crate::sim::sim_models(&d, self)?);
+        let mut bare = crate::sim::sim_models(d, self)?.into_iter().collect::<BTreeSet<String>>();
         let mut used: BTreeSet<String> = d.paints().cloned().collect();
         used.extend(d.fleet.values().flat_map(|c| c.desc.paint.values().cloned()));
         used.extend(d.traffic.iter().flat_map(|t| t.car.iter().flat_map(|c| c.paint.values().flatten().cloned())));
-        used.extend(crate::sim::sim_materials(&d, self, mats)?);
+        used.extend(crate::sim::sim_materials(d, self, mats)?);
         let chars = self.characters()?;
         let more = self.unfold(d.preload.iter().chain(&self.info.preload))?;
         let named: Vec<&String> = d.descs().filter_map(|e| e.character.as_ref()).chain(&more).collect();
         for n in named {
             if chars.contains(n) {
-                models.extend(self.character(n)?.models());
+                bare.extend(self.character(n)?.models());
             } else if self.cook.has_mesh(n) {
-                models.insert(n.clone());
+                bare.insert(n.clone());
             } else if !d.prefabs.contains_key(n) && !d.fleet.contains_key(n) && !self.shelf.has(n) {
                 ensure!(
                     mats.iter().any(|m| m.0 == *n),
@@ -206,18 +206,22 @@ impl Assets {
             }
             rest().await;
         }
-        models.extend(self.thrown_models()?);
+        bare.extend(self.thrown_models()?);
+        let mut models: BTreeSet<String> = d.models().chain(&bare).cloned().collect();
         self.add_shards(&mut models)?;
-        rest().await;
+        Ok(Named { models, used, bare })
+    }
+    pub(super) async fn wear<'a>(&self, models: &'a BTreeSet<String>) -> Result<Vec<(&'a String, Vec<String>)>> {
         let (known, new): (Vec<&String>, Vec<_>) = models.iter().partition(|m| self.models.contains_key(*m));
+        let mut out = vec![];
         for m in known {
-            used.extend(self.models[m].materials.iter().cloned());
+            out.push((m, self.models[m].materials.clone()));
             rest().await;
         }
         for some in new.chunks(if alone() || new.len() < MANY { 1 } else { ONCE }) {
-            used.extend(self.heads(some)?.into_iter().flat_map(|i| i.materials));
+            out.extend(some.iter().copied().zip(self.heads(some)?.into_iter().map(|i| i.materials)));
             rest().await;
         }
-        Ok((models, used))
+        Ok(out)
     }
 }

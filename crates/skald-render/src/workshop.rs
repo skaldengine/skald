@@ -30,7 +30,7 @@ pub(crate) fn make(gpu: &Arc<Gpu>, pl: &mut Pipelines, side: &Side) -> Result<Ma
     if let Some(r) = p.raster.as_ref().filter(|_| whole) {
         pl.soon(r.expected(side.land, rare));
     }
-    let spare = p.spare(rare).collect();
+    let spare = p.spare(rare, side.worn.as_ref()).collect();
     Ok(Made { passes: p, effects, spare })
 }
 

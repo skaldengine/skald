@@ -35,6 +35,8 @@ mod submit;
 mod table;
 #[cfg(test)]
 mod weak;
+#[cfg(test)]
+mod worn;
 
 use anyhow::Result;
 use skald_gpu::Gpu;

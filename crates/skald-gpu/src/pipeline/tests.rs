@@ -20,6 +20,7 @@ fn paths(root: &Path) -> ShaderPaths {
         files: [("glow.slang".to_string(), glow)].into(),
         made: pair("own_a.slang", "#include \"a.slang\"\n"),
         twins: pair("a.slang:first", "own_a.slang"),
+        chosen: None,
     };
     let (src, ready) = (root.join("shaders"), root.join("spirv"));
     let spirv = root.join("cache/shaders");

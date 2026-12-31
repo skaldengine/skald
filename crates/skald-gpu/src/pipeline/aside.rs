@@ -28,6 +28,24 @@ impl Pipelines {
             }
         }
     }
+    pub fn first_beside(&mut self, all: impl Iterator<Item = Pipe>) {
+        let new: Vec<_> = all.map(|p| p.0).filter(|i| self.asleep.contains(i) && !self.aside.has(*i)).collect();
+        self.aside.next.retain(|i| !new.contains(i));
+        self.aside.next.splice(0..0, new);
+    }
+    pub fn doze(&mut self, all: impl Iterator<Item = Pipe>) {
+        self.asleep.extend(all.map(|p| p.0));
+    }
+    pub fn rest(&mut self, all: impl Iterator<Item = Pipe>) {
+        for p in all {
+            self.aside.next.retain(|i| *i != p.0);
+            self.asleep.insert(p.0);
+            let old = std::mem::replace(&mut self.raw[p.0], (0, ash::vk::Pipeline::null())).1;
+            if old != ash::vk::Pipeline::null() {
+                self.make.gpu.destroy_pipeline(old);
+            }
+        }
+    }
     pub fn has_beside(&self) -> bool {
         !self.aside.jobs.is_empty() || !self.aside.next.is_empty()
     }
@@ -69,7 +87,8 @@ impl Pipelines {
             self.asleep.remove(&i);
         }
         let (print, built) = r?;
-        if !skald_files::finished() && self.make.print(&self.descs[i], &mut HashMap::new())? != print {
+        let now = || self.make.print(&self.descs[i], &mut HashMap::new()).ok();
+        if !skald_files::finished() && now() != Some(print) {
             self.make.free(built);
             return Ok(());
         }

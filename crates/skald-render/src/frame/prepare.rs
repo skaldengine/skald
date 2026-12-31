@@ -64,7 +64,7 @@ impl Renderer {
         };
         let round = self.passes.raster.as_ref().map_or(0.0, |r| r.shadows.figures());
         let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn, round), &hairy, self.n)?;
-        let (rich, fine, mirrors, own) = {
+        let (rich, fine, mirrors, mut own) = {
             part!("own shaders");
             let (rich, fine) = (self.res.is_rich(things, v), self.res.is_fine(things, v));
             let mirrors = self.quality.gi && self.res.mirrors_far(things, v);
@@ -73,6 +73,11 @@ impl Renderer {
             self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
             (rich, fine, mirrors, self.own.build(&self.res, v, things, &grids, self.n))
         };
+        let large = self.res.own_rich || self.res.has_decals() || v.env.contact.is_some();
+        let seen = if full { own.seen(things) } else { 0 };
+        if let Some(r) = self.passes.rays.as_mut().filter(|_| own.shown()) {
+            own.strange = !r.geometry.choose_own(&mut self.pipelines, seen, large, self.gentle)?;
+        }
         let mut lists = std::mem::take(&mut self.lists);
         let has = {
             part!("rows");
@@ -110,6 +115,9 @@ impl Renderer {
             low.rows = table + rows[0] as u64 * size_of::<InstanceGpu>() as u64;
             (fields, low, table, rows)
         };
+        if let Some(r) = self.passes.rays.as_mut().filter(|_| fields.own != 0) {
+            r.geometry.choose_own(&mut self.pipelines, seen | fields.own, large, self.gentle)?;
+        }
         if let Some(r) = &mut self.passes.rays {
             r.world.make_room(&self.gpu, &self.res, &skins, rays)?;
         }
@@ -125,7 +133,7 @@ impl Renderer {
         if let Some(r) = &mut self.passes.rays {
             r.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
         }
-        if let Some(r) = self.passes.rays.as_mut().filter(|_| own.shown() || fields.own) {
+        if let Some(r) = self.passes.rays.as_mut().filter(|_| own.shown() || fields.own != 0) {
             r.geometry.sieve.allow_own(&self.gpu, t.res)?;
         }
         self.passes.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
@@ -182,7 +190,7 @@ impl Renderer {
         if let Some(g) = p.rays.as_mut().map(|r| &mut r.geometry) {
             (g.rich, g.fine) = (rich, fine);
             g.marked = stuck || v.env.contact.is_some();
-            g.mine = own.shown() || fields.own;
+            g.mine = own.shown() || fields.own != 0;
             g.own_large = self.res.own_rich || g.marked;
             g.sticky = sticky;
             g.soil = Soil { own: own.land || sticky, stuck: !v.decals.is_empty() || v.plan.is_some() };

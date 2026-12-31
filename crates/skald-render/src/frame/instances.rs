@@ -116,7 +116,7 @@ pub fn table(
         }
     };
     into.resize(things.len(), InstanceGpu::zeroed());
-    let before = steady.turn(res, c, &v.still, things.len());
+    let before = steady.turn(res, c, (&v.still, own.strange), things.len());
     let mut work: Vec<_> = into.chunks_mut(GRAIN).zip(&mut steady.notes).collect();
     each_with(&mut work, 1, |c, (rows, note)| {
         if before.stays(&v.still, c, rows.len(), **note) {
