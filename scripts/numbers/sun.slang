@@ -1,6 +1,7 @@
 #include "night.slang"
 #include "sky.slang"
 #include "sun_glow.slang"
+#include "sun_veil.slang"
 
 struct On {
     Frame* f;
@@ -22,6 +23,20 @@ float2 painted(float cloud, float n) {
     float t = painted_through(f, n, .4), all = lum(bright);
     return float2(lum(sun_spread(bright, bright, 0, t)), lum(sun_spread(0, bright, 1.1, t))) / all;
 }
+float2 fogged(float density) {
+    on.f->sun_disc = 1;
+    on.f->cam = float3(0, 10, 0);
+    on.f->fog_density = density;
+    on.f->fog_height = 40;
+    on.f->fog_far = 400;
+    on.f->fog_sky = 1;
+    Scene f = view(on.f);
+    float t = fog_before_sun(f, float3(0, .3, .954));
+    float3 bright = sun_bright(f, 1);
+    float mid = lum(sun_spread(sun_disc(f, 1, .3), bright, .3, t)), clear = lum(sun_disc(f, 1, .3));
+    float inner = lum(sun_spread(sun_disc(f, 1, .9), bright, .9, t));
+    return float2(mid / clear, lum(sun_spread(0, bright, 1.1, t)) / max(inner, 1e-9));
+}
 float through(float far, float share) {
     on.f->sun_disc = 1;
     return lum(sun_spread(sun_disc(view(on.f), 1, far), sun_bright(view(on.f), 1), far, share));
@@ -37,6 +52,10 @@ void numbers(uint3 id: SV_DispatchThreadID) {
     if (id.x < 2) {
         now = disc(id.x == 0, share) / disc(id.x == 0, 1);
         then = share;
+    } else if (id.x == 5) {
+        float2 p = fogged(share * .003);
+        now = p.x;
+        then = p.y;
     } else if (id.x > 2) {
         float2 p = painted(id.x == 3 ? .2 : .8, share);
         now = p.x;

@@ -28,6 +28,7 @@ SUNS = (
     "the sun behind a cloud",
     "painted haze, clouds = 0.2",
     "painted cover, clouds = 0.8",
+    "haze, fog = 0 to 0.003",
 )
 CRACKS = ("tar over a crack", "tar where the noise is flat", "tar over a crack far away")
 TURF = (
@@ -203,6 +204,8 @@ def sun():
             wrong.append(f"{name}: haze that nobody sees takes the sun away, or leaves it a hard edge")
         if name == SUNS[4] and row[60][0] > 0.01:
             wrong.append(f"{name}: the sun shines through a thick cloud")
+        if name == SUNS[5] and (abs(row[0][0] - 1) > 1e-3 or row[30][0] < 0.1 or row[30][1] < 0.3):
+            wrong.append(f"{name}: haze leaves the sun a hard edge, takes it away, or changes it where there is none")
         if name in SUNS[3:]:
             continue
         if name != SUNS[2]:
