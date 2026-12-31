@@ -318,7 +318,7 @@ Rays of reflections and glass pass their light through `in_fog` in `ray_fog.slan
 
 #### Mists on a map
 
-`frame/mist_map.rs` draws the up to 32 mists of a picture on two maps seen from above, 32 × 32 fields each, one bit for a mist. `mist_map.slang` reads them. They lie behind the list of the mists, are made anew for every picture and only if there is a mist.
+`frame/mist_map.rs` draws the up to 32 mists of a picture on two maps seen from above, 32 × 32 fields each, one bit for a mist. `mist_map.slang` reads them. `mist_map` in `Frame` points to them. They are made anew for every picture, and only with rays and if there is a mist. Without them the pointer is empty, and a shader that asks gets the whole list.
 
 | Map | Covers | A bit says |
 |---|---|---|

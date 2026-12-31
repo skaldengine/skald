@@ -91,6 +91,12 @@ struct Mist {
     float dust;
     uint3 pad;
 };
+struct MistMap {
+    float4 cells_at;
+    float4 rays_at;
+    uint cells[1024];
+    uint rays[1024];
+};
 
 struct Fall {
     float3 top;
@@ -221,4 +227,5 @@ struct Frame {
     float fog_back;
     float see_plants;
     Ref<Shades> shades;
+    Ref<MistMap> mist_map;
 };

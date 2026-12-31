@@ -52,5 +52,5 @@ float mist_wisps(Scene f, Mist m, float3 o) {
 float mist_at(Scene f, Mist m, float3 p, float3 o) {
     float k = mist_body(m, mist_local(m, p));
     if (k <= 0) return 0;
-    return m.density * k * mist_wisps(f, m, o);
+    return m.density * k * (m.clumps == 0 ? 1 : mist_wisps(f, m, o));
 }

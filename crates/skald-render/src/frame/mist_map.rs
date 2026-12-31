@@ -9,7 +9,7 @@ const WIDE: f32 = 1.6;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct MistMapGpu {
+pub struct MistMapGpu {
     cells_at: [f32; 4],
     rays_at: [f32; 4],
     cells: [u32; FIELDS],
@@ -18,12 +18,7 @@ struct MistMapGpu {
 
 type Bounds = (Vec2, Vec2);
 
-pub fn list(mists: &[MistGpu], cam: Vec3, reach: f32) -> Vec<u32> {
-    let mut out: Vec<u32> = bytemuck::cast_slice(mists).to_vec();
-    out.extend(bytemuck::cast_slice::<_, u32>(&[map(mists, cam, reach)]));
-    out
-}
-fn map(mists: &[MistGpu], cam: Vec3, reach: f32) -> MistMapGpu {
+pub fn map(mists: &[MistGpu], cam: Vec3, reach: f32) -> MistMapGpu {
     let mut m = MistMapGpu::zeroed();
     let here: Vec<Bounds> = mists.iter().map(|m| around(m, 0.0)).collect();
     let half = Vec2::splat(reach * WIDE);

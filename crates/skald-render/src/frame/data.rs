@@ -88,12 +88,11 @@ fn lists(d: &mut FrameGpu, cmd: &Cmd, v: &View, cam: Vec3, rays: bool) {
     let mut mists = v.mists.clone();
     mists.truncate(32);
     d.mists_n = mists.len() as u32;
-    d.mists = if rays && !mists.is_empty() {
-        cmd.data(&mist_map::list(&mists, cam, v.env.fog_far.max(5.0)))
-    } else {
-        mists.push(MistGpu::zeroed());
-        cmd.data(&mists)
-    };
+    if rays && !mists.is_empty() {
+        d.mist_map = cmd.data(&[mist_map::map(&mists, cam, v.env.fog_far.max(5.0))]);
+    }
+    mists.push(MistGpu::zeroed());
+    d.mists = cmd.data(&mists);
     let mut treads = v.treads.clone();
     let far = |t: &Tread| Vec3::from(t.pos).distance_squared(cam);
     treads.sort_by(|a, b| far(a).total_cmp(&far(b)));
