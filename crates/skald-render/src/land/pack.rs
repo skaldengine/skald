@@ -1,6 +1,6 @@
 use glam::{Vec2, Vec3};
 use skald_asset::{FAN, FINEST, HERE, LEAF, Node, PageCluster as Cluster, Vertex, hull, tree};
-use skald_land::tile::{Corner, QUADS, SIDE, SKIRT, Tile, Topology, topology};
+use skald_land::tile::{Corner, QUADS, SIDE, SKIRT, Tile, Topology, rim, topology};
 
 pub const VERTS: usize = SIDE * SIDE + SKIRT;
 const HALF: usize = QUADS / 2;
@@ -36,6 +36,9 @@ pub struct Tris {
     pub off: [u64; 4],
     pub rt: u32,
 }
+fn hem(a: u32, b: u32, below_a: u32, below_b: u32) -> [u32; 6] {
+    [a, below_a, b, b, below_b, below_a]
+}
 pub fn tris(t: &Topology, holes: bool) -> Tris {
     let small: Vec<u32> = t.tris.iter().map(|c| c[0] as u32 | (c[1] as u32) << 8 | (c[2] as u32) << 16).collect();
     let mut rt = vec![];
@@ -54,9 +57,28 @@ pub fn tris(t: &Topology, holes: bool) -> Tris {
             }
         }
     }
+    let ground = rt.len() / 3;
+    if holes {
+        for c in &t.clusters[t.ground..] {
+            for f in t.tris[c[2] as usize..][..c[3] as usize].chunks_exact(2) {
+                let [a, b, down] = f[0].map(|i| t.verts[c[0] as usize + i as usize]);
+                rt.extend(hem(a, b, down, t.verts[c[0] as usize + f[1][1] as usize]));
+            }
+        }
+    } else {
+        for (side, k) in (0..4).flat_map(|s| (0..QUADS).step_by(2).map(move |k| (s, k))) {
+            let down = (SIDE * SIDE + side * SIDE + k) as u32;
+            rt.extend(hem(rim(side, k) as u32, rim(side, k + 2) as u32, down, down + 2));
+        }
+    }
     let n = rt.len() / 3;
-    let parts: [&[u8]; 4] =
-        [bytemuck::cast_slice(&t.verts), bytemuck::cast_slice(&small), bytemuck::cast_slice(&rt), &vec![0; n * 4]];
+    let kinds: Vec<u32> = (0..n).map(|k| (k >= ground) as u32).collect();
+    let parts: [&[u8]; 4] = [
+        bytemuck::cast_slice(&t.verts),
+        bytemuck::cast_slice(&small),
+        bytemuck::cast_slice(&rt),
+        bytemuck::cast_slice(&kinds),
+    ];
     let (mut data, mut off) = (vec![], [0; 4]);
     for (o, p) in off.iter_mut().zip(parts) {
         data.resize(data.len().next_multiple_of(64), 0);
@@ -93,11 +115,17 @@ fn vertex(c: &Corner, x: f32, z: f32, down: f32) -> Vertex {
 }
 pub fn tile(t: &Tile, cell: f32, topo: &Topology) -> Vec<u8> {
     let step = t.key.cell(cell);
-    let skirt = t.error * 1.6 + step * 0.3;
+    let skirt = t.skirt(cell);
     let at = |k: usize, down: f32| vertex(&t.v[k], (k % SIDE) as f32 * step, (k / SIDE) as f32 * step, down);
     let mut v: Vec<Vertex> = (0..SIDE * SIDE).map(|k| at(k, 0.0)).collect();
-    v.extend((0..SKIRT).map(|k| at(skald_land::tile::rim(k / SIDE, k % SIDE), skirt)));
+    v.extend((0..SKIRT).map(|k| at(rim(k / SIDE, k % SIDE), skirt)));
     bytes(&v, topo, shape(topo.clusters.len())).0
+}
+pub fn ray_points(t: &Tile, cell: f32) -> impl Iterator<Item = [f32; 3]> {
+    let step = t.key.cell(cell);
+    let below = (0..SKIRT).map(|k| rim(k / SIDE, k % SIDE));
+    let at = move |k: usize| ((k % SIDE) as f32 * step, (k / SIDE) as f32 * step);
+    (0..SIDE * SIDE).chain(below).map(at).zip(&t.rays).map(|((x, z), y)| [x, *y, z])
 }
 fn bytes(v: &[Vertex], topo: &Topology, s: Shape) -> (Vec<u8>, [u32; 2]) {
     let clusters: Vec<Cluster> = topo.clusters.iter().map(|c| cluster(c, topo, v)).collect();
@@ -160,7 +188,8 @@ mod tests {
                 Corner { y, coarse: y + 0.2, normal: Vec3::Y, coarse_normal: Vec3::Y, ground: 15, ..Default::default() }
             })
             .collect();
-        Tile { key: Key { level: 0, x: 0, z: 0 }, v, lo: 0.0, hi: 3.0, error: 0.2, holes: vec![] }
+        let rays = vec![0.0; VERTS];
+        Tile { key: Key { level: 0, x: 0, z: 0 }, v, lo: 0.0, hi: 3.0, error: 0.2, holes: vec![], rays }
     }
     #[test]
     fn everything_lies_inside_its_hull() {
@@ -190,10 +219,12 @@ mod tests {
     #[test]
     fn shared_triangles_cover_the_tile() {
         let t = tris(&topology(&[]), false);
-        assert_eq!(t.rt, 28 * 28 * 2);
+        assert_eq!(t.rt, 28 * 28 * 2 + 4 * 28 * 2);
         let i: &[u32] = bytemuck::cast_slice(&t.data[t.off[2] as usize..][..t.rt as usize * 12]);
-        assert!(i.iter().all(|i| (*i as usize) < SIDE * SIDE));
-        assert_eq!(tris(&topology(&[3]), true).rt, 56 * 56 * 2 - 2);
+        assert!(
+            i.iter().all(|i| (*i as usize) < VERTS) && i[..28 * 28 * 6].iter().all(|i| (*i as usize) < SIDE * SIDE)
+        );
+        assert_eq!(tris(&topology(&[3]), true).rt, 56 * 56 * 2 - 2 + 4 * 56 * 2 - 2);
         assert_eq!(oct(Vec3::Z), Vec2::splat(0.5));
     }
 }

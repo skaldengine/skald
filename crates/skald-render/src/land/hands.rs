@@ -7,8 +7,8 @@ use crate::{gpu_types::MeshGpu, res::GpuMesh};
 use anyhow::Result;
 use bytemuck::Zeroable;
 use glam::Vec3;
-use skald_asset::{MeshInfo, Vertex};
-use skald_gpu::{BlasGeo, Buffer, Gpu, Loader};
+use skald_asset::MeshInfo;
+use skald_gpu::{BlasGeo, Buffer, Extra, Gpu, Loader};
 use skald_land::{
     Dug, Land,
     tile::{Key, QUADS, Tile, Topology},
@@ -181,11 +181,17 @@ fn ready(l: &mut Loader, slots: &Slots, all: &[Made], cell: f32) -> Result<Vec<D
             mesh(&t.0, s, own, topo, tris, slots.addr(), cell)
         })
         .collect();
-    let geos: Vec<_> = meshes.iter().map(geo).collect();
-    let blas = l.blas(&geos)?;
+    let traced = l.gpu.extras.has(Extra::Rays);
+    let points: Vec<[f32; 3]> = all.iter().filter(|_| traced).flat_map(|t| pack::ray_points(&t.0, cell)).collect();
+    let low = traced.then(|| l.buffer("land rays", bytemuck::cast_slice(&points))).transpose()?;
+    let at = low.as_ref().map_or(0, |b| b.addr);
+    let each = (pack::VERTS * size_of::<[f32; 3]>()) as u64;
+    let geos: Vec<_> = meshes.iter().enumerate().map(|(k, m)| geo(m, at + k as u64 * each)).collect();
+    let blas = l.blas(&geos);
+    low.into_iter().for_each(|b| l.free(b));
     Ok(meshes
         .into_iter()
-        .zip(blas)
+        .zip(blas?)
         .zip(all.iter().zip(&places))
         .map(|((mut mesh, b), (t, s))| {
             mesh.blas = Some(b);
@@ -193,10 +199,10 @@ fn ready(l: &mut Loader, slots: &Slots, all: &[Made], cell: f32) -> Result<Vec<D
         })
         .collect())
 }
-fn geo(m: &GpuMesh) -> BlasGeo {
+fn geo(m: &GpuMesh, vertices: u64) -> BlasGeo {
     BlasGeo {
-        vertices: m.gpu.verts,
-        stride: size_of::<Vertex>() as u64,
+        vertices,
+        stride: size_of::<[f32; 3]>() as u64,
         vertex_count: m.vertex_count,
         indices: m.gpu.rt_idx,
         tris: m.rt_all,
@@ -223,7 +229,6 @@ fn mesh(t: &Tile, s: &Slot, own: Option<Buffer>, topo: &Topology, tris: &Tris, s
         materials: base + tris.off[3],
         sphere: [center.x, center.y, center.z, radius],
         node_count: pack::nodes(n) as u32,
-        rt_error: t.error,
         ..MeshGpu::zeroed()
     };
     let info = MeshInfo::ground(center, radius, [min, max], t.error);

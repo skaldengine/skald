@@ -126,6 +126,7 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
             smoothstep(.86, .60, h.n.y) * .8);
 #ifdef FAR_MIRROR
     if (land) {
+        if (ix.w != 0) h.pos.y = max(h.pos.y, hem_top(i, m, ix.xyz, w, lp));
         Ground g = ground_seen(f, i, m, ix.xyz, w, h.pos, h.n, d, way, way * cone);
         h.albedo = g.color;
         h.rough = g.rough;

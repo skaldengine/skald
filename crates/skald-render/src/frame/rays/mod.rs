@@ -151,10 +151,8 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
     }
     let m = &l.meshes[i.mesh as usize];
     if let Some(b) = &m.blas {
-        let mut x = i.xform;
-        x.w_axis.y -= m.gpu.rt_error;
-        let far = l.is_whole(l.way(i.mesh, x.w_axis.truncate(), scale), 0.0);
-        out.own.all.push(TlasInstance::new(bytemuck::cast(rows(&x)), k, 1 | 8 | 32 | 64, b.addr, far));
+        let far = l.is_whole(l.way(i.mesh, i.xform.w_axis.truncate(), scale), 0.0);
+        out.own.all.push(TlasInstance::new(bytemuck::cast(rows(&i.xform)), k, 1 | 8 | 32 | 64, b.addr, far));
         return;
     }
     if m.gpu.sphere[3] * scale > 0.004 * (i.xform.w_axis.truncate().distance(l.eye) - 4.0) {

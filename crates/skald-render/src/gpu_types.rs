@@ -13,7 +13,7 @@ macro_rules! gpu {
 gpu! { pub struct MeshGpu {
     clusters: u64, data: u64, nodes: u64, materials: u64, verts: u64, cverts: u64, ctris: u64, rt_idx: u64, rt_mat: u64,
     sphere: [f32; 4], grid_min: [i32; 3], grid: f32,
-    page_first: u32, page_count: u32, node_count: u32, rt_error: f32,
+    page_first: u32, page_count: u32, node_count: u32, pad: f32,
 } }
 gpu! {
 pub struct PagesGpu { table: u64, feed: u64, asked: u64, chunks: [u64; 64] } }

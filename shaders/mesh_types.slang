@@ -67,5 +67,5 @@ struct Mesh {
     uint page_first;
     uint page_count;
     uint node_count;
-    float rt_error;
+    float pad;
 };
