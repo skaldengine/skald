@@ -114,7 +114,9 @@ impl Road {
     pub fn outside(&self, x: f32, z: f32) -> f32 {
         let past = |at: &Place| {
             let c = self.at(at.s);
-            at.t.abs() - c.half - c.out[(at.t > 0.0) as usize]
+            let beside = at.t.abs() - c.half - c.out[(at.t > 0.0) as usize];
+            let beyond = (Vec2::new(x, z) - Vec2::new(c.p.x, c.p.z)).dot(c.t).abs();
+            if self.desc.closed || beyond < 0.05 { beside } else { beside.max(beyond) }
         };
         self.places(x, z).iter().map(past).fold(f32::MAX, f32::min)
     }
@@ -127,7 +129,13 @@ impl Road {
         let n = self.list.len();
         let edge = move |i: usize| {
             let c = &self.list[i % n];
-            let (mid, wide) = (Vec2::new(c.p.x, c.p.z), c.half + beside);
+            let more = match i {
+                _ if self.desc.closed => 0.0,
+                0 => -beside,
+                _ if i + 1 == n => beside,
+                _ => 0.0,
+            };
+            let (mid, wide) = (Vec2::new(c.p.x, c.p.z) + c.t * more, c.half + beside);
             [mid - c.right() * (wide + c.out[0]), mid + c.right() * (wide + c.out[1])]
         };
         (0..if self.desc.closed { n } else { n - 1 }).map(move |i| {
