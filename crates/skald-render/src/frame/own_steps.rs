@@ -4,6 +4,7 @@ use anyhow::Result;
 use skald_gpu::{Gpu, Pipe, PipeDesc, Pipelines};
 
 const WHOLE: &str = "own_resolve.slang";
+const TAKES_LEAN: bool = false;
 type Pair = [Pipe; 2];
 
 #[derive(Clone, Copy, PartialEq)]
@@ -106,13 +107,14 @@ impl OwnSteps {
             }
         }
         let step = all[shown.unwrap_or(wished)];
-        let wanted = Some(step.lean).filter(|p| seen.bare && !pl.made(*p) && shown.is_none_or(|k| k == wished));
+        let bare = TAKES_LEAN && seen.bare;
+        let wanted = Some(step.lean).filter(|p| bare && !pl.made(*p) && shown.is_none_or(|k| k == wished));
         match gentle {
             true => pl.first_beside(wanted.into_iter()),
             false => pl.wake(|| "shaders of the game".into(), wanted.into_iter())?,
         }
         self.shown = step.pair;
-        self.lean = Some(step.lean).filter(|p| seen.bare && seen.nrs & !step.knows == 0 && pl.made(*p));
+        self.lean = Some(step.lean).filter(|p| bare && seen.nrs & !step.knows == 0 && pl.made(*p));
         Ok(step.knows)
     }
 }
