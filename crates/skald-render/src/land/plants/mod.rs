@@ -179,6 +179,7 @@ impl Plants {
         self.select(eyes, &[]);
         self.crew.wish(self.want.iter().copied());
         let mut open: HashSet<Key> = self.want.iter().copied().collect();
+        let _hurry = (!open.is_empty()).then(|| self.crew.hurry());
         while !open.is_empty() {
             let Some(rest) = limit.checked_sub(t.elapsed()) else { return false };
             if let Some((k, v)) = self.crew.take(rest) {

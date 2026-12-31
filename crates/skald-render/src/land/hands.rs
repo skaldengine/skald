@@ -1,7 +1,9 @@
 use super::{
-    crew::{fetch, humble},
+    cost::{Cost, Watch},
+    crew::fetch,
     pack::{self, Shape, Tris},
     slots::{Slot, Slots},
+    team::{Hurry, Team},
 };
 use crate::{gpu_types::MeshGpu, res::GpuMesh};
 use anyhow::Result;
@@ -19,7 +21,6 @@ use std::{
         Arc, Condvar, Mutex,
         mpsc::{Receiver, Sender, SyncSender, channel, sync_channel},
     },
-    thread::JoinHandle,
     time::Duration,
 };
 
@@ -40,6 +41,7 @@ struct Desk {
     busy: HashSet<Key>,
     calm: bool,
     stop: bool,
+    cost: Cost,
 }
 type Shared = Arc<(Mutex<Desk>, Condvar)>;
 type Made = (Tile, Vec<u8>, Option<(Topology, Tris)>, u64);
@@ -47,7 +49,7 @@ type Made = (Tile, Vec<u8>, Option<(Topology, Tris)>, u64);
 pub struct Hands {
     desk: Shared,
     rx: Receiver<Result<Vec<Done>>>,
-    all: Vec<JoinHandle<()>>,
+    team: Arc<Team>,
     gpu: Arc<Gpu>,
 }
 impl Hands {
@@ -58,16 +60,19 @@ impl Hands {
         let (give, take) = sync_channel::<Made>(BUNDLE * 2);
         let (tx, rx) = channel();
         let n = std::thread::available_parallelism().map_or(4, |n| n.get());
-        let mut all = vec![];
+        let team = Arc::new(Team::default());
         for k in 0..(n / 3).clamp(2, 6) {
             let (desk, land, slots, give) = (desk.clone(), land.clone(), slots.clone(), give.clone());
             let work = move || compute(&desk, &land, &slots, &give, top);
-            all.push(std::thread::Builder::new().name(format!("land {k}")).spawn(work)?);
+            team.add(format!("land {k}"), work)?;
         }
         let (d, s, cell) = (desk.clone(), slots.clone(), land.desc.cell);
         let work = move || upload(&d, &s, l, &take, &tx, cell);
-        all.push(std::thread::Builder::new().name("land upload".into()).spawn(work)?);
-        Ok((Self { desk, rx, all, gpu: gpu.clone() }, slots))
+        team.add("land upload".into(), work)?;
+        Ok((Self { desk, rx, team, gpu: gpu.clone() }, slots))
+    }
+    pub fn hurry(&self) -> Hurry {
+        self.team.hurry()
     }
     pub fn wish(&self, want: &[Key]) {
         let mut d = self.desk.0.lock().unwrap();
@@ -80,6 +85,10 @@ impl Hands {
     }
     pub fn calm(&self, on: bool) {
         self.desk.0.lock().unwrap().calm = on;
+    }
+    pub fn cost(&self) -> Cost {
+        let threads = self.team.len() - 1;
+        Cost { threads, ..std::mem::take(&mut self.desk.0.lock().unwrap().cost) }
     }
     pub fn take(&self, wait: Duration) -> Option<Result<Vec<Done>>> {
         let r = fetch(&self.rx, wait)?;
@@ -100,7 +109,7 @@ impl Drop for Hands {
             d.open.clear();
         }
         self.desk.1.notify_all();
-        self.all.drain(..).for_each(|h| drop(h.join()));
+        self.team.end();
         while let Ok(Ok(v)) = self.rx.try_recv() {
             v.into_iter().for_each(|d| d.mesh.scrap(&self.gpu));
         }
@@ -108,7 +117,6 @@ impl Drop for Hands {
 }
 
 fn compute(desk: &Shared, land: &Land, slots: &Slots, give: &SyncSender<Made>, top: u8) {
-    humble();
     loop {
         let (key, dug, turn) = {
             let mut d = desk.0.lock().unwrap();
@@ -123,12 +131,14 @@ fn compute(desk: &Shared, land: &Land, slots: &Slots, give: &SyncSender<Made>, t
                 d = desk.1.wait(d).unwrap();
             }
         };
+        let watch = Watch::new();
         let t = land.tile_dug(key, key.level >= top, dug.as_deref());
         let own = pack::own(&t).map(|o| {
             let tris = pack::tris(&o, true);
             (o, tris)
         });
         let data = pack::tile(&t, land.desc.cell, own.as_ref().map_or(&slots.topo, |o| &o.0));
+        desk.0.lock().unwrap().cost.made(watch.took());
         if give.send((t, data, own, turn)).is_err() {
             return;
         }
@@ -142,8 +152,8 @@ fn upload(
     tx: &Sender<Result<Vec<Done>>>,
     cell: f32,
 ) {
-    humble();
     l.what = "land".into();
+    l.take_waits();
     while let Ok(first) = take.recv() {
         let mut all = vec![first];
         while all.len() < BUNDLE
@@ -152,7 +162,9 @@ fn upload(
             all.push(t);
         }
         l.calm = desk.0.lock().unwrap().calm;
+        let watch = Watch::new();
         let made = ready(&mut l, slots, &all, cell);
+        desk.0.lock().unwrap().cost.sent(watch.took(), l.take_waits());
         if made.is_err() {
             let mut d = desk.0.lock().unwrap();
             for t in &all {

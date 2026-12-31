@@ -2,12 +2,25 @@ use super::{Buffer, Gpu, Image, ImageDesc, Use, gpu_location_transit};
 use crate::cmd::{ANY, SIDE, transition_on};
 use anyhow::Result;
 use ash::vk;
+use parking_lot::Mutex;
 use std::{
     sync::{Arc, atomic::Ordering},
     time::{Duration, Instant},
 };
 
 const PIECE: usize = 8 << 20;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Waits {
+    pub times: usize,
+    pub all: Duration,
+    pub longest: Duration,
+}
+impl Waits {
+    fn add(&mut self, t: Duration) {
+        *self = Self { times: self.times + 1, all: self.all + t, longest: self.longest.max(t) };
+    }
+}
 
 pub struct Loader {
     pub gpu: Arc<Gpu>,
@@ -17,6 +30,7 @@ pub struct Loader {
     cmd: vk::CommandBuffer,
     fence: vk::Fence,
     staging: Option<Buffer>,
+    waits: Mutex<Waits>,
 }
 unsafe impl Send for Loader {}
 
@@ -42,7 +56,16 @@ impl Loader {
                 &vk::CommandBufferAllocateInfo::default().command_pool(pool).command_buffer_count(1),
             )?[0];
             let fence = d.create_fence(&Default::default(), None)?;
-            Ok(Self { gpu: gpu.clone(), calm: false, what: String::new(), pool, cmd, fence, staging: None })
+            Ok(Self {
+                gpu: gpu.clone(),
+                calm: false,
+                what: String::new(),
+                pool,
+                cmd,
+                fence,
+                staging: None,
+                waits: Default::default(),
+            })
         }
     }
 
@@ -51,6 +74,9 @@ impl Loader {
             self.staging = Some(self.gpu.buffer("loader staging", PIECE as u64, gpu_location_transit())?);
         }
         Ok(())
+    }
+    pub fn take_waits(&self) -> Waits {
+        std::mem::take(&mut *self.waits.lock())
     }
     pub fn rest(&mut self) {
         self.staging.take().into_iter().for_each(|b| self.gpu.destroy_buffer(b));
@@ -174,6 +200,7 @@ impl Loader {
             d.cmd_pipeline_barrier2(self.cmd, &vk::DependencyInfo::default().memory_barriers(&mb));
             d.end_command_buffer(self.cmd)?;
             let ci = [vk::CommandBufferSubmitInfo::default().command_buffer(self.cmd)];
+            let asked = Instant::now();
             let sent = {
                 let _q = self.gpu.queue_lock.lock();
                 let info = vk::SubmitInfo2::default().command_buffer_infos(&ci);
@@ -196,6 +223,7 @@ impl Loader {
             let t = Instant::now();
             self.gpu.told(d.wait_for_fences(&[self.fence], true, u64::MAX))?;
             skald_work::lanes::note_last("wait for the copy", t.elapsed());
+            self.waits.lock().add(asked.elapsed());
             d.reset_fences(&[self.fence])?;
             self.gpu.load_side().iter().for_each(|o| o.arrived(sent));
         }

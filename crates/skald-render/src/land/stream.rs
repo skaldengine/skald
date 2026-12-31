@@ -1,4 +1,5 @@
 use super::{
+    cost::Cost,
     dug::Soil,
     hands::{Done, Hands},
     look::LandLook,
@@ -106,21 +107,27 @@ impl LandStream {
         let (t, mut steps) = (Instant::now(), Steps::new());
         let grown = self.plants.as_mut().is_none_or(|p| p.arrive(res, eyes, limit));
         steps.done("plants");
+        self.cost();
         let there = self.arrive_ground(res, eyes, limit.saturating_sub(t.elapsed()))?;
         steps.done("ground");
         if steps.is_long() {
             let (tiles, _, plants, _) = self.count();
             log::info!("The land around was made in {steps}: {plants} plants, {tiles} pieces of ground");
+            log::info!("What the ground took: {}. {} MB of memory are free", self.cost(), skald_work::free() >> 20);
         }
         Ok(grown && there)
     }
-    fn arrive_ground(&mut self, res: &mut Resources, eyes: &[Vec3], limit: Duration) -> Result<bool> {
-        let t = Instant::now();
+    pub(crate) fn cost(&self) -> Cost {
+        self.hands.cost()
+    }
+    pub(crate) fn arrive_ground(&mut self, res: &mut Resources, eyes: &[Vec3], limit: Duration) -> Result<bool> {
+        let (t, mut hurry) = (Instant::now(), None);
         loop {
             self.select(eyes);
             if self.want.is_empty() && self.soil.stale.is_empty() {
                 return Ok(true);
             }
+            hurry.get_or_insert_with(|| self.hands.hurry());
             self.hands.wish(&self.first());
             let Some(rest) = limit.checked_sub(t.elapsed()) else { return Ok(false) };
             if let Some(d) = self.hands.take(rest.min(Duration::from_millis(200))) {
