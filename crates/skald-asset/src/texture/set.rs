@@ -1,10 +1,12 @@
 use super::{Format, Plane, Texture, pack};
 use crate::room::with_room;
-use anyhow::{Result, bail, ensure};
+use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+const NEEDED: [&str; 3] = ["norm", "orm", "height"];
+const EXTRA: [&str; 2] = ["alpha", "mask"];
 const NEEDS: u64 = 52;
 const NEEDS_SMALL: u64 = 34;
 
@@ -15,17 +17,44 @@ pub fn set_size(dir: &Path, name: &str) -> Result<u32> {
     let [w, h] = Plane::size(&dir.join(format!("{name}_base.png")))?;
     Ok(w.max(h) as u32)
 }
-pub fn cook_set_to(dir: &Path, name: &str, top: u32) -> Result<[Texture; 3]> {
+pub fn set_flaws(dir: &Path, name: &str) -> Vec<String> {
     let f = |k: &str| dir.join(format!("{name}_{k}.png"));
-    let size = Plane::size(&f("base"))?;
-    let [w, h] = size;
-    if !w.is_power_of_two() || !h.is_power_of_two() {
-        bail!("{name}: the edge length must be a power of two, it is {w}×{h}");
+    let size = match Plane::size(&f("base")) {
+        Ok(s) => s,
+        Err(e) => return vec![format!("{e:#}")],
+    };
+    let ([w, h], [a, b]) = (size, size.map(usize::next_power_of_two));
+    let mut all = vec![];
+    if [a, b] != size {
+        all.push(format!(
+            "{} is {w}×{h}, but each edge has to be a power of two. Save all pictures of the set with {a}×{b}",
+            f("base").display()
+        ));
     }
-    for k in ["norm", "orm", "height", "alpha", "mask"].into_iter().filter(|k| !EXTRA.contains(k) || f(k).exists()) {
-        let s = Plane::size(&f(k))?;
-        ensure!(s == size, "{name}: {k} is {}×{}, the colour is {w}×{h}", s[0], s[1]);
+    for k in NEEDED.into_iter().chain(EXTRA.into_iter().filter(|k| f(k).exists())) {
+        let at = f(k);
+        if !at.exists() {
+            let at = at.display();
+            all.push(format!("{at} is missing. Save it there with {a}×{b}, as large as {name}_base.png"));
+            continue;
+        }
+        match Plane::size(&at) {
+            Ok(s) if s == size => {}
+            Ok([x, y]) => all.push(format!(
+                "{} is {x}×{y}, the colour {name}_base.png is {w}×{h}. All pictures of a set need the same size, \
+                 save this one with {a}×{b}",
+                at.display()
+            )),
+            Err(e) => all.push(format!("{e:#}")),
+        }
     }
+    all
+}
+pub fn cook_set_to(dir: &Path, name: &str, top: u32) -> Result<[Texture; 3]> {
+    let flaws = set_flaws(dir, name);
+    ensure!(flaws.is_empty(), "{}", flaws.join("\n"));
+    let f = |k: &str| dir.join(format!("{name}_{k}.png"));
+    let [w, h] = Plane::size(&f("base"))?;
     let needs = if w.max(h) > top as usize { NEEDS_SMALL } else { NEEDS };
     with_room(w as u64 * h as u64 * needs, || cook(&f, top))
 }
@@ -63,7 +92,6 @@ pub(crate) fn pack_set(color: Plane, orm: Plane) -> Result<[Texture; 3]> {
         pack(orm.chain(), Format::Bc7, means[1])?,
     ])
 }
-const EXTRA: [&str; 2] = ["alpha", "mask"];
 
 fn to_vector(p: &mut [f32; 4]) {
     let e = Vec2::new(p[0], p[1]) * 2.0 - 1.0;
@@ -119,6 +147,33 @@ mod tests {
             assert_eq!((b.size, a.offsets.len()), ([16, 16, 1], b.offsets.len() + 2), "{k}");
             assert_eq!((&a.data[a.offsets[2] as usize..], a.mean), (&b.data[..], b.mean), "{k}");
         }
+        std::fs::remove_dir_all(&dir).ok();
+    }
+    #[test]
+    fn pictures_that_do_not_fit_together_are_all_named_before_one_is_cooked() {
+        let dir = std::env::temp_dir().join(format!("skald_flaws_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let put = |k: &str, w: u32| {
+            save_png(&dir.join(format!("x_{k}.png")), w, 32, 3, &vec![128; (w * 32 * 3) as usize]).unwrap();
+        };
+        [("base", 32), ("norm", 16), ("orm", 32), ("mask", 8)].into_iter().for_each(|(k, w)| put(k, w));
+        let all = set_flaws(&dir, "x");
+        assert_eq!(all.len(), 3, "{all:?}");
+        for (says, what) in all.iter().zip([
+            "x_norm.png is 16×32, the colour x_base.png is 32×32",
+            "x_height.png is missing. Save it there with 32×32",
+            "x_mask.png is 8×32, the colour x_base.png is 32×32",
+        ]) {
+            assert!(says.contains(what), "{says}");
+        }
+        assert_eq!(cook_set(&dir, "x").unwrap_err().to_string(), all.join("\n"));
+        ["norm", "height", "mask"].into_iter().for_each(|k| put(k, 32));
+        assert_eq!(set_flaws(&dir, "x"), Vec::<String>::new());
+        ["base", "norm", "orm", "height", "mask"].into_iter().for_each(|k| put(k, 33));
+        let all = set_flaws(&dir, "x");
+        assert!(all.len() == 1 && all[0].ends_with("Save all pictures of the set with 64×32"), "{all:?}");
+        std::fs::write(dir.join("x_orm.png"), "no picture").unwrap();
+        assert!(set_flaws(&dir, "x")[1].contains("x_orm.png cannot be read"));
         std::fs::remove_dir_all(&dir).ok();
     }
 }

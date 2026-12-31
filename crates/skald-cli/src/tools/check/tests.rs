@@ -51,8 +51,14 @@ fn a_sky_that_is_not_there_is_a_mistake() {
         "{says}"
     );
     fs::create_dir_all(place.0.join("games/plain/skies")).unwrap();
-    place.put("games/plain/skies/dusk.hdr", "#?RADIANCE");
-    assert_eq!(place.mistakes("plain"), "");
+    let sky = |size: &str| {
+        let head = "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n";
+        place.put("games/plain/skies/dusk.hdr", &format!("{head}{size}\n"));
+        place.mistakes("plain")
+    };
+    assert_eq!(sky("-Y 512 +X 1024"), "");
+    let says = sky("-Y 512 +X 1000");
+    assert!(says.contains("dusk.hdr: a sky must be twice as wide as high") && says.contains("1000×512"), "{says}");
 }
 #[test]
 fn rain_on_the_ground_of_a_land_is_told_in_one_sentence() {
@@ -91,6 +97,32 @@ fn a_cutout_without_its_shape_is_named() {
     assert!(found[0].contains("the material 'leaf' needs the picture textures/leaf_alpha.png"), "{found:?}");
     place.put("games/plain/textures/leaf_alpha.png", "");
     assert_eq!(says(), Vec::<String>::new());
+}
+#[test]
+fn pictures_of_a_material_that_do_not_fit_together_are_a_mistake() {
+    let place = Place::new("sizes");
+    place.put("games/plain/materials.toml", "[wall]\na = { set = \"brick\" }\n");
+    let put = |file: &str, n: u32| {
+        let to = place.0.join("games/plain").join(file);
+        skald_asset::make::save_png(&to, n, n, 3, &vec![128; (n * n * 3) as usize]).unwrap();
+    };
+    for dir in ["textures", "lights", "luts"] {
+        fs::create_dir_all(place.0.join("games/plain").join(dir)).unwrap();
+    }
+    ["base", "orm", "height"].into_iter().for_each(|k| put(&format!("textures/brick_{k}.png"), 32));
+    put("textures/brick_norm.png", 16);
+    let says = place.mistakes("plain");
+    assert!(says.starts_with("Material 'wall', texture set 'brick': "), "{says}");
+    assert!(says.contains("brick_norm.png is 16×16, the colour brick_base.png is 32×32"), "{says}");
+    assert_eq!(says.lines().count(), 1, "{says}");
+    put("textures/brick_norm.png", 32);
+    assert_eq!(place.mistakes("plain"), "");
+    put("lights/window.png", 33);
+    place.put("games/plain/luts/film.cube", "LUT_3D_SIZE 1\n");
+    let says = place.mistakes("plain");
+    assert!(says.contains("window.png: a light picture needs an edge of 256"), "{says}");
+    assert!(says.contains("luts/film.cube: LUT_3D_SIZE has to be between 2 and 65"), "{says}");
+    assert_eq!(says.lines().count(), 2, "{says}");
 }
 #[test]
 fn a_mistake_is_told_once() {

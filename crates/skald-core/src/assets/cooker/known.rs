@@ -30,6 +30,9 @@ impl Cooker {
     pub fn is_new_set(&self, name: &str) -> bool {
         self.known.is_new(format!("textures/{name}"), self.set_state(name))
     }
+    pub fn set_flaws(&self, name: &str) -> Vec<String> {
+        if self.set_state(name).is_none() { vec![] } else { skald_asset::set_flaws(&self.set_files(name).0, name) }
+    }
     pub(super) fn set_state(&self, name: &str) -> Option<String> {
         let dir = self.set_files(name).0;
         let all: Vec<_> = PARTS.iter().filter_map(|k| stamp(&dir.join(format!("{name}_{k}.png")))).collect();

@@ -1,4 +1,4 @@
-use super::{Format, Texture, cook_single, volume};
+use super::{Format, Plane, Texture, cook_single, volume};
 use anyhow::{Context, Result, bail, ensure};
 use half::f16;
 use std::path::Path;
@@ -7,19 +7,31 @@ pub const LAMP_VERSION: u32 = 1;
 const W: usize = 256;
 const H: usize = 64;
 
+pub fn lamp_fits(path: &Path) -> Result<()> {
+    if is_measured(path) { profile(path).map(drop) } else { picture_fits(path) }
+}
 pub fn cook_lamp(path: &Path) -> Result<Texture> {
-    if path.extension().is_some_and(|x| x == "ies") {
-        let text = String::from_utf8_lossy(&std::fs::read(path)?).into_owned();
-        return Profile::parse(&text).map(|p| p.texture()).with_context(|| format!("{}", path.display()));
+    if is_measured(path) {
+        return profile(path).map(|p| p.texture());
     }
-    let t = cook_single(path, Format::Bc7Srgb)?;
-    let [w, h, _] = t.size;
+    picture_fits(path)?;
+    cook_single(path, Format::Bc7Srgb)
+}
+fn is_measured(path: &Path) -> bool {
+    path.extension().is_some_and(|x| x == "ies")
+}
+fn profile(path: &Path) -> Result<Profile> {
+    let text = String::from_utf8_lossy(&std::fs::read(path)?).into_owned();
+    Profile::parse(&text).with_context(|| format!("{}", path.display()))
+}
+fn picture_fits(path: &Path) -> Result<()> {
+    let [w, h] = Plane::size(path)?;
     ensure!(
         w.is_power_of_two() && h.is_power_of_two(),
         "{}: a light picture needs an edge of 256, 512, 1024 or 2048 pixels, it has {w}×{h}",
         path.display()
     );
-    Ok(t)
+    Ok(())
 }
 
 struct Profile {

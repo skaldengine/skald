@@ -24,20 +24,25 @@ impl Assets {
         if crate::FLAT {
             return Ok(vec![]);
         }
-        let mats = self.materials()?;
         let mut miss = self.no_models(models);
+        let sets = self.named_sets()?.into_iter().filter(|(s, _)| !self.cook.has_set(s));
+        miss.extend(sets.map(|(s, by)| match by {
+            Some(m) => format!("texture set '{s}' (material '{m}')"),
+            None => format!("texture set '{s}' (a shader in effects/ or scenes/)"),
+        }));
+        Ok(miss)
+    }
+    pub fn named_sets(&self) -> Result<BTreeMap<String, Option<String>>> {
+        let mats = self.materials()?;
         let all = !(files::finished() && self.info.load == Load::Scene);
         let used = mats.iter().filter(|_| all);
         let shelf = self.shelf_for(&mats);
-        let sets: BTreeMap<_, _> = used.flat_map(|(n, m)| m.every_set(&shelf).map(move |s| (s, n))).collect();
-        miss.extend(
-            sets.into_iter()
-                .filter(|(s, _)| !self.cook.has_set(s))
-                .map(|(s, m)| format!("texture set '{s}' (material '{m}')")),
-        );
-        let more = self.shader_sets(None)?.into_iter().filter(|s| !self.cook.has_set(s));
-        miss.extend(more.map(|s| format!("texture set '{s}' (a shader in effects/ or scenes/)")));
-        Ok(miss)
+        let own = used.flat_map(|(n, m)| m.every_set(&shelf).map(move |s| (s.clone(), Some(n.clone()))));
+        let mut sets: BTreeMap<_, _> = own.collect();
+        for s in self.shader_sets(None)? {
+            sets.entry(s).or_insert(None);
+        }
+        Ok(sets)
     }
     pub fn is_flat_game(&self) -> bool {
         let all = self.list("scenes", "toml");

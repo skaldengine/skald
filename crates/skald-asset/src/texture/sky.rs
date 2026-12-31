@@ -4,8 +4,17 @@ use anyhow::{Context, Result, ensure};
 use rayon::prelude::*;
 use std::path::Path;
 
-pub fn cook_sky(path: &Path) -> Result<Texture> {
+pub fn sky_fits(path: &Path) -> Result<[usize; 2]> {
     let [w, h] = Plane::size(path)?;
+    ensure!(
+        w == h * 2 && w.is_power_of_two(),
+        "{}: a sky must be twice as wide as high, with a width of 1024, 2048, 4096 or 8192, this one is {w}×{h}",
+        path.display()
+    );
+    Ok([w, h])
+}
+pub fn cook_sky(path: &Path) -> Result<Texture> {
+    let [w, h] = sky_fits(path)?;
     with_room(w as u64 * h as u64 * 40, || cook(path))
 }
 fn cook(path: &Path) -> Result<Texture> {
@@ -13,11 +22,6 @@ fn cook(path: &Path) -> Result<Texture> {
     r.no_limits();
     let img = r.decode().with_context(|| format!("{} cannot be read", path.display()))?.into_rgb32f();
     let (w, h) = (img.width() as usize, img.height() as usize);
-    ensure!(
-        w == h * 2 && w.is_power_of_two(),
-        "{}: a sky must be twice as wide as high, with a width of 1024, 2048, 4096 or 8192",
-        path.display()
-    );
     let raw = img.into_raw();
     let mut mean = [0.0f64; 4];
     let mut sum = 0.0f64;
