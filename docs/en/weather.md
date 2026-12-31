@@ -249,6 +249,8 @@ A mistyped state is an error when the scene starts, and it names all that exist:
 ### What gets wet and white
 
 - The engine looks at the scene from the direction of the rain. What lies under a roof, a bridge or a tree stays dry and free of snow. This follows moving things as well: a driving car keeps its seats dry. Exact are up to twelve moving things at a time with a radius of 0.4 to 9 m within 32 m of the camera; anything else that moves is followed within half a second. The lab scene `sky_roof` shows it.
+- A leaf or a bare twig counts as a roof exactly where it is, however long it rains: below a dense crown it stays dry, below a thin one the ground is patchy. More than about 26 m away from the camera only what is at least 2 to 4 m above the ground keeps it dry, and between 150 and 240 m that ends as well.
+- What the camera does not show, with [`cam:hide`](scripting.md) or `unseen`, is still a roof: a house whose roof is hidden stays dry inside. If a thing is only there for reflections, such as a dome around a car, give it [`shelter = false`](scene-format.md#entity-a-thing). Otherwise everything below it is dry, and its rim is a sharp line on a wet road that moves along with it.
 - Rain darkens porous surfaces and makes them shine, runs down steep rock and gathers in hollows of the terrain: puddles stand where water would stand. Nothing has to be marked for that.
 - Characters get wet and dry one by one, and faster in the wind. `ent.wet` reads and sets it. Wading makes them wet as well.
 - Snow lies on what faces up, drifts away from the wind and is pushed aside by feet. It melts when no snow falls, faster in the sun and in rain.

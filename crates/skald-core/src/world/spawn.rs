@@ -95,6 +95,7 @@ impl World {
             wind: false,
             rt: true,
             rt_detail: 1.0,
+            shelter: true,
             unseen: false,
             held: None,
             far: 0.0,
@@ -213,7 +214,7 @@ impl Entity {
         (self.snow, self.glow, self.tint) = (d.snow, d.glow, d.tint);
         (self.dirt, self.dirt_color) = (d.dirt, d.dirt_color);
         (self.visible, self.wind, self.far) = (d.visible, d.wind, d.far);
-        (self.rt, self.rt_detail) = (d.rt, d.rt_detail);
+        (self.rt, self.rt_detail, self.shelter) = (d.rt, d.rt_detail, d.shelter);
         self.shade = (!d.shade.is_empty()).then(|| Arc::new(d.shade.clone()));
         (self.breaks, self.falls) = (d.breaks, d.falls);
         (self.light, self.fire, self.mist) = (d.light.clone(), d.fire.clone(), d.mist);

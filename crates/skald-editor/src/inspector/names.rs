@@ -114,6 +114,7 @@ const NAMES: &[(&str, &str)] = &[
     ("rt_detail", "Detail of shadows"),
     ("save", "Kept in saved games"),
     ("set", "Changed inside"),
+    ("shelter", "Keeps rain and snow off"),
     ("sky", "Sky brightness"),
     ("snow_cover", "Snow on everything"),
     ("snowfall", "Falling snow"),

@@ -281,6 +281,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `wind` | false | Bend with the wind, for plants. They also give way to the feet of characters and to the downwash of flying creatures. The alpha of the vertex colours says how far a point moves: 1 = about a metre, a blade of grass wants 0.1 at the tip and 0 at the root. |
 | `rt` | true | Visible to rays: casts shadows and appears in reflections. Turn it off for small things nobody would miss there. |
 | `rt_detail` | 1 | 0.01–1: how fine the mesh is that its shadows, bounced light and reflections are made with. 1 = as fine as the distance needs, 0.05 = off by up to twenty times as much: 5 cm from close up, 15 cm at 7 m. Trees with modelled needles cost rays the most and move in the wind anyway, 0.05 to 0.1 is enough for them. Not for walls, which would let light through at their edges. Glass ignores it |
+| `shelter` | true | What lies below it stays dry and free of snow, see [What gets wet and white](weather.md#what-gets-wet-and-white). Turn it off for something that is no roof in the world of the game, such as a dome that only reflections show |
 | `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. It shrinks before it disappears: over the last fifth of the way with `rt = false`, otherwise over the last sixteenth. Characters and cloth fade over the last tenth, with their shadow and with what they carry |
 | `collider` | – | See below |
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms, see [Physics](physics.md) |

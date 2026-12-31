@@ -1,6 +1,6 @@
 use super::{super::bend::Movable, Rays, See, apart::Sheet};
 use crate::{
-    I_TERRAIN, I_WIND,
+    I_LEAKS, I_TERRAIN, I_WIND,
     gpu_types::InstanceGpu,
     res::{
         GpuMesh, Resources,
@@ -14,6 +14,7 @@ const EXACT: f32 = 14.0;
 const SMALL: f32 = 150.0;
 const COARSE: f32 = 0.4;
 const FINE: f32 = 0.2;
+const ROOFS: u8 = 32;
 
 #[derive(Clone, Copy)]
 pub struct Look<'a> {
@@ -60,7 +61,7 @@ impl Found {
             wants.push((o.mesh, p, w));
         });
         let (wind, terrain) = (o.see.flags & I_WIND != 0, o.see.flags & I_TERRAIN != 0);
-        let mask = 1 | 32 | if wind { 0 } else { 8 } | if terrain { 64 } else { 0 };
+        let mask = 1 | roofs(o.see.flags) | if wind { 0 } else { 8 } | if terrain { 64 } else { 0 };
         for (_, p) in &self.used[from..] {
             let Some(r) = &m.rays[*p as usize].ray else { continue };
             let mut x = o.x;
@@ -113,6 +114,9 @@ impl Found {
         self.own.clear();
         self.more.clear();
     }
+}
+pub fn roofs(flags: u32) -> u8 {
+    if flags & I_LEAKS == 0 { ROOFS } else { 0 }
 }
 pub fn mark(res: &mut Resources, used: &[(u32, u32)], wants: &[(u32, u32, f32)], n: u64) {
     for (m, p) in used {

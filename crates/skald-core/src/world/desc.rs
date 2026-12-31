@@ -22,6 +22,7 @@ impl Entity {
             wind: self.wind,
             rt: self.rt,
             rt_detail: self.rt_detail,
+            shelter: self.shelter,
             far: self.far,
             collider: solid.map(|b| (*b.desc).clone()),
             mass: solid.map_or(0.0, |b| b.mass),

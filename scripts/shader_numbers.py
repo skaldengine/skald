@@ -44,6 +44,10 @@ RIDES = (
     "trees while the car turns",
     "a car that passes the camera",
 )
+ROOFS = (
+    "where the fine map ends",
+    "where the coarse map ends",
+)
 TURF = (
     "a thick meadow",
     "litter that lies flat",
@@ -254,8 +258,21 @@ def mist():
     return wrong
 
 
+def shelter():
+    wrong = []
+    for name, row in zip(ROOFS, numbers("shelter", len(ROOFS))):
+        sky, wet = [r[0] for r in row], [r[1] for r in row]
+        for what, line, most in (("open sky", sky, 0.08), ("wetness", wet, 0.12)):
+            steps = [abs(line[k + 5] - line[k]) for k in range(STEPS - 5)]
+            print(f"{name:29} {what}", *(f"{p} %: {line[p]:.2f}" for p in (0, 25, 50, 75, 100)), f"by {max(steps):.3f}")
+            if max(steps) > most:
+                wrong.append(f"under trees, {name}: the {what} jumps by {max(steps):.2f} from one place to the next")
+    return wrong
+
+
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
     faults = paint() + water() + turf() + trees() + leaves() + sun() + road() + mirror() + ride() + edge() + mist()
+    faults += shelter()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

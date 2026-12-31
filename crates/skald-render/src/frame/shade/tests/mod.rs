@@ -14,7 +14,7 @@ use crate::{
     Instance,
     frame::raster::tests::{fits, number, text, whole},
     gpu_layout::read::Code,
-    view::{I_CLEAR, I_SHEER, I_UNSEEN},
+    view::{I_CLEAR, I_LEAKS, I_SHEER, I_UNSEEN},
 };
 use glam::{Mat4, Vec2, Vec3, Vec4Swizzles};
 use skald_draw::Go;
@@ -27,6 +27,14 @@ fn what_the_camera_hides_still_casts_its_shadow() {
     let figure = Instance { skinned: Some(0), ..thing.clone() };
     assert!(casts(&figure, 0) && !casts(&figure, I_UNSEEN));
     assert!(!casts(&Instance { rt: false, ..thing }, 0));
+}
+#[test]
+fn a_thing_that_is_no_shelter_casts_its_shadow_and_lets_the_rain_through() {
+    let thing = Instance::new(0, Mat4::IDENTITY);
+    assert!(roof::roofs(&thing, 0) && roof::roofs(&thing, I_UNSEEN));
+    let leaks = Instance { flags: I_LEAKS, ..thing.clone() };
+    assert!(casts(&leaks, I_LEAKS) && !roof::roofs(&leaks, I_LEAKS));
+    assert!(stamp(&thing) != stamp(&leaks), "a map of the roofs learns of it");
 }
 #[test]
 fn both_sides_agree() {

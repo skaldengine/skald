@@ -476,6 +476,7 @@ Drops, flakes and splashes are the ones of the full way, `rain.slang`, and so ar
 |---|---|
 | A map stays until the camera leaves its middle, the rain slants differently, something below it changes or pages of a model arrive | Most frames draw none |
 | It is looked at again every 12 frames, the far one every 120 | A door or a cart shelters after a fraction of a second |
+| A thing with `shelter = false` is not in it. The rays of the full way do not see it either: the bit 32 is missing in its mask | It is there for reflections or shadows and is no roof |
 | Figures and glass are not in it | Figures carry their own wetness. Under a roof of glass it rains through, unlike on the full way |
 | Nothing is drawn while it neither rains nor anything is wet | Dry games pay nothing |
 

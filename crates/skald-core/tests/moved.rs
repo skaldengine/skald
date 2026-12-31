@@ -61,7 +61,7 @@ fn build(a: &Assets, scene: &str) -> Vec<String> {
         .map(|e| {
             let body = e.body.as_ref().map(|b| (&b.desc, b.mass, b.on));
             format!(
-                "{} {} {:?} {:?} {:?} {} {} {:?} {:?} {} {} {} {} {} {} {:?} {:?} {:?} {body:?} {} {:?} {:?} {}",
+                "{} {} {:?} {:?} {:?} {} {} {:?} {:?} {} {} {} {} {:?} {} {:?} {:?} {:?} {body:?} {} {:?} {:?} {}",
                 e.model,
                 e.name,
                 e.pos,
@@ -75,7 +75,7 @@ fn build(a: &Assets, scene: &str) -> Vec<String> {
                 e.visible,
                 e.wind,
                 e.rt,
-                e.rt_detail,
+                (e.rt_detail, e.shelter),
                 e.far,
                 e.tags,
                 e.light,

@@ -68,6 +68,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "wind", "Look", Auto),
     ("entity", "rt", "Look", Auto),
     ("entity", "rt_detail", "Look", Range(0.01, 1.0, "")),
+    ("entity", "shelter", "Look", Auto),
     ("entity", "far", "Look", Step(1.0, " m")),
     ("entity", "channels", "Look", Channels),
     ("entity", "mark", "Look", Step(1.0, "")),

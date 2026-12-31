@@ -33,6 +33,7 @@ pub struct Entity {
     pub wind: bool,
     pub rt: bool,
     pub rt_detail: f32,
+    pub shelter: bool,
     pub unseen: bool,
     pub held: Option<super::Held>,
     pub far: f32,

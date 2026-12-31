@@ -33,7 +33,7 @@ lacks='
   local $/;
   my @word = unpack("V*", <$file>);
   my ($name) = m{([^/]+)\.spv$};
-  my (%size, %count, %kind, $shared);
+  my (%size, %count, %kind, %moved, %cast, $shared, $chain);
   for (my $i = 5; $i < @word; $i += ($word[$i] >> 16) || 1) {
     my ($op, @w) = ($word[$i] & 0xffff, @word[$i + 1 .. $i + ($word[$i] >> 16) - 1]);
     $size{$w[0]} = 4 if $op == 20;
@@ -44,10 +44,18 @@ lacks='
     $count{$w[1]} = $w[2] if $op == 43;
     $kind{$w[0]} = $w[2] if $op == 32 && $w[1] == 4;
     $shared += $size{$kind{$w[0]}} if $op == 59 && $w[2] == 4;
+    $chain = 1 if ($op == 65 || $op == 66 || $op == 67 || $op == 70) && $cast{$w[2]};
+    $moved{$w[1]} = 1 if $op == 67 || $op == 70;
+    $cast{$w[1]} = 1 if $op == 124 && $moved{$w[2]};
   }
   if ($shared > 16384) {
     print "FAILED $name: it shares $shared bytes in a group (groupshared), Vulkan promises only 16384. "
       . "Make the arrays smaller.";
+    $bad = 1;
+  }
+  if ($chain) {
+    print "FAILED $name: it moves a pointer, casts it and reads a field at once, which kills the compiler of a "
+      . "driver of Intel. Give the casted pointer a name of its own in Frame.";
     $bad = 1;
   }
   for (my $i = 5; $i < @word && ($word[$i] & 0xffff) == 17; $i += $word[$i] >> 16) {

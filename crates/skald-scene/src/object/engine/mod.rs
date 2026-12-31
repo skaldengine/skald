@@ -46,6 +46,7 @@ static LOOK: LazyLock<Component> = LazyLock::new(|| {
         Row("far", Number, range(0.0, 500.0, "m"), "Invisible from this distance on, 0 is never"),
         Row("rt", YesNo, None, "Casts shadows and appears in reflections"),
         Row("rt_detail", Number, range(0.01, 1.0, ""), "Detail of its shape for rays"),
+        Row("shelter", YesNo, None, "Keeps rain and snow off what lies below it"),
         Row("channels", List, None, "Light channels 1 to 8 it listens to"),
         Row("mark", Number, range(0.0, 255.0, ""), "Number for shaders over the whole picture, 0 is none"),
     ];

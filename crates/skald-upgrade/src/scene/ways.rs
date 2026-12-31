@@ -4,7 +4,7 @@ use crate::text::items;
 pub type Way = Vec<String>;
 
 pub const MOVES: [&str; 6] = ["fast", "gravity", "drag", "spin_drag", "lock", "center"];
-const ENGINE: [&str; 45] = [
+const ENGINE: [&str; 46] = [
     "name",
     "prefab",
     "set",
@@ -31,6 +31,7 @@ const ENGINE: [&str; 45] = [
     "far",
     "rt",
     "rt_detail",
+    "shelter",
     "channels",
     "mark",
     "model",

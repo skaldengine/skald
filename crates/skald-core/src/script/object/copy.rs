@@ -48,6 +48,7 @@ fn described(w: &World, e: &Entity) -> EntityDesc {
         wind: e.wind,
         rt: e.rt,
         rt_detail: e.rt_detail,
+        shelter: e.shelter,
         far: e.far,
         collider: e.body.as_ref().map(|b| (*b.desc).clone()),
         mass: e.body.as_ref().map_or(0.0, |b| b.mass),

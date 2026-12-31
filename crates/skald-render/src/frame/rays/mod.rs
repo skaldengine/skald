@@ -12,6 +12,7 @@ use crate::{
 };
 use apart::Sheet;
 use glam::{Mat4, Vec3};
+use parts::roofs;
 use skald_gpu::TlasInstance;
 use skald_work::each_with;
 
@@ -47,7 +48,7 @@ impl Rays {
         }
         let (pure, kinds) = (s.flags & I_CLEAR != 0, (s.flags >> 8 & 7) as u8);
         self.all.push(if pure || !s.casts {
-            new(if s.rt && kinds & 3 != 0 { 128 | 32 } else { 128 }, false)
+            new(128 | if s.rt && kinds & 3 != 0 { roofs(s.flags) } else { 0 }, false)
         } else {
             new(mask | 128, false).open()
         });
@@ -166,6 +167,7 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::I_LEAKS;
     use crate::frame::raster::tests::{number, text};
     #[test]
     fn hidden_glass_is_missing_for_the_eye_and_there_for_every_other_ray() {
@@ -179,6 +181,7 @@ mod tests {
         let masks: Vec<u32> = r.clear.iter().map(|t| t.id_mask >> 24).collect();
         assert_eq!(masks, [2 | 64, 128 | 64, 2, 128]);
         assert_eq!(r.all[..2].iter().map(|t| t.id_mask >> 24).collect::<Vec<_>>(), [128 | 32, 128]);
+        assert_eq!([0, I_UNSEEN, I_LEAKS].map(roofs), [32, 32, 0], "what a camera hides still keeps the rain off");
         assert_eq!(number(&text("common_clear.slang").unwrap(), "SHOWN"), SHOWN as u32);
     }
     #[test]

@@ -8,7 +8,9 @@ use super::{
 use crate::scene::Kind;
 use glam::{Mat4, Vec3};
 use skald_asset::MeshInfo;
-use skald_render::{I_HELD, I_LAMP, I_SHEER, I_TERRAIN, I_UNSEEN, I_WIND, Instance, KEYED, MAX_INST, Still, nearest};
+use skald_render::{
+    I_HELD, I_LAMP, I_LEAKS, I_SHEER, I_TERRAIN, I_UNSEEN, I_WIND, Instance, KEYED, MAX_INST, Still, nearest,
+};
 use skald_work::{each_with, gather, part};
 use std::{collections::HashMap, ops::Range};
 
@@ -175,6 +177,7 @@ impl World {
         };
         (i.glow, i.tint, i.variation, i.dissolve) = (e.glow, e.tint, e.variation, e.dissolve);
         (i.rt, i.rt_detail) = (e.rt, e.rt_detail);
+        i.flags |= if e.shelter { 0 } else { I_LEAKS };
         i.id = e.id;
         i.skinned = skinned;
         i.scars = e.scars;

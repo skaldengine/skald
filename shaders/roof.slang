@@ -12,10 +12,17 @@ float3 roof_place(AirView a, float2 q, float y) {
     float2 s = a.rain_dir.xz / a.rain_dir.y * y;
     return float3(q.x + s.x, y, q.y + s.y);
 }
-float roof_share(Scene f, float2 q, float size) {
-    float2 d = abs(q - roof_plane(view(f.air), f.cam));
-    return smoothstep(size * .47, size * .41, max(d.x, d.y));
+float roof_share(float2 away, float size, float from) {
+    return smoothstep(size * .47, size * from, max(abs(away.x), abs(away.y)));
 }
+float roof_near(AirView a, float2 away) { return roof_share(away, a.roof_size, .41); }
+float roof_far(AirView a, float2 away) { return roof_share(away, a.roof_far_size, .30); }
+float roof_covers(float4 h, float2 r, float y, bool near) {
+    float slack = near ? .16 : 1.6;
+    float4 o = 1 - smoothstep(slack, slack * 2.6, h - y);
+    return lerp(lerp(o.w, o.z, r.x), lerp(o.x, o.y, r.x), r.y);
+}
+float roof_mix(float near, float far, float fine, float coarse) { return lerp(lerp(1, coarse, far), fine, near); }
 #ifdef RASTER
 float2 on_roof_map(float4 at, float2 q) { return (q - at.xy) * at.w + .5; }
 float4 roof_heights(float4 at, uint id, float2 q) {
@@ -28,7 +35,7 @@ float roof_top(AirView a, float2 q) { return map(a.roof).SampleLevel(S_REPEAT, q
 #endif
 
 float roof_open(AirView a, float2 q, float y, bool near) {
-    float size = near ? a.roof_size : a.roof_far_size, slack = near ? .16 : 1.6;
+    float size = near ? a.roof_size : a.roof_far_size;
     uint id = near ? a.roof : a.roof_far;
 #ifdef RASTER
     float4 at = near ? a.roof_at : a.roof_far_at;
@@ -38,20 +45,19 @@ float roof_open(AirView a, float2 q, float y, bool near) {
     float2 u = q / size, r = frac(u * tex_size(id) - .5);
     float4 h = image(id).GatherRed(S_REPEAT, u);
 #endif
-    float4 o = 1 - smoothstep(slack, slack * 2.6, h - y);
-    return lerp(lerp(o.w, o.z, r.x), lerp(o.x, o.y, r.x), r.y);
+    return roof_covers(h, r, y, near);
 }
 float open_sky(Scene f, float3 p) {
     AirView a = view(f.air);
 #ifdef RASTER
     if (a.roof == NONE) return 1 - indoor_at(f, p);
 #endif
-    float2 q = roof_plane(a, p);
-    float near = roof_share(f, q, a.roof_size), o = 1;
+    float2 q = roof_plane(a, p), away = q - roof_plane(a, f.cam);
+    float near = roof_near(a, away), far = 0, coarse = 1;
     if (near < 1) {
-        float far = roof_share(f, q, a.roof_far_size);
+        far = roof_far(a, away);
         if (far <= 0) return 1;
-        o = lerp(1, roof_open(a, q, p.y, false), far);
+        coarse = roof_open(a, q, p.y, false);
     }
-    return near > 0 ? lerp(o, roof_open(a, q, p.y, true), near) : o;
+    return roof_mix(near, far, near > 0 ? roof_open(a, q, p.y, true) : 1, coarse);
 }

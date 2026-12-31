@@ -43,7 +43,7 @@ struct Instance {
     float reach;
 };
 static const uint I_TERRAIN = 1;
-static const uint I_NO_SHADOW = 2;
+static const uint I_LEAKS = 2;
 static const uint I_WIND = 4;
 static const uint I_CUT = 8;
 static const uint I_HOLES = 16;

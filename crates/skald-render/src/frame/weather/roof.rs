@@ -1,5 +1,5 @@
 use super::super::{Ctx, instances::Scene};
-use crate::{I_WIND, res::Resources};
+use crate::{I_LEAKS, I_WIND, res::Resources};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use glam::{Vec2, Vec3};
@@ -82,7 +82,7 @@ fn moving<'a>(
 ) -> impl Iterator<Item = ([i32; 2], [u32; 2])> + 'a {
     let (slope, cell) = (Vec2::new(rain.x, rain.z) / rain.y, SIZE[0] / CELLS[0] as f32);
     s.things.iter().enumerate().filter(|(_, i)| i.xform != i.prev).filter_map(move |(k, i)| {
-        if i.skinned.is_some() || !i.rt || i.flags & I_WIND != 0 {
+        if i.skinned.is_some() || !i.rt || i.flags & (I_WIND | I_LEAKS) != 0 {
             return None;
         }
         let ball = res.meshes[i.mesh as usize].gpu.sphere;

@@ -4,7 +4,7 @@ use super::{
     lists::{Lists, NODES, SIGHTS},
     plan,
 };
-use crate::{AirGpu, frame::Ctx};
+use crate::{AirGpu, I_LEAKS, Instance, frame::Ctx};
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec2, Vec3, Vec4};
 use skald_gpu::{Bind, Bound, Buffer, Cmd, Gpu, Image, ImageDesc, Steps, vk};
@@ -181,11 +181,14 @@ impl Roofs {
     }
 }
 
+pub fn roofs(i: &Instance, flags: u32) -> bool {
+    i.skinned.is_none() && i.flags & I_LEAKS == 0 && casts(i, flags)
+}
 fn under(s: &Stage, fit: &Fit) -> Under {
     let found = gather(s.things.len().min(MOST_THINGS), GRAIN, |r, out| {
         out.extend(r.filter_map(|k| {
             let (i, row) = (&s.things[k], &s.table[k]);
-            if i.skinned.is_some() || !casts(i, row.flags) {
+            if !roofs(i, row.flags) {
                 return None;
             }
             let m = &s.meshes[i.mesh as usize];

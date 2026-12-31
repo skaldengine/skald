@@ -87,7 +87,7 @@ The copies are called `lamp1`, `lamp2`, … and have their children below them. 
 | `visible` | `false`: only not drawn |
 | `tags` | Words by which scripts and commands find it |
 | `save` | Whether it belongs into a saved game |
-| `glow` `snow` `tint` `dirt` `dirt_color` `paint` `shade` `wind` `far` `rt` `rt_detail` `channels` `mark` | Its looks |
+| `glow` `snow` `tint` `dirt` `dirt_color` `paint` `shade` `wind` `far` `rt` `rt_detail` `shelter` `channels` `mark` | Its looks |
 
 ## Components
 

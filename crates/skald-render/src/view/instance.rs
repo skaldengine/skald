@@ -3,6 +3,7 @@ use glam::{Mat4, Vec3};
 use std::{collections::BTreeMap, sync::Arc};
 
 pub const I_TERRAIN: u32 = 1;
+pub const I_LEAKS: u32 = 2;
 pub const I_WIND: u32 = 4;
 pub(crate) const I_CUT: u32 = 8;
 pub(crate) const I_HOLES: u32 = 16;
