@@ -35,6 +35,7 @@ SUNS = (
     "the edge, haze = 0.5 to 3",
 )
 CRACKS = ("tar over a crack", "tar where the noise is flat", "tar over a crack far away")
+MISTS = [f"{shape}, soft = {soft}" for soft in (0.15, 0.35, 0.65) for shape in ("ellipsoid", "box", "cylinder", "cone")]
 MIRRORS = ("a mirror image at rest", "a mirror image at walking pace", "a mirror image at 60 km/h")
 TURF = (
     "a thick meadow",
@@ -279,8 +280,19 @@ def mirror():
     return wrong
 
 
+
+def mist():
+    wrong = []
+    for name, row in zip(MISTS, numbers("mist", len(MISTS))):
+        off, true = sum(r[0] for r in row), sum(r[1] for r in row)
+        print(f"{name:29} a ray sees its mist with a mean error of {off / true:.1%}")
+        if off > (0.15 if name.startswith("cone") else 0.06) * true:
+            wrong.append(f"mist, {name}: three places on a ray are {off / true:.0%} off from the whole way")
+    return wrong
+
+
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    faults = paint() + water() + turf() + trees() + leaves() + sun() + road() + mirror()
+    faults = paint() + water() + turf() + trees() + leaves() + sun() + road() + mirror() + mist()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))
