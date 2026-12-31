@@ -59,7 +59,7 @@ fn a_road_takes_the_smallest_program_while_its_shader_reads_the_marks() -> Resul
             name: "bark".into(),
             path: "bark".into(),
             label: "bark".into(),
-            text: Some(text),
+            text: Some(text.into()),
             on,
         }])
     };
