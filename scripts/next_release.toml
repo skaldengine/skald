@@ -101,3 +101,7 @@ has = "Until 0.3.12 it took the large one"
 [[stays]]
 file = "docs/en/internals/frame.md"
 has = "0.3.12 took about 0.1 ms longer for materials"
+
+[[stays]]
+file = "docs/en/internals/frame.md"
+has = "In 0.3.13 every place measured the stretch for itself"
