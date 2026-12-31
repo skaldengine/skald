@@ -73,7 +73,8 @@ void numbers(uint3 id: SV_DispatchThreadID) {
         now = p.x;
         then = p.y;
     } else if (id.x > 5) {
-        float2 p = id.x == 9 ? edge(.5 + share * 2.5) : hazy(id.x == 8 ? 1 : 1.8, id.x == 6 ? .052 : .31, share * 10 - 5);
+        float haze = id.x == 8 ? 1 : 1.8, high = id.x == 6 ? .052 : .31;
+        float2 p = id.x == 9 ? edge(.5 + share * 2.5) : hazy(haze, high, share * 10 - 5);
         now = p.x;
         then = p.y;
     } else if (id.x > 2) {
