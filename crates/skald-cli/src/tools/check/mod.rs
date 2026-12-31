@@ -10,6 +10,7 @@ mod lands;
 mod length;
 mod marks;
 mod modules;
+mod pictures;
 mod places;
 mod scenes;
 pub mod screens;
@@ -62,6 +63,7 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     sounds.named(&a, &mut err);
     err.extend(ground::missing(&a));
     ground::skies(&a, &mut err);
+    pictures::pictures(&a, &mut err);
     cutscenes::cutscenes(&a, &sounds, hooks.map(|h| h.concat()).as_deref(), &mut err);
     lands::lands(&a, &mut err);
     sims::sims(&a, &mut err);

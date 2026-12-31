@@ -13,12 +13,12 @@ use anyhow::Result;
 use compress::pack;
 pub use compress::thin_volume;
 pub use cube::parse_cube;
-pub use lamp::{LAMP_VERSION, cook_lamp};
+pub use lamp::{LAMP_VERSION, cook_lamp, lamp_fits};
 pub use plane::Plane;
 use serde::{Deserialize, Serialize};
 pub(crate) use set::pack_set;
-pub use set::{cook_set, cook_set_to, set_size};
-pub use sky::cook_sky;
+pub use set::{cook_set, cook_set_to, set_flaws, set_size};
+pub use sky::{cook_sky, sky_fits};
 use std::path::Path;
 
 pub const TEX_VERSION: u32 = 3;
