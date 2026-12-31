@@ -2,6 +2,7 @@
 #include "common.slang"
 #include "math.slang"
 #include "noise.slang"
+#include "stretched.slang"
 
 namespace own {
 
@@ -27,6 +28,8 @@ struct Point {
     float3 rest;
     float3 tangent, across;
     float3x3 turn;
+    float3 wide;
+    bool stretched;
     float3 dwx, dwy, dlx, dly;
     float2 dux, duy;
 
@@ -94,7 +97,9 @@ struct Image {
             float2 e = slope(float2(q.x, -q.y), float2(x.x, -x.y), float2(y.x, -y.y)) * strength * w.z;
             n += float3(e.x, -e.y, 0);
         }
-        return normalize(mul(p.turn, n));
+        if (!p.stretched) return normalize(mul(p.turn, n));
+        float3 r = normalize(p.rest), now = normalize(mul(p.turn, r / p.wide));
+        return normalize(now + along(now, mul(p.turn, n - r)));
     }
 };
 
@@ -191,6 +196,13 @@ own::Point own_begin(Frame* f, Instance* i, float3 world) {
     p.seed = i->variation;
     p.size = i->scale;
     p.at = i->skinned != nullptr ? i->origin.xyz : float3(i->m0.w, i->m1.w, i->m2.w);
+    p.wide = max(i->scale, 1e-6);
+    p.stretched = (i->flags & I_STRETCHED) != 0;
+    if (p.stretched) {
+        p.wide = stretch(i->m0, i->m1, i->m2);
+        p.turn = float3x3(i->m0.xyz / p.wide, i->m1.xyz / p.wide, i->m2.xyz / p.wide);
+        return p;
+    }
     float k = 1 / max(i->scale, 1e-6);
     p.turn = float3x3(i->m0.xyz * k, i->m1.xyz * k, i->m2.xyz * k);
     return p;
@@ -202,6 +214,8 @@ void own_soil(inout own::Point p, Frame* f, float3 dwx, float3 dwy) {
     p.uv = p.local.xz;
     p.seed = 0;
     p.size = 1;
+    p.wide = 1;
+    p.stretched = false;
     p.turn = float3x3(1, 0, 0, 0, 1, 0, 0, 0, 1);
     float3 x = float3(1, 0, 0) - p.normal * p.normal.x;
     p.tangent = dot(x, x) > 1e-6 ? normalize(x) : float3(0, 0, 1);
@@ -219,7 +233,7 @@ float3 own_push(Frame* f, uint nr, uint at, float reach, own::Point p) {
 }
 own::Point own_beside(own::Point p, float3 s) {
     p.world += s;
-    p.local += mul(transpose(p.turn), s) / max(p.size, 1e-6);
+    p.local += mul(transpose(p.turn), s) / p.wide;
     float a = dot(p.dwx, p.dwx), b = dot(p.dwx, p.dwy), c = dot(p.dwy, p.dwy), det = a * c - b * b;
     if (det > 1e-24) {
         float u = dot(p.dwx, s), v = dot(p.dwy, s);

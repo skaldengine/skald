@@ -1,0 +1,90 @@
+#include "material_layers.slang"
+#include "own_api.slang"
+
+struct On {
+    Frame* f;
+    Instance* i;
+    float* o;
+};
+[[vk::push_constant]] ConstantBuffer<On> on;
+
+float3 own_move_of(Frame* f, uint nr, uint at, own::Point p) { return 0; }
+
+static const float DEG = 180 / PI;
+static const float LEAN = .3;
+
+float3x3 turned_by(float a, float b) {
+    float3x3 y = float3x3(cos(a), 0, sin(a), 0, 1, 0, -sin(a), 0, cos(a));
+    return mul(y, float3x3(1, 0, 0, 0, cos(b), -sin(b), 0, sin(b), cos(b)));
+}
+void place(float3x3 t, float3 s, bool wide) {
+    on.i->m0 = float4(t[0] * s, 5);
+    on.i->m1 = float4(t[1] * s, -2);
+    on.i->m2 = float4(t[2] * s, 9);
+    on.i->scale = max(s.x, max(s.y, s.z));
+    on.i->flags = wide ? I_STRETCHED : 0;
+}
+float off(float3 a, float3 b) { return length(a - b) * DEG; }
+Work work(uint flags, float3 up, out VOut v) {
+    v = {};
+    v.rest = up;
+    v.normal = xform_n(on.i->m0, on.i->m1, on.i->m2, up);
+    Work w = {};
+    w.i = view(on.i);
+    w.m.flags = flags;
+    w.n = v.normal;
+    return w;
+}
+float laid(float3 up, float3 n, uint flags, float3 goal) {
+    VOut v;
+    Work w = work(flags, up, v);
+    float3 k = stretch(w), r = normalize(up / k);
+    return off(set_down(w, v, r, normalize(n + r - up), k), goal);
+}
+float before(float3 up) {
+    float3 a = on.i->m0.xyz, b = on.i->m1.xyz, c = on.i->m2.xyz;
+    VOut v;
+    Work w = work(0, up, v);
+    return off(set_down(w, v, up, up, 1), normalize(float3(dot(a, up), dot(b, up), dot(c, up))));
+}
+float stuck(float3x3 t, float3 s, float3 p) {
+    float3x3 d = mul(turned_by(.7, 1.1), 4);
+    Decal o = {};
+    o.m0 = float4(mul(d[0], t) * s, dot(d[0], float3(5, -2, 9)));
+    o.m1 = float4(mul(d[1], t) * s, dot(d[1], float3(5, -2, 9)));
+    o.m2 = float4(mul(d[2], t) * s, dot(d[2], float3(5, -2, 9)));
+    Decal q = in_world(o, on.i->m0, on.i->m1, on.i->m2);
+    float3 at = xform(on.i->m0, on.i->m1, on.i->m2, p);
+    return off(q.m0.xyz, d[0]) + off(q.m1.xyz, d[1]) + off(q.m2.xyz, d[2])
+        + length(xform(q.m0, q.m1, q.m2, at) - xform(o.m0, o.m1, o.m2, p));
+}
+float beside(float3 p) {
+    own::Point a = own_begin(on.f, on.i, xform(on.i->m0, on.i->m1, on.i->m2, p));
+    a.local = p;
+    a = own_beside(a, float3(.3, -.2, .4));
+    return length(xform(on.i->m0, on.i->m1, on.i->m2, a.local) - a.world);
+}
+[shader("compute")]
+[numthreads(1, 1, 1)]
+void numbers(uint3 id: SV_DispatchThreadID) {
+    float turn = id.y * .0628, high = id.y * .02 - 1;
+    float3 p = float3(cos(turn * 3) * sqrt(1 - high * high), high, sin(turn * 3) * sqrt(1 - high * high));
+    float3x3 t = id.x == 0 ? float3x3(1, 0, 0, 0, 1, 0, 0, 0, 1) : turned_by(turn, .6);
+    float3 s = id.x < 2 ? float3(3, 1, 1) : id.x == 2 ? float3(10, .2, 6) : float3(1.7);
+    place(t, s, id.x < 3);
+    float2 o = 0;
+    if (id.x < 2) {
+        float3 goal = normalize(mul(t, p / s));
+        o = float2(laid(p, p, 0, goal), laid(p, p, M_METRES, goal));
+    } else if (id.x == 2) {
+        float3 up = float3(0, 1, 0), g = float3(cos(turn), 0, sin(turn)) * LEAN, goal = normalize(mul(t, up + g));
+        VOut v;
+        Work w = work(0, up, v);
+        o = float2(laid(up, normalize(up + g), 0, goal), off(bring(w, g) / w.i.scale, mul(t, g)));
+    } else
+        o.x = before(p);
+    if (id.x < 3) o.y += stuck(t, s, p);
+    o.y += beside(p) * DEG;
+    on.o[(id.x * 101 + id.y) * 2] = o.x;
+    on.o[(id.x * 101 + id.y) * 2 + 1] = o.y;
+}

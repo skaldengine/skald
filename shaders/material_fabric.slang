@@ -7,8 +7,7 @@
 float3 world_slope(Work w, VOut v, float3 g) {
     float3 n = normalize(v.rest);
     g -= n * dot(g, n);
-    if (!given(w.i.skinned))
-        return float3(dot(w.i.m0.xyz, g), dot(w.i.m1.xyz, g), dot(w.i.m2.xyz, g)) / max(w.i.scale, 1e-4);
+    if (!given(w.i.skinned)) return bring(w, g) / max(w.i.scale, 1e-4);
     float3 t = normalize(v.rest_t - n * dot(n, v.rest_t));
     return w.t * dot(g, t) + w.b * dot(g, cross(n, t) * v.tangent.w);
 }

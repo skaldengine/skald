@@ -156,14 +156,7 @@ Surf project(Layer l, uint flags, VOut v, Work w) {
         s.n = mul(s.n, F);
         r = mul(r, F);
     }
-    if (given(w.i.skinned)) {
-        float3 rt = normalize(v.rest_t - r * dot(r, v.rest_t)), rb = cross(r, rt);
-        float s3 = v.tangent.w;
-        s.n = normalize(w.t * dot(s.n, rt) + w.b * s3 * dot(s.n, rb) + w.n * dot(s.n, r));
-    } else {
-        s.n /= k;
-        s.n = normalize(float3(dot(w.i.m0.xyz, s.n), dot(w.i.m1.xyz, s.n), dot(w.i.m2.xyz, s.n)));
-    }
+    s.n = set_down(w, v, r, s.n, k);
     return s;
 }
 

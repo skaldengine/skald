@@ -69,7 +69,13 @@ float3 turned(Work w, VOut v, float3 a, bool local) {
 }
 void stick(inout Work w, VOut v, Decal d, bool local) {
     Dab o;
-    float3 n = local ? normalize(v.rest) : dot(v.geo, w.view) < 0 ? -v.geo : v.geo;
+    float3 n = local ? normalize(v.rest) : dot(v.geo, w.view) < 0 ? -v.geo : v.geo, at = v.world;
+    if (local && (w.i.flags & I_STRETCHED) != 0) {
+        d = in_world(d, w.i.m0, w.i.m1, w.i.m2);
+        at = xform(w.i.m0, w.i.m1, w.i.m2, v.local);
+        n = normalize(v.normal);
+        local = false;
+    }
 #ifdef OWN_DECALS
     if (d.own != 0) {
         Under u = { v.world, w.n, w.view, turned(w, v, normalize(d.m0.xyz), local),
@@ -77,7 +83,7 @@ void stick(inout Work w, VOut v, Decal d, bool local) {
         UNDER = u;
     }
 #endif
-    if (!(local ? dab(w.f, d, v.local, n, w.lx, w.ly, o) : dab(w.f, d, v.world, n, w.wx, w.wy, o))) return;
+    if (!(local ? dab(w.f, d, v.local, n, w.lx, w.ly, o) : dab(w.f, d, at, n, w.wx, w.wy, o))) return;
     float3 x = turned(w, v, normalize(d.m0.xyz), local), y = turned(w, v, normalize(d.m1.xyz), local);
     float3 r = x * o.s.n.x - y * o.s.n.y;
     w.s.n = normalize(lerp(w.s.n, w.n, o.a * d.normal * .5) + r * o.a * d.normal);

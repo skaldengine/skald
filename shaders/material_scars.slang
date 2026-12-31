@@ -34,7 +34,7 @@ void scars(inout Work w, VOut v) {
         float3 g = float3(vnoise(b + float3(e, 0, 0)), vnoise(b + float3(0, e, 0)), vnoise(b + float3(0, 0, e))) - d0;
         g = g / e * .20 * spot * much;
         g -= n * dot(g, n);
-        g = float3(dot(w.i.m0.xyz, g), dot(w.i.m1.xyz, g), dot(w.i.m2.xyz, g));
+        g = bring(w, g);
         w.s.n = normalize(w.s.n - g / max(w.i.scale, 1e-3));
     }
 }

@@ -34,7 +34,7 @@ own::Point own_hit(Frame* f, Instance* i, Mesh* m, uint3 ix, float2 bc, float wi
         p.across = cross(p.normal, p.tangent);
         p.turn = mul(transpose(float3x3(p.tangent, p.across, p.normal)), float3x3(rt, rb, p.rest));
     } else {
-        p.tangent = normalize(mul(p.turn, rt));
+        p.tangent = normalize(mul(p.turn, p.stretched ? rt * p.wide : rt));
         p.across = cross(p.normal, p.tangent);
     }
     p.across *= hand;

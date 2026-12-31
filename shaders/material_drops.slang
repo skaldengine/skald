@@ -13,7 +13,7 @@ void drops(inout Work w, VOut v, float wet) {
         float3 d = q - c - .5 - (r - .5) * (.98 - 2 * rad);
         float h = dot(d, d) / max(rad * rad, 1e-4);
         if (h >= 1 || rad < .05) continue;
-        float3 o = float3(dot(w.i.m0.xyz, d), dot(w.i.m1.xyz, d), dot(w.i.m2.xyz, d)) / (rad * w.i.scale);
+        float3 o = bring(w, d) / (rad * w.i.scale);
         o -= w.n * dot(o, w.n);
         w.s.n = normalize(w.s.n + o * near * smoothstep(1, .8, h) * .75);
         return;

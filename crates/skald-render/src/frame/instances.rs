@@ -11,7 +11,7 @@ use crate::{
     land::LandGpu,
     own::{Rows, flags as own_flags},
     res::{Clear, GpuMesh, Once, Resources, painted},
-    view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_STICKER, I_UNSEEN, I_WIND},
+    view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_STICKER, I_UNSEEN, I_WIND, stretched},
 };
 use anyhow::Result;
 use bytemuck::Zeroable;
@@ -87,6 +87,7 @@ pub fn table(
                 | see(paints.clear(i))
                 | stuck << DECALS_AT
                 | own_flags(mine)
+                | if skin.is_none() { stretched(&i.xform) } else { 0 }
                 | if own.land && i.flags & I_LAND != 0 { I_OWN } else { 0 }
                 | if skin.is_some_and(|s| !s.seen) { I_UNSEEN } else { 0 },
             scale: i.origin.map_or_else(|| stretch(i), |o| o.1),

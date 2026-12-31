@@ -23,7 +23,7 @@ void folds(inout Work w, VOut v) {
         float3 rt = normalize(v.rest_t - rn * dot(rn, v.rest_t)), rb = cross(rn, rt);
         g = w.t * dot(g, rt) + w.b * v.tangent.w * dot(g, rb);
     } else
-        g = float3(dot(w.i.m0.xyz, g), dot(w.i.m1.xyz, g), dot(w.i.m2.xyz, g));
+        g = bring(w, g);
     g *= str;
     w.s.n = normalize(w.s.n - g / sqrt(1 + dot(g, g) * 2.6));
     w.s.ao *= lerp(1, saturate(.45 + k0 * 1.5), str);

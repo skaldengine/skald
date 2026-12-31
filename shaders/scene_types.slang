@@ -49,6 +49,7 @@ static const uint I_CUT = 8;
 static const uint I_HOLES = 16;
 static const uint I_LAND = 1u << 24;
 static const uint I_LAMP = 32;
+static const uint I_STRETCHED = 1u << 23;
 static const uint I_UNSEEN = 1u << 25;
 static const uint I_OWN = 1u << 27;
 static const uint I_MOVED = 1u << 28;
