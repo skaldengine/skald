@@ -1,6 +1,5 @@
 #pragma once
 #include "cluster.slang"
-#include "glass_ties.slang"
 #include "glass_types.slang"
 #include "glass_unseen.slang"
 #include "view.slang"
@@ -46,8 +45,6 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
             float3 d = ray_dir(f, uv);
             float lo, hi;
             bool look = span(f, px, uv, d, lo, hi), ask = saves(f, T_GLASS_UNSEEN);
-            float from = lo;
-            Ties ties = {};
             [loop] for (uint n = 0; n < 4 && look && lo <= hi; n++) {
                 look = false;
                 RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
@@ -59,12 +56,8 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
                 q.TraceRayInline(RaytracingAccelerationStructure(f->clear_world), RAY_FLAG_NONE, SHOWN, r);
                 while (q.Proceed()) {
                     if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
-                    uint id = q.CandidateInstanceID(), prim = q.CandidatePrimitiveIndex();
-                    Instance* i = f->instances + id;
-                    if (q.CandidateTriangleRayT() < ties.until
-                        && ties.counted(id, prim, q.CandidateTriangleFrontFace(), q.CandidateTriangleBarycentrics()))
-                        continue;
-                    uint mat = ray_tri(i, f->meshes + i->mesh, prim).w;
+                    Instance* i = f->instances + q.CandidateInstanceID();
+                    uint mat = ray_tri(i, f->meshes + i->mesh, q.CandidatePrimitiveIndex()).w;
                     if ((f->materials[i->materials[mat]].flags & M_GLASS) != 0)
                         q.CommitNonOpaqueTriangleHit();
                 }
@@ -74,10 +67,7 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
                     && unseen(f, q.CommittedInstanceID(), q.CommittedPrimitiveIndex(),
                         q.CommittedTriangleBarycentrics(), f->cam, d, t, hi);
                 if (!look) near = t * dot(d, ahead(f));
-                ties.count(q.CommittedInstanceID(), q.CommittedPrimitiveIndex(), q.CommittedTriangleFrontFace(),
-                    t < ties.until);
-                lo = max(from, t - gap_at(t));
-                ties.until = t + gap_at(t);
+                lo = t * (1 + 2e-6) + 1e-4;
             }
         }
         if (near > 0) InterlockedOr(found, 1);
