@@ -1,5 +1,9 @@
 use super::cpu;
-use crate::{commands::Args, record::file, session::Session};
+use crate::{
+    commands::Args,
+    record::file,
+    session::{Session, still_making},
+};
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use skald_profile::{KEEP, Recording, short};
@@ -18,9 +22,12 @@ pub fn record(s: &mut Session, a: &Args, root: &Path) -> Result<Value> {
         }
         None => now(s)?,
     };
+    let warning = still_making(&s.e.r.making());
     let to = a.out(&root.join(format!("cache/perf/{}", r.game)), "recording.json");
     file::write(&to, &r)?;
-    Ok(json!({"file": to, "recorded": short(&r)}))
+    let mut out = json!({"file": to, "recorded": short(&r)});
+    warning.into_iter().for_each(|w| out["warning"] = w.into());
+    Ok(out)
 }
 pub fn now(s: &Session) -> Result<Recording> {
     now_last(s, KEEP)

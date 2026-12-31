@@ -1,6 +1,6 @@
 use super::Session;
 use skald_core::script::Hot;
-use skald_render::MAX_INST;
+use skald_render::{MAX_INST, Making};
 
 const SCRIPT_MS: f32 = 3.0;
 const STEP_MS: f32 = 6.0;
@@ -13,8 +13,19 @@ pub fn slow_lines(s: &Session, n: usize) -> Vec<Hot> {
     v
 }
 
+pub fn still_making(m: &Making) -> Option<String> {
+    let all: Vec<_> = m.begun.iter().chain(&m.in_line).map(String::as_str).collect();
+    (!all.is_empty()).then(|| {
+        format!(
+            "Still making programs for this picture ({}): {}. Until then larger ones draw it, and the times of the \
+             graphics card may be too high",
+            all.len(),
+            all.join(", ")
+        )
+    })
+}
 pub fn warnings(s: &Session, gpu: f32) -> Vec<String> {
-    let mut w = vec![];
+    let mut w: Vec<_> = still_making(&s.e.r.making()).into_iter().collect();
     let b = s.budget();
     if gpu > b {
         w.push(format!("The GPU needs {gpu:.1} ms, the target is {b:.1} ms. 'skald perf' shows which pass costs most"));

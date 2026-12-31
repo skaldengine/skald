@@ -7,6 +7,7 @@ mod gpu_layout;
 mod gpu_types;
 mod lamps;
 mod land;
+mod making;
 mod marks;
 mod overlay;
 mod own;
@@ -38,6 +39,7 @@ pub use frame::{
 pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, KEYED, Lamp, MAX_LAMPS, Pictures, Shape};
 pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown, TurfLook};
+pub use making::Making;
 pub use marks::Marks;
 pub use overlay::Overlay;
 pub use own::{

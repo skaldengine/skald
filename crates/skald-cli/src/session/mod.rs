@@ -8,7 +8,7 @@ mod regulate;
 mod warnings;
 
 #[cfg(feature = "dev")]
-pub use warnings::{slow_lines, warnings};
+pub use warnings::{slow_lines, still_making, warnings};
 
 use crate::{
     engine::{Engine, Eye},

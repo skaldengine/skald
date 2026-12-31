@@ -26,6 +26,7 @@ pub struct OwnSteps {
     left: Option<Step>,
     pub shown: Pair,
     pub lean: Option<Pipe>,
+    pub wished: Option<Pipe>,
     of: &'static str,
 }
 
@@ -54,7 +55,8 @@ impl OwnSteps {
             pl.soon(first.into_iter().take(1));
         }
         let gather = pl.compute("geometry.slang", "own_gather");
-        Some(Self { gather, whole, scene, left: None, shown: first, lean: None, of: chosen.map_or(WHOLE, |c| c.file) })
+        let of = chosen.map_or(WHOLE, |c| c.file);
+        Some(Self { gather, whole, scene, left: None, shown: first, lean: None, wished: None, of })
     }
     pub fn again(pl: &mut Pipelines) -> Option<Self> {
         let s = Self::new(pl, false)?;
@@ -98,8 +100,7 @@ impl OwnSteps {
         let all: Vec<Step> = [self.scene, self.left.filter(made), Some(self.whole)].into_iter().flatten().collect();
         let state: Vec<_> = all.iter().map(|s| (s.knows, made(s))).collect();
         let (there, wished) = best(&state, seen.nrs);
-        let fits = |k: usize| seen.nrs & !all[k].knows == 0;
-        let shown = there.filter(|k| gentle || fits(*k));
+        let shown = there.filter(|k| gentle || *k == wished);
         if Some(wished) != shown {
             match shown {
                 Some(_) => pl.first_beside(part(all[wished].pair, large)),
@@ -113,6 +114,8 @@ impl OwnSteps {
             true => pl.first_beside(wanted.into_iter()),
             false => pl.wake(|| "shaders of the game".into(), wanted.into_iter())?,
         }
+        let first = part(all[wished].pair, large).find(|p| !pl.made(*p));
+        self.wished = first.or(wanted).filter(|p| !pl.made(*p));
         self.shown = step.pair;
         self.lean = Some(step.lean).filter(|p| bare && seen.nrs & !step.knows == 0 && pl.made(*p));
         Ok(step.knows)

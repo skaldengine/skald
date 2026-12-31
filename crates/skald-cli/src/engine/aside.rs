@@ -26,6 +26,7 @@ pub struct Aside {
     pub spent: [f32; 3],
     pub things: u32,
     pub left_out: u32,
+    pub larger: bool,
     stale: bool,
     begun: Option<Instant>,
     usual: f32,
@@ -138,6 +139,7 @@ impl Engine {
         };
         self.aside.things = views.iter().map(|v| v.instances.len() as u32).sum();
         self.aside.left_out = views.iter().map(|v| v.left_out).max().unwrap_or(0);
+        self.aside.larger = self.r.draws_with_more();
         let mut s = Shots { views, rects };
         let window = self.aside.window.take().filter(|_| top.is_none());
         let Some(window) = window else {

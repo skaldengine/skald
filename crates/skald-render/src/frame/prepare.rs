@@ -119,6 +119,9 @@ impl Renderer {
             let seen = seen.and(Seen { nrs: fields.own, bare: false });
             r.geometry.choose_own(&mut self.pipelines, seen, large, self.gentle)?;
         }
+        if self.live && full {
+            self.pipelines.begin_next();
+        }
         if let Some(r) = &mut self.passes.rays {
             r.world.make_room(&self.gpu, &self.res, &skins, rays)?;
         }
