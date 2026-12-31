@@ -6,6 +6,7 @@ use super::{
     rock::Rocks,
     sight::{Sight, wishes},
     slots::Slots,
+    snow,
 };
 use crate::{
     View,
@@ -150,14 +151,14 @@ impl LandStream {
         for (k, v) in views.iter_mut().enumerate() {
             let sight = &mut self.sights[k];
             sight.ages.turn();
-            let mut ground = vec![];
+            let (mut ground, white) = (vec![], snow::in_rays(&v.air.gpu));
             for p in &sight.draw {
                 let Some(t) = self.have.get_mut(&p.key) else { continue };
                 t.seen = self.n;
                 let young = sight.ages.young(p.key, (!v.cut).then_some(dt));
                 let lo = p.key.lo(self.tree.cell);
                 let mut i = Instance::new(t.mesh, Mat4::from_translation(Vec3::new(lo.x, 0.0, lo.y)));
-                i.flags = I_TERRAIN | I_LAND;
+                (i.flags, i.snow) = (I_TERRAIN | I_LAND, white);
                 i.tint = [p.morph[0], p.morph[1], young, 0.0];
                 ground.push(i);
             }

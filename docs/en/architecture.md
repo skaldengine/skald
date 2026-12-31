@@ -624,6 +624,8 @@ Snow is part of every material rather than a texture. A shader decides per pixel
 
 Footsteps, falls and blade tips press stamps into the trail map. The terrain shader reads it, moves the vertices down and shows packed snow in the track. Tracks fill up again while it snows.
 
+On a landscape the snow of `[weather]` is a program of its own, `resolve_land_snow`, and so is the one with the shaders of the game. A picture without snow runs the other one, which holds nothing of it. When the first flakes fall the program with snow is made beside the running game, and the land gets white as soon as it is there. `frame/land_steps.rs`
+
 ## Terrain
 
 Terrain is an ordinary mesh that goes through the same cluster pipeline, drawn with a material whose `special` is `terrain`. It mixes fresh snow, packed snow, one ground layer and rock on steep slopes, controlled by vertex colours, and can stand out as real geometry through [`relief`](scene-format.md#materials) or seem to through parallax mapping. Tracks press the mesh down only if its first material is called `terrain`. Beside the mesh there is a height map. Characters walk on it and on fixed colliders. A game without one has flat ground at height 0.

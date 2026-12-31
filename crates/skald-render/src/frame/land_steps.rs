@@ -16,6 +16,9 @@ pub struct Trodden {
     pub own: bool,
     pub stuck: bool,
     pub nrs: u128,
+    pub snow: bool,
+    pub snows: bool,
+    pub cut: bool,
 }
 
 impl LandSteps {
@@ -33,27 +36,51 @@ impl LandSteps {
             *self = Self::of(self.set);
         }
     }
-    fn choose(&mut self, pl: &mut Pipelines, nrs: u128, stuck: bool, gentle: bool) -> Result<()> {
-        let [step, wished] = self.set.pick(pl, nrs, stuck, |fits, right| if gentle { fits } else { right })?;
+    fn choose(&mut self, pl: &mut Pipelines, t: Trodden, snowy: bool, gentle: bool) -> Result<()> {
+        let set = self.set.when(snowy);
+        let [step, wished] = set.pick(pl, t.nrs, t.stuck, |fits, right| if gentle { fits } else { right })?;
         self.shown = step.pair;
-        self.wished = part(wished.pair, stuck).find(|p| !pl.made(*p));
+        self.wished = part(wished.pair, t.stuck).find(|p| !pl.made(*p));
         Ok(())
     }
 }
 
+fn shows_snow(lies: bool, made: [bool; 2], calm: bool) -> bool {
+    let waits = calm && !made[lies as usize] && made[!lies as usize];
+    lies != waits
+}
+
 impl Geometry {
     pub fn want_land(&mut self, pl: &mut Pipelines, t: Trodden, gentle: bool) -> Result<()> {
-        pl.wake(|| "a landscape".into(), part(self.land, t.stuck))?;
-        if !t.own {
-            return Ok(());
-        }
         match &mut self.land_own {
+            _ if !t.own => {}
             Some(l) => l.follow(pl),
             None => self.land_own = LandSteps::new(pl),
         }
-        self.land_own.as_mut().map_or(Ok(()), |l| l.choose(pl, t.nrs, t.stuck, gentle))
+        let own = self.land_own.filter(|_| t.own);
+        let made = [false, true].map(|snow| {
+            let ready = part(self.land[snow as usize], t.stuck).all(|p| pl.made(p));
+            ready && own.is_none_or(|l| l.set.when(snow).is_ready(pl, t.stuck))
+        });
+        self.snowy = shows_snow(t.snow, made, gentle && !t.cut);
+        let next = if self.snowy == t.snow { t.snows.then_some(true) } else { Some(t.snow) };
+        if let Some(snow) = next {
+            let first = own.map(|l| l.set.when(snow).first()).into_iter().chain([self.land[snow as usize]]);
+            pl.first_beside(first.flat_map(|p| part(p, t.stuck)));
+        }
+        let snowy = self.snowy;
+        pl.wake(|| "a landscape".into(), part(self.land[snowy as usize], t.stuck))?;
+        self.land_own.as_mut().filter(|_| t.own).map_or(Ok(()), |l| l.choose(pl, t, snowy, gentle))
     }
     pub fn has_land(&self, pl: &Pipelines) -> bool {
-        pl.made(self.land[0]) || self.land_own.is_some_and(|l| l.set.is_ready(pl, false))
+        self.land.iter().any(|l| pl.made(l[0])) || self.land_own.is_some_and(|l| l.set.is_ready(pl, false))
     }
+}
+
+#[test]
+fn snow_comes_and_goes_without_a_picture_that_waits() {
+    assert!(shows_snow(true, [false, false], true), "a land that begins white is white at once");
+    assert!(!shows_snow(true, [true, false], true) && shows_snow(true, [true, false], false));
+    assert!(shows_snow(true, [true, true], true) && !shows_snow(false, [true, true], true));
+    assert!(shows_snow(false, [false, true], true), "the last snow has gone before the other program is made");
 }

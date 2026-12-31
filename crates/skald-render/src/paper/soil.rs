@@ -3,7 +3,7 @@ use super::{
     stage::{Stage, materials, paint},
     worn::until,
 };
-use crate::{Dressed, GroundLook, LandLook, MaterialDesc, On, ShaderFile, Worn};
+use crate::{AIR_WEATHER, Dressed, GroundLook, LandLook, MaterialDesc, On, ShaderFile, Worn};
 use anyhow::{Context, Result, ensure};
 use skald_gpu::ShaderPaths;
 use std::sync::Arc;
@@ -68,6 +68,25 @@ fn another_land_brings_its_own_program_and_the_large_one_draws_until_then() -> R
     lie(&mut s, "turf");
     ensure!(shown(&mut s)? == WHOLE && s.r.pipelines.has_beside());
     until(&mut s, "the program of the third land never came", |s| Ok(shown(s)? != WHOLE))?;
+    s.right()
+}
+#[test]
+fn snow_on_a_land_has_its_own_program_and_no_picture_waits_for_it() -> Result<()> {
+    let Some(paths) = real_shaders() else { return Ok(()) };
+    let mut s = set_out(paths, Some(worn("loam")))?;
+    s.r.gentle = true;
+    shown(&mut s)?;
+    let white = |s: &Stage| s.does("resolve_land_own_snow");
+    ensure!(white(&s) == 0, "no snow, no program for it");
+    s.r.live = true;
+    let snow = |s: &mut Stage, depth: f32| (s.view().air.gpu.on, s.view().air.gpu.snow_depth) = (AIR_WEATHER, depth);
+    snow(&mut s, 0.2);
+    shown(&mut s)?;
+    ensure!(white(&s) == 0 && s.r.pipelines.has_beside(), "the ground stays as it is while the program is made");
+    until(&mut s, "the snow never came", |s| shown(s).map(|_| white(s) == 1))?;
+    snow(&mut s, 0.0);
+    shown(&mut s)?;
+    ensure!(white(&s) == 0, "the snow has melted");
     s.right()
 }
 #[test]

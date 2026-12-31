@@ -72,14 +72,17 @@ float puddle(inout Work w, VOut v, float open) {
     return k;
 }
 
+static const float SNOW_LEAST = .0008;
 void snowed_ground(inout Work w, VOut v, float open) {
     AirView a = view(w.f.air);
     float depth = a.snow_depth * open * lerp(1, 0, smoothstep(.80, .58, w.n.y));
-    if (depth <= .0008 || w.m.sparkle > 0) return;
+    if (SNOWY) depth *= KEEPS.x;
+    if (depth <= SNOW_LEAST || w.m.sparkle > 0) return;
     float waft = fbm_seen(float3(v.place.xz * float2(.35, .9), 2), 4, foot_of(w.wx, w.wy) * .9) - .5;
     float k = saturate(depth * 26 + waft * 1.3 * smoothstep(.10, .02, depth) - (w.s.height - .4) * .9 - .12);
     float2 tr = trail(w.f, v.world.xz);
     k *= 1 - saturate(tr.x * 14 - depth * 40);
+    if (SNOWY) k *= KEEPS.y;
     if (k <= .003 || !peeks(w.s.height, k, 3.5)) return;
     float2 p = v.place.xz;
     Layer sl = snow_layer(w.f.snow_base, w.f.snow_norm, w.f.snow_orm, .8);
@@ -93,6 +96,7 @@ void snowed_ground(inout Work w, VOut v, float open) {
     w.s.base = lerp(w.s.base, w.s.base * float3(.80, .86, .92), tr.y * k);
     w.sparkle = max(w.sparkle * (1 - k), q.mask * k * .9);
     w.sss = max(w.sss * (1 - k), .55 * k);
+    if (SNOWY) w.emissive *= 1 - k;
     if (k > .5) w.special = 0;
 }
 
@@ -112,8 +116,8 @@ void weathered(inout Work w, VOut v) {
     AirView a = view(f.air);
     if ((a.on & AIR_WEATHER) == 0) return;
     autumn_leaves(w, v);
-    bool terrain = (w.m.flags & M_TERRAIN) != 0;
-    if (a.wet <= .004 && rained(w.i) <= .004 && a.pool <= .01 && !(terrain && a.snow_depth > .0008)) return;
+    bool terrain = SNOWY || !ON_LAND && (w.m.flags & M_TERRAIN) != 0;
+    if (a.wet <= .004 && rained(w.i) <= .004 && a.pool <= .01 && !(terrain && a.snow_depth > SNOW_LEAST)) return;
     if (w.m.rain < 1 && w.m.rain <= DITHER && w.special == 0) w.special = K_STAY * 4;
     if (w.m.rain <= 0 && !terrain) return;
     bool figure = given(w.i.skinned);

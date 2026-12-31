@@ -34,9 +34,12 @@ impl Use {
         match self {
             Self::Things => {
                 let [slim, large, lean] = STEPS.map(&mut later);
-                Step { pair: [slim, large], lean: Some(lean), can_lean: !pl.died(lean), knows }
+                Step { pair: [slim, large], snowy: None, lean: Some(lean), can_lean: !pl.died(lean), knows }
             }
-            Self::Land => Step { pair: LAND_STEPS.map(&mut later), lean: None, can_lean: false, knows },
+            Self::Land => {
+                let [slim, stuck, snowy, both] = LAND_STEPS.map(&mut later);
+                Step { pair: [slim, stuck], snowy: Some([snowy, both]), lean: None, can_lean: false, knows }
+            }
         }
     }
 }
@@ -44,13 +47,17 @@ impl Use {
 #[derive(Clone, Copy, PartialEq)]
 pub struct Step {
     pub pair: Pair,
+    snowy: Option<Pair>,
     pub lean: Option<Pipe>,
     pub can_lean: bool,
     pub knows: u128,
 }
 impl Step {
     fn all(&self) -> impl Iterator<Item = Pipe> + use<> {
-        self.pair.into_iter().chain(self.lean)
+        self.pair.into_iter().chain(self.snowy.into_iter().flatten()).chain(self.lean)
+    }
+    fn when(self, snow: bool) -> Self {
+        Self { pair: self.snowy.filter(|_| snow).unwrap_or(self.pair), ..self }
     }
 }
 #[derive(Clone, Copy)]
@@ -78,7 +85,7 @@ impl OwnSet {
         let chosen = who.chosen(pl.own());
         let whole = who.step(pl, who.whole(), u128::MAX);
         let scene = chosen.map(|c| who.step(pl, c.file, c.knows));
-        let scene = scene.filter(|s| !s.pair.iter().any(|p| pl.died(*p)));
+        let scene = scene.filter(|s| !s.pair.into_iter().chain(s.snowy.into_iter().flatten()).any(|p| pl.died(p)));
         Some(Self { whole, scene, left: None, of: chosen.map_or(who.whole(), |c| c.file), who })
     }
     pub fn again(pl: &mut Pipelines, who: Use) -> Option<Self> {
@@ -96,6 +103,10 @@ impl OwnSet {
     pub fn back(&self, pl: &mut Pipelines) {
         let made: Vec<_> = self.whole.all().filter(|p| pl.made(*p)).collect();
         pl.soon(made.into_iter());
+    }
+    pub fn when(self, snow: bool) -> Self {
+        let of = |s: Step| s.when(snow);
+        Self { whole: of(self.whole), scene: self.scene.map(of), left: self.left.map(of), ..self }
     }
     pub fn first(&self) -> Pair {
         self.scene.unwrap_or(self.whole).pair
