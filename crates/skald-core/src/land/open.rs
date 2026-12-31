@@ -20,6 +20,7 @@ use std::{
 struct GroundShader {
     shader: Option<String>,
     values: Shade,
+    snow: Option<f32>,
 }
 const IDLE: usize = 256 << 20;
 
@@ -195,16 +196,19 @@ impl Assets {
                      on materials of things and roads",
                     at()
                 );
-                let own = ["shader", "values"].into_iter().filter_map(|k| Some((k.to_string(), layer.remove(k)?)));
+                let own =
+                    ["shader", "values", "snow"].into_iter().filter_map(|k| Some((k.to_string(), layer.remove(k)?)));
                 let own: toml::Table = own.collect();
-                let GroundShader { shader, values } = toml::Value::Table(own).try_into().with_context(at)?;
+                let own: GroundShader = toml::Value::Table(own).try_into().with_context(at)?;
+                let GroundShader { shader, values, snow } = own;
                 let plain = shader.is_some() && !layer.contains_key("set");
                 let mut a: LayerDesc = toml::Value::Table(layer).try_into().with_context(at)?;
                 if plain {
                     a.set.clear();
                 }
                 a.hex.get_or_insert(if g.sides { 0.12 } else { 1.0 });
-                let m = MaterialDesc { a, shader, values, ground: true, ..Default::default() };
+                let m =
+                    MaterialDesc { a, shader, values, ground: true, snow: snow.unwrap_or(1.0), ..Default::default() };
                 out.push((material(&n, &g.name), m));
             }
         }

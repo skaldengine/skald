@@ -8,6 +8,7 @@ mod plants;
 mod rock;
 mod sight;
 mod slots;
+pub(crate) mod snow;
 mod stream;
 mod tuft;
 

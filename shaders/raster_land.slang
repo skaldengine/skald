@@ -12,6 +12,8 @@ void shade_land(uint3 id: SV_DispatchThreadID) {
     seen.x = thing_of(seen);
     InstanceView i = instance(f, seen.x);
     if ((i.flags & I_LAND) == 0) return;
+    AirView a = view(f.air);
+    SNOWY = (a.on & AIR_WEATHER) != 0 && a.snow_depth > SNOW_LEAST;
     VOut v;
     GOut o = land_shade(f, i, id.xy, n, seen, v);
     put_lit(f, id.xy, o, v.world);

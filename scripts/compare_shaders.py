@@ -56,21 +56,23 @@ BEND = """[shader("compute")] [numthreads(64, 1, 1)]
 void own_bend(uint3 g: SV_GroupID, uint t: SV_GroupIndex) { bend(g, t); }
 """
 LAND = """[shader("compute")] [numthreads(8, 8, 1)]
-void resolve_land_own(uint3 id: SV_DispatchThreadID) { STUCK = false; land_pixel(id); }
+void resolve_land_own(uint3 id: SV_DispatchThreadID) { STUCK = false; SNOWY = false; land_pixel(id); }
 [shader("compute")] [numthreads(8, 8, 1)]
-void resolve_land_own_stuck(uint3 id: SV_DispatchThreadID) { STUCK = true; land_pixel(id); }
+void resolve_land_own_stuck(uint3 id: SV_DispatchThreadID) { STUCK = true; SNOWY = false; land_pixel(id); }
+[shader("compute")] [numthreads(8, 8, 1)]
+void resolve_land_own_snow(uint3 id: SV_DispatchThreadID) { STUCK = false; SNOWY = true; land_pixel(id); }
 """
 TWINS = [
     ("geometry", "ms mesh, ms_cut mesh, fs_cut fragment", ""),
     ("geometry", "resolve_own compute, resolve_own_large compute", OWN),
-    ("land", "resolve_land_own compute, resolve_land_own_stuck compute", LAND),
+    ("land", "resolve_land_own compute, resolve_land_own_stuck compute, resolve_land_own_snow compute", LAND),
     ("own_bend", "own_bend compute", BEND),
     ("rt", "lighting compute", ""),
     ("water", "shade_water compute", ""),
 ]
 STICKERS = [
     ("geometry", "resolve_own compute, resolve_own_large compute, resolve_own_bare compute", OWN + STUCK),
-    ("land", "resolve_land_own compute, resolve_land_own_stuck compute", LAND),
+    ("land", "resolve_land_own compute, resolve_land_own_stuck compute, resolve_land_own_snow compute", LAND),
     ("rt", "lighting compute", ""),
     ("rt_mirror", "lighting_mirror compute", ""),
     ("cache_update", "cache_update compute", ""),

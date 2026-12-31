@@ -85,7 +85,7 @@ void place(Scene f, InstanceView i, float3 p, float3 pp, uint color, out float3 
     }
     if ((i.flags & I_TERRAIN) != 0) {
         float d = trail(f, w.xz).x;
-        if (air(f).snow_depth > 0) {
+        if (air(f).snow_depth > 0 && (i.flags & I_LAND) == 0) {
             float up = snow_lift(f, w, d);
             w.y += up;
             wp.y += up;

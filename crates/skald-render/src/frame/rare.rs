@@ -3,7 +3,7 @@ use super::{
     land_steps::Trodden,
     raster::{self, Kinds},
 };
-use crate::{Instance, LOOK_HAZE, MaterialDesc, Quality, Renderer, View, own::Worn, res::any};
+use crate::{AIR_WEATHER, Instance, LOOK_HAZE, MaterialDesc, Quality, Renderer, View, land::snow, own::Worn, res::any};
 use anyhow::Result;
 use skald_gpu::Pipe;
 
@@ -78,10 +78,14 @@ impl Renderer {
     pub(super) fn want(&mut self, v: &View) -> Result<()> {
         let res = &self.res;
         if v.land.is_some() || res.own.grounds() {
+            let a = &v.air.gpu;
             let t = Trodden {
                 own: res.own.grounds() || res.own.stickers(),
                 stuck: res.has_decals() || v.plan.is_some(),
                 nrs: v.land.as_ref().map_or(0, |l| res.trodden(l)),
+                snow: snow::lies(a),
+                snows: snow::lies(a) || a.on & AIR_WEATHER != 0 && a.snow > 0.0,
+                cut: v.cut,
             };
             if let Some(r) = &mut self.passes.rays {
                 r.geometry.want_land(&mut self.pipelines, t, self.gentle)?;

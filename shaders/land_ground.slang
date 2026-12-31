@@ -103,6 +103,7 @@ float land_ground(inout Work w, VOut v, View<LandLook> l, float part[8], float m
         w.emissive = lerp(w.emissive, glow, t);
 #endif
         wet = lerp(wet, g.y, t);
+        if (SNOWY) KEEPS.x = lerp(KEEPS.x, saturate(m.snow_scale), t);
     }
     float big = fbm3(float3(p.xz * .0065, 1), 3), mid = fbm3(float3(p.xz * .052, 6), 3);
     bool snow = w.m.sparkle > 0;

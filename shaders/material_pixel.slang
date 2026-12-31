@@ -13,6 +13,9 @@ static bool BARE = false;
 #else
 static const bool BARE = false;
 #endif
+static bool ON_LAND = false;
+static bool SNOWY = false;
+static float2 KEEPS = 1;
 static bool SPARE_HIDDEN = false;
 static bool SPARE_SIDE = false;
 static bool SPARE_DRY = false;

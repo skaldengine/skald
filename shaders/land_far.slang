@@ -8,6 +8,7 @@ struct Crown {
     float2 dice;
     float edge;
 };
+static const float CROWNS = .55;
 Crown crown_at(float2 p) {
     int2 c = int2(floor(p));
     Crown best = {};
@@ -54,6 +55,7 @@ void far_wood(inout Work w, VOut v, View<LandLook> l, float wood) {
     w.s.n = normalize(lerp(w.s.n, normalize(up + float3(lean.x, 0, lean.y) * 1.1), far * .85));
     w.sss = lerp(w.sss, .25, far);
     w.sparkle *= 1 - far;
+    if (SNOWY) KEEPS.y = lerp(1, CROWNS, far);
 }
 void far_water(inout Work w, View<LandLook> l, float water) {
     float wet = smoothstep(.45, .55, water) * smoothstep(.9, 1.1, w.dist / l.water_from);

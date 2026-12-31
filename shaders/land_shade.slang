@@ -113,6 +113,7 @@ GOut land_shade(Scene f, InstanceView i, uint2 px, uint n, uint2 c, out VOut v) 
     LEAN = dice.y;
     w.wx = v.dwx * w.bias;
     w.wy = v.dwy * w.bias;
+    ON_LAND = true;
     float wet = land_ground(w, v, l, s.w, s.moist);
     if (STUCK) land_plan(w, v);
     v.color = float4(1, wet, 0, 0);
@@ -123,6 +124,7 @@ GOut land_shade(Scene f, InstanceView i, uint2 px, uint n, uint2 c, out VOut v) 
     if (STUCK && f.decals_n != 0) decals(w, v);
     if (f.water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
+    if (SNOWY) KEEPS.x *= smoothstep(.45, .05, s.water);
     weathered(w, v);
     float nv = dot(w.s.n, w.view);
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));

@@ -4,11 +4,25 @@
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve_land(uint3 id: SV_DispatchThreadID) {
     STUCK = false;
+    SNOWY = false;
     land_pixel(id);
 }
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve_land_stuck(uint3 id: SV_DispatchThreadID) {
     STUCK = true;
+    SNOWY = false;
+    land_pixel(id);
+}
+[shader("compute")] [numthreads(8, 8, 1)]
+void resolve_land_snow(uint3 id: SV_DispatchThreadID) {
+    STUCK = false;
+    SNOWY = true;
+    land_pixel(id);
+}
+[shader("compute")] [numthreads(8, 8, 1)]
+void resolve_land_snow_stuck(uint3 id: SV_DispatchThreadID) {
+    STUCK = true;
+    SNOWY = true;
     land_pixel(id);
 }
 void land_pixel(uint3 id) {

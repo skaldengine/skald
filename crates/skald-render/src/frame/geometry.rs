@@ -55,7 +55,8 @@ pub struct Geometry {
     geo_patch: Pipe,
     resolve: [[Pipe; 2]; 2],
     slim_fine: Pipe,
-    pub(super) land: [Pipe; 2],
+    pub(super) land: [[Pipe; 2]; 2],
+    pub snowy: bool,
     pub land_own: Option<LandSteps>,
     pub soil: Soil,
     pub own: Option<OwnSteps>,
@@ -104,7 +105,9 @@ impl Geometry {
                 ["resolve_rich", "resolve_rich_marked"].map(|e| pl.later(PipeDesc::compute(file, e))),
             ],
             slim_fine: pl.later(PipeDesc::compute(file, "resolve_fine")),
-            land: ["resolve_land", "resolve_land_stuck"].map(|e| pl.later(PipeDesc::compute("land.slang", e))),
+            land: [["resolve_land", "resolve_land_stuck"], ["resolve_land_snow", "resolve_land_snow_stuck"]]
+                .map(|p| p.map(|e| pl.later(PipeDesc::compute("land.slang", e)))),
+            snowy: false,
             land_own: LandSteps::new(pl),
             soil: Soil::default(),
             rich: false,
@@ -130,7 +133,7 @@ impl Geometry {
         let large = self.own.filter(|_| r.own_rich || r.decals || r.contact);
         let rest = [self.stuck.filter(|_| r.decals), large.map(|o| o.first()[1])];
         let own = self.land_own.map(|l| l.set.first());
-        let ground = [Some(self.land), own].into_iter().filter(move |_| land).flatten().flatten();
+        let ground = [Some(self.land[0]), own].into_iter().filter(move |_| land).flatten().flatten();
         ground.chain(rest.into_iter().flatten()).chain(self.far.pipes().into_iter().filter(move |_| r.far))
     }
     pub fn want_stuck(&mut self, pl: &mut Pipelines) -> Result<()> {
@@ -240,7 +243,8 @@ impl Geometry {
                 cmd.dispatch_px(pl.get(pipe), &GeoPush { phase: 2 * both as u32, ..deep }, t.res[0], t.res[1]);
             }
             if x.v.land.is_some() {
-                let p = self.soil.of(self.land_own.map(|l| l.shown), self.land).find(made).unwrap_or(self.land[0]);
+                let land = self.land[self.snowy as usize];
+                let p = self.soil.of(self.land_own.map(|l| l.shown), land).find(made).unwrap_or(self.land[0][0]);
                 cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
             }
             if j.far.at != 0 {

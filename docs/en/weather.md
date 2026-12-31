@@ -255,6 +255,7 @@ A mistyped state is an error when the scene starts, and it names all that exist:
 - Characters get wet and dry one by one, and faster in the wind. `ent.wet` reads and sets it. Wading makes them wet as well.
 - Snow lies on what faces up, drifts away from the wind and is pushed aside by feet. It melts when no snow falls, faster in the sun and in rain.
 - The `snow` of an entity still adds to it. The material key `snow` limits how much stays, `0` keeps glass and hot things clear.
+- The ground of a [landscape](land.md) gets white in the same way, to the horizon: steep slopes, what lies under a roof and the bed of a lake or river stay free, and `snow = 0` in the `material` of a [`[[ground]]`](land.md#ground) keeps that kind of ground clear. A road with a `surface` is a thing and asks its own material, its painted edges ask the ground. The snow has no thickness there: the land does not rise, so that roads and shores stay where they are. Distant woods become only half white, and `snow_line` leaves the ground of a landscape alone, for that give a `[[ground]]` a height in its `where`.
 - The material key [`rain`](scene-format.md#materials) says how much a surface takes part, from 1, the default, down to 0.
 
 A material with `rain = 0` looks in the rain as it does when it is dry. A road whose pictures already show it wet needs that, or it gets wet twice, too dark and too shiny:
