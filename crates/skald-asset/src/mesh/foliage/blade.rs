@@ -14,7 +14,6 @@ pub(super) struct Blade {
     pub color: [[f32; 4]; 2],
     pub uv: Option<Vec2>,
     pub card: Option<[Vec2; 4]>,
-    pub slim: f32,
 }
 
 pub(super) fn color(verts: &[Vertex], i: u32) -> [f32; 4] {
@@ -63,7 +62,6 @@ impl Blade {
             color: [color(verts, r), color(verts, e)],
             uv: cards.then(uv),
             card: None,
-            slim: 0.0,
         }
     }
 

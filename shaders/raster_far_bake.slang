@@ -24,7 +24,6 @@ Leaf leaf(uint slot, uint at) {
     InstanceView i = instance(f, v.x & THINGS);
     MeshView m = mesh(f, i.mesh);
     Slab s = slab_drawn(f, m, v);
-    s.c.grow &= ~FRAYED;
     uint t = at / 3;
     Leaf o;
     o.pos = float4(0, 0, 0, 1);

@@ -1,5 +1,5 @@
 use super::{
-    Blob, Corner, FINEST, FRAYED, GROW_BLADES, GROW_CARDS, Grid, HERE, Node, PAGE, PageCluster, cluster_size,
+    Blob, Corner, FINEST, GROW_BLADES, GROW_CARDS, Grid, HERE, Node, PAGE, PageCluster, cluster_size,
     groups::{Group, Groups, groups},
     seams::seams,
     tree::{LEAF, ball, hull, tree},
@@ -113,7 +113,7 @@ fn blob(m: &Mesh, g: &Groups, some: &[Group], grid: &Grid, place: &[(u32, u32)],
             .iter()
             .flat_map(|t| [*t as u8, (t >> 8) as u8, (t >> 16) as u8])
             .collect();
-        if c.grow & (GROW_BLADES | GROW_CARDS | FRAYED) == 0 {
+        if c.grow & (GROW_BLADES | GROW_CARDS) == 0 {
             meshopt::optimize_meshlet_level(&mut v, &mut t, 3);
         }
         let ids = v;

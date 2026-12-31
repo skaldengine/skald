@@ -17,7 +17,6 @@ pub struct PageCluster {
     pub child: u32,
     pub grow: u32,
 }
-pub const FRAYED: u32 = 1 << 28;
 pub const GROW_NOT: u32 = 1 << 29;
 pub const GROW_BLADES: u32 = 1 << 30;
 pub const GROW_CARDS: u32 = 1 << 31;

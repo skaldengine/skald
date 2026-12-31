@@ -1,5 +1,5 @@
 #pragma once
-#include "cluster_fray.slang"
+#include "cluster.slang"
 
 static const uint GROW_CARDS = 1u << 31, GROW_BLADES = 1u << 30;
 static const float SLIM = .4;
@@ -46,14 +46,12 @@ void grow(MeshView m, Slab s, uint k, inout float3 p, inout uint color, inout fl
 }
 
 float3 drawn_pos(MeshView m, Slab s, uint k, out uint color) {
-    float3 was = slab_pos(m, s, k, color), p = was, n = float3(0, 1, 0);
+    float3 p = slab_pos(m, s, k, color), n = float3(0, 1, 0);
     if (s.grown > 0) grow(m, s, k, p, color, n);
-    return widen(m, s, k, was, p);
+    return p;
 }
 Point drawn_point(MeshView m, Slab s, uint k) {
     Point p = slab_point(m, s, k);
-    float3 was = p.pos;
     if (s.grown > 0) grow(m, s, k, p.pos, p.color, p.normal);
-    p.pos = widen(m, s, k, was, p.pos);
     return p;
 }

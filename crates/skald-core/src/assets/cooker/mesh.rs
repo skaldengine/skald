@@ -57,7 +57,7 @@ impl Cooker {
         let [cut, fur, stickers] =
             marked(dirs, &self.marked).map(|all| mats.iter().filter(|m| all.contains(m)).cloned().collect::<Vec<_>>());
         if !cut.is_empty() {
-            key += &format!("-{}-grow-wood-fray", cut.join(","));
+            key += &format!("-{}-grow-wood", cut.join(","));
         }
         if cut.is_empty() && !figure {
             key += SOLID;

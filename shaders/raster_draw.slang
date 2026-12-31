@@ -14,7 +14,6 @@ struct Cut {
     [[vk::location(1)]] float2 uv: UV;
     [[vk::location(2)]] float3 world: WORLD;
     [[vk::location(3)]] float3 local: LOCAL;
-    [[vk::location(4)]] float4 fray: FRAY;
 };
 
 uint before(uint q) { return (pc.phase & 1) != 0 ? order_at(q).y : 0; }
@@ -32,7 +31,6 @@ Cut placed(uint slot, uint at) {
     o.uv = 0;
     o.world = 0;
     o.local = 0;
-    o.fray = 0;
     if (t >= (s.c.counts >> 8 & 0xff)) return o;
     uint3 tri = slab_tri(m, s, t);
     uint k = at % 3 == 0 ? tri.x : at % 3 == 1 ? tri.y : tri.z, color;
@@ -41,7 +39,6 @@ Cut placed(uint slot, uint at) {
     corner(f, i, m, s, k, o.local, color, o.world, old);
     o.pos = mul(f.vp, float4(in_front(f, i, s.c.counts >> 16, o.world), 1));
     o.uv = slab_uv(m, s, k);
-    o.fray = fray_at(m, s, k);
     return o;
 }
 
@@ -71,7 +68,7 @@ uint cut_fs(Cut v, bool front: SV_IsFrontFace): SV_Target0 {
     Cluster cl = slab(f, mesh(f, i.mesh), c.y).c;
     bool land = (i.flags & I_LAND) != 0;
     MaterialView m = material(f, land ? 0 : i.materials[cl.counts >> 16]);
-    bool gone = fray_gap(v.fray) || cl.grow == 0 && level_hides(level_of(c), dither(f, v.pos.xy));
+    bool gone = cl.grow == 0 && level_hides(level_of(c), dither(f, v.pos.xy));
     if (dissolved(f, i, v.local, v.pos.xy)) gone = true;
     if (see_through(f, i, !land && (m.flags & M_TWO_SIDED) != 0, v.world, v.pos.xy, front)) gone = true;
     if (!land && (m.flags & M_CUT) != 0) {

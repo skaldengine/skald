@@ -72,8 +72,7 @@ impl Cooker {
         if let Some(s) = &state {
             self.known.read(format!("textures/{name}"), s);
         }
-        let shown = if dir.join(format!("{name}_alpha.png")).exists() { "-shown" } else { "" };
-        Ok((dir, outs, state.map(|s| format!("{TEX_VERSION}-{s}{shown}"))))
+        Ok((dir, outs, state.map(|s| format!("{TEX_VERSION}-{s}"))))
     }
     pub fn set_fit(&self, name: &str, top: u32) -> Result<([Texture; 3], u32)> {
         let (dir, outs, key) = self.set_source(name)?;

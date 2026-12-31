@@ -3,8 +3,6 @@ use anyhow::{Context, Result};
 use rayon::prelude::*;
 use std::{path::Path, sync::OnceLock};
 
-const HIDDEN: f32 = 1e-3;
-
 #[derive(Clone)]
 pub struct Plane {
     pub w: usize,
@@ -50,45 +48,6 @@ impl Plane {
     }
     pub(super) fn each(&mut self, f: impl Fn(&mut [f32; 4]) + Sync + Send) {
         self.px.par_iter_mut().for_each(f);
-    }
-    fn half_of_shown(&self, shown: &[f32]) -> Self {
-        let mut h = self.half();
-        let (w, wide) = (h.w, self.w);
-        h.px.par_iter_mut().enumerate().for_each(|(i, p)| {
-            let (x, y) = (i % w * 2, i / w * 2);
-            let (mut s, mut all) = ([0.0; 3], 0.0);
-            for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-                let at = (y + dy).min(self.h - 1) * wide + (x + dx).min(wide - 1);
-                let k = shown[at] + HIDDEN;
-                s.iter_mut().zip(self.px[at]).for_each(|(s, p)| *s += p * k);
-                all += k;
-            }
-            (0..3).for_each(|k| p[k] = s[k] / all);
-        });
-        h
-    }
-    pub(super) fn shown(&self) -> Vec<Vec<f32>> {
-        let mut one = Self { w: self.w, h: self.h, px: self.px.par_iter().map(|p| [p[3]; 4]).collect() };
-        let mut all = vec![];
-        loop {
-            all.push(one.px.par_iter().map(|p| p[3]).collect());
-            if one.w <= 4 || one.h <= 4 {
-                return all;
-            }
-            one = one.half();
-        }
-    }
-    pub(super) fn chain_of_shown(mut self, top: u32, shown: &[Vec<f32>]) -> Vec<Self> {
-        let mut v: Vec<Self> = vec![];
-        for shown in shown {
-            let next = self.half_of_shown(shown);
-            let old = std::mem::replace(&mut self, next);
-            let small = old.w <= 4 || old.h <= 4;
-            if small || old.w.max(old.h) <= top as usize {
-                v.push(old);
-            }
-        }
-        v
     }
     fn half(&self) -> Self {
         let (w, h) = ((self.w / 2).max(1), (self.h / 2).max(1));
