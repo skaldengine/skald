@@ -66,8 +66,10 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
         own.made.insert(format!("own_{GLASS}"), twin(Part::Glass, GLASS));
         let all = if rays { vec![GLASS.into()] } else { VEILS.map(|e| format!("{GLASS}:{e}")).to_vec() };
         own.twins.extend(all.into_iter().map(|f| (f, format!("own_{GLASS}"))));
-        own.made.insert(format!("own_{PANES}"), twin(Part::Glass, PANES));
-        own.twins.insert(PANES.into(), format!("own_{PANES}"));
+        for f in PANES {
+            own.made.insert(format!("own_{f}"), twin(Part::Glass, f));
+            own.twins.insert(f.into(), format!("own_{f}"));
+        }
     }
     if rays || wet {
         let of = if rays {

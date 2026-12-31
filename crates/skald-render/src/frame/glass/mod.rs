@@ -1,14 +1,16 @@
 mod beams;
 mod scan;
+mod small;
 
 pub use scan::{Seen, scan};
 
-use super::{Ctx, GLASS_PLAIN, RayImages, fog::Fog, mips::mips, pipes::F16};
+use super::{Ctx, RayImages, fog::Fog, mips::mips, pipes::F16};
 use crate::gpu_types::FrameGpu;
 use anyhow::Result;
 use beams::Beams;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Buffer, Cmd, Gpu, Image, ImageDesc, Pipe, PipeDesc, Pipelines, vk};
+use small::{Lists, Small};
 
 pub struct Images {
     back: Image,
@@ -17,20 +19,20 @@ pub struct Images {
     tint: [Image; 2],
     glow: [Image; 2],
     tiles: Buffer,
-    plain: u64,
+    lists: Lists,
 }
 impl Images {
     pub fn new(g: &Gpu, w: u32, h: u32) -> Result<Self> {
         let sto = |n: &str, f| g.image(&ImageDesc::d2(n, f, w, h).storage());
-        let list = (16 + 4 * w.div_ceil(8) as u64 * h.div_ceil(8) as u64).next_multiple_of(16);
+        let lists = Lists::of(w, h);
         Ok(Self {
             back: g.image(&ImageDesc::d2("glass back", F16, w, h).mips(7).storage())?,
             near: sto("glass depth", vk::Format::R32_SFLOAT)?,
             mask: sto("glass mask", vk::Format::R8_UNORM)?,
             tint: [sto("glass tint", vk::Format::R8G8B8A8_UNORM)?, sto("glass tint", vk::Format::R8G8B8A8_UNORM)?],
             glow: [sto("glass glow", F16)?, sto("glass glow", F16)?],
-            tiles: g.gpu_buffer("glass tiles", 2 * list)?,
-            plain: list,
+            tiles: g.gpu_buffer("glass tiles", lists.size)?,
+            lists,
         })
     }
     pub fn free(self, g: &Gpu) {
@@ -66,10 +68,12 @@ struct Set {
     glow_out: u32,
     glow_old: u32,
     drift: u32,
-    pad: u32,
+    blocks: u32,
     tiles: u64,
     grid: u64,
     plain: u64,
+    mirrors: u64,
+    notes: u64,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -92,14 +96,13 @@ struct Push {
 pub struct Glass {
     find: Pipe,
     shade: Pipe,
-    panes: Pipe,
+    small: Small,
     tint: Pipe,
     beams: Beams,
     seen: Seen,
     lasting: bool,
     stuck: bool,
     grid: u64,
-    plain: bool,
 }
 impl Glass {
     pub fn new(pl: &mut Pipelines) -> Self {
@@ -107,14 +110,13 @@ impl Glass {
         Self {
             find: pl.compute(file, "find"),
             shade: pl.later(PipeDesc::compute(file, "shade_glass")),
-            panes: pl.later(PipeDesc::compute("glass_panes.slang", "shade_panes")),
+            small: Small::new(pl),
             tint: pl.compute(file, "tint"),
             beams: Beams::new(pl),
             seen: Seen::default(),
             lasting: false,
             stuck: false,
             grid: 0,
-            plain: false,
         }
     }
     pub fn rare(&self) -> [Pipe; 2] {
@@ -141,15 +143,9 @@ impl Glass {
             (d.glass_depth, d.glass_mask) = (im.near.tex, im.mask.tex);
         }
     }
-    pub fn choose(&mut self, pl: &mut Pipelines, live: bool, off: u64) -> Result<()> {
-        let want = self.seen.panes && self.seen.lo.is_some() && off & GLASS_PLAIN == 0;
-        match (want, live) {
-            (true, true) => pl.beside([self.panes].into_iter()),
-            (true, false) => pl.wake(|| "thin panes".into(), [self.panes].into_iter())?,
-            _ => {}
-        }
-        self.plain = want && pl.made(self.panes);
-        Ok(())
+    pub fn choose(&mut self, gpu: &Gpu, pl: &mut Pipelines, im: Option<&Images>, [live, on]: [bool; 2]) -> Result<()> {
+        let im = im.filter(|_| on && self.seen.panes && self.seen.lo.is_some());
+        self.small.choose(gpu, pl, im.map(|i| &i.lists), live)
     }
     pub fn marks(&self) -> bool {
         self.stuck || self.seen.n > 0
@@ -218,19 +214,14 @@ impl Glass {
         mips(cmd, &im.back);
         cmd.sampled(&[&im.back, &im.near, &t.depth[x.cur], &im.glow[x.old]]);
         cmd.storage(&[hdr, &t.motion, &im.mask, &t.mask, &im.glow[x.cur]]);
-        if self.plain {
-            cmd.dispatch_indirect(x.pl.get(self.panes), &p, &im.tiles, im.plain);
-            cmd.barrier();
-        }
+        self.small.draw(cmd, x, im, &p);
         cmd.dispatch_indirect(x.pl.get(self.shade), &p, &im.tiles, 0);
     }
     fn find(&self, cmd: &Cmd, x: &Ctx, im: &Images, p: Push) {
         let Some((lo, hi)) = self.seen.lo.zip(self.seen.hi) else { return };
         cmd.barrier();
         cmd.upload(&im.tiles, 0, &[0u32, 1, 1, 0]);
-        if self.plain {
-            cmd.upload(&im.tiles, im.plain, &[0u32, 1, 1, 0]);
-        }
+        self.small.begin(cmd, im);
         cmd.barrier();
         cmd.storage(&[&im.near]);
         cmd.dispatch_px(x.pl.get(self.find), &Push { lo, hi, ..p }, x.t.res[0], x.t.res[1]);
@@ -239,6 +230,7 @@ impl Glass {
 
     fn set(&self, x: &Ctx, im: &Images, water: Option<&Image>, fog: Option<&Fog>) -> Set {
         let (t, cur, old, g) = (x.t, x.cur, x.old, x.t.read(x.cur));
+        let small = self.small.at(im);
         Set {
             depth: t.depth[cur].tex,
             normal: g.normal,
@@ -263,10 +255,12 @@ impl Glass {
             glow_out: im.glow[cur].rw[0],
             glow_old: im.glow[old].tex,
             drift: t.rays.as_ref().map_or(0, |r| r.drift.tex),
-            pad: 0,
+            blocks: small.blocks,
             tiles: im.tiles.addr,
             grid: self.grid,
-            plain: if self.plain { im.tiles.addr + im.plain } else { 0 },
+            plain: small.plain,
+            mirrors: small.mirrors,
+            notes: small.notes,
         }
     }
 }

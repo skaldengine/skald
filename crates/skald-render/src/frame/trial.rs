@@ -98,7 +98,7 @@ pub const SAVINGS: [Saving; 32] = [
     saving(
         GLASS_PLAIN.trailing_zeros(),
         "glass_plain",
-        "where nothing but thin panes lies, a small program without bodies and veils draws them",
+        "where nothing but thin panes lies, two small programs draw them, one for the way through and one for mirrors",
     ),
 ];
 pub fn all_savings() -> u64 {

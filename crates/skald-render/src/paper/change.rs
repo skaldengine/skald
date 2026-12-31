@@ -106,14 +106,14 @@ fn only_a_thin_pane_asks_for_the_small_program() -> Result<()> {
     let mut s = glazed()?;
     s.put("glass", Vec3::new(0.0, 1.0, 2.0), Vec3::splat(0.6))?;
     s.frames(3)?;
-    let does = |s: &Stage| ["shade_panes", "shade_glass"].map(|p| s.does(p));
-    assert_eq!(does(&s), [0, 1], "a body needs the large one");
+    let does = |s: &Stage| ["shade_panes", "shade_mirrors", "shade_glass"].map(|p| s.does(p));
+    assert_eq!(does(&s), [0, 0, 1], "a body needs the large one");
     s.put("pane", Vec3::new(1.0, 1.0, 2.0), Vec3::splat(0.6))?;
     s.frames(1)?;
-    assert_eq!(does(&s), [1, 1], "what the small one cannot draw goes to the large one");
+    assert_eq!(does(&s), [1, 1, 1], "what the small one cannot draw goes to the large one");
     s.r.tests |= GLASS_PLAIN;
     s.frames(1)?;
-    assert_eq!(does(&s), [0, 1]);
+    assert_eq!(does(&s), [0, 0, 1]);
     Ok(())
 }
 #[test]

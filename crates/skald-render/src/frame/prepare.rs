@@ -1,6 +1,6 @@
 use super::{
-    LIGHT_LEAVES, Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, pipes::Soil, raster::Kinds, rays,
-    shade, things, weather::Weather,
+    GLASS_PLAIN, LIGHT_LEAVES, Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, pipes::Soil,
+    raster::Kinds, rays, shade, things, weather::Weather,
 };
 use crate::{Renderer, View, gpu_types::InstanceGpu};
 use anyhow::{Context, Result};
@@ -166,7 +166,9 @@ impl Renderer {
             data.hair = r.hair.plan(&self.gpu, cmd, &self.res, (v, things, &skins), &eye, self.live)?;
         }
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
-        self.passes.glass.choose(&mut self.pipelines, self.live, data.off())?;
+        let (glazed, how) =
+            (self.t.as_ref().and_then(|t| t.glass.as_ref()), [self.live, data.off() & GLASS_PLAIN == 0]);
+        self.passes.glass.choose(&self.gpu, &mut self.pipelines, glazed, how)?;
 
         let far = self.portraits.far(cmd, self.fields.near.sight());
         if self.passes.raster.is_some() {
