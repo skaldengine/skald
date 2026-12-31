@@ -207,7 +207,7 @@ enum Cmd {
     Directory(net::Directory),
     #[command(
         hide = true,
-        about = "Compile all shaders of the engine, no graphics card needed. For scripts/pack_engine.py"
+        about = "Compile all shaders that the engine loads, no graphics card needed. For scripts/pack_engine.py"
     )]
     Shaders {
         #[arg(help = "Folder for the result")]
@@ -247,8 +247,7 @@ pub fn run() -> Result<()> {
             return Ok(());
         }
         Cmd::Shaders { out } => {
-            let p = boot::shaders(&Workspace::shared(&home, &at));
-            let n = skald_gpu::ShaderPaths { ready: out.clone(), spirv: out.clone(), ..p }.compile_all()?;
+            let n = tools::shaders(&Workspace::shared(&home, &at), out)?;
             println!("{n} shaders are in {}", out.display());
             return Ok(());
         }

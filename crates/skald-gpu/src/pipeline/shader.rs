@@ -18,6 +18,9 @@ impl Pipelines {
     pub fn files(&self) -> Result<Vec<PathBuf>> {
         self.make.paths.ship(&self.descs)
     }
+    pub fn programs(&self) -> BTreeSet<(&'static str, &'static str)> {
+        self.descs.iter().flat_map(|d| d.entries.iter().map(|(e, _)| (d.file, *e))).collect()
+    }
 }
 impl ShaderPaths {
     pub(super) fn ship(&self, all: &[PipeDesc]) -> Result<Vec<PathBuf>> {
@@ -45,17 +48,6 @@ impl ShaderPaths {
         }
         let name = file.strip_prefix(OWN).unwrap_or(file);
         skald_files::read_to_string(self.find(file)).with_context(|| format!("shaders/{name} is missing"))
-    }
-    pub fn compile_all(&self) -> Result<usize> {
-        let all: Vec<PathBuf> =
-            skald_files::list(&self.src).into_iter().filter(|f| f.extension().is_some_and(|e| e == "slang")).collect();
-        let n = all.par_iter().map(|f| {
-            let file = f.file_name().unwrap_or_default().to_string_lossy();
-            let (list, hash) = (entries(&skald_files::read_to_string(f)?), self.source_hash(&file)?);
-            list.par_iter().try_for_each(|(stage, e)| self.code(&file, e, *stage, hash).map(|_| ()))?;
-            Ok(list.len())
-        });
-        n.sum()
     }
     pub(super) fn source_hash(&self, file: &str) -> Result<u64> {
         let mut seen = BTreeSet::new();

@@ -20,6 +20,8 @@ use std::{
     time::Duration,
 };
 
+const FOR_GAMES: [(&str, &str); 1] = [("geometry.slang", "own_gather")];
+
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct Side {
     pub own: Vec<ShaderFile>,
@@ -80,6 +82,18 @@ impl Renderer {
             Passes::enlist(&self.gpu, &mut self.pipelines)?;
         }
         self.pipelines.files()
+    }
+    pub fn every_shader(&mut self) -> Result<Vec<PathBuf>> {
+        self.enlist_all()?;
+        self.shader_files()
+    }
+    pub(crate) fn enlist_all(&mut self) -> Result<()> {
+        self.ready_2d()?;
+        self.ready_3d()?;
+        for (file, entry) in FOR_GAMES {
+            self.pipelines.compute(file, entry);
+        }
+        Ok(())
     }
     pub(crate) fn one_more(&mut self) -> Result<Solid> {
         let p = solid(&self.gpu, &mut self.pipelines)?;
