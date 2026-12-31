@@ -40,6 +40,8 @@ The simplifier is good at closed surfaces and bad at everything else. Each of th
 
 **Positions are rounded on one grid for the whole mesh**, and equal places give equal numbers in every cluster. That is what keeps seams closed. `mesh/paged/quant.rs`
 
+**The road of a track and its verge share the points of their edge, to the bit.** The verge once began 4 mm lower, with nothing in between, and one looked through a fine dark line along the whole road. Two edges that only lie close together are not enough: the grid of a long track is up to 4 mm wide and moves them apart. Under a kerb the verge lies 6 cm lower, or the two flicker, so a step closes the edge there. It begins and ends 0.3 m inside the kerb, and the road has rows of its own at these places. The same mesh is what loose things and figures walk into, wheels compute with the formula of the road. `crates/skald-drive/src/track/mesh/shoulder.rs`, test in `crates/skald-drive/tests/edge.rs`
+
 **A page lists every page that holds something simplified from it.** Otherwise nobody there knows that something finer exists. `mesh/paged/build.rs`
 
 ## Memory while cooking

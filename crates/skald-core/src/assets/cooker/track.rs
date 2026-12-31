@@ -13,7 +13,7 @@ use std::{
     sync::Arc,
 };
 
-const MAKER: u32 = 6;
+const MAKER: u32 = 7;
 
 impl Cooker {
     pub(super) fn track_file(&self, model: &str) -> Option<PathBuf> {
