@@ -68,7 +68,8 @@ impl Geometry {
         let next = if self.snowy == t.snow { t.snows.then_some(true) } else { Some(t.snow) };
         if let Some(snow) = next {
             let first = own.map(|l| l.set.when(snow).first()).into_iter().chain([self.land[snow as usize]]);
-            pl.first_beside(first.flat_map(|p| part(p, t.stuck)));
+            let first = first.flat_map(|p| part(p, t.stuck));
+            if self.snowy == t.snow { pl.first_beside(first) } else { pl.lacking_beside(first) }
         }
         let snowy = self.snowy;
         pl.wake(|| "a landscape".into(), part(self.land[snowy as usize], t.stuck))?;

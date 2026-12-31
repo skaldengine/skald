@@ -1,7 +1,7 @@
 use super::{
     cmd::slice,
     reach::Shader,
-    state::{Commands, fresh, raw, state},
+    state::{Commands, State, fresh, raw, state},
     strict::{self, Surface},
 };
 use skald_gpu::vk::{self, Handle};
@@ -98,6 +98,29 @@ fn pipe(d: vk::Device, stages: &[vk::PipelineShaderStageCreateInfo<'_>], how: vk
     s.pipes.insert(id, name);
     vk::Pipeline::from_raw(id)
 }
+pub(super) struct Hold;
+impl Hold {
+    pub fn all_but(what: &'static str) -> Self {
+        state().held = Some(what);
+        Self
+    }
+}
+impl Drop for Hold {
+    fn drop(&mut self) {
+        state().held = None;
+    }
+}
+fn wait_beside(stage: &vk::PipelineShaderStageCreateInfo<'_>) {
+    let is_held = |s: &State| s.held.is_some_and(|w| s.modules.get(&raw(stage.module)).is_some_and(|n| !n.contains(w)));
+    if std::thread::current().name() != Some("shader") || !is_held(&state()) {
+        return;
+    }
+    state().holds += 1;
+    while is_held(&state()) {
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    state().holds -= 1;
+}
 pub(super) unsafe extern "system" fn compute(
     d: vk::Device,
     _: vk::PipelineCache,
@@ -108,6 +131,7 @@ pub(super) unsafe extern "system" fn compute(
 ) -> vk::Result {
     unsafe {
         for (k, i) in slice(infos, count).iter().enumerate() {
+            wait_beside(&i.stage);
             *out.add(k) = pipe(d, &[i.stage], i.flags);
         }
     }

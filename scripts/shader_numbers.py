@@ -47,6 +47,13 @@ ROOFS = (
     "where the fine map ends",
     "where the coarse map ends",
 )
+BELOW = {
+    "a thatched roof with rafters": 0,
+    "a roof, a loft and a ceiling": 0,
+    "a low shed and its log wall": 0,
+    "open ground below three boughs": 0.45,
+    "a roof with a bush below it": 0,
+}
 TURF = (
     "a thick meadow",
     "litter that lies flat",
@@ -248,9 +255,20 @@ def shelter():
     return wrong
 
 
+def roofs():
+    wrong = []
+    for (name, want), row in zip(BELOW.items(), numbers("below_tree", len(BELOW))):
+        open_sky = [r[0] for r in row]
+        off = sum(abs(o - want) > 0.01 for o in open_sky)
+        print(f"{name:31} below a tree {min(open_sky):.2f} to {max(open_sky):.2f} of the rain gets through")
+        if off:
+            wrong.append(f"{name}, below a tree: {off} of {STEPS} places do not get {want} of the rain")
+    return wrong
+
+
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
     faults = paint() + water() + turf() + trees() + leaves() + cards() + sun() + road()
-    faults += mirrors() + mist() + shelter() + normals()
+    faults += mirrors() + mist() + shelter() + roofs() + normals()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

@@ -1,6 +1,9 @@
 use super::{
-    Host, real_shaders,
+    Host,
+    make::Hold,
+    real_shaders,
     stage::{Stage, materials, paint},
+    state::state,
     worn::until,
 };
 use crate::{AIR_WEATHER, Dressed, GroundLook, LandLook, MaterialDesc, On, ShaderFile, Worn};
@@ -80,6 +83,8 @@ fn snow_on_a_land_has_its_own_program_and_no_picture_waits_for_it() -> Result<()
     ensure!(white(&s) == 0, "no snow, no program for it");
     let before: Vec<_> = s.r.pipelines.late().collect();
     s.r.live = true;
+    let long = Hold::all_but("snow");
+    until(&mut s, "two long programs never began", |s| shown(s).map(|_| state().holds == 2))?;
     let snow = |s: &mut Stage, depth: f32| (s.view().air.gpu.on, s.view().air.gpu.snow_depth) = (AIR_WEATHER, depth);
     snow(&mut s, 0.2);
     shown(&mut s)?;
@@ -89,6 +94,8 @@ fn snow_on_a_land_has_its_own_program_and_no_picture_waits_for_it() -> Result<()
     ensure!(!s.r.pipelines.late().any(|n| n == "resolve_land_snow"), "a cut waits for what is already on its way");
     s.view().cut = false;
     until(&mut s, "the snow never came", |s| shown(s).map(|_| white(s) == 1))?;
+    ensure!(state().holds == 2, "the snow came only when a long program was done");
+    drop(long);
     let waited: Vec<_> = s.r.pipelines.late().filter(|n| !before.contains(n)).collect();
     ensure!(waited.is_empty(), "a picture waited for {waited:?}");
     snow(&mut s, 0.0);
