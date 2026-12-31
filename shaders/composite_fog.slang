@@ -77,7 +77,7 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
     Frame* f = pc.f;
     if (any(id >= pc.fog_size)) return;
     if (behind(f, id)) {
-        RW3[pc.out_fog][id] = 0;
+        RW3[pc.out_more][id] = 0;
         return;
     }
     uint seed = seed_of(id.xy + id.z * 131, f->number, 5);
@@ -96,13 +96,13 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
     if (f->reset != 1 && h.w > 0) {
         float3 u = float3(h.xy / h.w * .5 + .5, z_slice(h.w));
         if (all(u > 0) && all(u < 1)) {
-            old = T3[pc.hist].SampleLevel(S_LINEAR, u, 0);
+            old = T3[pc.more].SampleLevel(S_LINEAR, u, 0);
             seen = smoothstep(.2, .6, old.a / den.a);
         }
     }
     bool rest = saves(f, T_FOG_REST);
     if (rest && seen >= 1 && ((id.x + id.y + id.z + f->number) & 1) != 0) {
-        RW3[pc.out_fog][id] = old;
+        RW3[pc.out_more][id] = old;
         return;
     }
     float3 c = 0;
@@ -119,7 +119,7 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
     float share = lerp(.06, .35, fresh);
     if (rest) share = 1 - pow(1 - share, 1.5);
     r = lerp(old, r, lerp(1, share, seen));
-    RW3[pc.out_fog][id] = min(select(isfinite(r), r, float4(0, 0, 0, 2e-5)), F16_MOST);
+    RW3[pc.out_more][id] = min(select(isfinite(r), r, float4(0, 0, 0, 2e-5)), F16_MOST);
 }
 [shader("compute")] [numthreads(8, 8, 1)]
 void fog_sum(uint3 id: SV_DispatchThreadID) {
@@ -127,12 +127,12 @@ void fog_sum(uint3 id: SV_DispatchThreadID) {
     float3 c = 0;
     float t = 1, last = 0;
     for (uint z = 0; z < pc.fog_size.z; z++) {
-        float4 v = T3[pc.hist].Load(int4(int3(id.xy, z), 0));
+        float4 v = T3[pc.more].Load(int4(int3(id.xy, z), 0));
         float e = slice_z(float(z + 1) / pc.fog_size.z), dz = e - last;
         last = e;
         float tr = exp(-v.a * dz);
         c += t * v.rgb * (1 - tr) / max(v.a, 1e-6);
         t *= tr;
-        RW3[pc.out_fog][uint3(id.xy, z)] = float4(c, t);
+        RW3[pc.out_more][uint3(id.xy, z)] = float4(c, t);
     }
 }

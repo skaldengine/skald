@@ -61,15 +61,17 @@ fn graphics(
     }
 }
 
+const IDS: usize = 28;
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct Ids {
     f: u64,
-    v: [u32; 28],
+    v: [u32; IDS],
 }
-pub fn ids(f: u64, v: &[u32]) -> Ids {
-    let mut a = [0; 28];
-    a[..v.len()].copy_from_slice(v);
+pub fn ids<const N: usize>(f: u64, v: &[u32; N]) -> Ids {
+    const { assert!(N <= IDS, "a step has room for 28 numbers") };
+    let mut a = [0; IDS];
+    a[..N].copy_from_slice(v);
     Ids { f, v: a }
 }
 

@@ -24,8 +24,8 @@ impl Upscaler for Own {
         cmd.sampled(&[hdr, old, held, &t.motion, drift, &t.mask]).storage(&[new, lock]);
         let [depth, was] = [x.cur, x.old].map(|i| t.depth[i].tex);
         let fresh = if fresh { 3 } else { 2 * (x.reset == 2) as u32 };
-        let pics = [hdr.tex, depth, t.motion.tex, old.tex, new.rw[0], t.mask.tex, was, held.tex, lock.rw[0]];
-        let q = ids(x.f, &[&pics[..], &[fresh, drift.tex]].concat());
+        let [color, way, before, out, mask] = [hdr.tex, t.motion.tex, old.tex, new.rw[0], t.mask.tex];
+        let q = ids(x.f, &[color, depth, way, before, out, mask, was, held.tex, lock.rw[0], fresh, drift.tex]);
         cmd.dispatch_px(x.pl.get(self.pipe), &q, t.out[0], t.out[1]);
         Ok(())
     }

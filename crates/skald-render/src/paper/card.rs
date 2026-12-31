@@ -184,7 +184,9 @@ pub(super) unsafe extern "system" fn device(
     _: *const vk::AllocationCallbacks<'_>,
     out: *mut vk::Device,
 ) -> vk::Result {
-    unsafe { *out = vk::Device::from_raw(fresh()) };
+    let id = fresh();
+    state().device = id;
+    unsafe { *out = vk::Device::from_raw(id) };
     vk::Result::SUCCESS
 }
 pub(super) const QUEUES: u64 = 4;

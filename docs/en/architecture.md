@@ -291,7 +291,7 @@ Three groups of images lie in the same memory, because no two are needed at the 
 
 ### The list of a frame
 
-The tests in `crates/skald-render/src/paper/` run the whole renderer without a graphics card. In place of the driver stands a card made of paper that only writes down what it is told: every pass, the images it draws into and every barrier, in order. `crates/skald-render/tests/frames/` holds the lists of a few frames, and a test fails when a frame asks for something else.
+The tests in `crates/skald-render/src/paper/` run the whole renderer without a graphics card. In place of the driver stands a card made of paper that only writes down what it is told: every pass, the images it draws into and every barrier, in order. `crates/skald-render/tests/frames/` holds the lists of a few frames, and a test fails when a frame asks for something else. A renderer may still make programs in the background when its test is over. The paper card knows which device asks and leaves those out, so they do not turn up in the next test.
 
 If you meant to change a frame, the test prints a patch for `git apply`. Or write the lists anew and read the difference:
 

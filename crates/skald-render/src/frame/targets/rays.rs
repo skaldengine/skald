@@ -24,14 +24,12 @@ pub struct Read {
     pub around: u32,
     pub mirror: u32,
     pub sun: u32,
-    pub turn: u32,
-    pub drift: u32,
 }
 
 impl Read {
     pub fn plain(normal: u32) -> Self {
-        let [albedo, material, emissive, around, mirror, sun, turn, drift] = [u32::MAX; 8];
-        Self { albedo, normal, material, emissive, around, mirror, sun, turn, drift }
+        let [albedo, material, emissive, around, mirror, sun] = [u32::MAX; 6];
+        Self { albedo, normal, material, emissive, around, mirror, sun }
     }
 }
 impl RayImages {
@@ -65,8 +63,6 @@ impl RayImages {
             around,
             mirror,
             sun,
-            turn: self.work[0][1].tex,
-            drift: self.drift.rw[0],
         }
     }
     pub fn surface<'a>(&'a self, motion: &'a Image, cur: usize) -> [&'a Image; 6] {
@@ -88,5 +84,5 @@ impl RayImages {
 fn a_picture_that_is_missing_is_none() {
     let r = Read::plain(7);
     assert_eq!(r.normal, 7);
-    assert_eq!([r.albedo, r.material, r.emissive, r.around, r.mirror, r.sun, r.turn, r.drift], [u32::MAX; 8]);
+    assert_eq!([r.albedo, r.material, r.emissive, r.around, r.mirror, r.sun], [u32::MAX; 6]);
 }

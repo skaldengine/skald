@@ -5,13 +5,13 @@ use super::{
     scenes::{fill, flat},
     shapes::face,
     ship::{comes_along, shipped},
-    stage::Stage,
+    stage::{Stage, materials, paint},
     state::state,
 };
 use crate::{
     AIR_WEATHER, Art, Brush, EffectBatch, EffectKind, FireView, FlatView, Frill, G_SHADOW, G_SUN, Glare, GlimGpu,
-    I_TERRAIN, LOOK_SHOCK, LayerGpu, Levels, PoolGpu, PoolView, Probe, Quality, Run, Sheet, SparkBurst, SparkKind,
-    SparkView, SpriteGpu, UiItem, View, WaterDesc, WaterSet, WindGpu,
+    I_TERRAIN, LOOK_SHOCK, LayerGpu, Levels, MaterialDesc, PoolGpu, PoolView, Probe, Quality, Run, Sheet, SparkBurst,
+    SparkKind, SparkView, SpriteGpu, UiItem, View, WaterDesc, WaterSet, WindGpu,
 };
 use anyhow::{Context, Result, ensure};
 use bytemuck::Zeroable;
@@ -119,8 +119,11 @@ fn everywhere(mut s: Stage) -> Result<Stage> {
     s.r.res.volumes.insert("smoke".into(), frames_of_smoke());
     s.r.fire_tex = Some(frames_of_smoke());
     s.r.set_font(&volume([4, 4, 1], Format::R8, vec![255; 16]))?;
+    let mirror = MaterialDesc { mirror_reach: 900.0, ..paint([0.8; 3], 0.02) };
+    s.r.res.set_materials(&[materials(), vec![("mirror".into(), mirror)]].concat())?;
     s.scenery()?;
     s.put("glass", Vec3::new(0.0, 1.0, 2.0), Vec3::splat(0.6))?;
+    s.put("mirror", Vec3::new(-1.0, 1.0, 4.0), Vec3::splat(0.4))?;
     s.figure("skin", Vec3::new(-1.0, 1.0, 2.0))?;
     s.figure("fur", Vec3::new(1.0, 1.0, 3.0))?;
     dressed(&mut s)?;
@@ -256,6 +259,7 @@ fn every_number_leads_a_shader_to_a_picture() -> Result<()> {
             wrong.push(format!("{host:?}, {e:#}"));
         }
         comes_along(&s, shipped)?;
+        assert_eq!(idle()[1].contains("lighting_mirror"), host == Host::Strong, "{host:?}");
         let s = state();
         let read: BTreeMap<_, _> = s.read.values().map(|r| (&r.name, r.count())).collect();
         let [all, lost] = read.values().fold([0; 2], |a, b| [a[0] + b[0], a[1] + b[1]]);

@@ -4,8 +4,7 @@
 struct Push {
     Frame* f;
     uint depth, albedo, normal, material, emissive, diff, spec, sun, fog, out_hdr;
-    uint hist;
-    uint out_fog;
+    uint more, out_more;
     uint3 fog_size;
     uint sky_out;
     uint2 sky_size;
@@ -17,7 +16,6 @@ struct Push {
     uint style;
     float* expo;
     uint styles;
-    uint turn, drift;
 };
 [[vk::push_constant]] Push pc;
 

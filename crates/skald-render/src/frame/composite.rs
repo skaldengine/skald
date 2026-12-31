@@ -36,17 +36,19 @@ impl Composite {
         let hdr = &x.t.hdr[x.cur];
         cmd.scope("composite", |cmd| {
             cmd.sampled(&g.work[1].each_ref()).sampled(&[fog.sum()]).storage(&[hdr, &x.t.motion, &x.t.mask]);
+            let (way, drift) = (&g.work[0][1], &g.drift);
             if mirrored {
-                cmd.sampled(&[&g.work[0][1]]).storage(&[&g.drift]);
+                cmd.sampled(&[way]).storage(&[drift]);
             }
-            let q = numbers(x, fog, sky, hdr.rw[0], 0, 0);
+            let [way, drift] = if mirrored { [way.tex, drift.rw[0]] } else { [0; 2] };
+            let q = numbers(x, fog, sky, hdr.rw[0], way, drift);
             let pipe = self.own.filter(|_| styles(x.v) > 0).unwrap_or(self.pipe);
             cmd.dispatch_px(x.pl.get(pipe), &q, x.t.res[0], x.t.res[1]);
         });
     }
 }
 
-pub fn numbers(x: &Ctx, fog: &Fog, sky: &Sky, out_hdr: u32, hist: u32, out_fog: u32) -> Ids {
+pub fn numbers(x: &Ctx, fog: &Fog, sky: &Sky, out_hdr: u32, more: u32, out_more: u32) -> Ids {
     let (t, cur, g) = (x.t, x.cur, x.t.read(x.cur));
     ids(
         x.f,
@@ -61,8 +63,8 @@ pub fn numbers(x: &Ctx, fog: &Fog, sky: &Sky, out_hdr: u32, hist: u32, out_fog: 
             g.sun,
             fog.sum().tex,
             out_hdr,
-            hist,
-            out_fog,
+            more,
+            out_more,
             fog.size[0],
             fog.size[1],
             fog.size[2],
@@ -78,8 +80,6 @@ pub fn numbers(x: &Ctx, fog: &Fog, sky: &Sky, out_hdr: u32, hist: u32, out_fog: 
             x.expo as u32,
             (x.expo >> 32) as u32,
             styles(x.v) as u32,
-            g.turn,
-            g.drift,
         ],
     )
 }

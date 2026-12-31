@@ -1,5 +1,3 @@
-"""Translates a file of scripts/numbers/ to C++ and runs it on the processor, for shader_numbers.py."""
-
 import os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 

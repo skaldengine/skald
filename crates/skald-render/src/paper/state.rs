@@ -71,6 +71,7 @@ pub(super) struct State {
     pub quiet: bool,
     pub intel: bool,
     pub gpu: Weak<Gpu>,
+    pub device: u64,
     pub numbers: HashMap<String, u32>,
     pub images: HashMap<u64, Picture>,
     pub views: HashMap<u64, Look>,
@@ -103,6 +104,9 @@ impl State {
         let n = self.numbers.entry(kind.into()).or_default();
         *n += 1;
         *n
+    }
+    pub fn is_of_before(&self, d: vk::Device) -> bool {
+        !self.quiet && self.device != raw(d)
     }
     pub fn forget(&mut self, id: u64) {
         self.images.remove(&id);

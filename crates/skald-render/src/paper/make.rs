@@ -46,7 +46,7 @@ makes!(
 );
 
 pub(super) unsafe extern "system" fn module(
-    _: vk::Device,
+    d: vk::Device,
     info: *const vk::ShaderModuleCreateInfo<'_>,
     _: *const vk::AllocationCallbacks<'_>,
     out: *mut vk::ShaderModule,
@@ -55,14 +55,17 @@ pub(super) unsafe extern "system" fn module(
     let id = fresh();
     let real = Shader::read(words);
     let text = || String::from_utf8_lossy(&bytemuck::cast_slice(words)[4..]).trim_end_matches('\0').to_string();
+    unsafe { *out = vk::ShaderModule::from_raw(id) };
     let mut s = state();
+    if s.is_of_before(d) {
+        return vk::Result::SUCCESS;
+    }
     s.modules.insert(id, real.as_ref().map_or_else(text, |r| r.name.clone()));
     if let Some(r) = real.as_ref().filter(|r| r.is_deadly) {
         let why = "moves a pointer, casts it and then reads a field, which kills the compiler of Intel's driver";
         s.fault(vk::CommandBuffer::null(), format!("{} {why}. Read the array itself, see drivers.md", r.name));
     }
     real.into_iter().for_each(|r| drop(s.read.insert(id, r)));
-    unsafe { *out = vk::ShaderModule::from_raw(id) };
     vk::Result::SUCCESS
 }
 pub(super) unsafe fn chained<'a, T: vk::TaggedStructure>(first: *const c_void) -> Option<&'a T> {
@@ -74,8 +77,11 @@ pub(super) unsafe fn chained<'a, T: vk::TaggedStructure>(first: *const c_void) -
         at.cast::<T>().as_ref()
     }
 }
-fn pipe(stages: &[vk::PipelineShaderStageCreateInfo<'_>], how: vk::PipelineCreateFlags) -> vk::Pipeline {
+fn pipe(d: vk::Device, stages: &[vk::PipelineShaderStageCreateInfo<'_>], how: vk::PipelineCreateFlags) -> vk::Pipeline {
     let (id, mut s) = (fresh(), state());
+    if s.is_of_before(d) {
+        return vk::Pipeline::from_raw(id);
+    }
     let names: Vec<_> = stages.iter().map(|i| s.modules[&raw(i.module)].clone()).collect();
     let read: Vec<_> = stages.iter().filter_map(|i| s.read.get(&raw(i.module)).cloned()).collect();
     if !read.is_empty() {
@@ -93,7 +99,7 @@ fn pipe(stages: &[vk::PipelineShaderStageCreateInfo<'_>], how: vk::PipelineCreat
     vk::Pipeline::from_raw(id)
 }
 pub(super) unsafe extern "system" fn compute(
-    _: vk::Device,
+    d: vk::Device,
     _: vk::PipelineCache,
     count: u32,
     infos: *const vk::ComputePipelineCreateInfo<'_>,
@@ -102,13 +108,13 @@ pub(super) unsafe extern "system" fn compute(
 ) -> vk::Result {
     unsafe {
         for (k, i) in slice(infos, count).iter().enumerate() {
-            *out.add(k) = pipe(&[i.stage], i.flags);
+            *out.add(k) = pipe(d, &[i.stage], i.flags);
         }
     }
     vk::Result::SUCCESS
 }
 pub(super) unsafe extern "system" fn graphics(
-    _: vk::Device,
+    d: vk::Device,
     _: vk::PipelineCache,
     count: u32,
     infos: *const vk::GraphicsPipelineCreateInfo<'_>,
@@ -117,7 +123,7 @@ pub(super) unsafe extern "system" fn graphics(
 ) -> vk::Result {
     unsafe {
         for (k, i) in slice(infos, count).iter().enumerate() {
-            let new = pipe(slice(i.p_stages, i.stage_count), i.flags);
+            let new = pipe(d, slice(i.p_stages, i.stage_count), i.flags);
             let on = chained::<vk::PipelineRenderingCreateInfo<'_>>(i.p_next).map(|r| Surface {
                 colors: slice(r.p_color_attachment_formats, r.color_attachment_count).into(),
                 depth: r.depth_attachment_format,
@@ -198,4 +204,25 @@ pub(super) unsafe extern "system" fn cache_data(
 ) -> vk::Result {
     unsafe { *size = 0 };
     vk::Result::SUCCESS
+}
+
+#[test]
+fn what_is_still_made_for_a_renderer_of_before_does_not_count_for_the_next_one() -> anyhow::Result<()> {
+    use super::{shaders, stage::Stage};
+    let first = Stage::new()?;
+    let old = first.r.gpu.clone();
+    drop(first);
+    let next = Stage::new()?;
+    let count = || state().pipes.len();
+    let make = |gpu| -> anyhow::Result<usize> {
+        let before = count();
+        let mut pl = skald_gpu::Pipelines::new(gpu, shaders()?)?;
+        let late = pl.compute("rt.slang", "lighting");
+        pl.refresh()?;
+        anyhow::ensure!(pl.made(late));
+        let new = count() - before;
+        Ok(new)
+    };
+    assert_eq!([make(&old)?, make(&next.r.gpu)?], [0, 1]);
+    Ok(())
 }

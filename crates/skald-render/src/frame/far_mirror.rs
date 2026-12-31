@@ -22,7 +22,7 @@ impl FarMirror {
         let read = [&t.depth[cur], &g.normal[cur], &g.material, &g.albedo, &t.vis, last, &t.depth[old], &t.motion];
         let was = &g.normal[old];
         cmd.scope("far mirrors (rt)", |cmd| {
-            cmd.sampled(&read).sampled(&[was]).storage(&[out, turn]);
+            cmd.anew(&[turn]).sampled(&read).sampled(&[was]).storage(&[out, turn]);
             let v = [
                 t.depth[cur].tex,
                 g.normal[cur].tex,

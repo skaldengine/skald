@@ -18,14 +18,16 @@ fn room(name: &str, paths: ShaderPaths) -> ShaderPaths {
 fn slow(_still_there: &Stage) -> BTreeSet<String> {
     std::mem::take(&mut state().slow)
 }
-fn start(paths: &ShaderPaths, dies: Option<&'static str>) -> Result<Stage> {
+fn start(paths: &ShaderPaths, dies: Option<&'static str>, glazed: bool) -> Result<Stage> {
     let mut s = Stage::drawn_by(Host::Strong, None, paths.clone())?;
     s.scenery()?;
     state().dies = dies;
     let pane = MaterialDesc { glass: Some(GlassDesc { thin: 0.005, ..Default::default() }), ..Default::default() };
     let all: Vec<_> = materials().into_iter().chain([("pane".to_string(), pane)]).collect();
     s.r.res.set_materials(&all)?;
-    s.put("pane", Vec3::new(1.0, 1.0, 2.0), Vec3::splat(0.6))?;
+    if glazed {
+        s.put("pane", Vec3::new(1.0, 1.0, 2.0), Vec3::splat(0.6))?;
+    }
     s.frames(3)?;
     ensure!(state().dies.is_none(), "it was never made");
     Ok(s)
@@ -66,8 +68,8 @@ fn plain_surfaces_keep_the_usual_program_when_the_smallest_one_killed_the_driver
 fn small_programs_for_panes_that_killed_the_driver_are_left_out_for_the_large_one() -> Result<()> {
     let paths = room("dying-panes", shaders()?);
     let does = |s: &Stage| ["shade_panes", "shade_mirrors", "shade_glass"].map(|p| s.does(p));
-    assert_eq!(does(&start(&paths, Some("shade_panes"))?)[..2], [1, 1]);
-    let next = start(&paths, None)?;
+    assert_eq!(does(&start(&paths, Some("shade_panes"), true)?)[..2], [1, 1]);
+    let next = start(&paths, None, true)?;
     assert_eq!(does(&next), [0, 0, 1]);
     assert_eq!(slow(&next), BTreeSet::new());
     Ok(())
@@ -76,14 +78,16 @@ fn small_programs_for_panes_that_killed_the_driver_are_left_out_for_the_large_on
 fn a_program_nothing_can_stand_in_for_is_made_without_optimization_alone() -> Result<()> {
     let paths = room("dying-light", shaders()?);
     let stored = |ending: &str| paths.driver.with_extension(ending).exists();
-    let first = start(&paths, Some("lighting"))?;
+    let draws = |s: &Stage| s.does("rt.slang:lighting");
+    let first = start(&paths, Some("lighting"), false)?;
     assert!(slow(&first).is_empty() && stored("careful"));
     drop(first);
-    let second = start(&paths, Some("lighting"))?;
+    let second = start(&paths, Some("lighting"), false)?;
     assert_eq!(slow(&second).into_iter().collect::<Vec<_>>(), ["rt.slang:lighting"]);
+    assert_eq!(draws(&second), 1, "it is slower, but it draws");
     drop(second);
-    let third = start(&paths, None)?;
+    let third = start(&paths, None, false)?;
     assert!(slow(&third).len() > 20, "twice is too much, everything is made carefully");
-    assert_eq!(third.does("rt.slang:lighting"), 1);
+    assert_eq!(draws(&third), 1);
     Ok(())
 }

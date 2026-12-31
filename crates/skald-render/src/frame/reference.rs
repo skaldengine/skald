@@ -29,9 +29,9 @@ impl Reference {
         let (t, out) = (x.t, &g.work[1]);
         cmd.scope("denoise", |cmd| {
             cmd.sampled(&g.noisy.each_ref()).storage(&sum.each_ref()).storage(&out.each_ref()).barrier();
-            let mut q: Vec<u32> = g.noisy.iter().map(|i| i.tex).collect();
-            q.extend(sum.iter().chain(out).map(|i| i.rw[0]));
-            q.push(self.n);
+            let [a, b, c] = g.noisy.each_ref().map(|i| i.tex);
+            let [[d, e, h], [r, s, u]] = [sum, out].map(|all| all.each_ref().map(|i| i.rw[0]));
+            let q = [a, b, c, d, e, h, r, s, u, self.n];
             cmd.dispatch_px(x.pl.get(self.pipe), &ids(x.f, &q), t.res[0], t.res[1]);
         });
         self.n += 1;

@@ -83,10 +83,10 @@ void composite(uint3 id: SV_DispatchThreadID) {
             float share = mirror_share(f, s, px, z, c);
             fleeting = hurry(frames, share);
             if (share > .1 && T2[pc.spec].Load(int3(px, 0)).a < 0) {
-                float4 way = T2[pc.turn].Load(int3(px, 0));
+                float4 way = T2[pc.more].Load(int3(px, 0));
                 rides = RIDES;
                 RW[pc.motion][px] = float4(rw_load(pc.motion, px).xy, way.z < 1 ? way.xy : float2(LOST));
-                RW[pc.drift][px] = TOLD;
+                RW[pc.out_more][px] = TOLD;
             }
         }
 #ifdef OWN_LIGHT
