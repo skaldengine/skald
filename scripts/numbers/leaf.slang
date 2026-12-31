@@ -13,7 +13,7 @@ static const float3 COLOURS[3] = { float3(.06, .10, .03), float3(.30, .14, .03),
 
 float3 once(float3 c, float behind) { return (c * float3(1.55, 1.30, .42) + c.g * float3(.03, .03, 0)) * behind; }
 float3 by_sun(Scene f, float3 c, float sss, float3 n) {
-    Pixel s = { 0, n, float3(1, 0, 0), c, 1, .8, 0, sss, LEAF, 0, 0, 1 };
+    Pixel s = { 0, n, float3(1, 0, 0), c, 1, .8, 0, sss, LEAF, 0, 0, 1, n };
     return surface(f, s) * PI;
 }
 float3 by_lamp(float3 c, float sss, float3 n) {

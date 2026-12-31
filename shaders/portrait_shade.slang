@@ -1,4 +1,5 @@
 #pragma once
+#include "leaf_light.slang"
 #include "material_crown.slang"
 #include "material_foliage.slang"
 #include "material_weather.slang"
@@ -57,6 +58,10 @@ GOut portrait_shade(Scene f, InstanceView i, PortraitView p, uint pic, uint2 px,
     w.s.rough = w.m.a.rough * .85;
     w.sss = saturate(inner.g / all);
     if ((w.m.flags & M_CUT) != 0 && w.sss > w.m.sss * .5) w.special = LEAF * 4;
+    if (w.m.glass.add == KEEPS_NORMAL && w.sss >= w.m.sss * .5) {
+        w.special = LEAF_KEPT * 4;
+        w.geo = w.view;
+    }
     portrait_snow(w, inner.ba / all);
     crown(w, v);
     w.s.base *= under_trees(i, p, v.world, w.dist, lit);

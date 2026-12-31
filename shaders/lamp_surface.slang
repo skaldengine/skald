@@ -10,6 +10,8 @@ struct LampSurf {
     float matt, blank;
     bool eye, paint, mirrors;
     float thin;
+    bool card;
+    float3 seen;
     float metal, base;
     uint channels;
 };
@@ -22,7 +24,7 @@ void lamp_on(LampSurf s, Light l, Ray2Lamp r, out float3 diff, out float3 spec) 
     diff = 0;
     spec = 0;
     float k = facing(l, s.p, s.n, r.dir);
-    k += s.thin * (.45 * saturate(-dot(s.n, r.dir)) + .04 - .2 * k);
+    k += s.thin * (.45 * from_behind(s.n, s.seen, r.dir) + .04 - .2 * k);
     if (k <= 0) return;
     float3 e = r.e * k;
     float nl = saturate(dot(s.n, r.dir));
@@ -48,6 +50,8 @@ LampSurf face_of(float3 p, float3 n, float3 v, float3 alb, float4 m) {
     s.matt = max(lum(alb) * (1 - m.y), .08);
     s.blank = lum(env_brdf(lerp(float3(.04), alb, m.y), m.x, max(dot(n, v), .02)));
     s.thin = abs(m.w - LEAF) < .02 ? leaf_thin(m.z) : 0;
+    s.card = s.thin > 0 || is_kept(m.w);
+    s.seen = n;
     s.eye = is_kind(m.w, K_EYE);
     s.paint = is_paint(m.w);
     s.metal = m.y;

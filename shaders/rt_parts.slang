@@ -116,6 +116,7 @@ void lamp_ray(Frame* f, Lit s, uint2 px, bool traced, inout uint r, inout float3
     Sheets q = { pc.depth, pc.normal, pc.material, pc.albedo, pc.vis, pc.visible, pc.now, pc.last, pc.plain != 0 };
     LampSurf c = face_of(s.p, s.n, s.v, T2[pc.albedo].Load(int3(px, 0)).rgb, s.mt);
     c.nd = s.nd;
+    c.seen = far_side_of(s.mt.w, s.n, s.ng);
     c.channels = channels_at(f, pc.vis, pc.visible, int2(px));
     bool mirror = traced && f->lamps->hidden_n > 0 && !c.eye && mirrors(f, s);
     lamp_light(f, q, int2(px), c, s.ng, s.rest, s.o, blue2(f, px, 1), r, mirror, diff, spec);

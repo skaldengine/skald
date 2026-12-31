@@ -1,6 +1,7 @@
 #define RASTER
 #define SHADOW_DRAWS
 #include "raster_shadow_lists.slang"
+#include "leaf_light.slang"
 #include "portrait_types.slang"
 
 struct Leaf {
@@ -62,7 +63,8 @@ Kept kept(Leaf v) {
         float level = clamp(log2(max(foot * m.a.tile * tex_size(m.a.base), 1)), 0, 9);
         color *= image(m.a.base).SampleLevel(S_REPEAT, uv * m.a.tile, level).rgb;
     }
-    if ((m.flags & M_TWO_SIDED) != 0 && dot(n, portrait_dir(sight(pc.level).corner.x)) < 0) n = -n;
+    if ((m.flags & M_TWO_SIDED) != 0)
+        n = to_seen_side(n, portrait_dir(sight(pc.level).corner.x), m.glass.add == KEEPS_NORMAL);
     Kept o;
     o.color = float4(sqrt(saturate(color * lerp(.82, 1.18, v.color.b))), 1);
     o.shape = float4(n * .5 + .5, v.pos.z);

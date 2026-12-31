@@ -150,7 +150,7 @@ values = { grown = 0.7 }
 | `at`, `size` | Where the thing stands, and its scale |
 | `ray` | `true` in reflections and bounced light |
 | `rubber`, `dry` | Only on [a race track](#on-a-race-track), 0 elsewhere |
-| `back` | `true` on the back of a surface with `two_sided`: the lining of a coat, the underside of a leaf. In reflections and bounced light always `false` |
+| `back` | `true` on the back of a surface with `two_sided`: the lining of a coat, the underside of a leaf. In reflections and bounced light always `false`, and with [`keep_normals`](materials.md#cards-whose-normals-point-up) too |
 | `p.pixel()` | Width of a pixel here in metres. Fade out patterns that are finer, they flicker |
 
 | Field of `s` | Meaning |

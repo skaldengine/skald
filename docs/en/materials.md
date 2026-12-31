@@ -522,6 +522,20 @@ sss = 0.6
 
 The colour comes from the leaf itself, a little stronger than on its front: green stays green and an autumn leaf stays orange. If a tree looks yellow against the sun, its texture or its `tint` is yellow. The sun and lamps follow the same value, and so do the pictures that stand for distant trees. What goes through is missing on the front, so a thin leaf is up to a quarter darker there. In rain a leaf with `sss` takes up less water than cloth or earth.
 
+### Cards whose normals point up
+
+Grass is often made of cards that stand upright while their normals point up, so that a lawn is lit like the ground below it. By itself the engine turns the normal of a card seen from behind. That is right for leaves, cloth and paper, but an upward normal then points into the ground, and half of the blades are dark in full sun. `keep_normals` leaves them as they are:
+
+```toml
+[lawn]
+a = { set = "lawn", uv = true }
+cutout = true
+keep_normals = true
+sss = 0.6
+```
+
+Both sides then get the same light, near and far, in mirrors too. With `sss` a blade still glows when a low sun or a lamp stands behind it. **Use it only when the normals were made by hand**: on leaves whose normals stand on the card it takes away the difference between the two sides. It needs `cutout` or `two_sided`.
+
 ## Car paint
 
 Paint is two surfaces on top of each other: a base coat with colour and metal flakes that shines softly, and above it a clear coat that mirrors sharply. An ordinary material has one roughness and cannot do both.
@@ -655,6 +669,8 @@ A picture without such a material pays nothing: the ray has a program of its own
 | The key `moss` or `wear` seems to belong to a layer | It stands below `[[x.layers]]`, so TOML puts it there | Keys of the material above the first `[[x.layers]]` |
 | Nothing climbs up on a thing | The ground is not `special = "terrain"`, or the thing is one of the exceptions above | `contact = 1` in its material |
 | Leaves glow against the sun, or do not | `sss` of the material with `cutout`: 0.1 to 0.2 for needles, 0.6 for leaves | [Light through leaves](#light-through-leaves) |
+| Half of the blades of grass are nearly black in the sun | Their normals point up, and those seen from behind are turned into the ground | [`keep_normals = true`](#cards-whose-normals-point-up) |
+| `Material 'x': keep_normals is for cards whose normals were made by hand, such as grass. …` | It stands without `cutout` or `two_sided`, or beside something that replaces the surface | Only on plain cards |
 | `wear` does nothing | Cloth, paint, `cutout`, `fur` and every `special` never wear | Layers |
 | Bricks run upwards | The layer uses UVs that lie that way | Without `uv` the engine lays them level |
 | A thing with `relief` stays flat at its edges | Its normals are hard there, and at such places the surface stays where it is | Smooth normals, or `depth` |
