@@ -93,5 +93,5 @@ float3 own_ground(Work w, float3 world, uint id, inout Surf s) {
 }
 float3 own_safe(float3 n, float3 other) {
     float l = length(n);
-    return l > 1e-4 && l < 1e6 ? n / l : other;
+    return select(and(l > 1e-4, l < 1e6), n / max(l, 1e-4), other);
 }
