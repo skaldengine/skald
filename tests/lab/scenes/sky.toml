@@ -34,6 +34,10 @@ snow_line = 1180
 [weather.states.mist]
 base = "mist"
 bank = 0.030
+[weather.states.veil]           # nothing but high clouds, for the picture sky_veil
+base = "fair"
+clouds = 0
+cirrus = 0.5
 [weather.states.storm]
 base = "storm"
 lightning = 26

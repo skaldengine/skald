@@ -12,6 +12,7 @@ SHADERS = (
     "scripts/shader_numbers.py",
     "scripts/numbers/",
     "scripts/shader_normals.py",
+    "scripts/shader_veil.py",
     "scripts/setup.sh",
     ".github/workflows/fast.yml",
 )

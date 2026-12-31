@@ -6,6 +6,7 @@ import argparse, sys
 from shader_host import STEPS, numbers
 from shader_mirrors import mirrors
 from shader_normals import normals
+from shader_veil import veil
 
 COVERS = [f"{cover} in {place} surroundings" for cover in ("dirt", "film", "steel") for place in ("dark", "bright")]
 ROWS = ("houses without a gap", "a gap between two houses", "the end of the row", "houses behind the river")
@@ -292,6 +293,6 @@ def roofs():
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
     faults = paint() + water() + turf() + trees() + leaves() + cards() + sun() + road()
-    faults += mirrors() + mist() + shelter() + roofs() + normals() + trail()
+    faults += mirrors() + mist() + shelter() + roofs() + normals() + trail() + veil()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

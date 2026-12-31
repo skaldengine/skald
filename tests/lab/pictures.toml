@@ -667,6 +667,14 @@ target = [-4, 7.5, -60]
 fov = 60
 limit = 6
 [[picture]]
+name = "sky_veil"
+scene = "sky"
+at = 4
+eval = "world.sky.speed=0 world.sky.time=9.5 world.weather:set('veil',0)"
+cam = [7, 7.2, 31]
+target = [39.5, 45.8, 63.5]
+fov = 60
+[[picture]]
 name = "sky_storm"
 scene = "sky"
 at = 4
@@ -1214,3 +1222,9 @@ eval = "store.want = 'coin_rain'"
 cam = [1.6, 1, 2.6]
 target = [1, 0.4, 0]
 fov = 50
+
+# A car with red glass at its tail drives by a still window in low sun: no red stripes behind it
+[[picture]]
+name = "glass_trail"
+scene = "glass_trail"
+at = 2
