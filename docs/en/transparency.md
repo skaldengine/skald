@@ -184,6 +184,8 @@ Values to begin with, again from `lab`:
 | Smoke on a flat sheet | `opacity = 0.75, ragged = 0.85, scale = 0.38, flow = [0.02, 0.16, 0], soft = 0.35, fade = 0.9` |
 | Heat above a road or a chimney, on a flat sheet | `opacity = 0.9, add = true, ragged = 0.3, scale = 0.07, flow = [0, 0.35, 0], distort = 0.035, fade = 0.9` |
 
+Flat veils that lie in exactly the same plane are all drawn, so two glows with `add = true` add up where they overlap, and a veil may lie on a pane. Where they cover each other the engine moves them apart by about half a millimetre, more from far away, and the one that was made later comes to lie nearer to the camera. This goes for things of their own with a flat model. Two flat pieces inside one model, the sides of boxes and plants of a biome still need a few millimetres between them.
+
 With `add = true` and no `emissive` a veil only bends what is behind it. `rim` is what makes a ghost readable: seen straight on it is nearly gone, at the outline it is there.
 
 A figure that turns into a ghost and back:

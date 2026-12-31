@@ -1,4 +1,4 @@
-use super::{super::bend::Movable, Rays, See};
+use super::{super::bend::Movable, Rays, See, apart::Sheet};
 use crate::{
     I_TERRAIN, I_WIND,
     gpu_types::InstanceGpu,
@@ -50,9 +50,10 @@ pub struct Found {
     pub wants: Vec<(u32, u32, f32)>,
 }
 impl Found {
-    pub fn parts(&mut self, l: &Look, o: &One, own: &mut InstanceGpu) {
+    pub fn parts(&mut self, l: &Look, o: &One, own: &mut InstanceGpu, sheet: Option<Sheet>) {
         let m = &l.meshes[o.mesh as usize];
         let from = self.used.len();
+        let sizes = [self.own.size(), self.more.size()];
         let (used, wants) = (&mut self.used, &mut self.wants);
         let rough = l.rough * if o.see.flags & I_GLASS != 0 { FINE } else { o.see.rough };
         choose(m, &o.x, o.scale, l.eye, rough, &mut |p| used.push((o.mesh, p)), &mut |p, w| {
@@ -91,6 +92,10 @@ impl Found {
             self.rows.push(InstanceGpu { flags: own.flags | I_UNSEEN, rays: r.data.addr, rt_first, ..*own });
             self.more.movable.extend(moves.then(|| movable(self.more.all.len(), row)));
             self.more.put(&x, row, mask, r.blas.addr, &o.see, whole);
+        }
+        if let Some(s) = sheet {
+            self.own.lay(s, sizes[0]);
+            self.more.lay(s, sizes[1]);
         }
     }
     pub fn tidy(&mut self) {
