@@ -109,6 +109,14 @@ impl Code {
     pub fn of(&self, id: u32) -> (u32, &[u32]) {
         self.at.get(&id).map_or((0, &[]), |i| self.line(*i))
     }
+    pub fn opens_a_moved_cast(&self) -> bool {
+        let moves = |kind| matches!(kind, op::PTR_CHAIN | op::PTR_CHAIN_INSIDE);
+        let steps = |kind| moves(kind) || matches!(kind, op::CHAIN | op::CHAIN_INSIDE);
+        self.starts.iter().map(|i| self.line(*i)).filter(|l| steps(l.0)).any(|(_, w)| {
+            let (kind, from) = self.of(w[2]);
+            kind == op::BITCAST && moves(self.of(from[2]).0)
+        })
+    }
     pub fn constant(&self, id: u32) -> Option<u32> {
         let (kind, w) = self.of(id);
         (kind == op::CONSTANT).then(|| w[2])
@@ -167,4 +175,21 @@ fn made(kind: u32) -> Option<usize> {
         op::STORE | 63 | op::DECORATE | op::MEMBER_DECORATE | 0..=8 | 14..=17 | 56 | 246..=255 | 224 | 225 | 99 => None,
         _ => Some(2),
     }
+}
+
+#[test]
+fn a_moved_pointer_that_is_cast_and_opened_is_found() {
+    let found = |lines: &[&[u32]]| {
+        let mut words = vec![0; 5];
+        lines.iter().for_each(|l| words.extend([(l.len() as u32) << 16 | l[0]].iter().chain(&l[1..])));
+        Code::new(words).opens_a_moved_cast()
+    };
+    let (moved, loaded, cast) = ([op::PTR_CHAIN, 1, 2, 9, 9], [op::LOAD, 1, 2, 9], [op::BITCAST, 1, 3, 2]);
+    let field = |of| [op::CHAIN, 1, 5, of, 9];
+    assert!(found(&[&moved, &cast, &field(3)]));
+    assert!(found(&[&moved, &cast, &[op::PTR_CHAIN, 1, 5, 3, 9]]));
+    assert!(!found(&[&moved, &field(2)]), "nothing is cast");
+    assert!(!found(&[&loaded, &cast, &field(3)]), "nothing is moved");
+    assert!(!found(&[&moved, &cast, &[op::LOAD, 1, 5, 3]]), "it is read as a whole");
+    assert!(!found(&[&moved, &cast, &[op::PHI, 1, 4, 3, 8, 7, 6], &field(4)]), "one of two pointers");
 }

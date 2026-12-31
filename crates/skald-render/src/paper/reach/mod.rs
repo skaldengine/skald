@@ -22,6 +22,7 @@ const MADE: u32 = 1;
 
 pub(super) struct Shader {
     pub name: String,
+    pub is_deadly: bool,
     all: Vec<Reach>,
 }
 impl Shader {
@@ -33,7 +34,8 @@ impl Shader {
         let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
         let new = || {
             let c = Code::new(words.to_vec());
-            Arc::new(Self { name: c.entry(), all: trace::reach(&c).into_iter().collect() })
+            let is_deadly = c.opens_a_moved_cast();
+            Arc::new(Self { name: c.entry(), is_deadly, all: trace::reach(&c).into_iter().collect() })
         };
         Some(known.entry(words.to_vec()).or_insert_with(new).clone())
     }

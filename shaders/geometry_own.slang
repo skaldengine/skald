@@ -62,6 +62,9 @@ uint own_key(uint2 px) {
 Queue* own_queue(uint list) {
     return list == LEAN ? (Queue*)(pc.w->own_px + pc.size.x * pc.size.y * 2) : &pc.w->l->q[Q_OWN + list];
 }
+uint own_count(uint list) {
+    return BARE ? pc.w->own_px[pc.size.x * pc.size.y * 2 + 3] : own_queue(list)->n;
+}
 uint own_place(uint k, uint list) {
     uint most = pc.size.x * pc.size.y;
     return list == LARGE ? most - 1 - k : list == LEAN ? most + k : k;
@@ -96,7 +99,7 @@ void own_gather(uint3 id: SV_DispatchThreadID, uint t: SV_GroupIndex) {
 }
 void own_pixel(uint3 g, uint t) {
     uint k = queue_index(g) * 64 + t, list = BARE ? LEAN : RICH ? LARGE : 0;
-    if (k >= own_queue(list)->n) return;
+    if (k >= own_count(list)) return;
     uint p = pc.w->own_px[own_place(k, list)];
     pixel(uint3(p & 0xffff, p >> 16, 0));
 }

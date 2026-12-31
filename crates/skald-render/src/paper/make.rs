@@ -57,6 +57,10 @@ pub(super) unsafe extern "system" fn module(
     let text = || String::from_utf8_lossy(&bytemuck::cast_slice(words)[4..]).trim_end_matches('\0').to_string();
     let mut s = state();
     s.modules.insert(id, real.as_ref().map_or_else(text, |r| r.name.clone()));
+    if let Some(r) = real.as_ref().filter(|r| r.is_deadly) {
+        let why = "moves a pointer, casts it and then reads a field, which kills the compiler of Intel's driver";
+        s.fault(vk::CommandBuffer::null(), format!("{} {why}. Read the array itself, see drivers.md", r.name));
+    }
     real.into_iter().for_each(|r| drop(s.read.insert(id, r)));
     unsafe { *out = vk::ShaderModule::from_raw(id) };
     vk::Result::SUCCESS
