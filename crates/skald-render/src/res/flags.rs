@@ -74,6 +74,12 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         "Material '{name}': sticker keeps a thin part in front of the surface behind it. It goes together neither \
          with relief nor with glass or veil"
     );
+    let odd = d.glass.is_some() || d.veil.is_some() || d.groom.is_some() || relief(d) > 0.0;
+    ensure!(
+        d.mirror_reach == 0.0 || (1.0..=20000.0).contains(&d.mirror_reach) && !odd,
+        "Material '{name}': mirror_reach is how far a smooth surface mirrors, in metres from 1 to 20000. It goes \
+         together neither with glass, veil, groom nor with relief"
+    );
     let mut flags = 0;
     for (on, f) in [
         (d.a.uv, UV_A),
@@ -194,6 +200,16 @@ mod tests {
     fn only_a_surface_that_asks_for_it_keeps_its_size_in_metres() {
         let of = |metres| flags("wall", &MaterialDesc { metres, ..Default::default() }).unwrap() & METRES;
         assert_eq!([of(false), of(true)], [0, METRES]);
+    }
+    #[test]
+    fn a_mirror_that_sees_far_is_solid_and_flat() {
+        let plain = MaterialDesc { mirror_reach: 800.0, ..Default::default() };
+        assert!(flags("mirror", &plain).is_ok());
+        let raised = MaterialDesc { a: LayerDesc { relief: 0.02, ..Default::default() }, ..plain.clone() };
+        let clear = MaterialDesc { glass: Some(Default::default()), ..plain.clone() };
+        for d in [raised, clear, MaterialDesc { mirror_reach: -1.0, ..plain }] {
+            assert!(flags("mirror", &d).unwrap_err().to_string().starts_with("Material 'mirror': mirror_reach is"));
+        }
     }
     #[test]
     fn a_sticker_is_neither_glass_nor_made_of_relief() {

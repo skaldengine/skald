@@ -824,6 +824,7 @@ snow = 0.0
 | `two_sided` | false | For thin sheets such as leaves and flags |
 | `cutout` | false | The picture `<set>_alpha.png` cuts out the shape, white stays and black is a hole: leaves, grass, ferns, wire mesh. With `sss` light shines through. `skald import` sets it. |
 | `sticker` | false | A thin part that lies close above another surface: a badge, a strip, a seam. It stays in front of what is behind it and does not get lost far away, see [Parts close above a surface](materials.md#parts-close-above-a-surface) |
+| `mirror_reach` | 0 | How far a sharp mirror sees, in metres up to 20000, for example 1000 for the mirror of a car. 0 = as far as the setting for reflections says, 40 to 160 m, and with less detail. See [Mirrors that see far](materials.md#mirrors-that-see-far) |
 | `cloth` | false | Soft sheen at grazing angles |
 | `fabric` | – | Values of [fabric](materials.md#fabric): threads, fuzz, hanging folds. Includes `cloth`, needs no textures |
 | `burns` | – | Values of [fire](materials.md#fire): it catches fire, passes it on and turns black. `burns = {}` = like wood |

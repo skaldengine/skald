@@ -8,7 +8,7 @@ use std::{collections::BTreeMap, sync::Arc};
 #[derive(Default)]
 pub(super) struct Rich {
     at: Option<(u32, u64)>,
-    meshes: Vec<[bool; 2]>,
+    meshes: Vec<[bool; 3]>,
 }
 const LARGE: u32 = flags::PAINT | flags::FABRIC | flags::GROOM;
 pub(super) fn needs(m: &MaterialGpu) -> bool {
@@ -29,6 +29,9 @@ fn is_fine(m: &MaterialGpu) -> bool {
     let road = flags::ROAD | flags::SECOND;
     m.flags & (flags::GLASS | OWN) == 0 && (m.ends > 0.0 || m.flags & road == road && m.paint.coat > 0.0)
 }
+pub(super) fn sees_far(m: &MaterialGpu) -> bool {
+    m.flags & (flags::GLASS | flags::GROOM) == 0 && m.glass.thick > 0.0
+}
 fn deep(m: &MaterialGpu) -> bool {
     let on = |l: &LayerGpu, uv: u32| l.pom > 0.0 && m.flags & uv == 0;
     m.flags & flags::TERRAIN == 0 && (on(&m.a, flags::UV_A) || m.flags & flags::SECOND != 0 && on(&m.b, flags::UV_B))
@@ -43,10 +46,13 @@ impl Resources {
     pub(crate) fn is_fine(&mut self, things: &[Instance], v: &View) -> bool {
         self.fine && self.shows(1, things, v)
     }
+    pub(crate) fn mirrors_far(&mut self, things: &[Instance], v: &View) -> bool {
+        self.mirrors && self.shows(2, things, v)
+    }
     fn shows(&mut self, what: usize, things: &[Instance], v: &View) -> bool {
         let at = Some((self.looks, self.moves));
         if self.wearers.at != at {
-            let of = |names: &[String]| [0, 1].map(|k| names.iter().any(|n| self.wants(k, n)));
+            let of = |names: &[String]| [0, 1, 2].map(|k| names.iter().any(|n| self.wants(k, n)));
             let meshes = self.meshes.iter().map(|m| of(&m.material_names)).collect();
             self.wearers = Rich { at, meshes };
         }
@@ -73,7 +79,7 @@ impl Resources {
             || painted(things).iter().any(|i| one(i.mesh, &i.paint))
     }
     fn wants(&self, what: usize, name: &str) -> bool {
-        self.material_ids.get(name).is_some_and(|i| [needs, is_fine][what](&self.materials[*i as usize]))
+        self.material_ids.get(name).is_some_and(|i| [needs, is_fine, sees_far][what](&self.materials[*i as usize]))
     }
 }
 

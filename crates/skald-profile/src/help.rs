@@ -62,6 +62,8 @@ pub fn pass(name: &str) -> &'static str {
         lamps()
     } else if is(&["light (rt)", "light", "world (rt)"]) {
         "Too many shadows and rays: set rt = false on small plants and things, and give lamps a smaller range"
+    } else if is(&["far mirrors"]) {
+        "A smaller mirror in view, a shorter mirror_reach, or the key only on real mirrors"
     } else if is(&["geometry", "select", "recheck"]) {
         "Fewer or simpler models in view: lower count or far in [[scatter]], and use coarser models for leaves and grass"
     } else if is(&["characters", "skin"]) {

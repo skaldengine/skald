@@ -253,6 +253,7 @@ These are the passes in order. The names in the first column are the ones `skald
 | `lamps` | Sorts the lamps into a grid around the camera and picks one for every pixel |
 | `light (rt)` | Traces sun shadow, one lamp, one indirect ray and one reflection ray per pixel |
 | `denoise` | Denoises the lighting over time and space |
+| `far mirrors (rt)` | Only while a thing with [`mirror_reach`](materials.md#mirrors-that-see-far) is in the scene. Traces the reflection of its pixels anew, further and as sharp as the picture |
 | `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Every cell sends one ray to the sun and one to a lamp. Mist is added here. Cells behind walls are skipped. |
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
@@ -556,7 +557,7 @@ There are no shadow maps and no reflection probes. The only screen-space effect 
 - one ray towards a random point on the sun's (or moon's) disc, up to 300 m, for soft shadows
 - one ray towards one [lamp](lights.md), chosen as described below
 - one ray in a random direction, up to 60 m, for indirect light
-- one ray for reflections, up to 80 m, on surfaces with a roughness below 0.62
+- one ray for reflections, up to 80 m (`reflection_reach` of the quality), on surfaces with a roughness below 0.62
 
 Where a ray hits something that was visible in the last frame, that frame's finished colour is reused, without looking up the mesh or the material. Light bounces further with every frame at the cost of a single ray. Other hit points read the [remembered light](#remembered-light), except in sharp mirrors, where they are lit on the spot by the sun and one lamp, so that shadows keep their edges.
 

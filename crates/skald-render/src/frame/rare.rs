@@ -13,6 +13,7 @@ pub struct Rare {
     pub rich: bool,
     pub own_rich: bool,
     pub fine: bool,
+    pub mirror: bool,
     pub clear: bool,
     pub water: bool,
     pub hair: bool,
@@ -26,19 +27,21 @@ impl Rare {
             rich: any(MaterialDesc::may_be_rich),
             own_rich: any(MaterialDesc::may_be_own_rich),
             fine: any(MaterialDesc::may_be_fine),
+            mirror: any(|d| d.mirror_reach > 0.0),
             clear: any(|d| d.glass.is_some() || d.veil.is_some()),
             hair: any(|d| d.groom.is_some()),
             ..Self::default()
         }
     }
     fn since(self, old: Self) -> String {
-        let all = |r: Self| [r.decals, r.contact, r.rich, r.own_rich, r.fine, r.clear, r.water];
+        let all = |r: Self| [r.decals, r.contact, r.rich, r.own_rich, r.fine, r.mirror, r.clear, r.water];
         let words = [
             "decals",
             "[env.contact]",
             "layered materials",
             "shaders of the game on layered materials",
             "a road or layers that end",
+            "a mirror that sees far",
             "glass",
             "water",
         ];
@@ -57,6 +60,7 @@ impl Passes {
         let mut all: Vec<Pipe> = vec![];
         let Some(p) = &self.rays else { return all.into_iter() };
         all.extend(p.geometry.rare(marked, r.rich, r.fine));
+        all.extend(Some(p.far_mirror.pipe()).filter(|_| r.mirror));
         all.extend(p.lighting.rare().filter(|_| r.decals || r.clear));
         all.extend(self.glass.rare().into_iter().filter(|_| r.clear));
         all.extend(self.water.rare().filter(|_| r.water));
@@ -92,6 +96,7 @@ impl Renderer {
             rich: res.rich,
             own_rich: res.own_rich,
             fine: res.fine,
+            mirror: res.mirrors && self.quality.gi,
             clear: self.t.as_ref().is_some_and(|t| t.glass.is_some()),
             water: self.passes.water.is_wet(),
             ..Rare::default()
@@ -127,6 +132,8 @@ fn materials_tell_what_a_game_can_show() {
     let layer = |far: &str| of(&format!(r#"{{"a": {{"set": "wall"}}, "layers": [{{"a": {{"set": "moss"}}{far}}}]}}"#));
     assert!(layer(r#", "far": 30"#).fine && !layer("").fine && layer("").rich);
     assert!(of(r#"{"a": {"set": "coat"}, "groom": {}}"#).hair);
+    let mirror = |far: &str| of(&format!(r#"{{"a": {{"set": "", "rough": 0.02}}{far}}}"#)).mirror;
+    assert!(mirror(r#", "mirror_reach": 800"#) && !mirror(""));
 }
 #[test]
 fn a_late_program_names_what_is_new_in_the_picture() {

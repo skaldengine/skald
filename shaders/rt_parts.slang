@@ -22,7 +22,11 @@ struct Push {
     uint2* visible;
     uint depth, normal, material, albedo, vis, prev_hdr, prev_depth, out_diff, out_spec, out_sun, quality;
     uint plain;
+#ifdef FAR_MIRROR
+    uint motion, clusters;
+#else
     uint motion, hist_sun;
+#endif
 };
 [[vk::push_constant]] Push pc;
 
@@ -129,7 +133,7 @@ float3 seen(Frame* f, float3 o, float3 d, float reach, float cone, float own, in
     if (SEEN) c = cleared(f, h.pos, c);
     if (h.sky) c = sky_map(f, d, 1);
     t = h.t;
-    if (f->bounces >= 2 && FRESH) {
+    if (!STEADY && f->bounces >= 2 && FRESH) {
         float3 e = cosine_dir(h.n, float2(rnd(r), rnd(r)));
         Hit g = trace(f, h.pos + h.n * (.004 + h.t * .001), e, reach * .5, .2);
         c = max(c + (shade(f, g, e, r, 0) - guess(f, h)) * lerp(h.albedo, h.albedo * .6, h.metal), 0);
@@ -156,12 +160,18 @@ float4 indirect_ray(Frame* f, Lit s, float2 u, float reach, inout uint r) {
     return float4(limit(c, f, 12) * k, t);
 }
 float3 mirror_ray(Frame* f, Lit s, uint2 px, uint nr, float reach, inout uint r) {
+#ifdef FAR_MIRROR
+    float3 d = reflect(-s.v, s.n);
+#define CONE 1 / f->lod_px + 2 * sq(s.mt.x)
+#else
     float2 u = blue2(f, px + nr * 29, 3);
     float3 d = glossy_dir(s, s.a, u);
+#define CONE .003 + s.mt.x * .15
+#endif
     if (dot(d, s.ng) < 0) d = reflect(d, s.ng);
     bool sky;
     float way, own = 1 - smoothstep(.015, .10, s.a);
-    float3 e, c = seen(f, s.o, d, reach, .003 + s.mt.x * .15, own, r, way, sky, true, s.mt.x < .25);
+    float3 e, c = seen(f, s.o, d, reach, CONE, own, r, way, sky, true, s.mt.x < .25);
     Light l;
     if (f->lamps->shown_n > 0 && lamp_seen(f, s.o, d, way, e, l)) {
         c = e * (1 - gloss_share(l, s.a, true));

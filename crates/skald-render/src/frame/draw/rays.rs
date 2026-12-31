@@ -33,6 +33,7 @@ impl RayPasses {
         if !self.reference.record(cmd, x, g) {
             self.denoise.record(cmd, x, g, w.quality.denoise, was);
         }
+        self.far_mirror.record(cmd, x, g, visible, &p.glass);
         self.hair.shade(cmd, x, g);
         self.skin.record(cmd, x, g);
         p.glass.tint(cmd, x, g);
