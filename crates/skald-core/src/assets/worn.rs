@@ -39,7 +39,10 @@ impl Assets {
         let (mut next, mut seen) = (vec![scene.to_string()], BTreeSet::from([scene.to_string()]));
         while let Some(s) = next.pop() {
             let d = self.scene_with(&s, if s == scene { more } else { &[] })?;
-            out.shaders.append(&mut self.shaders_in(&d, &mats, cooked).await?);
+            for (shader, ground) in self.shaders_in(&d, &mats, cooked).await? {
+                let all = if ground { &mut out.grounds } else { &mut out.shaders };
+                all.insert(shader);
+            }
             next.extend(d.zone.iter().map(|z| z.scene.clone()).filter(|z| seen.insert(z.clone())));
         }
         out.alone = self.solid_scenes().iter().all(|s| seen.contains(s));
@@ -50,7 +53,7 @@ impl Assets {
         d: &SceneDesc,
         mats: &[(String, MaterialDesc)],
         cooked: bool,
-    ) -> Result<BTreeSet<String>> {
+    ) -> Result<BTreeSet<(String, bool)>> {
         let Named { models, mut used, bare } = self.named(d, mats).await?;
         if cooked {
             let new = models.iter().find(|m| !self.models.contains_key(*m) && !self.cook.mesh_files(m).1.exists());
@@ -62,7 +65,8 @@ impl Assets {
             used.extend(all.into_iter().filter(|n| !hidden.is_some_and(|h| h.contains(n))));
         }
         rest().await;
-        Ok(mats.iter().filter(|m| used.contains(&m.0)).filter_map(|m| m.1.shader.clone()).collect())
+        let used = mats.iter().filter(|m| used.contains(&m.0));
+        Ok(used.filter_map(|m| Some((m.1.shader.clone()?, m.1.ground))).collect())
     }
 }
 

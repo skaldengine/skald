@@ -12,9 +12,9 @@ use anyhow::Result;
 use check::check;
 use game::game;
 use skald_gpu::Own;
-pub(crate) use steps::STEPS;
-pub(super) use steps::few;
-use steps::{head, resolve};
+pub(crate) use steps::{LAND_STEPS, STEPS};
+pub(super) use steps::{few, few_grounds};
+use steps::{head, land, resolve};
 
 const GAME: &str = Part::All.file();
 const LAND: &str = "land.slang";
@@ -118,13 +118,7 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
 }
 fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) {
     own.made.insert("own_resolve.slang".into(), twin("geometry.slang") + &resolve());
-    let land = [("resolve_land_own", false), ("resolve_land_own_stuck", true)].map(|(name, on)| {
-        format!(
-            "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid {name}(uint3 id: SV_DispatchThreadID) {{\n    STUCK = \
-             {on};\n    land_pixel(id);\n}}\n"
-        )
-    });
-    own.made.insert("own_land.slang".into(), twin(LAND) + &land.concat());
+    own.made.insert("own_land.slang".into(), twin(LAND) + &land());
     if cut {
         own.made.insert("own_draw.slang".into(), twin("geometry.slang"));
         for e in DRAW {

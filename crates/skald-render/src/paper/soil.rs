@@ -1,0 +1,85 @@
+use super::{
+    Host, real_shaders,
+    stage::{Stage, materials, paint},
+    worn::until,
+};
+use crate::{Dressed, GroundLook, LandLook, MaterialDesc, On, ShaderFile, Worn};
+use anyhow::{Context, Result, ensure};
+use skald_gpu::ShaderPaths;
+use std::sync::Arc;
+
+const NAMES: [&str; 3] = ["loam", "shale", "turf"];
+const TEXT: &str = "#pragma rays plain\nvoid surface(inout Surface s, Point p, Values v) { s.color.r = 1; }\n";
+const WHOLE: &str = "own_land.slang";
+const STEP: &str = "resolve_land_own";
+
+fn worn(ground: &str) -> Worn {
+    Worn { grounds: [ground.to_string()].into(), ..Default::default() }
+}
+fn set_out(paths: ShaderPaths, first: Option<Worn>) -> Result<Stage> {
+    let mut s = Stage::real(Host::Strong, paths)?;
+    s.r.worn = first;
+    let on = On { land: true, ..On::NONE };
+    let file = |n: &str| ShaderFile { name: n.into(), path: n.into(), label: n.into(), text: Some(TEXT.into()), on };
+    s.r.ready_for(NAMES.map(file).into(), false, false)?;
+    let own = |n: &str| MaterialDesc { shader: Some(n.into()), ground: true, ..paint([0.5; 3], 0.8) };
+    let own = NAMES.map(|n| (n.to_string(), own(n)));
+    let all: Vec<_> = materials().into_iter().filter(|m| m.1.decal.is_none()).chain(own).collect();
+    s.r.res.set_materials(&all)?;
+    s.scenery()?;
+    lie(&mut s, "loam");
+    Ok(s)
+}
+fn lie(s: &mut Stage, material: &str) {
+    let ground = GroundLook { material: material.into(), sides: false, blend: 0.2, wet: 0.0 };
+    s.view().land = Some(Arc::new(LandLook { grounds: vec![ground], ..Default::default() }));
+}
+fn dress(s: &mut Stage, ground: &str) -> Result<()> {
+    let (shelf, paths) = s.r.wardrobe().context("the game has no shaders")?;
+    s.r.wear(Dressed::new(shelf, worn(ground), &paths)?)
+}
+fn shown(s: &mut Stage) -> Result<&'static str> {
+    s.frames(1)?;
+    ensure!(s.does(STEP) == 1, "the ground lies there without its shader");
+    let steps = s.r.passes.rays.as_ref().and_then(|r| r.geometry.land_own);
+    let steps = steps.context("there are no steps for the ground of a land")?;
+    Ok(s.r.pipelines.desc(steps.shown[0]).file)
+}
+
+#[test]
+fn another_land_brings_its_own_program_and_the_large_one_draws_until_then() -> Result<()> {
+    let Some(paths) = real_shaders() else { return Ok(()) };
+    let mut s = set_out(paths, Some(worn("loam")))?;
+    s.r.gentle = true;
+    let first = shown(&mut s)?;
+    ensure!(first != WHOLE, "its own program is enough for the first picture");
+    s.r.live = true;
+    dress(&mut s, "shale")?;
+    ensure!(!s.r.is_dressed(false)?, "neither its own program nor the large one is made");
+    ensure!(shown(&mut s)? == first, "the land before is still there");
+    until(&mut s, "the program of the second land never came", |s| s.r.is_dressed(false))?;
+    lie(&mut s, "shale");
+    ensure!(shown(&mut s)? != first);
+    until(&mut s, "the large program was never prepared", |s| shown(s).map(|_| !s.r.pipelines.has_beside()))?;
+    let second = shown(&mut s)?;
+    ensure!(second != WHOLE && second != first, "{second}");
+    dress(&mut s, "turf")?;
+    ensure!(s.r.is_dressed(false)?, "the large one is there");
+    lie(&mut s, "turf");
+    ensure!(shown(&mut s)? == WHOLE && s.r.pipelines.has_beside());
+    until(&mut s, "the program of the third land never came", |s| Ok(shown(s)? != WHOLE))?;
+    s.right()
+}
+#[test]
+fn a_measured_picture_waits_for_the_program_of_its_land() -> Result<()> {
+    let Some(paths) = real_shaders() else { return Ok(()) };
+    let mut s = set_out(paths, None)?;
+    ensure!(shown(&mut s)? == WHOLE, "nobody knows yet what the scene wears");
+    dress(&mut s, "loam")?;
+    ensure!(s.r.is_dressed(true)?);
+    let small = shown(&mut s)?;
+    let m = s.r.making();
+    ensure!(small != WHOLE && m.draws.contains(&format!("{small} [{STEP}]")), "{m:?}");
+    ensure!(m.begun.is_empty() && m.in_line.is_empty() && !s.r.draws_with_more(), "{m:?}");
+    s.right()
+}

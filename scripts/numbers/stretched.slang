@@ -71,18 +71,20 @@ float pasted(float3x3 t, float3 s, float3 p, bool wide) {
     o.m0 = float4(mul(d[0], t) * s, dot(d[0], low));
     o.m1 = float4(mul(d[1], t) * s, dot(d[1], low));
     o.m2 = float4(mul(d[2], t) * s, dot(d[2], low));
+    float3 across = across_of(o), size = across * .25;
     if (wide) o = in_world(o, on.i->m0, on.i->m1, on.i->m2);
-    under_ray(view(on.f), on.i, !wide, o, at, n, .01);
+    under_ray(view(on.f), on.i, !wide, o, across, at, n, .01);
     on.f->own = (float4*)(on.i + 8);
     on.f->own[0] = 1;
     Surf a = {};
     float3 glow = 0;
     float share = 1;
-    float3 there = wide ? at : p;
-    own_dab(on.f, o, UNDER, xform(o.m0, o.m1, o.m2, there), wide ? n : p, UNDER.wx, UNDER.wy, a, glow, share);
+    float3 there = wide ? at : p, dx = wide ? UNDER.wx : mul(UNDER.wx, t) / s;
+    float3 dy = wide ? UNDER.wy : mul(UNDER.wy, t) / s;
+    own_dab(on.f, o, UNDER, xform(o.m0, o.m1, o.m2, there), wide ? n : p, dx, dy, a, glow, share);
     float bad = off(GOT.tangent, r[0]) + off(GOT.across, -r[1]) + off(GOT.rest, mul(r, n)) + off(GOT.normal, n);
-    if (wide) bad += length(GOT.local - mul(r, at)) + length(GOT.at) + off(GOT.dlx * 100, mul(r, UNDER.wx) * 100);
-    return bad;
+    bad += off(GOT.local, mul(r, at) / size) + off(GOT.at, 0);
+    return bad + off(GOT.dlx * 100, mul(r, UNDER.wx) / size * 100) + off(GOT.dly * 100, mul(r, UNDER.wy) / size * 100);
 }
 float beside(float3 p) {
     own::Point a = own_begin(on.f, on.i, xform(on.i->m0, on.i->m1, on.i->m2, p));
@@ -97,7 +99,7 @@ void numbers(uint3 id: SV_DispatchThreadID) {
     float turn = id.y * .0628, high = id.y * .02 - 1;
     float3 p = float3(cos(turn * 3) * sqrt(1 - high * high), high, sin(turn * 3) * sqrt(1 - high * high));
     float3x3 t = id.x == 0 ? float3x3(1, 0, 0, 0, 1, 0, 0, 0, 1) : turned_by(turn, .6);
-    float3 s = id.x < 2 ? float3(3, 1, 1) : id.x == 2 ? float3(10, .2, 6) : float3(1.7);
+    float3 s = id.x < 2 ? float3(3, 1, 1) : id.x == 2 ? float3(10, .2, 6) : id.x == 3 ? float3(1.7) : float3(1);
     place(t, s, id.x < 3);
     float2 o = 0;
     if (id.x < 2) {

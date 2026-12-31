@@ -18,7 +18,11 @@ pub(super) fn needs_own(m: &MaterialGpu) -> bool {
     m.flags & (flags::GLASS | OWN) == OWN && large(m)
 }
 pub(crate) fn is_bare(m: &MaterialGpu) -> bool {
-    let kinds = 32 | 64 | 256 | 512 | 2048 | flags::TERRAIN | flags::ROAD | flags::FLESH | flags::EYE | flags::HAIR;
+    m.flags & flags::BARE != 0
+}
+fn wants_least(m: &MaterialGpu, reads_road: bool) -> bool {
+    let road = if reads_road { 0 } else { flags::ROAD };
+    let kinds = 32 | 64 | 256 | 512 | 2048 | flags::TERRAIN | road | flags::FLESH | flags::EYE | flags::HAIR;
     let more = kinds | flags::GLASS | flags::SECOND | flags::FUR | flags::CUTOUT;
     m.flags & (more | OWN | flags::PLAIN) == OWN | flags::PLAIN
         && [m.wear, m.folds, m.moss, m.pane, m.relief].iter().all(|k| *k <= 0.0)
@@ -26,9 +30,10 @@ pub(crate) fn is_bare(m: &MaterialGpu) -> bool {
 fn large(m: &MaterialGpu) -> bool {
     m.stack_n > 0 || m.flags & LARGE != 0 || deep(m) || pored(m)
 }
-pub(super) fn mark(m: &mut MaterialGpu) {
+pub(super) fn mark(m: &mut MaterialGpu, reads_road: bool) {
     m.flags &= !(flags::RICH | flags::BARE);
-    m.flags |= if needs(m) || needs_own(m) { flags::RICH } else { 0 } | if is_bare(m) { flags::BARE } else { 0 };
+    m.flags |= if needs(m) || needs_own(m) { flags::RICH } else { 0 };
+    m.flags |= if wants_least(m, reads_road) { flags::BARE } else { 0 };
     let bare = MaterialGpu { stack_n: 0, ..*m };
     m.ends = if needs(&bare) || needs_own(&bare) { 0.0 } else { m.ends };
 }
@@ -106,14 +111,14 @@ mod tests {
     #[test]
     fn the_shader_learns_which_pixels_are_whose() {
         let mut m = MaterialGpu { flags: flags::FABRIC, ..MaterialGpu::zeroed() };
-        mark(&mut m);
+        mark(&mut m, false);
         assert_eq!(m.flags, flags::FABRIC | flags::RICH);
         m.flags = flags::RICH;
-        mark(&mut m);
+        mark(&mut m, false);
         assert_eq!(m.flags, 0);
         for (all, rich) in [(OWN | flags::PAINT, true), (OWN | flags::PLAIN, false)] {
             m.flags = all;
-            mark(&mut m);
+            mark(&mut m, false);
             assert_eq!(m.flags & flags::RICH != 0, rich, "{all}");
         }
     }
@@ -122,7 +127,7 @@ mod tests {
         let plain = MaterialGpu { flags: OWN | flags::PLAIN | flags::UV_A, ..MaterialGpu::zeroed() };
         let of = |m: MaterialGpu| {
             let mut m = m;
-            mark(&mut m);
+            mark(&mut m, false);
             m.flags & flags::BARE != 0
         };
         assert!(of(plain) && of(MaterialGpu { stack_n: 2, ends: 25.0, sss: 0.3, ..plain }));
@@ -140,10 +145,19 @@ mod tests {
         assert!(aged.into_iter().all(|m| !of(m)));
     }
     #[test]
+    fn a_road_needs_no_more_if_its_shader_draws_the_marks() {
+        let of = |more, reads_road| {
+            let mut m = MaterialGpu { flags: OWN | flags::PLAIN | flags::ROAD | more, ..MaterialGpu::zeroed() };
+            mark(&mut m, reads_road);
+            is_bare(&m)
+        };
+        assert!(of(0, true) && !of(0, false) && !of(flags::SECOND, true));
+    }
+    #[test]
     fn only_a_material_that_is_plain_without_its_layers_ends_with_them() {
         let of = |flags| {
             let mut m = MaterialGpu { flags, stack_n: 2, ends: 25.0, ..MaterialGpu::zeroed() };
-            mark(&mut m);
+            mark(&mut m, false);
             (m.flags & flags::RICH != 0, m.ends)
         };
         assert_eq!([of(0), of(OWN), of(OWN | flags::PLAIN)], [(true, 25.0); 3]);
@@ -154,7 +168,7 @@ mod tests {
         let of = |flags, coat, ends| {
             let mut m = MaterialGpu { flags, ends, stack_n: (ends > 0.0) as u32, ..MaterialGpu::zeroed() };
             m.paint.coat = coat;
-            mark(&mut m);
+            mark(&mut m, false);
             is_fine(&m)
         };
         let road = flags::ROAD | flags::SECOND;

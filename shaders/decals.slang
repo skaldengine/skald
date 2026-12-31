@@ -71,6 +71,9 @@ void stick(inout Work w, VOut v, Decal d, bool local) {
     Dab o;
     float3 dx = local ? w.lx : w.wx, dy = local ? w.ly : w.wy;
     float3 n = local ? normalize(v.rest) : dot(v.geo, w.view) < 0 ? -v.geo : v.geo, at = local ? v.local : v.world;
+#ifdef OWN_DECALS
+    float3 across = across_of(d);
+#endif
     if (local && (w.i.flags & I_STRETCHED) != 0) {
         d = in_world(d, w.i.m0, w.i.m1, w.i.m2);
         at = xform(w.i.m0, w.i.m1, w.i.m2, v.local);
@@ -82,7 +85,8 @@ void stick(inout Work w, VOut v, Decal d, bool local) {
 #ifdef OWN_DECALS
     if (d.own != 0) {
         Under u = { v.world, w.n, w.view, turned(w, v, normalize(d.m0.xyz), local),
-            turned(w, v, normalize(d.m1.xyz), local), w.wx, w.wy, w.dist, false };
+            turned(w, v, normalize(d.m1.xyz), local), across, metres_of(d, across, local, w.i.scale), w.wx, w.wy,
+            w.dist, false };
         UNDER = u;
     }
 #endif

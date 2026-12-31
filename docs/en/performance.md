@@ -106,6 +106,17 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 
 In a game with [shaders of its own](shaders.md), `programs` says which programs draw their surfaces: `draw` the ones at work, `being_made` and `in_line` the smaller ones this picture still waits for, `for_later` how many others are prepared beside the game. While something is being made or in line, a larger program draws the same picture and `gpu_ms` is too high. A line under `warnings` says so too, also in `skald state`. Measure again when it is gone. Without a window, `skald perf` first waits for the programs a player would see, which takes up to a minute after a shader has changed. With `--bench`, `larger_programs` says in how many frames that was the case, and `skald perf record` puts a `warning` into its answer.
 
+`larger` under `programs` names the materials in view whose shader [misses the smallest program](shaders.md#how-it-works-and-its-limits), those that cover most of the picture first, and everything that is to blame. It is a hint and no mistake: often the look needs it.
+
+| Reason | What helps if the look does not need it |
+|---|---|
+| `a.set`, `a.depth`, `a.relief`, `b`, `layers` | Leave out all of `a`, or write `set = ""` in it, and the others too. The shader can read its pictures itself |
+| `special`, `fabric`, `cloth`, `cutout`, `wear`, `folds`, `moss`, `pane` | Leave the key out. `special = "road"` is only named if the shader reads neither `p.rubber` nor `p.dry` |
+| `contact`, `snow` | `contact = 0` or `snow = 0` in the material. They only count where the scene has [`[env.contact]`](materials.md#contact-with-the-ground), or where snow lies or may fall |
+| `wind`, `the function move of the shader`, `bones`, `scars`, `dirt`, `a wet body`, `decals on the thing` | Comes from at least one thing in view and not from the material. The others stay cheap |
+
+Things hidden behind others are named too. What lies under a decal of the scene and plants of a landscape are not.
+
 `waves` and most of `water` cost next to nothing while no water lies in the view, or while hills, houses or a wood hide all of it.
 
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.

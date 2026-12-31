@@ -1,6 +1,9 @@
-use super::super::{
-    args::Args,
-    view::{note, view},
+use super::{
+    super::{
+        args::Args,
+        view::{note, view},
+    },
+    larger::larger,
 };
 use crate::{
     dev::Dev,
@@ -42,6 +45,10 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
         j["programs"] = json!({
             "draw": m.draws, "being_made": m.begun, "in_line": m.in_line, "for_later": m.later,
         });
+        let all = larger(s, &e);
+        if !all.is_empty() {
+            j["programs"]["larger"] = all.into();
+        }
     }
     let own = own_steps(s, &t);
     if !own.is_empty() {

@@ -15,6 +15,8 @@ mod fields;
 #[cfg(test)]
 mod games;
 #[cfg(test)]
+mod larger;
+#[cfg(test)]
 mod list;
 mod make;
 mod memory;
@@ -28,6 +30,8 @@ mod scenes;
 mod shapes;
 #[cfg(test)]
 mod ship;
+#[cfg(test)]
+mod soil;
 #[cfg(test)]
 mod stage;
 #[cfg_attr(not(test), allow(dead_code))]

@@ -10,6 +10,7 @@ use std::{
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct Worn {
     pub shaders: BTreeSet<String>,
+    pub grounds: BTreeSet<String>,
     pub alone: bool,
 }
 
@@ -28,11 +29,11 @@ impl Dressed {
 pub(crate) fn bit(nr: u32) -> u128 {
     1 << (nr - 1).min(u128::BITS - 1)
 }
-fn file_of(names: &[&str]) -> &'static str {
+fn file_of(kind: &str, names: &[&str]) -> &'static str {
     static KNOWN: Mutex<BTreeSet<&'static str>> = Mutex::new(BTreeSet::new());
     let mut h = DefaultHasher::new();
     names.hash(&mut h);
-    let name = format!("own_resolve_{:016x}.slang", h.finish());
+    let name = format!("{kind}_{:016x}.slang", h.finish());
     let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(n) = known.get(&*name) {
         return n;
@@ -44,34 +45,58 @@ fn file_of(names: &[&str]) -> &'static str {
 
 impl Shelf {
     pub(crate) fn wears(&self, worn: &Worn) -> bool {
-        self.shaders.iter().any(|s| s.is_solid() && worn.shaders.contains(&s.name))
+        self.shaders.iter().any(|s| s.is_solid() && (worn.shaders.contains(&s.name) || worn.grounds.contains(&s.name)))
     }
     pub(super) fn choose(&self, worn: &Worn) -> Option<(Self, Chosen)> {
         let has = |s: &OwnShader| worn.shaders.contains(&s.name);
-        let solid = || self.shaders.iter().filter(|s| s.is_solid());
+        let stands = |s: &OwnShader| s.is_solid() && (s.on.terrain || s.is_thing());
+        let solid = || self.shaders.iter().filter(|s| stands(s));
         if !self.wears(worn) || solid().all(|s| has(s) || s.does.decal) {
             return None;
         }
         let names: Vec<_> = solid().filter(|s| has(s) || s.does.decal).map(|s| s.name.as_str()).collect();
         let (mut few, mut knows) = (self.clone(), u128::MAX);
-        for (k, s) in few.shaders.iter_mut().enumerate().filter(|(_, s)| s.is_solid() && !has(s) && !s.does.decal) {
+        for (k, s) in few.shaders.iter_mut().enumerate().filter(|(_, s)| stands(s) && !has(s) && !s.does.decal) {
             s.on = On::NONE;
             knows &= !bit(k as u32 + 1);
         }
-        Some((few, Chosen { file: file_of(&names), knows }))
+        few.shaders.iter_mut().for_each(|s| s.on.land = false);
+        Some((few, Chosen { file: file_of("own_resolve", &names), knows }))
+    }
+    fn choose_ground(&self, worn: &Worn) -> Option<(Self, Chosen)> {
+        let lies = |s: &OwnShader| s.does.surface && s.on.land;
+        let has = |s: &OwnShader| worn.grounds.contains(&s.name);
+        let mut all = self.shaders.iter().filter(|s| lies(s));
+        if !all.clone().any(has) || all.all(has) {
+            return None;
+        }
+        let there = |s: &&OwnShader| if lies(s) { has(s) } else { s.does.decal };
+        let names: Vec<_> = self.shaders.iter().filter(there).map(|s| s.name.as_str()).collect();
+        let (mut few, mut knows) = (self.clone(), u128::MAX);
+        for (k, s) in few.shaders.iter_mut().enumerate().filter(|(_, s)| lies(s) && !has(s)) {
+            s.on.land = false;
+            knows &= !bit(k as u32 + 1);
+        }
+        Some((few, Chosen { file: file_of("own_land", &names), knows }))
     }
     pub(crate) fn own_for(&self, worn: Option<&Worn>, paths: &ShaderPaths) -> Result<Own> {
-        let whole = self.own()?;
-        let Some((few, chosen)) = worn.and_then(|w| self.choose(w)) else { return Ok(whole) };
-        let mut own = whole.clone();
-        text::few(&few, chosen.file, &mut own)?;
-        own.chosen = Some(chosen);
-        if !skald_files::finished() {
-            return Ok(own);
+        let mut own = self.own()?;
+        let Some(worn) = worn else { return Ok(own) };
+        let fits = |new: &Own, c: Chosen, steps: &[&str]| {
+            let there = || ShaderPaths { own: Arc::new(new.clone()), ..paths.clone() };
+            !skald_files::finished() || there().is_shipped(c.file, steps)
+        };
+        if let Some((few, c)) = self.choose(worn) {
+            let mut new = Own { chosen: Some(c), ..own.clone() };
+            text::few(&few, c.file, &mut new)?;
+            own = if fits(&new, c, &text::STEPS) { new } else { own };
         }
-        let there = ShaderPaths { own: Arc::new(own), ..paths.clone() };
-        let shipped = there.is_shipped(chosen.file, &text::STEPS);
-        Ok(if shipped { Arc::unwrap_or_clone(there.own) } else { whole })
+        if let Some((few, c)) = self.choose_ground(worn) {
+            let mut new = Own { ground: Some(c), ..own.clone() };
+            text::few_grounds(&few, c.file, &mut new)?;
+            own = if fits(&new, c, &text::LAND_STEPS) { new } else { own };
+        }
+        Ok(own)
     }
 }
 
@@ -97,7 +122,7 @@ mod tests {
         shelf(&[("bark", PLAIN), ("curb", PLAIN), ("flag", MOVES), ("moss", PLAIN), ("ice", SEEN), ("stain", STAIN)])
     }
     fn worn(names: &[&str]) -> Worn {
-        Worn { shaders: names.iter().map(|n| n.to_string()).collect(), alone: false }
+        Worn { shaders: names.iter().map(|n| n.to_string()).collect(), ..Default::default() }
     }
     fn paths() -> ShaderPaths {
         let [src, ready, spirv, driver, slangc] = Default::default();
@@ -161,6 +186,41 @@ mod tests {
         assert_eq!(own(&s, &["bark", "curb", "flag", "ice", "moss"]).chosen, None);
         assert_eq!(own(&s, &["sky"]).chosen, None);
         assert_eq!(s.own_for(None, &paths()).unwrap(), s.own().unwrap());
+    }
+    #[test]
+    fn a_land_gets_a_program_with_its_own_grounds_only() {
+        let on = |land| On { land, things: !land, ..On::NONE };
+        let all = [("ash", true), ("bark", false), ("curb", false), ("loam", true), ("rust", true)];
+        let file = |(name, land): (&str, bool)| {
+            let on = on(land);
+            let f = ShaderFile { name: name.into(), path: name.into(), label: name.into(), text: None, on };
+            (f, PLAIN.to_string())
+        };
+        let stain =
+            ShaderFile { name: "stain".into(), path: "stain".into(), label: "stain".into(), text: None, on: On::NONE };
+        let s = Shelf::read(all.into_iter().map(file).chain([(stain, STAIN.to_string())]).collect());
+        let with = |things: &[&str], names: &[&str]| {
+            let [shaders, grounds] = [things, names].map(|n| n.iter().map(|n| n.to_string()).collect());
+            s.own_for(Some(&Worn { shaders, grounds, alone: false }), &paths()).unwrap()
+        };
+        let of = |names: &[&str]| with(&["bark", "curb"], names);
+        let whole = s.own().unwrap();
+        assert_eq!(of(&["ash", "loam", "rust"]), whole, "one land with everything needs no second program");
+        assert_eq!(of(&[]), whole);
+        let mut o = of(&["loam"]);
+        let Chosen { file, knows } = o.ground.take().unwrap();
+        let name = |n: &str| s.find(n).unwrap().0;
+        assert_eq!(["ash", "loam", "rust"].map(|n| knows & bit(name(n)) != 0), [false, true, false]);
+        let game = o.made.remove(&file.replace("own_land", "own_game_land")).unwrap();
+        assert!(game.contains(&format!("if (nr == {}) own::s_loam::surface(", name("loam"))), "{game}");
+        assert!(game.contains("own::s_stain::decal(") && !game.contains("s_ash") && !game.contains("s_rust"));
+        let step = o.made.remove(file).unwrap();
+        assert!(step.contains("#define OWN_DECALS") && text::LAND_STEPS.iter().all(|e| step.contains(e)));
+        assert_eq!(o, whole, "every other program stays as it was");
+        let things = |all: &[&str], ground: &str| with(all, &[ground]).chosen.unwrap().file;
+        assert_eq!(things(&["bark"], "ash"), things(&["bark"], "loam"), "a ground is no reason for the things");
+        assert_ne!(things(&[], "ash"), things(&["bark"], "ash"), "a land alone needs no shader of a thing");
+        assert_ne!(of(&["ash"]).ground.unwrap().file, file);
     }
     #[test]
     fn a_shader_beyond_the_last_number_is_never_taken_for_known() {
