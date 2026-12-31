@@ -1,4 +1,9 @@
 mod area;
+mod cells;
+mod taken;
+#[cfg(test)]
+mod tests;
+
 use super::{Rng, Surface, random::noise};
 use crate::Height;
 use area::Areas;
@@ -6,6 +11,7 @@ use glam::{EulerRot, Quat, Vec2, Vec3, Vec3Swizzles};
 use serde::{Deserialize, Serialize};
 use skald_drive::track::Road;
 use std::{collections::HashMap, f32::consts::TAU};
+use taken::Taken;
 
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
@@ -112,6 +118,7 @@ impl ScatterDesc {
         }
         let band = Band::new(&self.along);
         let areas = Areas::new(&self.areas, self.row, self.margin);
+        let taken = Taken::new(self);
         let mut grid = Grid::new(self.spacing * self.scale[0].max(self.scale[1]));
         let other = on.is_some() || self.verge[1] > 0.0 || self.road[1] > 0.0 || self.along.len() > 1;
         let other = other && !self.areas.is_empty();
@@ -132,7 +139,10 @@ impl ScatterDesc {
             if !verge && road.is_some_and(|r| r.outside(spot.p.x, spot.p.y) < self.road[0].max(0.2)) {
                 continue;
             }
-            if self.kept_free(spot.p) || (self.spacing > 0.0 && grid.crowded(&out, spot.p, scale, self.spacing)) {
+            if taken.holds(spot.p)
+                || self.is_clearing(spot.p)
+                || (self.spacing > 0.0 && grid.crowded(&out, spot.p, scale, self.spacing))
+            {
                 continue;
             }
             let Some((y, n)) = self.stand(h, &spot) else { continue };
@@ -173,10 +183,8 @@ impl ScatterDesc {
         let rad = (self.radius[0].powi(2) * (1.0 - u) + self.radius[1].powi(2) * u).sqrt();
         Draw::Spot(Spot { p: self.center + Vec2::new(a.cos(), a.sin()) * rad, on: None })
     }
-    fn kept_free(&self, p: Vec2) -> bool {
-        self.avoid.iter().any(|c| p.distance(Vec2::new(c[0], c[1])) < c[2])
-            || self.paths.iter().chain([&self.path]).any(|l| to_line(l, p) < self.path_width)
-            || (self.clump > 0.0 && noise(p.x * 0.45, p.y * 0.45, self.seed) < self.clump * 0.62)
+    fn is_clearing(&self, p: Vec2) -> bool {
+        self.clump > 0.0 && noise(p.x * 0.45, p.y * 0.45, self.seed) < self.clump * 0.62
     }
     fn stand(&self, h: Option<&Height>, spot: &Spot) -> Option<(f32, Vec3)> {
         let p = spot.p;
@@ -239,10 +247,17 @@ impl Grid {
     }
 }
 fn to_line(line: &[Vec2], p: Vec2) -> f32 {
-    line.windows(2)
-        .map(|w| {
-            let (ab, ap) = (w[1] - w[0], p - w[0]);
-            (ap - ab * (ap.dot(ab) / ab.length_squared().max(1e-9)).clamp(0.0, 1.0)).length()
-        })
-        .fold(f32::MAX, f32::min)
+    line.windows(2).map(|w| to_piece(w[0], w[1], p)).fold(f32::MAX, f32::min)
+}
+fn to_piece(a: Vec2, b: Vec2, p: Vec2) -> f32 {
+    let (ab, ap) = (b - a, p - a);
+    (ap - ab * (ap.dot(ab) / ab.length_squared().max(1e-9)).clamp(0.0, 1.0)).length()
+}
+#[cfg(test)]
+thread_local! {
+    static ASKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+fn asked() {
+    #[cfg(test)]
+    ASKED.with(|a| a.set(a.get() + 1));
 }

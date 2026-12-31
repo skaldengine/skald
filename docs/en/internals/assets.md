@@ -97,7 +97,9 @@ The simplifier is good at closed surfaces and bad at everything else. Each of th
 
 ## Where a large scene spends its start
 
-Two things grew without anybody noticing, because small scenes hide them. Neither is kept between starts.
+Two things grew without anybody noticing, because small scenes hide them. Both now do the same work once, with the same result to the last bit. Nothing of it outlives the call that asks for it, so nothing has to be thrown away when a file changes, nothing grows while driving, and no thread waits for another.
 
-- `[[scatter]]` (`skald-scene/src/scatter/`) asks every circle of `avoid`, every piece of `paths` and every edge of an area for each place it tries, on one core. With 300,000 plants beside a path of 800 pieces that took 20 of the 21 seconds of building the world, judged by leaving out scenes without such paths, not measured on its own.
-- `Flora::kind` (`skald-land/src/flora/spots.rs`) works out the places of every kind in `shy` and `of` again for each kind that names it, and theirs again below that. Kinds that name each other in a chain multiply: in one landscape 47 million places instead of 3.7 million, counted from its files.
+- `[[scatter]]` (`skald-scene/src/scatter/`) asked every circle of `avoid`, every piece of `paths` and every area for each place it tried. With 300,000 plants beside a path of 800 pieces, building the world took over 20 seconds on one core. `cells.rs` puts them into a grid that only leaves out what cannot reach the place. The comparison itself stayed as it was, and the reach has a margin above the rounding of `f32`. `Rows` does that for the edges of an area: an edge that does not cross the height of the place never counted.
+- `Flora` (`skald-land/src/flora/spots/sowing.rs`) worked out the places of every kind in `shy` and `of` again for each kind that names it, and theirs again below that. Kinds that name each other in a chain multiply: in one landscape 47 million places instead of 3.7 million, counted from its files. `Sowing` first finds the largest area that anybody asks of a kind, works it out once and gives each its part.
+- A kind whose parent is always smaller than 1 in `scale` looks for it only up to `within` times that scale. Then a parent beyond the edge of the piece can be missed, and what grows depends on the piece. `steady` says where that cannot happen. The others are still worked out for each area on its own, because they would change otherwise.
+- The tests keep the old way of both and count places and comparisons, not seconds.
