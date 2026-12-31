@@ -17,9 +17,14 @@ float roof_share(float2 away, float size, float from) {
 }
 float roof_near(AirView a, float2 away) { return roof_share(away, a.roof_size, .41); }
 float roof_far(AirView a, float2 away) { return roof_share(away, a.roof_far_size, .30); }
+static const float CROWN = .45;
+float marked_plant(float y, bool plant) { return asfloat(asuint(y) & ~1u | uint(plant)); }
 float roof_covers(float4 h, float2 r, float y, bool near) {
     float slack = near ? .16 : 1.6;
     float4 o = 1 - smoothstep(slack, slack * 2.6, h - y);
+#ifndef RASTER
+    o = max(o, float4(asuint(h) & 1) * CROWN);
+#endif
     return lerp(lerp(o.w, o.z, r.x), lerp(o.x, o.y, r.x), r.y);
 }
 float roof_mix(float near, float far, float fine, float coarse) { return lerp(lerp(1, coarse, far), fine, near); }

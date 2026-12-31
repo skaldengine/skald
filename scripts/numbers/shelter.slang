@@ -15,7 +15,7 @@ float crown(float2 q) {
     float2 p = q * .8, i = floor(p);
     float4 c = float4(hash31(float3(i, 5)), hash31(float3(i + float2(1, 0), 5)), hash31(float3(i + float2(0, 1), 5)),
         hash31(float3(i + 1, 5)));
-    return cell_slope(c, p - i).x > .55 ? 8 : -1e4;
+    return cell_slope(c, p - i).x > .55 ? marked_plant(8, true) : -1e4;
 }
 float open_under(AirView a, float2 q, float y, bool near) {
     float cell = near ? .125 : 2;

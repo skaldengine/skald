@@ -10,7 +10,7 @@ pub(super) fn in_rays(a: &AirGpu) -> f32 {
         return 0.0;
     }
     let deep = a.snow_depth;
-    ((deep * 26.0 - 0.21) * 0.5).clamp(0.0, 0.5) + ((deep - 0.05) * 0.7).clamp(0.0, 0.1)
+    (deep * 4.7).min(0.15) + ((deep - 0.03) * 28.0).clamp(0.0, 0.46)
 }
 
 #[cfg(test)]
@@ -28,7 +28,7 @@ mod tests {
     fn a_mirror_shows_the_snow_where_the_ground_does() {
         for depth in [0.0, 0.004, 0.01, 0.05, 0.08, 0.15, 0.3, 0.6] {
             let snow = in_rays(&air(AIR_WEATHER, depth));
-            let ground = |up: f32| (depth * step(0.58, 0.8, up) * 26.0 - 0.21).clamp(0.0, 1.0);
+            let ground = |up: f32| (depth * 26.0 - 0.21).clamp(0.0, 1.0) * step(0.46, 0.74, up);
             let seen = |up: f32| step(1.02 - snow * 0.85, 1.22 - snow * 0.85, up);
             let bare =
                 |f: &dyn Fn(f32) -> f32| (0..100i32).filter(|k| f(*k as f32 / 100.0) < 0.5).count().cast_signed();
