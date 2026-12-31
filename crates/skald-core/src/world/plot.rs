@@ -7,7 +7,7 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::Vec3;
 use skald_render::Field;
-use skald_work::{Aside, aside_in_pieces, rest};
+use skald_work::{Aside, Steps, aside_in_pieces, rest};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     sync::{Arc, OnceLock},
@@ -149,7 +149,7 @@ pub(super) async fn built(
         w.height = land.map(|h| Arc::new(h.moved(-z.pos)));
     }
     w.chars = chars;
-    let born = w.furnish_scene(a).await?;
+    let born = w.furnish_scene(a, &mut Steps::new()).await?;
     Ok((w, born))
 }
 trait Move {
