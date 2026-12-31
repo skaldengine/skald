@@ -2,12 +2,13 @@ use super::{OwnShader, Shelf};
 
 pub(super) const GLASS: &str = "glass.slang";
 pub(super) const VEILS: [&str; 2] = ["find", "shade_glass"];
-pub(super) const RAYS: [&str; 9] = [
+pub(super) const RAYS: [&str; 10] = [
     "cache_update.slang",
     "rt.slang",
     "rt_clear.slang",
     "rt_many.slang",
     "rt_many_clear.slang",
+    "rt_mirror.slang",
     "rt_rays.slang",
     "rt_sparse.slang",
     "rt_sparse_clear.slang",

@@ -80,3 +80,17 @@ fn tar_over_cracks_is_computed_only_where_a_picture_shows_a_road() -> Result<()>
     assert_eq!(steps(&s), [1, 0, 1], "the step for decals knows tar as well");
     Ok(())
 }
+#[test]
+fn a_mirror_that_sees_far_is_computed_only_where_a_picture_shows_one() -> Result<()> {
+    let mut s = Stage::plain()?;
+    let mirror = MaterialDesc { mirror_reach: 900.0, ..paint([0.8; 3], 0.02) };
+    let all: Vec<_> = materials().into_iter().chain([("mirror".into(), mirror)]).collect();
+    s.r.res.set_materials(&all)?;
+    s.frames(3)?;
+    let steps = |s: &Stage| ["rt_mirror.slang:lighting_mirror", "rt.slang:lighting"].map(|w| s.does(w));
+    assert_eq!(steps(&s), [0, 1], "a mirror that is only in the game costs nothing");
+    s.put("mirror", Vec3::new(0.0, 1.0, 2.0), Vec3::splat(0.4))?;
+    s.frames(3)?;
+    assert_eq!(steps(&s), [1, 1], "the ordinary light stays as it is");
+    Ok(())
+}

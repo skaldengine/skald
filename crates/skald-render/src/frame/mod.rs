@@ -14,6 +14,7 @@ mod draw;
 mod editor;
 mod effects;
 mod eye;
+mod far_mirror;
 mod figures;
 mod fires;
 mod fit;

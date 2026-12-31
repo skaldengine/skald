@@ -45,6 +45,7 @@ impl Resources {
         out[..descs.len()].iter_mut().for_each(rich::mark);
         self.rich = out[..descs.len()].iter().any(rich::needs);
         self.own_rich = out[..descs.len()].iter().any(rich::needs_own);
+        self.mirrors = out[..descs.len()].iter().any(rich::sees_far);
         self.fine = descs.iter().any(|d| d.1.may_be_fine());
         self.grooms = descs.iter().filter(|d| d.1.groom.is_some()).count();
         self.own.set(own);
@@ -105,6 +106,9 @@ impl Resources {
         let mut row = d.groom.as_ref().map_or_else(|| clear(name, d), |g| Ok(groom::spots(g)))?;
         if let Some(s) = &d.skin {
             skin::add(name, s, &mut row)?;
+        }
+        if d.mirror_reach > 0.0 {
+            row.thick = d.mirror_reach;
         }
         let whole = MaterialGpu {
             a,

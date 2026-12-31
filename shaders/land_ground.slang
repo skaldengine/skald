@@ -2,7 +2,8 @@
 #include "land_turf.slang"
 #include "land_types.slang"
 #include "material_hex.slang"
-#ifdef OWN
+#if defined(OWN) && !defined(FAR_MIRROR)
+#define OWN_GROUND
 #include "own_material.slang"
 #endif
 
@@ -86,7 +87,7 @@ float land_ground(inout Work w, VOut v, View<LandLook> l, float part[8], float m
         Surf s = land_layer(m.a, w, p, g.z > 0);
         float light = lum(s.base) / max(lum(m.mean), 1e-3);
         if (g.z > 0) land_rock(s, p, w.n, foot_of(w.wx, w.wy));
-#ifdef OWN
+#ifdef OWN_GROUND
         float3 glow = own_ground(w, v.world, l.ids[k[i]], s);
 #endif
         float turf = far_turf(s, w, p, l, k[i], light);
@@ -97,7 +98,7 @@ float land_ground(inout Work w, VOut v, View<LandLook> l, float part[8], float m
             w.s = mix_surf(w.s, s, t);
         w.sparkle = lerp(w.sparkle, m.sparkle * s.mask, t);
         w.sss = lerp(w.sss, lerp(m.sss, l.leaf[k[i]].y, turf), t);
-#ifdef OWN
+#ifdef OWN_GROUND
         w.emissive = lerp(w.emissive, glow, t);
 #endif
         wet = lerp(wet, g.y, t);

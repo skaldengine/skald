@@ -9,6 +9,9 @@
 #include "land_types.slang"
 #include "lights.slang"
 #include "math.slang"
+#ifdef FAR_MIRROR
+#include "mirror_land.slang"
+#endif
 #include "noise.slang"
 #include "pane_kind.slang"
 #include "ray_fog.slang"
@@ -17,6 +20,13 @@
 
 static uint PREV_HDR, PREV_DEPTH;
 static bool FRESH, SEEN;
+#ifdef FAR_MIRROR
+static const bool STEADY = true;
+static const uint LAMPS = 4;
+static float BEFORE = 0;
+#else
+static const bool STEADY = false;
+#endif
 
 struct Hit {
     float3 pos, n, albedo, emissive;
@@ -33,8 +43,12 @@ Hit nothing(float tmax) {
     h.t = tmax;
     return h;
 }
-float3 blurred(Layer l, float2 uv) {
+float3 blurred(Layer l, float2 uv, float foot) {
+#ifdef FAR_MIRROR
+    float level = max(log2(max(foot * l.tile * tex_size(l.base), 1)), 0);
+#else
     let level = tex_level(l.base, 16);
+#endif
     return T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, uv * l.tile, level).rgb * l.tint.rgb;
 }
 struct Struck {
@@ -90,7 +104,12 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
         : an.x > an.y && an.x > an.z     ? float2(lp.z, -lp.y)
         : an.y > an.z                    ? lp.xz
                                          : float2(lp.x, -lp.y);
-    float lod = clamp(log2(max(h.t * cone * mt.a.tile * tex_size(mt.a.base), 1)), 0, 9);
+#ifdef FAR_MIRROR
+    float way = t + BEFORE, foot = way * cone * pow(clamp(-dot(h.n, d), .02, 1), -.75);
+#else
+    float foot = h.t * cone;
+#endif
+    float lod = clamp(log2(max(foot * mt.a.tile * tex_size(mt.a.base), 1)), 0, 9);
     h.albedo = mt.a.tint.rgb;
     if ((mt.flags & M_PLAIN) == 0)
         h.albedo *= T2[NonUniformResourceIndex(mt.a.base)].SampleLevel(S_REPEAT, uv * mt.a.tile, lod).rgb;
@@ -100,11 +119,21 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
     h.metal = mt.mean_metal;
     h.pane = mt.pane;
     if ((mt.flags & M_LAYER_B) != 0)
-        h.albedo = lerp(h.albedo, blurred(mt.b, uv),
+        h.albedo = lerp(h.albedo, blurred(mt.b, uv, foot),
             (mt.flags & M_TERRAIN) != 0 ? vc.g : vc.a);
     if (mt.c.tile > 0 && (mt.flags & M_TERRAIN) != 0)
-        h.albedo = lerp(h.albedo, blurred(mt.c, uv),
+        h.albedo = lerp(h.albedo, blurred(mt.c, uv, foot),
             smoothstep(.86, .60, h.n.y) * .8);
+#ifdef FAR_MIRROR
+    if (land) {
+        Ground g = ground_seen(f, i, m, ix.xyz, w, h.pos, h.n, d, way, way * cone);
+        h.albedo = g.color;
+        h.rough = g.rough;
+        h.metal = g.metal;
+        h.n = g.n;
+        vc.r = g.light;
+    }
+#endif
 #ifdef OWN
     float3 glow = 0;
     if ((i->flags & I_OWN) != 0)
@@ -216,7 +245,12 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp 
     if (nl > 0 && sunny(f, clear) && !shadowed(f, o, f->sun_dir, .0005, 200, 1))
         c += f->sun_color * clear * nl / PI * through(f, o, f->sun_dir, 200);
     float fresh;
+#ifdef FAR_MIRROR
+    for (uint k = 0; k < (f->lamps->count > 0 ? LAMPS : 0); k++)
+        c += lamp_at(f, h.pos, h.n, o, h.channels, f->hit_shadows, s, fresh) / LAMPS;
+#else
     c += lamp_at(f, h.pos, h.n, o, h.channels, f->hit_shadows, s, fresh);
+#endif
 #endif
     c += guess(f, h);
     return c * body + glow;

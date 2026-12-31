@@ -12,9 +12,14 @@ float turf_paints(View<LandLook> l, uint k) { return float(l.paints[k >> 2] >> (
 Turf turf_at(Work w, View<LandLook> l, uint k) {
     Turf t = {};
     float far = l.ground[k].w;
+#ifdef FAR_MIRROR
+    if (far <= 0) return t;
+    float stands = 0;
+#else
     if (far <= 0 || w.dist <= far * .29) return t;
     float x = w.dist / far, end = l.turf_end;
     float stands = saturate(1.35 - 1.2 * x) * saturate((1.18 * end - x) / (.48 * end));
+#endif
     t.down = clamp(dot(w.n, w.view), .05, 1);
     t.cover = 1 - exp(-length(float2(l.leaf[k].x, l.turf[k].w * sqrt(1 - t.down * t.down) / t.down)));
     t.share = t.cover * (1 - stands) * smoothstep(.70, .79, w.n.y) * turf_paints(l, k);
