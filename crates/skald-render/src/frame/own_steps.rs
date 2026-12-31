@@ -33,10 +33,9 @@ fn best(all: &[(u128, bool)], seen: u128) -> (Option<usize>, usize) {
 impl OwnSteps {
     pub fn new(pl: &mut Pipelines, now: bool) -> Option<Self> {
         let [slim, large] = [later(pl, WHOLE, "resolve_own")?, later(pl, WHOLE, "resolve_own_large")?];
-        let whole = Step { pair: [slim, large], knows: u128::MAX };
-        let step = |file| ["resolve_own", "resolve_own_large"].map(|e| pl.later(PipeDesc::compute(file, e)));
-        let scene = pl.own().chosen.map(|c| (c.file, c.knows));
-        let scene = scene.map(|(file, knows)| (step(file), knows)).map(|(pair, knows)| Step { pair, knows });
+        let (whole, chosen) = (Step { pair: [slim, large], knows: u128::MAX }, pl.own().chosen);
+        let mut step = |file| ["resolve_own", "resolve_own_large"].map(|e| pl.later(PipeDesc::compute(file, e)));
+        let scene = chosen.map(|c| Step { pair: step(c.file), knows: c.knows });
         let first = scene.unwrap_or(whole).pair;
         if now && !pl.made(slim) {
             pl.soon(first.into_iter().take(1));
