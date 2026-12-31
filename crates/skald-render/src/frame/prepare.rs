@@ -2,7 +2,7 @@ use super::{
     LIGHT_LEAVES, Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, pipes::Soil, raster::Kinds, rays,
     shade, things, weather::Weather,
 };
-use crate::{Renderer, View, gpu_types::InstanceGpu};
+use crate::{Renderer, View, gpu_types::InstanceGpu, own::Seen};
 use anyhow::{Context, Result};
 use skald_gpu::Cmd;
 use skald_work::part;
@@ -74,7 +74,7 @@ impl Renderer {
             (rich, fine, mirrors, self.own.build(&self.res, v, things, &grids, self.n))
         };
         let large = self.res.own_rich || self.res.has_decals() || v.env.contact.is_some();
-        let seen = if full { own.seen(things) } else { 0 };
+        let seen = if full { own.seen(things) } else { Default::default() };
         if let Some(r) = self.passes.rays.as_mut().filter(|_| own.shown()) {
             own.strange = !r.geometry.choose_own(&mut self.pipelines, seen, large, self.gentle)?;
         }
@@ -116,7 +116,8 @@ impl Renderer {
             (fields, low, table, rows)
         };
         if let Some(r) = self.passes.rays.as_mut().filter(|_| fields.own != 0) {
-            r.geometry.choose_own(&mut self.pipelines, seen | fields.own, large, self.gentle)?;
+            let seen = seen.and(Seen { nrs: fields.own, bare: false });
+            r.geometry.choose_own(&mut self.pipelines, seen, large, self.gentle)?;
         }
         if let Some(r) = &mut self.passes.rays {
             r.world.make_room(&self.gpu, &self.res, &skins, rays)?;
@@ -134,7 +135,7 @@ impl Renderer {
             r.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
         }
         if let Some(r) = self.passes.rays.as_mut().filter(|_| own.shown() || fields.own != 0) {
-            r.geometry.sieve.allow_own(&self.gpu, t.res)?;
+            r.geometry.allow_own(&self.gpu, t.res)?;
         }
         self.passes.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;

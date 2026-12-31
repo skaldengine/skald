@@ -80,7 +80,7 @@ void pixel(uint3 id) {
     uint at = (n - 1) >> 7;
     if (at >= pc.w->max_clusters + pc.w->max_patches) return;
     uint2 c = pc.w->visible[at];
-    bool raised = at >= pc.w->max_clusters;
+    bool raised = !BARE && at >= pc.w->max_clusters;
     c.x = thing_of(c);
     InstanceView i = view(f->instances, c.x);
 #ifndef OWN
@@ -118,7 +118,11 @@ void pixel(uint3 id) {
         [loop]
         for (uint n0 = 0; n0 < 3; n0++) {
             e[n0] = drawn_point(m, sl, k[n0]);
-            corner(f, i, m, sl, k[n0], e[n0].pos, e[n0].color, now[n0], old[n0]);
+            if (BARE) {
+                now[n0] = xform(i.m0, i.m1, i.m2, e[n0].pos);
+                old[n0] = xform(i.p0, i.p1, i.p2, e[n0].pos);
+            } else
+                corner(f, i, m, sl, k[n0], e[n0].pos, e[n0].color, now[n0], old[n0]);
 #ifdef OWN
             calm[n0] = OWN_FLAT;
 #endif
@@ -136,7 +140,7 @@ void pixel(uint3 id) {
     OWN_BASE = calm[0] * s.weight.x + calm[1] * s.weight.y + calm[2] * s.weight.z;
     windy = OWN_BASE;
 #endif
-    float2 away = raised ? 0 : blown(i, windy, v.local);
+    float2 away = raised || BARE ? 0 : blown(i, windy, v.local);
     GOut o = shade(v);
     float3 r1 = s.normal[1] - s.normal[0], r2 = s.normal[2] - s.normal[0];
     o.material.x = blunt(f, o.material.x, r1 * s.x.x + r2 * s.x.y, r1 * s.y.x + r2 * s.y.y);

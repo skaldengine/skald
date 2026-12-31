@@ -7,6 +7,11 @@
 static bool RICH = false;
 static bool STUCK = true;
 static bool FINE = true;
+#ifdef OWN
+static bool BARE = false;
+#else
+static const bool BARE = false;
+#endif
 static bool SPARE_HIDDEN = false;
 static bool SPARE_SIDE = false;
 static bool SPARE_DRY = false;

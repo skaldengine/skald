@@ -2,10 +2,12 @@
 #include "geometry_resolve.slang"
 #include "geometry_tree.slang"
 
-groupshared uint MINE[64];
-groupshared uint START[2];
+static const uint LISTS = 3;
 
-static const uint LARGE = 1u << 31;
+groupshared uint MINE[64];
+groupshared uint START[LISTS];
+
+static const uint LARGE = 1, LEAN = 2;
 static const float ABOVE = .002;
 
 bool under_decal(Frame* f, uint2 px) {
@@ -21,10 +23,22 @@ bool under_decal(Frame* f, uint2 px) {
     return q.Proceed();
 }
 bool needs_large(Frame* f, Instance* i, Material* m, uint2 px) {
-    if (pc.phase == 0) return false;
+    if ((pc.phase & LARGE) == 0) return false;
     if (!saves(f, T_MATERIALS_SLIM) || layered_at(m, px) || (i->flags >> 16 & 31) != 0) return true;
     if (i->skinned != nullptr) return false;
     return f->contact != nullptr && m->contact > 0 && (i->flags & I_WIND) == 0 || under_decal(f, px);
+}
+bool stays_free_of_snow(Frame* f, Instance* i, Material* m, uint2 px) {
+    if ((m->flags & M_NO_SNOW) != 0) return true;
+    if (i->snow > 0) return false;
+    if ((f->air->on & AIR_WEATHER) == 0) return true;
+    float z = T2[pc.level].Load(int3(px, 0)).x;
+    return world_of(f, (float2(px) + .5) * f->res_inv, z).y - f->origin.y + 115 <= f->air->snow_line;
+}
+bool is_lean(Frame* f, Instance* i, Material* m, uint2 px) {
+    if ((pc.phase & LEAN) == 0 || (m->flags & M_BARE) == 0 || !saves(f, T_MATERIALS_SLIM)) return false;
+    if ((i->flags & (I_WIND | I_MOVED | I_TERRAIN)) != 0 || i->skinned != nullptr) return false;
+    return i->scars == 0 && i->dirt == 0 && i->wet.x < 1 && stays_free_of_snow(f, i, m, px);
 }
 uint own_key(uint2 px) {
     if (any(px >= pc.size)) return 0;
@@ -41,21 +55,29 @@ uint own_key(uint2 px) {
         k = slab_drawn(pc.f, pc.f->meshes + i->mesh, pc.w->visible[at]).c;
     if (!owned(i, k)) return 0;
     uint id = i->materials[k.counts >> 16];
-    return id + 1 | (needs_large(pc.f, i, pc.f->materials + id, px) ? LARGE : 0);
+    Material* m = pc.f->materials + id;
+    uint list = needs_large(pc.f, i, m, px) ? LARGE : at < pc.w->max_clusters && is_lean(pc.f, i, m, px) ? LEAN : 0;
+    return id + 1 | list << 30;
 }
-uint own_place(uint k, bool large) { return large ? pc.size.x * pc.size.y - 1 - k : k; }
+Queue* own_queue(uint list) {
+    return list == LEAN ? (Queue*)(pc.w->own_px + pc.size.x * pc.size.y * 2) : &pc.w->l->q[Q_OWN + list];
+}
+uint own_place(uint k, uint list) {
+    uint most = pc.size.x * pc.size.y;
+    return list == LARGE ? most - 1 - k : list == LEAN ? most + k : k;
+}
 [shader("compute")] [numthreads(8, 8, 1)]
 void own_gather(uint3 id: SV_DispatchThreadID, uint t: SV_GroupIndex) {
     uint key = own_key(id.xy);
     MINE[t] = key;
     GroupMemoryBarrierWithGroupSync();
     if (t == 0) {
-        uint2 all = 0;
-        for (uint k = 0; k < 64; k++) all[MINE[k] >> 31] += uint(MINE[k] != 0);
-        for (uint l = 0; l < 2; l++) {
+        uint3 all = 0;
+        for (uint k = 0; k < 64; k++) all[MINE[k] >> 30] += uint(MINE[k] != 0);
+        for (uint l = 0; l < LISTS; l++) {
             uint n = all[l], at = 0;
             if (n == 0) continue;
-            Queue* q = &pc.w->l->q[Q_OWN + l];
+            Queue* q = own_queue(l);
             InterlockedAdd(q->n, n, at);
             uint g = (at + n + 63) / 64;
             InterlockedMax(q->x, min(g, WIDE));
@@ -65,16 +87,16 @@ void own_gather(uint3 id: SV_DispatchThreadID, uint t: SV_GroupIndex) {
     }
     GroupMemoryBarrierWithGroupSync();
     if (key == 0) return;
-    uint large = key >> 31, before = START[large];
+    uint list = key >> 30, before = START[list];
     for (uint k = 0; k < 64; k++) {
         uint o = MINE[k];
-        before += uint(o != 0 && o >> 31 == large && (o < key || o == key && k < t));
+        before += uint(o != 0 && o >> 30 == list && (o < key || o == key && k < t));
     }
-    pc.w->own_px[own_place(before, large != 0)] = id.x | id.y << 16;
+    pc.w->own_px[own_place(before, list)] = id.x | id.y << 16;
 }
 void own_pixel(uint3 g, uint t) {
-    uint k = queue_index(g) * 64 + t;
-    if (k >= pc.w->l->q[Q_OWN + uint(RICH)].n) return;
-    uint p = pc.w->own_px[own_place(k, RICH)];
+    uint k = queue_index(g) * 64 + t, list = BARE ? LEAN : RICH ? LARGE : 0;
+    if (k >= own_queue(list)->n) return;
+    uint p = pc.w->own_px[own_place(k, list)];
     pixel(uint3(p & 0xffff, p >> 16, 0));
 }

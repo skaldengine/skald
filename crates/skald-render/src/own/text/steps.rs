@@ -1,7 +1,7 @@
 use super::{super::Shelf, Own, Part, asks_road, game};
 use anyhow::Result;
 
-pub(in super::super) const STEPS: [&str; 2] = ["resolve_own", "resolve_own_large"];
+pub(crate) const STEPS: [&str; 3] = ["resolve_own", "resolve_own_large", "resolve_own_bare"];
 
 pub(super) fn head(shelf: &Shelf, part: Part, road: bool) -> String {
     let stick = shelf.shaders.iter().any(|s| s.does.decal);
@@ -10,13 +10,13 @@ pub(super) fn head(shelf: &Shelf, part: Part, road: bool) -> String {
     words.into_iter().filter(|w| w.0).map(|w| format!("#define {}\n", w.1)).collect()
 }
 pub(super) fn resolve() -> String {
-    let one = |(name, on)| {
+    let one = |(name, (on, bare))| {
         format!(
             "[shader(\"compute\")] [numthreads(64, 1, 1)]\nvoid {name}(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {{\n    \
-             RICH = {on};\n    STUCK = {on};\n    own_pixel(g, t);\n}}\n"
+             RICH = {on};\n    STUCK = {on};\n    BARE = {bare};\n    own_pixel(g, t);\n}}\n"
         )
     };
-    STEPS.into_iter().zip([false, true]).map(one).collect()
+    STEPS.into_iter().zip([(false, false), (true, false), (false, true)]).map(one).collect()
 }
 pub(in super::super) fn few(shelf: &Shelf, file: &str, own: &mut Own) -> Result<()> {
     let (text, name) = (game(shelf, Part::Things)?, file.replace("own_resolve", "own_game_things"));

@@ -27,6 +27,7 @@ pub(super) const ROAD: u32 = 1 << 28;
 pub(super) const PAINT: u32 = 1 << 25;
 pub(super) const PLAIN: u32 = 1 << 26;
 pub(super) const FABRIC: u32 = 1 << 27;
+pub(super) const BARE: u32 = 1 << 31;
 pub(super) const FLESH: u32 = SKIN | TEETH;
 
 pub fn fits(name: &str, d: &MaterialDesc) -> Result<()> {

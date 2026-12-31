@@ -29,7 +29,8 @@ pub(crate) use step::Grids;
 pub use step::{CellAnswer, CellAnswers, ComputeDesc, MOST_ASKED, ScreenAt, ScreenDesc, ScreenView};
 pub use stock::Stock;
 pub(crate) use stock::{OwnMat, Owned};
-pub(crate) use table::{Rows, Table, flags};
+pub(crate) use table::{Rows, Seen, Table, flags};
+pub(crate) use text::STEPS;
 
 use anyhow::{Result, anyhow, ensure};
 use parse::{Head, bare, read};

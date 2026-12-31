@@ -40,6 +40,7 @@ pub(crate) use leaf::Leaf;
 pub use mesh::{GpuMesh, Names};
 pub(crate) use once::{Once, any, painted};
 pub use paint::PaintDesc;
+pub(crate) use rich::is_bare;
 pub use sheet::Sheet;
 pub use skald_asset::{Reach, Spot};
 pub use skin::SkinDesc;

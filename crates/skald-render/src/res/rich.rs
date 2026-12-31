@@ -17,11 +17,18 @@ pub(super) fn needs(m: &MaterialGpu) -> bool {
 pub(super) fn needs_own(m: &MaterialGpu) -> bool {
     m.flags & (flags::GLASS | OWN) == OWN && large(m)
 }
+pub(crate) fn is_bare(m: &MaterialGpu) -> bool {
+    let kinds = 32 | 64 | 256 | 512 | 2048 | flags::TERRAIN | flags::ROAD | flags::FLESH | flags::EYE | flags::HAIR;
+    let more = kinds | flags::GLASS | flags::SECOND | flags::FUR | flags::CUTOUT;
+    m.flags & (more | OWN | flags::PLAIN) == OWN | flags::PLAIN
+        && [m.wear, m.folds, m.moss, m.pane, m.relief].iter().all(|k| *k <= 0.0)
+}
 fn large(m: &MaterialGpu) -> bool {
     m.stack_n > 0 || m.flags & LARGE != 0 || deep(m) || pored(m)
 }
 pub(super) fn mark(m: &mut MaterialGpu) {
-    m.flags = m.flags & !flags::RICH | if needs(m) || needs_own(m) { flags::RICH } else { 0 };
+    m.flags &= !(flags::RICH | flags::BARE);
+    m.flags |= if needs(m) || needs_own(m) { flags::RICH } else { 0 } | if is_bare(m) { flags::BARE } else { 0 };
     let bare = MaterialGpu { stack_n: 0, ..*m };
     m.ends = if needs(&bare) || needs_own(&bare) { 0.0 } else { m.ends };
 }
@@ -109,6 +116,28 @@ mod tests {
             mark(&mut m);
             assert_eq!(m.flags & flags::RICH != 0, rich, "{all}");
         }
+    }
+    #[test]
+    fn a_shader_that_paints_everything_itself_needs_the_smallest_program() {
+        let plain = MaterialGpu { flags: OWN | flags::PLAIN | flags::UV_A, ..MaterialGpu::zeroed() };
+        let of = |m: MaterialGpu| {
+            let mut m = m;
+            mark(&mut m);
+            m.flags & flags::BARE != 0
+        };
+        assert!(of(plain) && of(MaterialGpu { stack_n: 2, ends: 25.0, sss: 0.3, ..plain }));
+        assert!(!of(MaterialGpu { flags: OWN, ..plain }) && !of(MaterialGpu { flags: flags::PLAIN, ..plain }));
+        for more in [flags::TERRAIN, flags::SECOND, flags::ROAD, flags::FUR, flags::CUTOUT, flags::SKIN, 256, 2048] {
+            assert!(!of(MaterialGpu { flags: plain.flags | more, ..plain }), "{more}");
+        }
+        let aged = [
+            MaterialGpu { wear: 0.6, ..plain },
+            MaterialGpu { folds: 0.6, ..plain },
+            MaterialGpu { moss: 0.6, ..plain },
+            MaterialGpu { pane: 0.6, ..plain },
+            MaterialGpu { relief: 0.02, ..plain },
+        ];
+        assert!(aged.into_iter().all(|m| !of(m)));
     }
     #[test]
     fn only_a_material_that_is_plain_without_its_layers_ends_with_them() {

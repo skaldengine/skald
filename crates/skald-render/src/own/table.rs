@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     Instance, View,
-    res::{Resources, any as any_of},
+    res::{Resources, any as any_of, is_bare},
     view::{I_CUT, I_MOVED, I_OWN, I_PIERCED},
 };
 use skald_work::gather;
@@ -45,6 +45,20 @@ pub(crate) struct Rows {
     past: HashMap<u32, Arc<Shade>>,
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub(crate) struct Seen {
+    pub nrs: u128,
+    pub bare: bool,
+}
+impl Seen {
+    fn of(o: &Owned) -> Self {
+        Self { nrs: o.nrs, bare: o.bare }
+    }
+    pub fn and(self, o: Self) -> Self {
+        Self { nrs: self.nrs | o.nrs, bare: self.bare | o.bare }
+    }
+}
+
 fn at<T>(p: &Option<Arc<T>>) -> usize {
     p.as_ref().map_or(0, |p| Arc::as_ptr(p) as usize)
 }
@@ -75,13 +89,15 @@ impl Resources {
     pub(crate) fn owned<'a>(&self, names: impl Iterator<Item = &'a String>) -> Owned {
         let mut o = Owned::default();
         if self.own.any() {
-            for m in names.filter_map(|n| self.own.of(*self.material_ids.get(n)?)) {
+            for (id, m) in names.filter_map(|n| self.material_ids.get(n)).filter_map(|id| Some((id, self.own.of(*id)?)))
+            {
                 o = Owned {
                     any: o.any | !(m.veil || m.sticker),
                     veil: o.veil | m.veil,
                     reach: o.reach.max(m.reach),
                     holes: o.holes | m.holes,
                     nrs: o.nrs | if m.veil || m.sticker { 0 } else { bit(m.nr) },
+                    bare: o.bare | is_bare(&self.materials[*id as usize]),
                 };
             }
         }
@@ -230,14 +246,17 @@ impl Rows {
         let o = self.wears(i);
         if o.nrs & self.strange == 0 { o } else { Owned::default() }
     }
-    pub fn seen(&self, things: &[Instance]) -> u128 {
-        let painted = self.owned.values().fold(0, |all, o| all | o.nrs);
-        if self.meshes.iter().all(|o| o.nrs & !painted == 0) {
+    pub fn seen(&self, things: &[Instance]) -> Seen {
+        let painted = self.owned.values().fold(Seen::default(), |all, o| all.and(Seen::of(o)));
+        if self.meshes.iter().all(|o| painted.and(Seen::of(o)) == painted) {
             return painted;
         }
-        let bare = |i: &Instance| if i.paint.is_none() { kept::of(&self.meshes, i).nrs } else { 0 };
-        let some = |r: Range<usize>, out: &mut Vec<u128>| out.push(things[r].iter().fold(0, |all, i| all | bare(i)));
-        gather(things.len(), GRAIN, some).into_iter().fold(painted, |all, nrs| all | nrs)
+        let bare = |i: &&Instance| i.paint.is_none();
+        let one = |all: Seen, i: &Instance| all.and(Seen::of(&kept::of(&self.meshes, i)));
+        let some = |r: Range<usize>, out: &mut Vec<Seen>| {
+            out.push(things[r].iter().filter(bare).fold(Seen::default(), one));
+        };
+        gather(things.len(), GRAIN, some).into_iter().fold(painted, Seen::and)
     }
     pub fn list(&self, i: &Instance) -> u32 {
         let (Some(s), Some(p)) = (&i.shade, self.past.get(&i.id)) else { return 0 };
