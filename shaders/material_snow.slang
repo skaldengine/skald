@@ -24,7 +24,7 @@ void snow_cover(inout Work w, VOut v, float crag) {
     AirView a = view(w.f.air);
     bool low = SPARE_DRY && v.place.y + 114 <= a.snow_line;
     if ((a.on & AIR_WEATHER) != 0) {
-        if (cover > 0) cover *= open_sky(w.f, v.world + w.n * .1);
+        if (cover > 0) cover *= open_sky_once(w.f, v.world + w.n * .1);
         float border = low ? 0 : v.place.y + (fbm3(v.place * .006, 4) - .5) * 260 - a.snow_line;
         cover = max(cover, smoothstep(0, 140, border) * min(w.m.snow_scale, 1));
     }

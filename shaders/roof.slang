@@ -66,3 +66,19 @@ float open_sky(Scene f, float3 p) {
     }
     return roof_mix(near, far, near > 0 ? roof_open(a, q, p.y, true) : 1, coarse);
 }
+float open_sky_once(Scene f, float3 p) {
+#ifdef RASTER
+    return open_sky(f, p);
+#else
+    AirView a = view(f.air);
+    float2 q = roof_plane(a, p), away = q - roof_plane(a, f.cam);
+    float near = roof_near(a, away), open = 1;
+    int last = near > 0 ? 1 : 0;
+    [loop] for (int k = near < 1 ? 0 : 1; k <= last; k++) {
+        float share = k == 1 ? near : roof_far(a, away);
+        if (share <= 0) return 1;
+        open = lerp(open, roof_open(a, q, p.y, k == 1), share);
+    }
+    return open;
+#endif
+}
