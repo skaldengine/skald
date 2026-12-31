@@ -115,6 +115,7 @@ void weathered(inout Work w, VOut v) {
     bool terrain = (w.m.flags & M_TERRAIN) != 0;
     if (a.wet <= .004 && rained(w.i) <= .004 && a.pool <= .01 && !(terrain && a.snow_depth > .0008)) return;
     if (w.m.rain < 1 && w.m.rain <= DITHER && w.special == 0) w.special = K_STAY * 4;
+    if (w.m.rain <= 0 && !terrain) return;
     bool figure = given(w.i.skinned);
     float px = foot_of(w.wx, w.wy), hit = figure ? 0 : a.wet * facing_rain(a, w.n), open = 1;
     if (!SPARE_DRY || terrain || hit > 0 || (!figure && a.pool > .01 && w.n.y >= .90)) {
