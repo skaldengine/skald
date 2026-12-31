@@ -17,6 +17,7 @@ struct Push {
     uint style;
     float* expo;
     uint styles;
+    uint turn, drift;
 };
 [[vk::push_constant]] Push pc;
 

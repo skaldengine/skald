@@ -32,10 +32,13 @@ impl Composite {
         }
         Ok(())
     }
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, g: &RayImages, fog: &Fog, sky: &Sky) {
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, g: &RayImages, (fog, sky): (&Fog, &Sky), mirrored: bool) {
         let hdr = &x.t.hdr[x.cur];
         cmd.scope("composite", |cmd| {
             cmd.sampled(&g.work[1].each_ref()).sampled(&[fog.sum()]).storage(&[hdr, &x.t.motion, &x.t.mask]);
+            if mirrored {
+                cmd.sampled(&[&g.work[0][1]]).storage(&[&g.drift]);
+            }
             let q = numbers(x, fog, sky, hdr.rw[0], 0, 0);
             let pipe = self.own.filter(|_| styles(x.v) > 0).unwrap_or(self.pipe);
             cmd.dispatch_px(x.pl.get(pipe), &q, x.t.res[0], x.t.res[1]);
@@ -75,6 +78,8 @@ pub fn numbers(x: &Ctx, fog: &Fog, sky: &Sky, out_hdr: u32, hist: u32, out_fog: 
             x.expo as u32,
             (x.expo >> 32) as u32,
             styles(x.v) as u32,
+            g.turn,
+            g.drift,
         ],
     )
 }

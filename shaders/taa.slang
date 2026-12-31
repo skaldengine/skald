@@ -1,4 +1,5 @@
 #include "bicubic.slang"
+#include "mirror_way.slang"
 #include "taa_color.slang"
 #include "view.slang"
 
@@ -45,6 +46,16 @@ Dot dot_at(Frame* f, int2 q) {
     o.z = T2[pc.depth].Load(int3(q, 0)).x;
     return o;
 }
+float4 drawn_along(Frame* f, int2 c, float2 sp, float lums[9]) {
+    Edge e = edge_in(lums);
+    float4 sum = 0;
+    for (int i = 0; i < 9; i++) {
+        int2 q = clamp(c + int2(i % 3, i / 3) - 1, int2(0), int2(f->res) - 1);
+        float w = along(float2(q) + .5 - f->jitter - sp, e.dir);
+        sum += float4(ycc(tm(T2[pc.color].Load(int3(q, 0)).rgb)), 1) * w;
+    }
+    return float4(sum.rgb / sum.a, e.much);
+}
 int2 nearest(Frame* f, uint2 px) { return int2(floor((float2(px) + .5) / f->out_res * f->res + f->jitter)); }
 
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -66,6 +77,7 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
     int2 bp = c;
     float scale = f->out_res.x / f->res.x, k = min(scale * 1.1, 1.9);
     float2 mask = 0;
+    float own = 0;
     for (int y = -1; y <= 1; y++)
         for (int x = -1; x <= 1; x++) {
             int2 q = clamp(c + int2(x, y), int2(0), int2(f->res) - 1);
@@ -89,6 +101,7 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
             lo = min(lo, s);
             hi = max(hi, s);
             lums[y * 3 + x + 4] = s.x;
+            if (x == 0 && y == 0) own = o.mask.x;
             mask = max(mask, o.mask * (all(abs(d) < 1) ? 1 : 0));
             if (o.z > bz) {
                 bz = o.z;
@@ -100,6 +113,16 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
     float3 cur = ws > .05 ? clamp(sum / ws, lo, hi) : m1;
     float3 sd = sqrt(max(m2 - m1 * m1, 0));
     float2 pu = uv + T2[pc.motion].Load(int3(bp, 0)).xy;
+    int3 mid = int3(clamp(c, int2(0), int2(f->res) - 1), 0);
+    bool mirror = own > 0 && told(own, T2[pc.drift].Load(mid).x), rides = false;
+    if (mirror) {
+        float2 way = T2[pc.motion].Load(mid).zw;
+        rides = way.x < LOST * .5;
+        if (rides) {
+            pu = uv + way;
+            mask.y = 0;
+        }
+    }
     bool ok = !(pc.fresh & 1) && all(pu > 0) && all(pu < 1);
     if (f->reference == 2) {
         float4 h = ok ? T2[pc.hist].Load(int3(id.xy, 0)) : 0;
@@ -108,7 +131,7 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
         RW[pc.out_][id.xy] = float4(r, n);
         return;
     }
-    if (ok && pc.fresh == 0) ok = !uncovered(f, uv, pu, bz, T2[pc.drift].Load(int3(bp, 0)).x);
+    if (ok && pc.fresh == 0 && !rides) ok = !uncovered(f, uv, pu, bz, T2[pc.drift].Load(int3(bp, 0)).x);
     float4 h = ok ? max(bicubic(T2[pc.hist], pu, f->out_res), 0) : 0;
     float2 lock = ok ? T2[pc.old_lock].SampleLevel(S_LINEAR, pu, 0).xy : 0;
     float3 hc = ycc(tm(h.rgb));
@@ -121,8 +144,8 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
         lock.x = min(lock.x + .5, 1);
     }
     float quick = saturate(mask.y * 4 - 3) * saturate(1 - mask.x * 2);
-    float hold = saturate(lock.x * 2 - 1) * saturate(1 - spd / 20) * (1 - quick);
-    float g = lerp(1.5, 1.0, saturate(max(spd / 12, mask.x * 2)));
+    float hold = saturate(lock.x * 2 - 1) * saturate(1 - spd / 20) * (1 - quick) * (rides ? 0 : 1);
+    float g = rides ? 1 : lerp(1.5, 1.0, saturate(max(spd / 12, mask.x * 2)));
     float3 a = max(m1 - sd * g, lo), b = min(m1 + sd * g, hi);
     float3 cen = (a + b) * .5, ext = (b - a) * .5 + 1e-4;
     float3 v = hc - cen;
@@ -130,10 +153,18 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
     if (mx > 1) hc = lerp(cen + v / mx, hc, hold);
     float n = min(h.a, lerp(lerp(24, 10, saturate(spd / 30)), 5, saturate(max(mask.x, mask.y) * 1.5)));
     n = lerp(n, min(n, .3), quick);
+    if (rides) n = min(n, 6 / (1 + spd * .3));
     float al = ok ? saturate(best / (n * .55 + best)) : 1;
     al = max(al, mx > 1 ? .07 * best * (1 - hold) : 0);
     al = max(al, mask.x * .5);
-    cur = lerp(cur, m1, saturate((al - .4) * 1.6) * saturate(1.2 - best));
+    float drawn = 0;
+    if (rides && spd > 1) {
+        float4 e = drawn_along(f, c, sp, lums);
+        drawn = e.a * saturate((spd - 1) / 3);
+        cur = lerp(cur, e.rgb, drawn);
+    }
+    cur = lerp(cur, m1, saturate((al - .4) * 1.6) * saturate(1.2 - best) * (1 - drawn));
+    if (mirror && !rides) cur = lerp(cur, m1, .8 * quick);
     float3 r = itm(rgb(lerp(hc, cur, al)));
     RW[pc.out_][id.xy] = float4(select(isfinite(r), max(r, 0), float3(0)), min(n + best, 40));
     RW[pc.lock][id.xy] = float4(lock, 0, 0);
