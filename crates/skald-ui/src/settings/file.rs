@@ -83,7 +83,8 @@ impl Settings {
         if self.saved.welcomed {
             put(WELCOMED, true.into());
         }
-        self.saved.values.iter().for_each(|(k, v)| put(k, v.toml()));
+        let named = self.saved.named.iter().filter(|(k, _)| self.differs(k));
+        self.saved.values.iter().chain(named).for_each(|(k, v)| put(k, v.toml()));
         self.saved.binds.iter().for_each(|(k, v)| put(k, v.clone().into()));
         Ok(format!("{HEAD}\n{}", toml::to_string(&t)?))
     }

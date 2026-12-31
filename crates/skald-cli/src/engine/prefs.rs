@@ -85,7 +85,7 @@ impl Engine {
             let s = &mut w.desk.settings;
             for t in set {
                 let (k, v) = t.split_once('=').with_context(|| format!("--set {t}: expected key=value"))?;
-                s.set(k, Val::parse(v)).map_err(anyhow::Error::msg)?;
+                s.insist(k, Val::parse(v)).map_err(anyhow::Error::msg)?;
             }
         }
         self.obey(true);

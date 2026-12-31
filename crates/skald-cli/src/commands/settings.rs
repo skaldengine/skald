@@ -46,6 +46,8 @@ fn run(_: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
             None => {
                 let v = v.as_str().map_or_else(|| serde_json::from_value(v.clone()), |t| Ok(Val::parse(t)))?;
                 s.e.game.eval(&format!("settings:set({key:?}, {})", serde_json::to_string(&v)?))?;
+                let desk = &mut s.e.game.world.borrow_mut().desk;
+                desk.settings.insist(key, v).map_err(anyhow::Error::msg)?;
             }
         }
     }

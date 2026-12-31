@@ -4,7 +4,7 @@ use super::{
 };
 use crate::session::Session;
 use anyhow::Result;
-use skald_core::{audio, input::Input};
+use skald_core::{audio, input::Input, settings::Settings};
 use std::sync::Arc;
 
 impl App {
@@ -46,7 +46,8 @@ impl App {
         let mut changed = false;
         let set = &s.e.a.desk.settings;
         if set.saved != self.desk.settings.saved {
-            if set.get("display.mode") != self.desk.settings.get("display.mode") {
+            let mode = |s: &Settings| (s.get("display.mode"), s.chosen("display.mode"));
+            if mode(set) != mode(&self.desk.settings) {
                 self.o.mode = None;
             }
             self.desk.settings.saved = set.saved.clone();
