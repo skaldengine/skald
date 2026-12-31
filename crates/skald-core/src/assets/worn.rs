@@ -81,7 +81,11 @@ mod tests {
             let bare = bare.iter().map(|b| b.to_string()).collect();
             painted(d, &bare).into_values().flatten().cloned().collect()
         };
-        let all = |entity: Vec<EntityDesc>| SceneDesc { entity, ..Default::default() };
+        let all = |entity: Vec<EntityDesc>| {
+            let mut d = SceneDesc::default();
+            d.entity = entity;
+            d
+        };
         let both = || thing(&["dust", "sand"]);
         assert_eq!(of(&all(vec![both()]), &[]), ["dust", "sand"]);
         assert_eq!(of(&all(vec![both(), thing(&["dust"])]), &[]), ["dust"]);
