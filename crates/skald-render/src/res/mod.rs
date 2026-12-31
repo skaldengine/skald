@@ -9,6 +9,7 @@ mod face;
 mod flags;
 mod glass;
 mod groom;
+mod keys;
 mod leaf;
 mod material;
 mod mesh;

@@ -87,8 +87,13 @@ void stand(inout Work w, inout VOut v, bool soil) {
         touch_end(w, v, own);
 }
 
-static const uint NEVER_BARE = M_TERRAIN | M_LAYER_B | M_CLOTH | M_MOUNTAIN | M_ROAD | M_RUNES | M_EMBER | M_GEM | M_FUR
-    | M_CUT | M_BODY | M_RICH;
+#ifdef OWN_ROAD
+static const uint NO_ROAD = 0;
+#else
+static const uint NO_ROAD = M_ROAD;
+#endif
+static const uint NEVER_BARE = M_TERRAIN | M_LAYER_B | M_CLOTH | M_MOUNTAIN | NO_ROAD | M_RUNES | M_EMBER | M_GEM
+    | M_FUR | M_CUT | M_BODY | M_RICH;
 GOut shade(VOut v) {
     Scene f = view(pc.f);
     Work w;
