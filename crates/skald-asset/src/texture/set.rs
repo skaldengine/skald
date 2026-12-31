@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 
 const NEEDED: [&str; 3] = ["norm", "orm", "height"];
 const EXTRA: [&str; 2] = ["alpha", "mask"];
-const NEEDS: u64 = 52;
-const NEEDS_SMALL: u64 = 34;
+const NEEDS: u64 = 58;
+const NEEDS_SMALL: u64 = 40;
 
 pub fn cook_set(dir: &Path, name: &str) -> Result<[Texture; 3]> {
     cook_set_to(dir, name, u32::MAX)
@@ -60,11 +60,16 @@ pub fn cook_set_to(dir: &Path, name: &str, top: u32) -> Result<[Texture; 3]> {
 }
 fn cook(f: &(impl Fn(&str) -> PathBuf + Sync), top: u32) -> Result<[Texture; 3]> {
     let cut = f("alpha").exists();
+    let chain = |p: Plane, shown: &[Vec<f32>]| {
+        if shown.is_empty() { p.chain_to(top) } else { p.chain_of_shown(top, shown) }
+    };
+    let shown;
     let color = {
         let base = Plane::load_with(&f("base"), true, &f(if cut { "alpha" } else { "height" }))?;
         let (mean, wide) = (base.mean(), base.w);
         let full = if cut { cover(&base, 0.5) } else { 0.0 };
-        let mut all = base.chain_to(top);
+        shown = if cut { base.shown() } else { vec![] };
+        let mut all = chain(base, &shown);
         if cut {
             let from = (all[0].w == wide) as usize;
             keep_cover(&mut all[from..], full);
@@ -74,10 +79,10 @@ fn cook(f: &(impl Fn(&str) -> PathBuf + Sync), top: u32) -> Result<[Texture; 3]>
     let mask = f("mask");
     let orm = if mask.exists() { Plane::load_with(&f("orm"), false, &mask)? } else { Plane::load(&f("orm"), false)? };
     let mean = orm.mean();
-    let mut orms = orm.chain_to(top);
+    let mut orms = chain(orm, &shown);
     let mut norm = Plane::load(&f("norm"), false)?;
     norm.each(to_vector);
-    let mut vectors = norm.chain_to(top);
+    let mut vectors = chain(norm, &shown);
     orms.iter_mut().zip(&vectors).for_each(|(o, v)| roughen(o, v));
     vectors.iter_mut().for_each(|v| v.each(to_color));
     let normal = pack(vectors, Format::Bc5, [0.5, 0.5, 1.0, 0.0])?;
@@ -148,6 +153,24 @@ mod tests {
             assert_eq!((&a.data[a.offsets[2] as usize..], a.mean), (&b.data[..], b.mean), "{k}");
         }
         std::fs::remove_dir_all(&dir).ok();
+    }
+    #[test]
+    fn what_is_cut_out_leaves_no_colour_in_the_small_levels() {
+        let n = 64;
+        let leaf = |i: usize| (i % n) % 16 < 5 && i / n % 32 < 25;
+        let color = |i| if leaf(i) { [0.2, 0.5, 0.1, 1.0] } else { [0.0; 4] };
+        let base = Plane { w: n, h: n, px: (0..n * n).map(color).collect() };
+        let shown = base.shown();
+        let (dark, right) = (base.clone().chain(), base.chain_of_shown(u32::MAX, &shown));
+        assert_eq!((dark.len(), dark[0].px == right[0].px), (right.len(), true));
+        for (d, r) in dark.iter().zip(&right).skip(1) {
+            assert_eq!((d.w, d.h), (r.w, r.h));
+            for (d, r) in d.px.iter().zip(&r.px) {
+                assert_eq!(d[3], r[3]);
+                assert!(r[3] < 0.02 || (r[1] - 0.5).abs() < 0.03, "{r:?} instead of {d:?}");
+            }
+        }
+        assert!(dark.last().unwrap().px[0][1] < 0.2);
     }
     #[test]
     fn pictures_that_do_not_fit_together_are_all_named_before_one_is_cooked() {

@@ -40,5 +40,6 @@ pub(super) fn card(part: &[u32], verts: &[Vertex]) -> Option<Blade> {
         color: [root.1, tip.1],
         uv: None,
         card: Some(shown.uv),
+        slim: half.y / half.x,
     })
 }
