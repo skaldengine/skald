@@ -97,7 +97,7 @@ pub(super) fn game(shelf: &Shelf, part: Part) -> Result<String> {
     let spots: [(&str, &dyn Fn(&OwnShader) -> bool); 4] = [
         ("surface", &|s| part.shows(s)),
         ("ground", &|s| part.dresses() && s.on.terrain),
-        ("thing", &|s| part.dresses() && s.on.things),
+        ("thing", &|s| part.dresses() && s.is_thing()),
         ("land", &|s| (part.dresses() || part == Part::Land) && s.on.land),
     ];
     for (name, there) in spots {

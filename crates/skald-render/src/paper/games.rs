@@ -59,7 +59,7 @@ fn worn(all: &[OwnShader]) -> Vec<(String, MaterialDesc)> {
         if flat {
             out.push((format!("below {}", s.name), MaterialDesc { special: "terrain".into(), ..of.clone() }));
         }
-        if flat && !s.does.plain {
+        if flat {
             out.push((format!("over {}", s.name), MaterialDesc { veil: Some(Default::default()), ..of.clone() }));
         }
         if s.does.decal {

@@ -6,6 +6,7 @@ pub struct On {
     pub land: bool,
     pub terrain: bool,
     pub things: bool,
+    pub veils: bool,
 }
 impl Default for On {
     fn default() -> Self {
@@ -13,14 +14,16 @@ impl Default for On {
     }
 }
 impl On {
-    pub const ANY: Self = Self { land: true, terrain: true, things: true };
+    pub const ANY: Self = Self { land: true, terrain: true, things: true, veils: true };
+    pub const NONE: Self = Self { land: false, terrain: false, things: false, veils: false };
     pub fn of(file: &str, mats: &[(String, MaterialDesc)]) -> Self {
-        let mut on = Self { land: false, terrain: false, things: false };
+        let mut on = Self::NONE;
         for m in mats.iter().map(|m| &m.1).filter(|m| m.decal.is_none()) {
             if m.shader.as_deref().is_some_and(|s| s.split(':').next() == Some(file)) {
                 *match (m.ground, &*m.special) {
                     (true, _) => &mut on.land,
                     (_, "terrain") => &mut on.terrain,
+                    _ if m.veil.is_some() => &mut on.veils,
                     _ => &mut on.things,
                 } = true;
             }
@@ -28,14 +31,18 @@ impl On {
         on
     }
     pub fn any(self) -> bool {
+        self.solid() || self.veils
+    }
+    pub(super) fn solid(self) -> bool {
         self.land || self.terrain || self.things
     }
     pub(super) fn rank(self) -> u8 {
         match (self.terrain, self.things) {
-            (false, false) => 0,
-            (true, false) => 1,
-            (true, true) => 2,
-            (false, true) => 3,
+            _ if !self.solid() => 0,
+            (false, false) => 1,
+            (true, false) => 2,
+            (true, true) => 3,
+            (false, true) => 4,
         }
     }
 }
@@ -48,7 +55,8 @@ impl ShaderFile {
 impl Shelf {
     pub fn covers(&self, mats: &[(String, MaterialDesc)]) -> bool {
         let lacks = |has: On, needs: On| {
-            needs.land && !has.land || needs.terrain && !has.terrain || needs.things && !has.things
+            let [has, needs] = [has, needs].map(|o| [o.land, o.terrain, o.things, o.veils]);
+            needs.into_iter().zip(has).any(|(needs, has)| needs && !has)
         };
         !self.shaders.iter().any(|s| lacks(s.on, On::of(s.parts().0, mats)))
     }
@@ -72,18 +80,20 @@ fn a_shader_stands_only_where_a_material_needs_it() {
         mat("meadow", "", true),
         mat("gravel", "", true),
         mat("gravel", "", false),
+        ("glow".into(), MaterialDesc { veil: Some(Default::default()), ..mat("glow", "", false).1 }),
     ];
-    let all = ["snow", "rock", "moss", "meadow", "gravel", "nobody"].map(|f| {
+    let all = ["snow", "rock", "moss", "meadow", "gravel", "nobody", "glow"].map(|f| {
         let on = On::of(f, &mats);
-        ([on.land, on.terrain, on.things], on.rank())
+        ([on.land, on.terrain, on.things, on.veils], on.rank())
     });
     let want = [
-        ([false, true, false], 1),
-        ([false, false, true], 3),
-        ([false, true, true], 2),
-        ([true, false, false], 0),
-        ([true, false, true], 3),
-        ([false, false, false], 0),
+        ([false, true, false, false], 2),
+        ([false, false, true, false], 4),
+        ([false, true, true, false], 3),
+        ([true, false, false, false], 1),
+        ([true, false, true, false], 4),
+        ([false; 4], 0),
+        ([false, false, false, true], 0),
     ];
     assert_eq!(all, want);
 }

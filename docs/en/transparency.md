@@ -186,6 +186,8 @@ Values to begin with, again from `lab`:
 
 Flat veils that lie in exactly the same plane are all drawn, so two glows with `add = true` add up where they overlap, and a veil may lie on a pane. Where they cover each other the engine moves them apart by about half a millimetre, more from far away, and the one that was made later comes to lie nearer to the camera. This goes for things of their own with a flat model. Two flat pieces inside one model, the sides of boxes and plants of a biome still need a few millimetres between them.
 
+A veil with a [shader of your own](shaders.md#shields-ghosts-and-light) costs every ray of the game, even where nobody sees it. `#pragma rays plain` in that file ends this: the picture stays the same, mirrors and bounced light only know the `opacity` and `emissive` of the material. A glow with `add = true` and no `emissive` is then missing in mirrors.
+
 With `add = true` and no `emissive` a veil only bends what is behind it. `rim` is what makes a ghost readable: seen straight on it is nearly gone, at the outline it is there.
 
 A figure that turns into a ghost and back:
