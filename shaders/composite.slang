@@ -35,10 +35,21 @@ bool drawn_on(Frame* f, Pixel s, int2 px) {
         }
     return false;
 }
-float mirror_share(Frame* f, Pixel s, int2 px, float z, float3 c) {
+Around images_at(Frame* f, int2 px) {
+    Around a = NOTHING;
+    for (int i = 0; i < 9; i++) {
+        int k = (i + 4) % 9;
+        int3 q = int3(clamp(px + int2(k % 3, k / 3) - 1, int2(0), int2(f->res) - 1), 0);
+        float4 seen = T2[pc.spec].Load(q);
+        if (seen.a < 0) a.add(seen.rgb, T2[pc.more].Load(q), T2[pc.sun].Load(q).x);
+    }
+    return a;
+}
+float mirror_share(Frame* f, Pixel s, int2 px, float z, float3 c, float3 light) {
     if (is_kind(s.special, K_FUR)) return 0;
     float3 f0 = is_paint(s.special) ? float3(coat_of(s.special).f0) : lerp(float3(.04), s.albedo, s.metal);
-    float part = lum(s.spec * env_brdf(f0, s.rough, max(dot(s.n, s.v), .02))) / max(lum(c), 1e-5);
+    float3 back = env_brdf(f0, s.rough, max(dot(s.n, s.v), .02));
+    float own = lum(s.spec * back), most = lum(light * back), part = most / max(lum(c) - own + most, 1e-5);
     float3 n = oct_dec(T2[pc.normal].Load(int3(px, 0)).zw * 2 - 1);
     if (part < .05 || !unbroken(pc.normal, pc.depth, px, int2(f->res) - 1, n, z)) return 0;
     if (drawn_on(f, s, px)) return 0;
@@ -80,12 +91,14 @@ void composite(uint3 id: SV_DispatchThreadID) {
                         : surface(f, s))
                 + e;
         if (frames < LONG) {
-            float share = mirror_share(f, s, px, z, c);
+            bool far = T2[pc.spec].Load(int3(px, 0)).a < 0;
+            Around a = NOTHING;
+            if (far) a = images_at(f, px);
+            float share = a.shaded() ? 0 : mirror_share(f, s, px, z, c, far ? a.light : s.spec);
             fleeting = hurry(frames, share);
-            if (share > .1 && T2[pc.spec].Load(int3(px, 0)).a < 0) {
-                float4 way = T2[pc.more].Load(int3(px, 0));
+            if (far && share > .1) {
                 rides = RIDES;
-                RW[pc.motion][px] = float4(rw_load(pc.motion, px).xy, way.z < 1 ? way.xy : float2(LOST));
+                RW[pc.motion][px] = float4(rw_load(pc.motion, px).xy, a.way);
                 RW[pc.out_more][px] = TOLD;
             }
         }

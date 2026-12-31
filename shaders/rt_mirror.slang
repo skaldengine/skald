@@ -1,6 +1,7 @@
 #define WITH_CLEAR
 #define FAR_MIRROR
 #include "mirror_way.slang"
+#include "mirrored.slang"
 #include "rt_parts.slang"
 
 static const float SMOOTH = .15;
@@ -107,9 +108,12 @@ float3 image_in(Frame* f, Lit s, uint2 px, float reach, out float4 way, inout ui
         float3 c = mirror_ray(f, q, px, 0, reach, r);
         sum += c / (1 + max(c.r, max(c.g, c.b)) * dim);
         if (i > 0) continue;
-        float2 by;
+        way = float4(0, 0, 1e3, 1e5);
+        float2 by, uv = (float2(px) + .5) * f->res_inv, paint = T2[pc.motion].Load(int3(px, 0)).xy;
+        if (frames_mirrored(f, s.p, uv, paint, s.mt.x) >= LONG) continue;
+        float far = MET.w == 0 ? 5e4 : length(MET.xyz - s.p);
         Trail t = way_of_image(f, s, int2(px), by);
-        way = float4(by, t.off, -1);
+        way = float4(by, t.off, far);
         if (t.off < 1 && at_edge(f, s, int2(px), int2(floor(t.at)), by_p, by_n)) rays = 3;
     }
     sum /= rays;

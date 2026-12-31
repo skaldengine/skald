@@ -9,7 +9,7 @@ struct On {
 };
 [[vk::push_constant]] ConstantBuffer<On> on;
 
-static const float DARK = .15, BRIGHT = .6;
+static const float DARK = .08, BRIGHT = .105;
 
 struct Shown {
     float2 dir;
@@ -59,6 +59,7 @@ void numbers(uint3 id: SV_DispatchThreadID) {
         sum += share;
     }
     float goal = w.whole(sp);
-    on.o[(id.x * 101 + id.y) * 2] = clamp(plain / all_, lo, hi) - goal;
-    on.o[(id.x * 101 + id.y) * 2 + 1] = drawn / sum - goal;
+    plain = clamp(plain / all_, lo, hi);
+    on.o[(id.x * 101 + id.y) * 2] = plain - goal;
+    on.o[(id.x * 101 + id.y) * 2 + 1] = lerp(plain, drawn / sum, e.much) - goal;
 }
