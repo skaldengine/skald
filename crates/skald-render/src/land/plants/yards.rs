@@ -19,7 +19,7 @@ impl Plants {
         near.into_iter().for_each(|k| self.weed(&mut soil, k));
     }
     pub(super) fn is_built(&self, k: Key) -> bool {
-        k.ring > 0 && !self.yards.is_empty()
+        if k.ring > 0 { !self.yards.is_empty() } else { self.is_paved(k) }
     }
     pub(super) fn has_room(&self, s: &Seed) -> bool {
         let Some(k) = self.owners[s.kind as usize].filter(|_| !self.yards.is_empty()) else { return true };

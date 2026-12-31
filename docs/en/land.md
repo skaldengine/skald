@@ -514,7 +514,7 @@ Plants make room for everything of a scene or zone that does not move, has a `co
 - When such a thing is moved, removed or put there while the game runs, the plants follow a third of a second after it has come to rest. Where a house has broken, they come back when its rubble has gone.
 - Something longer than 80 m clears the ground below its `collider`, not the whole box, because a race track or a wall of that size often stands around a wood. Where there are 12 m of air or more below it, as under a high bridge, plants stay, and nothing below the ground clears anything.
 - Things longer than 500 m clear nothing.
-- Grass does not make room.
+- Grass does not make room for houses, only for a [race track](racing.md) that is laid over the land: nothing of `[[grass]]` grows on its road, kerbs, run-off and verge, by the same rule as [`[[scatter]]`](scene-format.md#scatter-many-copies), and a track that changes while the game runs takes its strip along. Height does not count, so the ground under a bridge of the track is bare too. A `[[plant]]` does stand on such a track. Keep it away with `where`.
 - A thing with `tags = ["land"]` counts as part of the landscape, and plants stay where they are.
 
 | Key of `[[grass]]` | Default | Meaning |
@@ -528,8 +528,13 @@ Plants make room for everything of a scene or zone that does not move, has a `co
 | `far` | 70 | Not drawn beyond |
 | `detail` | 1 | As for plants |
 | `tint` | `[1, 1, 1]` | |
+| `paints` | 1 | How much the ground takes on the colour of this grass where its blades end, 0 to 1 |
 
-Grass ends 75 m from the camera at the latest and gets thinner towards that. Where it is missing, the ground takes on its colour, so a meadow goes on to the horizon. How much of the ground it hides follows from the leaves of the `models`, `per_m2`, `scale` and `patches`: upright blades hide more the flatter you look, leaves that lie on the ground hide the same from everywhere, and a few of either leave most of the ground as it is. Light and dark spots of the ground stay visible through thin grass and vanish under thick grass, which is uneven by itself, as much as `vary` of its material says. The colour comes from the parts of the texture that the leaves really show, without the holes of a `cutout`, each material by the area of its leaves, times `tint`. So one `set` can hold the pictures of many plants. This needs `uv = true` in the material and a model of at most 4 m; everything else takes the mean of the whole texture. What a [shader of the game](shaders.md) does to a blade is not in it. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
+Grass ends 75 m from the camera at the latest and gets thinner towards that. Where it is missing, the ground takes on its colour, so a meadow goes on to the horizon. How much of the ground it hides follows from the leaves of the `models`, `per_m2`, `scale` and `patches`: upright blades hide more the flatter you look, leaves that lie on the ground hide the same from everywhere, and a few of either leave most of the ground as it is. Light and dark spots of the ground stay visible through thin grass and vanish under thick grass, which is uneven by itself, as much as `vary` of its material says. The colour comes from the parts of the texture that the leaves really show, without the holes of a `cutout`, each material by the area of its leaves, times `tint`. So one `set` can hold the pictures of many plants. This needs `uv = true` in the material and a model of at most 4 m; everything else takes the mean of the whole texture. What a [shader of the game](shaders.md) does to a blade is not in it.
+
+A thick meadow also hides what a [shader of the game draws on the ground](shaders.md), such as worn paths and patches: near the camera you see them between the blades, from about 40 m on they vanish under the colour of the grass. `paints = 0.5` lets half of the ground through there, `paints = 0` leaves it as the shader makes it. Lower it only if the ground has about the colour of the grass by itself. Otherwise the meadow gets another colour where its blades end, slowly and without an edge, but all around the camera.
+
+Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
 
 ### How many leaves a tree may have
 

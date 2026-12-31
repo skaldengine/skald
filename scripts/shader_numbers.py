@@ -24,7 +24,13 @@ LEAVES = (
 )
 SUNS = ("the sun of [sky]", "the painted sun", "the sun behind a cloud")
 CRACKS = ("tar over a crack", "tar where the noise is flat", "tar over a crack far away")
-TURF = ("a thick meadow", "litter that lies flat", "a few blades")
+TURF = (
+    "a thick meadow",
+    "litter that lies flat",
+    "a few blades",
+    "a meadow with paints = 0.5",
+    "a meadow with paints = 0",
+)
 HOST = """#include <vector>
 #include <cstdio>
 #include "numbers.cpp"
@@ -171,7 +177,9 @@ def turf():
             wrong.append(f"{name}: of a contrast of 3 on the ground only {min(contrast):.2f} is left")
         if name == TURF[0] and contrast[58] > 1.15:
             wrong.append(f"the ground shows through a thick meadow at 60 m with a contrast of {contrast[58]:.2f}")
-    meadow, litter, few = (seen[n] for n in TURF)
+    meadow, litter, few, half, none = (seen[n] for n in TURF)
+    if any(abs(h - m * 128 / 255) > 1e-3 or n > 0 for m, h, n in zip(meadow, half, none)):
+        wrong.append("paints does not say how much of its colour the grass gives to the ground")
     if meadow[58] < 0.9:
         wrong.append(f"a thick meadow covers only {meadow[58]:.0%} of the ground at 60 m")
     if max(litter) > 0.75 or litter[18] > 0.6:

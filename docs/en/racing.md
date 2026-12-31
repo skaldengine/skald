@@ -58,6 +58,8 @@ Metres run along the middle of the road from the first point. `skald track show 
 
 `skald track check ring` finds what makes a track bad to drive, and says for each where it is and how to fix it: kinks, corners tighter than the road is wide, steep places and crests, two parts of the road that meet, a grid without room, walls on the road or in the pit lane, a pit lane on grass, and places where the ground looks through. Both take the only car in `cars/`, or the `gt`; `--car` names another.
 
+On a [landscape](land.md) of the scene no grass grows through a track, neither `[[grass]]` nor what `[[scatter]]` places.
+
 ### On the road of a landscape
 
 A [landscape](land.md) builds roads of its own. A track can follow one instead of laying another:

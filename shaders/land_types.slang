@@ -12,7 +12,8 @@ struct LandLook {
     float4 turf[8];
     float4 leaf[8];
     float turf_end;
-    float3 pad;
+    float pad;
+    uint2 paints;
 };
 
 float land_morph(InstanceView i, float d) {

@@ -20,6 +20,7 @@ pub struct TurfLook {
     pub scale: f32,
     pub far: f32,
     pub tint: [f32; 3],
+    pub paints: f32,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct LandLook {
@@ -55,7 +56,8 @@ pub struct LandGpu {
     turf: [[f32; 4]; GROUNDS],
     leaf: [[f32; 4]; GROUNDS],
     turf_end: f32,
-    pad: [f32; 3],
+    pad: f32,
+    paints: [u32; GROUNDS / 4],
 }
 impl LandGpu {
     pub fn new(l: &LandLook, res: &Resources, growth: Option<&Growth>) -> Self {
@@ -74,6 +76,7 @@ impl LandGpu {
                 g.turf[k] = [t.color[0], t.color[1], t.color[2], t.stands];
                 g.leaf[k] = [t.lies, t.sss, t.ao, t.vary];
                 g.ground[k][3] = t.far;
+                g.paints[k / 4] |= ((t.paints * 255.0).round() as u32) << (k % 4 * 8);
             }
         }
         g

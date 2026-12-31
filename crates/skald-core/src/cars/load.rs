@@ -5,19 +5,30 @@ use skald_drive::{
     Surfaces,
     track::{Line, Road, TrackDesc, line},
 };
+use skald_land::Paving;
 use std::{
     collections::BTreeMap,
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError},
 };
+
+const BESIDE: f32 = 0.2;
 
 pub struct Track {
     pub name: String,
     pub road: Road,
     lines: Mutex<BTreeMap<u32, Arc<Line>>>,
+    paving: OnceLock<Arc<Paving>>,
 }
 impl Track {
     pub fn new(name: &str, road: Road) -> Self {
-        Self { name: name.into(), road, lines: Default::default() }
+        Self { name: name.into(), road, lines: Default::default(), paving: Default::default() }
+    }
+    pub fn paving(&self) -> &Arc<Paving> {
+        self.paving.get_or_init(|| {
+            let mut all = Paving::default();
+            self.road.slabs(BESIDE).for_each(|s| all.add(s));
+            Arc::new(all)
+        })
     }
     pub fn line(&self, width: f32) -> Arc<Line> {
         let key = (width * 5.0).round() as u32;
@@ -108,5 +119,33 @@ impl Assets {
             d.surface = s.into();
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn grass_keeps_away_from_a_track_like_everything_scattered() {
+        let bends = "points = \"\"\"\n0 0\n120 -30\n190 40\n120 90\n60 60\n-40 100\n-90 30\n\"\"\"\n";
+        let beside = "[[kerb]]\nfrom = \"auto\"\n[[patch]]\nfrom = 100\nto = 180\nside = \"left\"\nwidth = 12\n";
+        let (mut on, mut off) = (0, 0);
+        for closed in [true, false] {
+            let text = format!("width = 9\nclosed = {closed}\ncolumns = \"x z\"\n{bends}{beside}");
+            let road = Road::new(&TrackDesc::parse(&text).unwrap(), &Surfaces::default(), &|_, _| 0.0).unwrap();
+            let t = Track::new("ring", road);
+            for k in 0..20_000 {
+                let (x, z) = ((k * 71 % 3301) as f32 * 0.1 - 110.0, (k * 113 % 2003) as f32 * 0.1 - 60.0);
+                let (past, taken) = (t.road.outside(x, z), t.paving().taken(glam::Vec2::new(x, z)));
+                let ends = [t.road.list[0], t.road.list[t.road.list.len() - 1]];
+                if !closed && ends.iter().any(|e| e.p.distance(glam::Vec3::new(x, 0.0, z)) < 40.0) {
+                    continue;
+                }
+                assert!(taken || past > BESIDE - 0.19, "{x} {z} is free, {past} m beside the verge");
+                assert!(!taken || past < BESIDE + 0.19, "{x} {z} is taken, {past} m beside the verge");
+                (on, off) = (on + taken as usize, off + !taken as usize);
+            }
+        }
+        assert!(on > 3000 && off > 10_000, "{on} {off}");
     }
 }
