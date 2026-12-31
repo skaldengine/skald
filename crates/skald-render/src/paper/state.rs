@@ -98,6 +98,8 @@ pub(super) struct State {
     pub spots: BTreeMap<u64, u64>,
     pub dies: Option<&'static str>,
     pub slow: BTreeSet<String>,
+    pub held: Option<&'static str>,
+    pub holds: usize,
 }
 impl State {
     pub fn number(&mut self, kind: &str) -> u32 {

@@ -1,6 +1,10 @@
 use super::{Pipe, Pipelines, build::Built, crew::humble};
 use anyhow::Result;
-use std::{collections::HashMap, sync::Arc, thread::JoinHandle};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Arc,
+    thread::JoinHandle,
+};
 
 const AT_ONCE: usize = 2;
 
@@ -10,10 +14,21 @@ type Job = JoinHandle<Result<(u64, Built)>>;
 pub(super) struct Aside {
     jobs: HashMap<usize, Job>,
     next: Vec<usize>,
+    lacking: HashSet<usize>,
 }
 impl Aside {
     pub fn has(&self, i: usize) -> bool {
         self.jobs.contains_key(&i)
+    }
+    fn turn(&mut self) -> Option<usize> {
+        let at = match self.jobs.len() {
+            n if n < AT_ONCE => 0,
+            AT_ONCE => self.next.iter().position(|i| self.lacking.contains(i))?,
+            _ => return None,
+        };
+        let i = (at < self.next.len()).then(|| self.next.remove(at))?;
+        self.lacking.remove(&i);
+        Some(i)
     }
 }
 
@@ -33,12 +48,18 @@ impl Pipelines {
         self.aside.next.retain(|i| !new.contains(i));
         self.aside.next.splice(0..0, new);
     }
+    pub fn lacking_beside(&mut self, all: impl Iterator<Item = Pipe>) {
+        let all: Vec<_> = all.collect();
+        self.aside.lacking.extend(all.iter().map(|p| p.0).filter(|i| self.asleep.contains(i)));
+        self.first_beside(all.into_iter());
+    }
     pub fn doze(&mut self, all: impl Iterator<Item = Pipe>) {
         self.asleep.extend(all.map(|p| p.0));
     }
     pub fn rest(&mut self, all: impl Iterator<Item = Pipe>) {
         for p in all {
             self.aside.next.retain(|i| *i != p.0);
+            self.aside.lacking.remove(&p.0);
             self.asleep.insert(p.0);
             let old = std::mem::replace(&mut self.raw[p.0], (0, ash::vk::Pipeline::null())).1;
             if old != ash::vk::Pipeline::null() {
@@ -71,8 +92,7 @@ impl Pipelines {
         }
     }
     pub fn begin_next(&mut self) {
-        while self.aside.jobs.len() < AT_ONCE && !self.aside.next.is_empty() {
-            let i = self.aside.next.remove(0);
+        while let Some(i) = self.aside.turn() {
             if !self.asleep.contains(&i) {
                 continue;
             }
