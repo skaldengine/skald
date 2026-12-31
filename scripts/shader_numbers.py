@@ -36,6 +36,7 @@ SUNS = (
 )
 CRACKS = ("tar over a crack", "tar where the noise is flat", "tar over a crack far away")
 MIRRORS = ("a mirror image at rest", "a mirror image at walking pace", "a mirror image at 60 km/h")
+EDGES = [f"{what}, {turn}" for what in ("edge", "thin line") for turn in ("nearly level", "slanted", "steep")]
 RIDES = (
     "the horizon in the paint",
     "a rail beside the car",
@@ -276,16 +277,24 @@ def mirror():
 def ride():
     wrong, rows = [], numbers("ride", len(RIDES) * 2)
     for name, row, paint in zip(RIDES, rows, rows[len(RIDES) :]):
-        found = sum(r[0] for r in row) / STEPS
-        off, along = sorted(r[1] for r in row), sorted(r[1] for r in paint)
+        off, along, found = *(sorted(r[1] for r in x) for x in (row, paint)), sum(r[0] for r in row) / STEPS
         print(f"{name:29} found {found:.0%}, {off[50]:.2f} to {off[-1]:.2f} px off, with the paint {along[50]:.1f}")
-        if found < 0.98 or off[-1] > 0.35:
-            wrong.append(f"{name}: its old place is found {found:.0%} of the time, up to {off[-1]:.2f} px off")
+        lost = found < 0.98 or off[-1] > 0.35
+        wrong += [f"{name}: its old place is found {found:.0%} of the time, up to {off[-1]:.2f} px off"] * lost
+    return wrong
+
+
+def edge():
+    wrong = []
+    for name, row in zip(EDGES, numbers("edge", len(EDGES))):
+        plain, drawn = ((sum(r[i] ** 2 for r in row) / STEPS) ** 0.5 for i in (0, 1))
+        print(f"{name:29} {plain:.3f} off with one ray, {drawn:.3f} with three and along the edge")
+        wrong += [f"{name}: {drawn:.3f} of {plain:.3f} is left along the edge"] * (drawn > plain * 0.8)
     return wrong
 
 
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    faults = paint() + water() + turf() + trees() + leaves() + sun() + road() + mirror() + ride()
+    faults = paint() + water() + turf() + trees() + leaves() + sun() + road() + mirror() + ride() + edge()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

@@ -2,6 +2,7 @@
 #include "math.slang"
 
 static const float RIDES = 1.0 / 255, TOLD = -6e4, LOST = 4;
+static const float SEEN_EDGE = .12, BESIDE = .25;
 
 bool told(float mask, float drift) { return abs(mask - RIDES) < RIDES * .5 && drift < TOLD * .9; }
 
@@ -17,6 +18,26 @@ struct Trail {
     float off;
 };
 
+struct Edge {
+    float2 dir;
+    float much;
+};
+
+float2 across(float mid, float right, float left, float down, float up) {
+    float4 by = abs(float4(right, left, down, up) - mid);
+    float2 rise = float2(right - left, down - up);
+    float steep = length(rise);
+    return max(max(by.x, by.y), max(by.z, by.w)) > SEEN_EDGE && steep > 1e-3 ? rise / steep : float2(0);
+}
+Edge edge_in(float v[9]) {
+    float2 g = float2(v[2] - v[0] + 2 * (v[5] - v[3]) + v[8] - v[6], v[6] - v[0] + 2 * (v[7] - v[1]) + v[8] - v[2]) / 8;
+    float steep = length(g);
+    return { g / max(steep, 1e-6), saturate(steep / .03 - .3) };
+}
+float along(float2 d, float2 dir) {
+    float2 q = float2(dot(d, dir), d.y * dir.x - d.x * dir.y);
+    return exp(-4 * q.x * q.x - .35 * q.y * q.y);
+}
 float3 astray(float3 p, float3 n, float3 cam, Met m) {
     return reflect(normalize(p - cam), n) - (m.sky ? m.at : normalize(m.at - p));
 }

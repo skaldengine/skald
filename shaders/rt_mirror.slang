@@ -54,8 +54,9 @@ float2 shift_before(Frame* f) {
     float4 q = mul(f->vp_prev, mul(f->inv_vp_prev, float4(0, 0, .01, 1)));
     return -.5 * q.xy / q.w;
 }
-float4 way_of_image(Frame* f, Lit s, int2 px) {
-    if (f->reset != 0) return float4(0, 0, 1e3, -1);
+Trail way_of_image(Frame* f, Lit s, int2 px, out float2 way) {
+    way = 0;
+    if (f->reset != 0) return { float2(0), 1e3 };
     Met now = { MET.xyz, MET.w == 0 }, then = now;
     if (!now.sky) {
         Instance* i = f->instances + MET_BY;
@@ -66,7 +67,53 @@ float4 way_of_image(Frame* f, Lit s, int2 px) {
     float2 uv = (float2(px) + .5) * f->res_inv, was = shift_before(f), here = uv - f->jitter * f->res_inv;
     float2 start = here + T2[pc.motion].Load(int3(px, 0)).xy + was;
     Trail t = image_before(face, px, start * f->res, f->cam, now, f->cam_prev, then);
-    return float4(t.at * f->res_inv - was - here, t.off, -1);
+    way = t.at * f->res_inv - was - here;
+    return t;
+}
+float seen_before(Frame* f, int2 px) {
+    float3 c = T2[pc.prev_hdr].Load(int3(clamp(px, int2(0), int2(f->res) - 1), 0)).rgb * f->exposure;
+    return dot(c, float3(1)) / (1 + max(c.r, max(c.g, c.b)));
+}
+bool at_edge(Frame* f, Lit s, int2 px, int2 old, out float3 by_p, out float3 by_n) {
+    by_p = by_n = 0;
+    float2 k = across(seen_before(f, old), seen_before(f, old + int2(1, 0)), seen_before(f, old - int2(1, 0)),
+        seen_before(f, old + int2(0, 1)), seen_before(f, old - int2(0, 1)));
+    if (all(k == 0)) return false;
+    Panel face = { f, s.dist };
+    for (int i = 0; i < 4; i++) {
+        float3 p, n;
+        int2 to = i < 2 ? int2(1 - 2 * i, 0) : int2(0, 5 - 2 * i);
+        if (!face.at(px + to, false, p, n)) return false;
+        float much = dot(float2(to), k) * .5 * BESIDE;
+        by_p += (p - s.p) * much;
+        by_n += (n - s.n) * much;
+    }
+    return true;
+}
+float3 image_in(Frame* f, Lit s, uint2 px, float reach, out float4 way, inout uint r) {
+    way = 0;
+    float3 sum = 0, by_p = 0, by_n = 0;
+    float dim = f->exposure * .3;
+    uint rays = 1;
+    for (uint i = 0; i < rays; i++) {
+        Lit q = s;
+        if (i > 0) {
+            float side = i == 1 ? 1 : -1;
+            q.p += by_p * side;
+            q.o += by_p * side;
+            q.n = normalize(s.n + by_n * side);
+            q.v = normalize(f->cam - q.p);
+        }
+        float3 c = mirror_ray(f, q, px, 0, reach, r);
+        sum += c / (1 + max(c.r, max(c.g, c.b)) * dim);
+        if (i > 0) continue;
+        float2 by;
+        Trail t = way_of_image(f, s, int2(px), by);
+        way = float4(by, t.off, -1);
+        if (t.off < 1 && at_edge(f, s, int2(px), int2(floor(t.at)), by_p, by_n)) rays = 3;
+    }
+    sum /= rays;
+    return sum / max(1 - max(sum.r, max(sum.g, sum.b)) * dim, 1e-3);
 }
 
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -83,8 +130,9 @@ void lighting_mirror(uint3 id: SV_DispatchThreadID) {
     BEFORE = s.dist;
     spare(view(f));
     uint r = seed_of(id.xy, f->number, 31);
-    float3 c = mirror_ray(f, s, id.xy, 0, reach, r);
-    RW[pc.out_diff][id.xy] = way_of_image(f, s, int2(id.xy));
+    float4 way;
+    float3 c = image_in(f, s, id.xy, reach, way, r);
+    RW[pc.out_diff][id.xy] = way;
     if (f->lamps->count > 0) c += bulbs(f, s, id.xy, r);
     RW[pc.out_spec][id.xy] = float4(min(select(isfinite(c), c, float3(0)), F16_MOST), -1);
 }

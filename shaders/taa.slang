@@ -46,6 +46,16 @@ Dot dot_at(Frame* f, int2 q) {
     o.z = T2[pc.depth].Load(int3(q, 0)).x;
     return o;
 }
+float4 drawn_along(Frame* f, int2 c, float2 sp, float lums[9]) {
+    Edge e = edge_in(lums);
+    float4 sum = 0;
+    for (int i = 0; i < 9; i++) {
+        int2 q = clamp(c + int2(i % 3, i / 3) - 1, int2(0), int2(f->res) - 1);
+        float w = along(float2(q) + .5 - f->jitter - sp, e.dir);
+        sum += float4(ycc(tm(T2[pc.color].Load(int3(q, 0)).rgb)), 1) * w;
+    }
+    return float4(sum.rgb / sum.a, e.much);
+}
 int2 nearest(Frame* f, uint2 px) { return int2(floor((float2(px) + .5) / f->out_res * f->res + f->jitter)); }
 
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -147,7 +157,13 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
     float al = ok ? saturate(best / (n * .55 + best)) : 1;
     al = max(al, mx > 1 ? .07 * best * (1 - hold) : 0);
     al = max(al, mask.x * .5);
-    cur = lerp(cur, m1, saturate((al - .4) * 1.6) * saturate(1.2 - best));
+    float drawn = 0;
+    if (rides && spd > 1) {
+        float4 e = drawn_along(f, c, sp, lums);
+        drawn = e.a * saturate((spd - 1) / 3);
+        cur = lerp(cur, e.rgb, drawn);
+    }
+    cur = lerp(cur, m1, saturate((al - .4) * 1.6) * saturate(1.2 - best) * (1 - drawn));
     if (mirror && !rides) cur = lerp(cur, m1, .8 * quick);
     float3 r = itm(rgb(lerp(hc, cur, al)));
     RW[pc.out_][id.xy] = float4(select(isfinite(r), max(r, 0), float3(0)), min(n + best, 40));
