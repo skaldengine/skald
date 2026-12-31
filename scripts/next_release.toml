@@ -1,6 +1,6 @@
-version = "0.3.9"
-what = "release 0.3.9"
-old = '(?<![\d.])0\.(?:2\.2|3\.[0-8])\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
+version = "0.3.10"
+what = "release 0.3.10"
+old = '(?<![\d.])0\.(?:2\.2|3\.[0-9])\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
 
 [[stays]]
 file = "docs/en/your-own-server.md"
@@ -89,3 +89,7 @@ has = "Up to 0.3.2 the limit was"
 [[stays]]
 file = "docs/en/internals/assets.md"
 has = "Up to 0.3.2 the wood shared it"
+
+[[stays]]
+file = "docs/en/internals/frame.md"
+has = "Up to 0.3.9 a whole tile was lowered"
