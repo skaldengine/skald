@@ -12,6 +12,7 @@ pub(super) struct Tuft {
     pub sss: f32,
     pub ao: f32,
     pub vary: f32,
+    pub paints: f32,
     high: f32,
 }
 impl Tuft {
@@ -34,6 +35,7 @@ impl Tuft {
             sss: l.sss,
             ao: l.ao,
             vary: l.vary,
+            paints: 1.0,
             high,
         };
         Self::mixed(all.map(one)).unwrap_or_default()
@@ -42,17 +44,17 @@ impl Tuft {
         self.lies + self.stands
     }
     fn mixed(all: impl Iterator<Item = Self>) -> Option<Self> {
-        let (mut sum, mut lies, mut stands) = ([0.0; 8], 0.0, 0.0);
+        let (mut sum, mut lies, mut stands) = ([0.0; 9], 0.0, 0.0);
         for t in all {
             let [r, g, b] = t.color;
-            let row = [r, g, b, t.far, t.sss, t.ao, t.vary, t.high];
+            let row = [r, g, b, t.far, t.sss, t.ao, t.vary, t.paints, t.high];
             sum.iter_mut().zip(row).for_each(|(a, b)| *a += b * t.size());
             lies += t.lies;
             stands += t.stands;
         }
         let size = lies + stands;
-        let [r, g, b, far, sss, ao, vary, high] = sum.map(|s| s / f32::max(size, 1e-9));
-        (size > 1e-4).then_some(Self { color: [r, g, b], lies, stands, far, sss, ao, vary, high })
+        let [r, g, b, far, sss, ao, vary, paints, high] = sum.map(|s| s / f32::max(size, 1e-9));
+        (size > 1e-4).then_some(Self { color: [r, g, b], lies, stands, far, sss, ao, vary, paints, high })
     }
     pub fn grown(self, t: &TurfLook, amount: f32) -> Self {
         let (many, high) = (t.per_m2 * t.scale * t.scale * amount, self.high * t.scale);
@@ -61,6 +63,7 @@ impl Tuft {
             lies: self.lies * many,
             stands: self.stands * many * high / (high + BUMPS),
             far: t.far.min(GRASS) * 0.85,
+            paints: t.paints,
             high,
             ..self
         }
@@ -82,10 +85,11 @@ pub(super) fn thickest<'a>(all: impl Iterator<Item = &'a (&'a TurfLook, Tuft)>) 
 mod tests {
     use super::*;
     fn turf(biome: usize) -> TurfLook {
-        TurfLook { models: vec![], grounds: 1, biome, per_m2: 2.0, scale: 1.0, far: 60.0, tint: [0.5, 1.0, 1.0] }
+        let tint = [0.5, 1.0, 1.0];
+        TurfLook { models: vec![], grounds: 1, biome, per_m2: 2.0, scale: 1.0, far: 60.0, tint, paints: 0.5 }
     }
     fn tuft(color: [f32; 3], lies: f32, stands: f32) -> Tuft {
-        Tuft { color, lies, stands, far: 10.0, sss: 0.4, ao: 0.5, vary: 0.2, high: 0.45 }
+        Tuft { color, lies, stands, far: 10.0, sss: 0.4, ao: 0.5, vary: 0.2, paints: 1.0, high: 0.45 }
     }
     #[test]
     fn a_meadow_has_the_colour_of_its_thickest_grass() {
@@ -98,6 +102,7 @@ mod tests {
         assert!(t.color.iter().zip([0.25, 0.5, 0.0]).all(|(a, b)| (a - b).abs() < 1e-5), "{t:?}");
         assert!((t.lies - 0.2).abs() < 1e-5 && (t.stands - 0.9).abs() < 1e-5, "{t:?}");
         assert!((t.far - (51.0 + 10.0) * 0.5).abs() < 1e-3);
+        assert!(grown.paints == 0.5 && (t.paints - 0.75).abs() < 1e-5, "{t:?}");
         assert_eq!(thickest([].iter()), None);
     }
     #[test]

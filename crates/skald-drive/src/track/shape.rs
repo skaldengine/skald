@@ -123,6 +123,18 @@ impl Road {
         let t = side.signum() * (c.half + c.out[(side > 0.0) as usize] + side.abs() * far);
         Vec2::new(c.p.x, c.p.z) + c.right() * t
     }
+    pub fn slabs(&self, beside: f32) -> impl Iterator<Item = [Vec2; 4]> {
+        let n = self.list.len();
+        let edge = move |i: usize| {
+            let c = &self.list[i % n];
+            let (mid, wide) = (Vec2::new(c.p.x, c.p.z), c.half + beside);
+            [mid - c.right() * (wide + c.out[0]), mid + c.right() * (wide + c.out[1])]
+        };
+        (0..if self.desc.closed { n } else { n - 1 }).map(move |i| {
+            let ([a, b], [d, c]) = (edge(i), edge(i + 1));
+            [a, b, c, d]
+        })
+    }
     pub fn point(&self, s: f32, t: f32) -> Vec3 {
         let c = self.at(s);
         let p = Vec2::new(c.p.x, c.p.z) + c.right() * t;

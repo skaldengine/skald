@@ -92,6 +92,8 @@ pub struct GrassDesc {
     pub slope: f32,
     #[serde(default = "white")]
     pub tint: [f32; 3],
+    #[serde(default = "one")]
+    pub paints: f32,
 }
 fn spacing() -> f32 {
     4.0
@@ -162,6 +164,7 @@ impl BiomeDesc {
         for g in &b.grass {
             ensure!(!g.models.is_empty(), "[[grass]] needs models");
             ensure!(g.far > 0.0, "[[grass]]: far has to be above 0, in metres");
+            ensure!((0.0..=1.0).contains(&g.paints), "[[grass]]: paints is {}, but goes from 0 to 1", g.paints);
         }
         Ok(b)
     }

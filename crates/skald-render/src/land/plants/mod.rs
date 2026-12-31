@@ -1,6 +1,7 @@
 mod cell;
 mod dug;
 mod edge;
+mod pave;
 mod sow;
 mod way;
 mod yards;
@@ -14,7 +15,7 @@ use crate::{
 use anyhow::Result;
 use cell::Cell;
 use glam::{Vec2, Vec3, Vec3Swizzles};
-use skald_land::{Dug, Flora, Land, Yards};
+use skald_land::{Dug, Flora, Land, Paving, Yards};
 use skald_work::gather;
 use sow::{Sower, Sown};
 use std::{
@@ -59,6 +60,7 @@ pub struct Shown<'a> {
     pub near: f32,
     pub cut: &'a Arc<HashSet<u64>>,
     pub yards: &'a Arc<Yards>,
+    pub paving: Option<&'a Arc<Paving>>,
 }
 pub struct Plants {
     land: Arc<Land>,
@@ -75,6 +77,7 @@ pub struct Plants {
     cut: Arc<HashSet<u64>>,
     gaps: HashMap<Key, Vec<Vec3>>,
     yards: Arc<Yards>,
+    paving: Option<Arc<Paving>>,
     owners: Vec<Option<usize>>,
     widest: f32,
     plan: Option<Plan>,
@@ -123,6 +126,7 @@ impl Plants {
             cut: Arc::default(),
             gaps: HashMap::new(),
             yards: Arc::default(),
+            paving: None,
             owners,
             widest,
             plan: None,
@@ -240,6 +244,7 @@ impl Plants {
         if !Arc::ptr_eq(s.yards, &self.yards) {
             self.make_room(s.yards);
         }
+        self.pave(s.paving);
         if turn || self.limit.len() != eyes.len() || (self.amount - s.amount).abs() > 0.001 {
             (self.amount, self.share) = (s.amount, s.share);
             self.thin(eyes);

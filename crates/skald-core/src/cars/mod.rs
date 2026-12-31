@@ -50,6 +50,7 @@ use skald_drive::{
     pilot::Pilot,
     track::{Lap, Line, Pace, Place, Road},
 };
+use skald_land::Paving;
 use std::{collections::BTreeMap, sync::Arc};
 
 pub struct Garage {
@@ -127,6 +128,9 @@ impl Garage {
     }
     pub fn own_road(&self) -> Option<&Road> {
         self.road().filter(|r| !r.desc.on_land())
+    }
+    pub fn paving(&self) -> Option<&Arc<Paving>> {
+        self.track.as_ref().filter(|t| !t.road.desc.on_land()).map(|t| t.paving())
     }
 }
 impl World {

@@ -32,6 +32,7 @@ fn look(c: &Country) -> LandLook {
             scale: (g.desc.scale[0] + g.desc.scale[1]) * 0.5,
             far: g.desc.far,
             tint: g.desc.tint,
+            paints: g.desc.paints,
         }
     };
     let base = LandLook::default();
@@ -99,6 +100,7 @@ impl Ground {
             near: r.grass_near(),
             cut: w.scape.as_ref().map_or(&none, |s| &s.gone),
             yards: w.scape.as_ref().map_or(&empty, |s| s.yards()),
+            paving: w.garage.as_ref().and_then(|g| g.paving()),
         };
         self.stream.frame(&mut r.res, views, &shown)?;
         views.iter_mut().for_each(|v| v.trail_heal += self.country.heal(v.cam.target, w.dug().map(|d| &**d)));

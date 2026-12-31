@@ -8,6 +8,7 @@ static const float TUFTS = .9;
 struct Turf {
     float share, cover, down;
 };
+float turf_paints(View<LandLook> l, uint k) { return float(l.paints[k >> 2] >> ((k & 3) * 8) & 255) / 255; }
 Turf turf_at(Work w, View<LandLook> l, uint k) {
     Turf t = {};
     float far = l.ground[k].w;
@@ -16,7 +17,7 @@ Turf turf_at(Work w, View<LandLook> l, uint k) {
     float stands = saturate(1.35 - 1.2 * x) * saturate((1.18 * end - x) / (.48 * end));
     t.down = clamp(dot(w.n, w.view), .05, 1);
     t.cover = 1 - exp(-length(float2(l.leaf[k].x, l.turf[k].w * sqrt(1 - t.down * t.down) / t.down)));
-    t.share = t.cover * (1 - stands) * smoothstep(.70, .79, w.n.y);
+    t.share = t.cover * (1 - stands) * smoothstep(.70, .79, w.n.y) * turf_paints(l, k);
     return t;
 }
 void turf_onto(inout Surf s, Work w, Turf t, float3 color, float ao, float light, float tuft) {

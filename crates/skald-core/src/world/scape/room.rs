@@ -76,6 +76,10 @@ impl World {
     fn room(&mut self) -> Option<&mut Room> {
         self.scape.as_mut().filter(|s| !s.country.flora.kinds.is_empty()).map(|s| &mut s.room)
     }
+    pub(crate) fn has_new_track(&self) -> bool {
+        let paving = self.garage.as_ref().and_then(|g| g.paving());
+        self.scape.as_ref().is_some_and(|s| !s.country.flora.kinds.is_empty() && !s.yards().keeps_off(paving))
+    }
     pub(crate) fn make_room(&mut self) {
         self.phys.stood.clear();
         let Some(r) = self.room() else { return };
@@ -114,8 +118,11 @@ impl World {
         self.settle_room(&known, all);
     }
     fn settle_room(&mut self, known: &BTreeMap<u32, House>, all: BTreeMap<u32, House>) {
-        let Some(s) = self.scape.as_mut().filter(|_| all != *known) else { return };
-        let yards = Arc::new(Yards::new(all.values().flat_map(|h| &h.yards).copied().collect()));
+        let paving = self.garage.as_ref().and_then(|g| g.paving()).cloned();
+        let new = |s: &Scape| all != *known || !s.yards().keeps_off(paving.as_ref());
+        let Some(s) = self.scape.as_mut().filter(|s| new(s)) else { return };
+        let yards = Yards::new(all.values().flat_map(|h| &h.yards).copied().collect());
+        let yards = Arc::new(yards.beside(paving));
         let flora = &s.country.flora;
         let hard = (0..flora.kinds.len()).filter(|k| flora.kinds[*k].desc.hard());
         let reach = hard.map(|k| flora.widest(k)).fold(0.0, f32::max);

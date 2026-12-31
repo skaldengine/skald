@@ -1,6 +1,9 @@
-use crate::dig::Area;
+use crate::{Paving, dig::Area};
 use glam::{IVec2, Vec2};
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Arc,
+};
 
 const CELL: f32 = 16.0;
 
@@ -30,6 +33,7 @@ impl Yard {
 pub struct Yards {
     all: Vec<Yard>,
     cells: HashMap<IVec2, Vec<u32>>,
+    paving: Option<Arc<Paving>>,
 }
 fn cells(lo: Vec2, hi: Vec2) -> impl Iterator<Item = IVec2> {
     let (a, b) = ((lo / CELL).floor().as_ivec2(), (hi / CELL).floor().as_ivec2());
@@ -42,21 +46,34 @@ impl Yards {
             let (lo, hi) = y.area();
             cells(lo, hi).for_each(|c| own.entry(c).or_default().push(k as u32));
         }
-        Self { all, cells: own }
+        Self { all, cells: own, paving: None }
+    }
+    pub fn beside(self, paving: Option<Arc<Paving>>) -> Self {
+        Self { paving, ..self }
+    }
+    pub fn keeps_off(&self, paving: Option<&Arc<Paving>>) -> bool {
+        self.paving.as_ref().map(Arc::as_ptr) == paving.map(Arc::as_ptr)
     }
     pub fn is_empty(&self) -> bool {
-        self.all.is_empty()
+        self.all.is_empty() && self.paving.is_none()
     }
     pub fn free(&self, p: Vec2, reach: f32) -> bool {
         let taken =
             |c: IVec2| self.cells.get(&c).is_some_and(|c| c.iter().any(|k| self.all[*k as usize].away(p) < reach));
-        self.is_empty() || !cells(p - reach, p + reach).any(taken)
+        let on_track = self.paving.as_ref().is_some_and(|t| t.taken(p));
+        !on_track && (self.all.is_empty() || !cells(p - reach, p + reach).any(taken))
     }
     pub fn changes(&self, old: &Self) -> Vec<Area> {
         let keys = |y: &Self| y.all.iter().map(Yard::key).collect::<HashSet<_>>();
         let (new, was) = (keys(self), keys(old));
         let come = self.all.iter().filter(|y| !was.contains(&y.key()));
-        come.chain(old.all.iter().filter(|y| !new.contains(&y.key()))).map(Yard::area).collect()
+        let gone = old.all.iter().filter(|y| !new.contains(&y.key()));
+        let mut all: Vec<Area> = come.chain(gone).map(Yard::area).collect();
+        if !self.keeps_off(old.paving.as_ref()) {
+            let of = |y: &Self| y.paving.clone().unwrap_or_default();
+            all.extend(of(self).changes(&of(old)));
+        }
+        all
     }
 }
 

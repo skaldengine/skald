@@ -214,6 +214,44 @@ fn zones_follow() {
     }
 }
 #[test]
+fn a_wood_keeps_off_a_track_and_follows_it() {
+    let land =
+        "size = 256\nseed = 1\nbase = 5\n[[ground]]\nname = \"soil\"\nmaterial = {}\n[[biome]]\nfile = \"wood\"\n";
+    let wood = "[[plant]]\nname = \"pine\"\nmodels = [\"worm\"]\nspacing = 4\ncollide = 0.3\nfar = 900\n";
+    let ring = |z: i32| {
+        let points = [(-60, -50), (60, -50), (75, 20), (0, 60), (-75, 20)].map(|p| format!("{} {}\n", p.0, p.1 + z));
+        format!("width = 8\ncolumns = \"x z\"\npoints = \"\"\"\n{}\"\"\"\n", points.concat())
+    };
+    let scene = "land = \"l\"\ntrack = \"ring\"\n";
+    let files = [
+        ("scenes/s.toml", scene),
+        ("scripts/s.luau", ""),
+        ("lands/l.toml", land),
+        ("biomes/wood.toml", wood),
+        ("tracks/ring.toml", &ring(0)),
+    ];
+    let a = game("follow_wood", &files);
+    let missing = |w: &World| {
+        let (s, half) = (w.scape.as_ref().unwrap(), glam::Vec2::splat(128.0));
+        let road = w.garage.as_ref().unwrap().road().unwrap();
+        let all = s.country.flora.plants(&s.country.land, -half, half, 0.0, &Default::default());
+        for p in &all {
+            let past = road.outside(p.pos.x, p.pos.z);
+            assert!(!s.grows(p) || past > 0.0, "a tree stands {past} m beside the verge, at {}", p.pos);
+            assert!(s.grows(p) || past < 0.4, "a tree is missing {past} m beside the verge, at {}", p.pos);
+        }
+        all.iter().filter(|p| !s.grows(p)).map(|p| p.id).collect::<Vec<_>>()
+    };
+    let mut w = Game::world(&a, "s").unwrap();
+    let mut f = Follow::adopt(&w);
+    let first = missing(&w);
+    a.unsaved.replace([("tracks/ring.toml".into(), ring(25).as_str().into())].into());
+    w.adapt(&a, &mut f, a.scene("s").unwrap()).unwrap();
+    let second = missing(&w);
+    assert!(first.len() > 40 && second.len() > 40 && first != second, "{} and {}", first.len(), second.len());
+    assert_eq!(second, missing(&Game::world(&a, "s").unwrap()));
+}
+#[test]
 fn cars_follow() {
     let scene = "[[entity]]\nname = \"one\"\ncar = \"own\"\n\
                  [[entity]]\nname = \"post\"\nmodel = \"worm\"\npos = [6, 0, 0]\n";
