@@ -51,7 +51,7 @@ impl Belts {
                     return;
                 }
                 let Some(e) = w.get_mut(thing) else { return };
-                (e.pos, e.rot, e.visible) = (at, turn, seen);
+                (e.pos, e.rot, e.visible) = (at, turn, e.appears(seen));
                 if jumped {
                     e.prev = e.xform();
                 }

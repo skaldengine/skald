@@ -182,7 +182,7 @@ impl Garage {
                         && let Some(e) = w.get_mut(thing)
                     {
                         (e.pos, e.rot) = (at, turn);
-                        (e.visible, e.scale) = (seen, scale);
+                        (e.visible, e.scale) = (e.appears(seen), scale);
                         if jumped {
                             e.prev = e.xform();
                         }

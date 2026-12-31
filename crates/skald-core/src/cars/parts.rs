@@ -39,7 +39,7 @@ impl Part {
             return;
         }
         if let Some(e) = w.get_mut(self.thing) {
-            (e.pos, e.rot, e.visible) = (at, turn, seen);
+            (e.pos, e.rot, e.visible) = (at, turn, e.appears(seen));
         }
     }
     pub(super) fn strike(&mut self, w: &mut World, speed: f32, side: Vec3, vel: Vec3, spin: Vec3, dice: f32) -> bool {

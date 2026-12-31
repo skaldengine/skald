@@ -21,7 +21,6 @@ pub struct Cabin {
     reverse: u32,
     pub empty: bool,
     pub inside: u8,
-    told: u8,
     pub lights: f32,
     warm: f32,
     pub wipers: Wipers,
@@ -109,17 +108,10 @@ impl Cabin {
         let bit = 1u8 << view.min(MOST - 1);
         self.inside = if on { self.inside | bit } else { self.inside & !bit };
     }
-    fn veil(&mut self, w: &mut World, clear: bool) -> bool {
-        let shared = w.panes.count() > 1;
-        let mask = if shared { self.inside } else { 0 };
-        if mask != self.told {
-            let glass = if clear { 0 } else { self.glass };
-            for thing in [self.driver, glass].into_iter().filter(|t| *t > 0) {
-                (0..MOST).for_each(|k| w.panes.hide(thing, k, mask >> k & 1 == 1));
-            }
-            self.told = mask;
-        }
-        !shared && self.inside & 1 == 1
+    pub(crate) fn unseen_from(&self, view: usize, clear: bool) -> impl Iterator<Item = u32> + use<> {
+        let sits = self.inside >> view & 1 == 1;
+        let all = [self.driver, if clear { 0 } else { self.glass }];
+        all.into_iter().filter(move |t| sits && *t > 0)
     }
     pub(super) fn guard(&self, w: &mut World) {
         w.get_mut(self.glass).into_iter().for_each(|e| e.breaks = false);
@@ -160,7 +152,7 @@ impl Cabin {
         }
         let (aside, twist) = car.saddle();
         let ring = rot * Quat::from_rotation_x(-d.cabin.tilt.to_radians()) * Quat::from_rotation_z(-turn);
-        let hidden = self.veil(w, d.cabin.clear);
+        let hidden = w.panes.count() == 1 && self.inside & 1 == 1;
         let lights = if self.broken.front { 0.0 } else { self.lights };
         let [stop, back] = if self.broken.rear { [0.0; 2] } else { [self.warm * full, self.lights * calm] };
         let all = [
@@ -181,7 +173,7 @@ impl Cabin {
                 continue;
             }
             let Some(e) = w.get_mut(thing) else { continue };
-            (e.pos, e.rot, e.visible) = (at, turn, seen);
+            (e.pos, e.rot, e.visible) = (at, turn, e.appears(seen));
             glow.into_iter().for_each(|g| e.glow = g);
             if jumped {
                 e.prev = e.xform();

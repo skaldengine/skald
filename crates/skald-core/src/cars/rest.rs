@@ -26,7 +26,7 @@ fn turn_at(p: DVec3) -> u32 {
 }
 impl World {
     pub(super) fn stands(&self, id: u32, pos: Vec3, rot: Quat, seen: bool) -> bool {
-        self.get(id).is_none_or(|e| (e.pos, e.rot, e.visible) == (pos, rot, seen))
+        self.get(id).is_none_or(|e| (e.pos, e.rot, e.visible) == (pos, rot, e.appears(seen)))
     }
 }
 impl Vehicle {

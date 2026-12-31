@@ -2,7 +2,7 @@ use super::{
     scenes::{flat, stain},
     stage::{Stage, materials, paint},
 };
-use crate::{Decal, MaterialDesc, Wipe};
+use crate::{Decal, I_UNSEEN, MaterialDesc, Wipe};
 use anyhow::{Context, Result};
 use glam::Vec3;
 use std::sync::Arc;
@@ -58,6 +58,22 @@ fn a_wiper_on_glass_marks_nothing_else() -> Result<()> {
         s.frames(3)?;
         assert!(s.does(marked) > 0, "{marked}");
     }
+    Ok(())
+}
+#[test]
+fn hidden_glass_is_not_even_looked_for() -> Result<()> {
+    let mut s = Stage::plain()?;
+    s.put("glass", Vec3::new(0.0, 1.0, 2.0), Vec3::splat(0.6))?;
+    s.frames(3)?;
+    let steps = |s: &Stage| ["glass.slang:find", "glass.slang:tint"].map(|w| s.does(w));
+    let [find, tint] = steps(&s);
+    assert!(find > 0);
+    s.view().instances.last_mut().unwrap().flags |= I_UNSEEN;
+    s.frames(2)?;
+    assert_eq!(steps(&s), [0, tint], "it goes on throwing its coloured shadow");
+    s.view().instances.pop();
+    s.frames(2)?;
+    assert_eq!(s.does("glass.slang"), 0);
     Ok(())
 }
 #[test]

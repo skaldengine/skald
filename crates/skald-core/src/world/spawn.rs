@@ -91,6 +91,7 @@ impl World {
             variation: 0.5,
             dissolve: 0.0,
             visible: true,
+            switched_off: false,
             wind: false,
             rt: true,
             rt_detail: 1.0,

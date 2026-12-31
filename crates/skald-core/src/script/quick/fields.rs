@@ -105,7 +105,7 @@ pub fn write(w: &mut World, id: u32, field: c_int, v: Small) -> Option<()> {
     match (field, v) {
         (POS, Vector(v)) => w.change_place(id, |p| p.pos = v),
         (YAW, Number(v)) => set_yaw(w, id, v as f32),
-        (VISIBLE, Truth(v)) => w.get_mut(id)?.visible = v,
+        (VISIBLE, Truth(v)) => w.get_mut(id)?.switch(v),
         (GLOW, Number(v)) => w.get_mut(id)?.glow = v as f32,
         (SCALE, Number(v)) => w.change_local(id, |p| p.scale = Vec3::splat(v as f32)),
         (VEL, Vector(v)) => w.get_mut(id)?.char.as_deref_mut()?.want = v,

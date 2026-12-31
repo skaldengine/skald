@@ -37,11 +37,11 @@ impl Wipers {
         let k = 0.5 - 0.5 * (self.phase * TAU).cos();
         self.put(w, all, at, |d| d.swing[0] + (d.swing[1] - d.swing[0]) * k);
         for b in &self.blades {
-            if !jumped && w.get(*b).is_none_or(|e| e.visible == seen) {
+            if !jumped && w.get(*b).is_none_or(|e| e.visible == e.appears(seen)) {
                 continue;
             }
             let Some(e) = w.get_mut(*b) else { continue };
-            e.visible = seen;
+            e.visible = e.appears(seen);
             if jumped {
                 e.prev = e.xform();
             }
