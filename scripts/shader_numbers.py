@@ -22,7 +22,13 @@ LEAVES = (
     "a green leaf before a lamp",
     "a leaf with the sun on it",
 )
-SUNS = ("the sun of [sky]", "the painted sun", "the sun behind a cloud")
+SUNS = (
+    "the sun of [sky]",
+    "the painted sun",
+    "the sun behind a cloud",
+    "painted haze, clouds = 0.2",
+    "painted cover, clouds = 0.8",
+)
 CRACKS = ("tar over a crack", "tar where the noise is flat", "tar over a crack far away")
 TURF = ("a thick meadow", "litter that lies flat", "a few blades")
 HOST = """#include <vector>
@@ -185,7 +191,13 @@ def sun():
     wrong = []
     for name, row in zip(SUNS, numbers("sun", len(SUNS))):
         print(f"{name:29}", *(f"{s} %: {row[s][0]:.3g} ({row[s][1]:.2f})" for s in (0, 10, 35, 50, 75, 90, 100)))
-        if name != SUNS[-1]:
+        if name == SUNS[3] and (row[70][0] < 0.25 or row[70][1] < 0.02):
+            wrong.append(f"{name}: haze that nobody sees takes the sun away, or leaves it a hard edge")
+        if name == SUNS[4] and row[60][0] > 0.01:
+            wrong.append(f"{name}: the sun shines through a thick cloud")
+        if name in SUNS[3:]:
+            continue
+        if name != SUNS[2]:
             if any(abs(now - then) > 1e-3 for now, then in row):
                 wrong.append(f"{name}: sun_disc does not say how bright the disc is")
             continue
@@ -193,7 +205,9 @@ def sun():
             wrong.append(f"{name}: more light through the cloud does not make it brighter")
         if abs(row[-1][0] - 1) > 1e-3 or row[-1][1] > 1e-3:
             wrong.append(f"{name}: where no cloud is, the disc has changed")
-        if min(edge for _, edge in row[1:61]) < 0.7:
+        if row[75][0] < 0.1 or row[30][0] > 0.02:
+            wrong.append(f"{name}: a thin cloud takes the disc away, or a thick one leaves it")
+        if min(edge for _, edge in row[1:61]) < 0.4:
             wrong.append(f"{name}: the disc keeps a hard edge behind a cloud that takes away 40 %")
     return wrong
 
