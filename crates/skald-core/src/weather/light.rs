@@ -85,6 +85,14 @@ mod tests {
         assert!(evening.x < noon.x * 0.6 && evening.z / evening.x < 0.4, "{evening}");
     }
     #[test]
+    fn light_comes_from_where_the_sun_stands() {
+        for (day, time) in [(172.0, 12.0), (250.0, 16.6), (250.0, 18.0), (355.0, 9.0)] {
+            let s = SkyDesc { time, day, latitude: 51.0, haze: 1.8, ..Default::default() };
+            let (b, k) = (bodies(&s), key(&s, &bodies(&s), 1.8, 0.0));
+            assert!(!k.moon && b.sun.y > 0.02 && k.dir.distance(b.sun) < 1e-5, "{time}: {} {}", k.dir, b.sun);
+        }
+    }
+    #[test]
     fn light_never_jumps() {
         for day in [80.0, 172.0, 355.0] {
             let mut last = at(12.0, day);

@@ -43,6 +43,20 @@ float3 moon_disc(Scene f, float3 d, out float w) {
     float3 e = to_stars(a, n);
     return float3(1, .96, .88) * bright * moon_face(e) * lerp(.42, 5.5, a.night) * w;
 }
+float haze_ahead(Scene f) {
+    float y = max(air(f).sun_dir.y, 0), share = max(air(f).haze - 1, 0) * exp(-(eye_r(f) - GROUND_R) / 1.2);
+    return share * 2.4 / (y + sqrt(y * y + 4.8e-4));
+}
+float haze_veil(Scene f) { return lerp(.72, 1, exp(-.3 * haze_ahead(f))); }
+float narrow_lobe(float c) {
+    const float g = .96, k = (1 - g * g) / (4 * PI);
+    return k * max(pow(1 + g * g - 2 * g * min(c, 1), -1.5) - pow(1 + g * g - 1.8 * g, -1.5), 0);
+}
+float3 sun_aureole(Scene f, float3 d, float3 light) {
+    float r = eye_r(f), horizon = -sqrt(max(1 - sq(GROUND_R / r), 0));
+    float seen = saturate(f.sun_disc) * smoothstep(-.0055, .0055, d.y - horizon);
+    return light * (2e-3 * haze_ahead(f) * narrow_lobe(dot(d, air(f).sun_dir)) * seen);
+}
 bool sun_shows(Scene f) { return dot(air(f).sun_dir, f.sun_dir) > .999; }
 float sun_far(Scene f, float3 d) { return length(d - air(f).sun_dir) / max(f.sun_radius, 1e-4); }
 float3 sun_arriving(Scene f, float3 d) { return air(f).sun_light * light_through(air(f), eye_r(f), d.y); }
@@ -63,5 +77,7 @@ float3 sky_behind(Scene f, float3 d) {
     float w;
     float3 c = moon_disc(f, d, w);
     if (a.stars > .001) c += milky_way(f, d) * a.stars * .020 * (1 - w);
-    return c * tr + (sun_shows(f) ? sun_disc(f, d) : float3(0));
+    c = c * tr + (sun_shows(f) ? sun_disc(f, d) : float3(0));
+    if (a.haze <= 1 || dot(d, a.sun_dir) <= .9) return c;
+    return c + sun_aureole(f, d, a.sun_light * light_through(a, eye_r(f), a.sun_dir.y));
 }

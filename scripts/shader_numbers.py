@@ -29,6 +29,10 @@ SUNS = (
     "painted haze, clouds = 0.2",
     "painted cover, clouds = 0.8",
     "haze, fog = 0 to 0.003",
+    "around a low sun, haze = 1.8",
+    "around the sun, haze = 1.8",
+    "around the sun, haze = 1",
+    "the edge, haze = 0.5 to 3",
 )
 CRACKS = ("tar over a crack", "tar where the noise is flat", "tar over a crack far away")
 MIRRORS = ("a mirror image at rest", "a mirror image at walking pace", "a mirror image at 60 km/h")
@@ -197,6 +201,23 @@ def turf():
     return wrong
 
 
+def halo(name, row):
+    glow, disc = [r[0] for r in row], [r[1] for r in row]
+    if name == SUNS[9]:
+        if any(abs(a - 1) > 1e-3 or b > 1e-3 for a, b in row[:21]):
+            return [f"{name}: the disc has changed in clear air"]
+        return [] if disc[52] > 0.1 and min(glow) > 0.1 else [f"{name}: haze leaves a hard edge or takes the sun away"]
+    wrong = [] if max(disc) == disc[50] else [f"{name}: the disc is not where the sun is"]
+    if name == SUNS[8]:
+        return wrong + ([f"{name}: clear air has a halo"] if max(glow) > 0 else [])
+    sides = glow[:51], glow[:49:-1]
+    if any(b < a or a == b > 0 for side in sides for a, b in zip(side, side[1:])):
+        wrong.append(f"{name}: the sky does not get brighter towards the sun")
+    if glow[50] < 5 * glow[0] or glow[50] > 0.1 * 45:
+        wrong.append(f"{name}: the halo is too wide or as bright as the sun")
+    return wrong
+
+
 def sun():
     wrong = []
     for name, row in zip(SUNS, numbers("sun", len(SUNS))):
@@ -207,6 +228,8 @@ def sun():
             wrong.append(f"{name}: the sun shines through a thick cloud")
         if name == SUNS[5] and (abs(row[0][0] - 1) > 1e-3 or row[30][0] < 0.1 or row[30][1] < 0.3):
             wrong.append(f"{name}: haze leaves the sun a hard edge, takes it away, or changes it where there is none")
+        if name in SUNS[6:]:
+            wrong += halo(name, row)
         if name in SUNS[3:]:
             continue
         if name != SUNS[2]:
