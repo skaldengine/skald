@@ -64,7 +64,7 @@ Kept kept(Leaf v) {
         color *= image(m.a.base).SampleLevel(S_REPEAT, uv * m.a.tile, level).rgb;
     }
     if ((m.flags & M_TWO_SIDED) != 0)
-        n = to_seen_side(n, portrait_dir(sight(pc.level).corner.x), m.glass.add == KEEPS_NORMAL);
+        n = to_seen_side(n, portrait_dir(sight(pc.level).corner.x), keeps_normal(m.pane));
     Kept o;
     o.color = float4(sqrt(saturate(color * lerp(.82, 1.18, v.color.b))), 1);
     o.shape = float4(n * .5 + .5, v.pos.z);

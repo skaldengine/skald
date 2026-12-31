@@ -2,9 +2,7 @@ use super::{
     DecalDesc, LayerDesc, MaterialDesc, Resources, TexSet,
     clear::clear,
     fabric,
-    flags::{
-        CUTOUT, FLESH, FUR, GLASS, KEEPS_NORMAL, SECOND, STICKER, contact, flags, hex, relief, sunk, tarred, wear,
-    },
+    flags::{CUTOUT, FLESH, FUR, GLASS, SECOND, STICKER, contact, flags, hex, pane, relief, sunk, tarred, wear},
     groom,
     own::PIERCED,
     paint, rich, skin, stack,
@@ -112,9 +110,6 @@ impl Resources {
         if d.mirror_reach > 0.0 {
             row.thick = d.mirror_reach;
         }
-        if d.keep_normals {
-            row.add = KEEPS_NORMAL;
-        }
         let whole = MaterialGpu {
             a,
             b,
@@ -140,7 +135,7 @@ impl Resources {
             stack: 0,
             stack_n: 0,
             relief: relief(d),
-            pane: d.pane.clamp(0.0, 1.0),
+            pane: pane(d),
             rain: d.rain,
             ends: 0.0,
             glass: row,

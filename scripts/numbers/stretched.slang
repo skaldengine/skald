@@ -25,6 +25,7 @@ void place(float3x3 t, float3 s, bool wide) {
     on.i->flags = wide ? I_STRETCHED : 0;
 }
 float off(float3 a, float3 b) { return length(a - b) * DEG; }
+static bool INSIDE;
 Work work(uint flags, float3 up, out VOut v) {
     v = {};
     v.rest = up;
@@ -32,7 +33,7 @@ Work work(uint flags, float3 up, out VOut v) {
     Work w = {};
     w.i = view(on.i);
     w.m.flags = flags;
-    w.n = v.normal;
+    w.n = INSIDE ? -v.normal : v.normal;
     return w;
 }
 float laid(float3 up, float3 n, uint flags, float3 goal) {
@@ -67,6 +68,7 @@ float beside(float3 p) {
 [shader("compute")]
 [numthreads(1, 1, 1)]
 void numbers(uint3 id: SV_DispatchThreadID) {
+    INSIDE = (id.y & 1) != 0;
     float turn = id.y * .0628, high = id.y * .02 - 1;
     float3 p = float3(cos(turn * 3) * sqrt(1 - high * high), high, sin(turn * 3) * sqrt(1 - high * high));
     float3x3 t = id.x == 0 ? float3x3(1, 0, 0, 0, 1, 0, 0, 0, 1) : turned_by(turn, .6);

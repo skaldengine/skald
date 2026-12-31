@@ -97,9 +97,12 @@ struct Image {
             float2 e = slope(float2(q.x, -q.y), float2(x.x, -x.y), float2(y.x, -y.y)) * strength * w.z;
             n += float3(e.x, -e.y, 0);
         }
-        if (!p.stretched) return normalize(mul(p.turn, n));
-        float3 r = normalize(p.rest), now = normalize(mul(p.turn, r / p.wide));
-        return normalize(now + along(now, mul(p.turn, n - r)));
+        if (p.stretched) {
+            float3 r = normalize(p.rest), now = normalize(mul(p.turn, r / p.wide));
+            n = now + along(now, mul(p.turn, n - r));
+        } else
+            n = mul(p.turn, n);
+        return normalize(n);
     }
 };
 
@@ -201,10 +204,10 @@ own::Point own_begin(Frame* f, Instance* i, float3 world) {
     if (p.stretched) {
         p.wide = stretch(i->m0, i->m1, i->m2);
         p.turn = float3x3(i->m0.xyz / p.wide, i->m1.xyz / p.wide, i->m2.xyz / p.wide);
-        return p;
+    } else {
+        float k = 1 / max(i->scale, 1e-6);
+        p.turn = float3x3(i->m0.xyz * k, i->m1.xyz * k, i->m2.xyz * k);
     }
-    float k = 1 / max(i->scale, 1e-6);
-    p.turn = float3x3(i->m0.xyz * k, i->m1.xyz * k, i->m2.xyz * k);
     return p;
 }
 void own_soil(inout own::Point p, Frame* f, float3 dwx, float3 dwy) {

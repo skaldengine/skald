@@ -51,7 +51,7 @@ Leaf leaf_at(Frame* f, float3 o, float3 d, float tmax, float foot) {
     }
     l.color *= lerp(.82, 1.18, vc.b);
     l.n = normalize(a.normal * w.x + b.normal * w.y + c.normal * w.z);
-    if ((mt.flags & M_TWO_SIDED) != 0) l.n = to_seen_side(l.n, -d, mt.glass.add == KEEPS_NORMAL);
+    if ((mt.flags & M_TWO_SIDED) != 0) l.n = to_seen_side(l.n, -d, keeps_normal(mt.pane));
     l.open = vc.r;
     l.sss = mt.sss;
     l.laid = vc.g;

@@ -60,22 +60,27 @@ float3 stretch(Work w) {
     return (w.m.flags & M_METRES) != 0 && !given(w.i.skinned) ? stretch(w.i) : 1;
 }
 float3 bring(Work w, float3 g) {
-    if ((w.i.flags & I_STRETCHED) == 0) return carried(w.i.m0, w.i.m1, w.i.m2, g);
-    return along(w.n, carried(w.i.m0, w.i.m1, w.i.m2, g * w.i.scale / stretch(w.i)));
+    bool wide = (w.i.flags & I_STRETCHED) != 0;
+    if (wide) g = g * w.i.scale / stretch(w.i);
+    g = carried(w.i.m0, w.i.m1, w.i.m2, g);
+    return wide ? along(w.n, g) : g;
 }
 float3 set_down(Work w, VOut v, float3 r, float3 n, float3 k) {
+    float3 o;
     if (given(w.i.skinned)) {
         float3 rt = normalize(v.rest_t - r * dot(r, v.rest_t)), rb = cross(r, rt);
         float s3 = v.tangent.w;
-        return normalize(w.t * dot(n, rt) + w.b * s3 * dot(n, rb) + w.n * dot(n, r));
-    }
-    if ((w.i.flags & I_STRETCHED) != 0) {
+        o = w.t * dot(n, rt) + w.b * s3 * dot(n, rb) + w.n * dot(n, r);
+    } else if ((w.i.flags & I_STRETCHED) != 0) {
         float up = dot(n, r);
-        float3 now = normalize(v.normal), lean = (n - r * up) / stretch(w.i);
-        return normalize(now * up + along(now, carried(w.i.m0, w.i.m1, w.i.m2, lean)));
+        float3 s = stretch(w.i), lean = carried(w.i.m0, w.i.m1, w.i.m2, (n - r * up) / s);
+        float3 now = dot(w.n, carried(w.i.m0, w.i.m1, w.i.m2, v.rest)) < 0 ? -w.n : w.n;
+        o = now * up + along(now, lean);
+    } else {
+        n /= k;
+        o = carried(w.i.m0, w.i.m1, w.i.m2, n);
     }
-    n /= k;
-    return normalize(carried(w.i.m0, w.i.m1, w.i.m2, n));
+    return normalize(o);
 }
 
 struct GOut {

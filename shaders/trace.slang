@@ -96,7 +96,7 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
     h.n = xform_n(i->m0, i->m1, i->m2, n);
     bool land = (i->flags & I_LAND) != 0;
     Material mt = f->materials[i->materials[land ? land_first(a.color) : ix.w]];
-    h.back = dot(h.n, d) > 0 && mt.glass.add != KEEPS_NORMAL;
+    h.back = dot(h.n, d) > 0 && !keeps_normal(mt.pane);
     if (h.back) h.n = -h.n;
     float4 vc = unpack_u8(a.color) * w.x + unpack_u8(b.color) * w.y + unpack_u8(c.color) * w.z;
     if (land) vc = float4(float(m->verts[ix.x].tangent & 255) / 255, 0, 0, 0);

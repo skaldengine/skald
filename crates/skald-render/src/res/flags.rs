@@ -4,7 +4,6 @@ use anyhow::{Result, bail, ensure};
 use bytemuck::Zeroable;
 
 pub(super) const CUTOUT: u32 = 4096;
-pub(super) const KEEPS_NORMAL: u32 = 1 << 16;
 pub(super) const GLASS: u32 = 1 << 14;
 pub(super) const STICKER: u32 = 1 << 18;
 pub(super) const FUR: u32 = 1 << 19;
@@ -82,12 +81,12 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         "Material '{name}': mirror_reach is how far a smooth surface mirrors, in metres from 1 to 20000. It goes \
          together neither with glass, veil, groom nor with relief"
     );
-    let whole = odd || glazed || d.fur || d.woven() || !d.special.is_empty();
+    let whole = odd || glazed || d.fur || d.woven() || d.pane > 0.0 || !d.special.is_empty();
     ensure!(
         !d.keep_normals || (d.two_sided || d.cutout) && !whole,
         "Material '{name}': keep_normals is for cards whose normals were made by hand, such as grass. It needs cutout \
-         or two_sided and goes together neither with glass, veil, fur, groom, relief, cloth, fabric, paint nor with a \
-         special"
+         or two_sided and goes together neither with glass, veil, fur, groom, relief, cloth, fabric, paint, pane nor \
+         with a special"
     );
     let mut flags = 0;
     for (on, f) in [
@@ -175,6 +174,9 @@ pub(super) fn contact(d: &MaterialDesc) -> f32 {
     d.contact.unwrap_or((plain && !d.woven() && !d.cutout && !d.fur && d.groom.is_none()) as u8 as f32).clamp(0.0, 1.0)
 }
 
+pub(super) fn pane(d: &MaterialDesc) -> f32 {
+    if d.keep_normals && d.pane <= 0.0 { -1.0 } else { d.pane.clamp(0.0, 1.0) }
+}
 pub(super) fn wear(d: &MaterialDesc) -> f32 {
     if d.special == "terrain" {
         d.wear.unwrap_or(1.0).clamp(0.0, 1.0)
@@ -227,7 +229,11 @@ mod tests {
         assert!(flags("grass", &MaterialDesc { cutout: false, two_sided: true, ..card.clone() }).is_ok());
         let closed = MaterialDesc { cutout: false, ..card.clone() };
         let special = MaterialDesc { special: "hair".into(), ..card.clone() };
-        for d in [closed, special, MaterialDesc { fur: true, ..card.clone() }, MaterialDesc { cloth: true, ..card }] {
+        let window = MaterialDesc { pane: 0.6, ..card.clone() };
+        assert!((pane(&card), pane(&window), pane(&MaterialDesc::default())) == (-1.0, 0.6, 0.0));
+        for d in
+            [closed, special, window, MaterialDesc { fur: true, ..card.clone() }, MaterialDesc { cloth: true, ..card }]
+        {
             assert!(flags("grass", &d).unwrap_err().to_string().starts_with("Material 'grass': keep_normals is"));
         }
     }
