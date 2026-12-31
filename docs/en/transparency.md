@@ -186,6 +186,8 @@ Values to begin with, again from `lab`:
 
 Veils that lie in exactly the same plane are all drawn, up to four of them, so two glows with `add = true` add up where they overlap. Without `add` it is undecided which of them lies in front: keep those a few millimetres apart, and a veil that lies on a pane as well.
 
+A veil with a [shader of your own](shaders.md#shields-ghosts-and-light) costs every ray of the game, even where nobody sees it. `#pragma rays plain` in that file ends this: the picture stays the same, mirrors and bounced light only know the `opacity` and `emissive` of the material. A glow with `add = true` and no `emissive` is then missing in mirrors.
+
 With `add = true` and no `emissive` a veil only bends what is behind it. `rim` is what makes a ghost readable: seen straight on it is nearly gone, at the outline it is there.
 
 A figure that turns into a ghost and back:

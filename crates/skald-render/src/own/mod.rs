@@ -104,6 +104,15 @@ impl OwnShader {
     fn is_seen(&self) -> bool {
         self.is_worn() && !self.does.plain
     }
+    fn is_solid(&self) -> bool {
+        self.is_worn() && (self.on.solid() || !self.does.plain)
+    }
+    fn is_veil(&self) -> bool {
+        self.does.surface && self.on.veils
+    }
+    fn is_thing(&self) -> bool {
+        self.on.things || self.on.veils && !self.does.plain
+    }
     fn place(&self) -> (u8, u8, &str) {
         let (class, rank) = match self.does {
             _ if self.is_seen() => (0, 0),

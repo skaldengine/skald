@@ -1,7 +1,12 @@
 mod check;
 mod game;
 
-use super::{Does, OwnShader, Shelf, parse::asks_road, part::Part, prove::CHECK};
+use super::{
+    Does, OwnShader, Shelf,
+    parse::asks_road,
+    part::{GLASS, Part, RAYS, VEILS},
+    prove::CHECK,
+};
 use anyhow::Result;
 use check::check;
 use game::game;
@@ -9,18 +14,6 @@ use skald_gpu::Own;
 
 const GAME: &str = Part::All.file();
 const LAND: &str = "land.slang";
-const RAYS: [&str; 10] = [
-    "cache_update.slang",
-    "glass.slang",
-    "rt.slang",
-    "rt_clear.slang",
-    "rt_many.slang",
-    "rt_many_clear.slang",
-    "rt_rays.slang",
-    "rt_sparse.slang",
-    "rt_sparse_clear.slang",
-    "volume_update.slang",
-];
 const CULL: [&str; 9] = [
     "cull_things",
     "cull_nodes",
@@ -57,7 +50,7 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
         let text = format!("{head}#include \"geometry.slang\"\n#include \"{file}\"\n{step}");
         own.made.insert("own_stuck.slang".into(), text);
     }
-    let (solid, wet) = (stick || worn(|_| true), any(|d| d.water));
+    let (solid, wet) = (stick || worn(OwnShader::is_solid), any(|d| d.water));
     let rays = stick || worn(OwnShader::is_seen);
     if solid {
         let of = |f: &str| twin(if f == LAND { Part::Land } else { Part::Things }, f);
@@ -68,6 +61,11 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
                 own.twins.insert(f.into(), format!("own_{f}"));
             }
         }
+    }
+    if rays || worn(OwnShader::is_veil) {
+        own.made.insert(format!("own_{GLASS}"), twin(Part::Glass, GLASS));
+        let all = if rays { vec![GLASS.into()] } else { VEILS.map(|e| format!("{GLASS}:{e}")).to_vec() };
+        own.twins.extend(all.into_iter().map(|f| (f, format!("own_{GLASS}"))));
     }
     if rays || wet {
         let of = if rays {
@@ -184,7 +182,7 @@ mod tests {
     }
     #[test]
     fn a_change_reaches_only_the_programs_that_know_the_shader() {
-        const NONE: crate::On = crate::On { land: false, terrain: false, things: false };
+        const NONE: crate::On = crate::On::NONE;
         const SOIL: crate::On = crate::On { terrain: true, ..NONE };
         const THING: crate::On = crate::On { things: true, ..NONE };
         const SEEN: &str = "void surface(inout Surface s, Point p, Values v) {}";
@@ -206,7 +204,7 @@ mod tests {
     }
     #[test]
     fn numbers_with_gaps_are_asked_one_after_the_other() {
-        let on = |terrain| crate::On { land: false, terrain, things: true };
+        let on = |terrain| crate::On { terrain, things: true, ..crate::On::NONE };
         const SEEN: &str = "void surface(inout Surface s, Point p, Values v) {}";
         let own = worn(&[("a", SEEN, on(true)), ("b", SEEN, on(false)), ("c", SEEN, on(true))]);
         let game = &own.made[GAME];
@@ -221,14 +219,14 @@ mod tests {
         let reads = |all| own(all).made["own_resolve.slang"].contains("#define OWN_ROAD");
         assert!(!reads([PLAIN; 2]) && reads([PLAIN, ROAD]));
         assert!(!own([PLAIN, ROAD]).made["own_rt.slang"].contains("OWN_ROAD"), "rays know neither marks nor dry line");
-        let on = |things| crate::On { land: false, terrain: false, things };
+        let on = |things| crate::On { things, ..crate::On::NONE };
         let of = |things| worn(&[("rust", PLAIN, on(true)), ("asphalt", ROAD, on(things))]);
         assert_eq!(changed(&worn(&[("rust", PLAIN, on(true))]), &of(false)), [GAME], "nobody wears it yet");
         assert!(changed(&of(false), &of(true)).contains(&"own_resolve.slang".to_string()));
     }
     #[test]
     fn the_step_of_a_land_knows_only_what_its_grounds_wear() {
-        let on = |land, terrain, things| crate::On { land, terrain, things };
+        let on = |land, terrain, things| crate::On { land, terrain, things, veils: false };
         let all = [
             ("wall", on(false, false, true)),
             ("meadow", on(true, false, false)),
@@ -258,7 +256,7 @@ mod tests {
     fn one_more_number_on_a_thing_leaves_the_step_of_a_land_alone() {
         const MEADOW: &str = "struct Values { float3 tint = float3(1); float wet; }\n\
                               void surface(inout Surface s, Point p, Values v) { s.color = v.tint * v.wet; }";
-        let on = |land| crate::On { land, terrain: false, things: !land };
+        let on = |land| crate::On { land, things: !land, ..crate::On::NONE };
         let lamp = |head: &str, n: usize| -> String {
             let all: String = (0..n).map(|k| format!("    float n{k} = {k};\n")).collect();
             format!(

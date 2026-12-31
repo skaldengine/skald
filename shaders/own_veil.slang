@@ -4,7 +4,7 @@
 void own_veil(Frame* f, Instance* i, uint4 t, float2 bc, float3 at, float3 d, float width, bool ray,
     inout float3 color, inout float3 glow, inout float opacity) {
     Mine o = own_of(f, i, t.w);
-    if (o.nr == 0) return;
+    if (o.nr == 0 || ray && own_plain(o.nr)) return;
     own::Point p = own_hit(f, i, f->meshes + i->mesh, t.xyz, bc, max(width, 1e-4));
     p.world = at;
     p.view = -d;
