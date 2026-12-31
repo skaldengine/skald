@@ -63,15 +63,17 @@ fn a_wiper_on_glass_marks_nothing_else() -> Result<()> {
 #[test]
 fn tar_over_cracks_is_computed_only_where_a_picture_shows_a_road() -> Result<()> {
     let mut s = Stage::plain()?;
-    let road = MaterialDesc { special: "road".into(), b: Some(Default::default()), ..paint([0.1; 3], 0.9) };
+    let tar = paint([0.1; 3], 0.9);
+    let road = MaterialDesc { special: "road".into(), b: Some(tar.a.clone()), ..tar };
+    assert!(road.may_be_fine(), "a road has tar over its cracks unless it says otherwise");
     let all: Vec<_> = materials().into_iter().chain([("road".into(), road)]).collect();
     s.r.res.set_materials(&all)?;
     s.frames(3)?;
-    let steps = |s: &Stage| ["resolve", "resolve_fine", "resolve_marked"].map(|w| s.does(w));
+    let steps = |s: &Stage| ["geometry.slang:resolve", "resolve_fine", "resolve_marked"].map(|w| s.does(w));
     assert_eq!(steps(&s), [1, 0, 0], "a road that is only in the game costs nothing");
     s.put("road", Vec3::new(0.0, 0.0, 2.0), Vec3::new(4.0, 0.1, 4.0))?;
     s.frames(3)?;
-    assert_eq!(steps(&s), [1, 1, 0], "one step for the whole picture, not two");
+    assert_eq!(steps(&s), [1, 1, 0], "the finer step takes the place of the plain one, the first number counts all");
     s.view().instances[0].decals = Some(Arc::new(vec![stain()]));
     s.frames(3)?;
     assert_eq!(steps(&s), [1, 0, 1], "the step for decals knows tar as well");
