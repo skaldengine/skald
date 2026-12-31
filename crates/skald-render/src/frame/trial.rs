@@ -35,7 +35,7 @@ pub const TRACKS_MARKS: u64 = 1 << 32;
 pub const GEOMETRY_ORDER: u64 = 1 << 37;
 pub const LIGHT_LEAVES: u64 = 1 << 39;
 pub const GLASS_PLAIN: u64 = 1 << 42;
-pub const SAVINGS: [Saving; 32] = [
+pub const SAVINGS: [Saving; 33] = [
     saving(
         DENOISE_GROUP.trailing_zeros(),
         "denoise_group",
@@ -84,6 +84,7 @@ pub const SAVINGS: [Saving; 32] = [
         "leaves are drawn from near to far, so hidden ones are not cut out",
     ),
     saving(20, "glass_half", "every second pixel of glass asks its neighbours where they agree"),
+    saving(43, "glass_few", "glass_half waits until glass covers 2048 tiles of 8 x 8 pixels, below that it costs time"),
     saving(21, "glass_pack", "pixels with glass move together before the card works on them"),
     saving(22, "glass_grid", "no ray searches for glass where the processor knows there is none"),
     saving(23, "glass_first", "the first surface is found again on a short stretch"),
@@ -133,7 +134,7 @@ mod tests {
             assert!(text.contains(&line), "{line}");
         }
         assert_eq!(all_savings().count_ones() as usize, SAVINGS.len());
-        assert_eq!(savings_of("glass").count_ones(), 13);
+        assert_eq!(savings_of("glass").count_ones(), 14);
         let causes = T_LEAVES | T_WIND | T_FOAM | T_SPREAD | T_JUMP | T_LIFT | T_SHINE | T_FRESH | T_FAR;
         assert_eq!(all_savings() & causes, 0);
     }

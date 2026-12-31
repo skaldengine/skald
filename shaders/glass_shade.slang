@@ -195,14 +195,14 @@ void shade_glass(uint3 g: SV_GroupID, uint k: SV_GroupIndex) {
     PREV_HDR = pc.s->prev_hdr;
     PREV_DEPTH = pc.s->prev_depth;
 #ifdef PANES
-    uint t = (&pc.s->plain->list[0])[g.x];
+    uint t = (&pc.s->plain->list[0])[g.x], n = pc.s->plain->args[0];
     if (k == 0) OTHERS = 0;
     if (k < 2) TRACED[k] = LENT[k] = 0;
 #else
-    uint t = (&pc.s->tiles->list[0])[g.x];
+    uint t = (&pc.s->tiles->list[0])[g.x], n = pc.s->tiles->args[0];
 #endif
     int2 base = int2(t & 0xffff, t >> 16) * 8, at = int2(k & 7, k >> 3), px = base + at;
-    bool here = all(float2(px) < f->res), every2 = saves(f, T_GLASS_HALF), pack = saves(f, T_GLASS_PACK);
+    bool here = all(float2(px) < f->res), every2 = halved(f, n), pack = saves(f, T_GLASS_PACK);
     float z = here ? T2[pc.s->near].Load(int3(px, 0)).x : 0;
     if (here && z <= 0 && pc.behind == 0) RW[pc.s->glow_out][px] = 0;
     NEAR[k] = z;

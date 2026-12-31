@@ -370,7 +370,8 @@ Glass takes a few shortcuts that are meant to stay invisible. `cinematic` qualit
 
 | Name | What it does |
 |---|---|
-| `glass_half` | Every second pixel is traced, in a chequered pattern that swaps with every frame. The others take the mean of their neighbours where those agree. Edges, scratches and sparkle are still traced everywhere, and what is seen straight through a pane always comes from the sharp picture |
+| `glass_half` | Only with much glass in the picture, see `glass_few`. Every second pixel is traced, in a chequered pattern that swaps with every frame. The others take the mean of their neighbours where those agree. Edges, scratches and sparkle are still traced everywhere, and what is seen straight through a pane always comes from the sharp picture |
+| `glass_few` | `glass_half` waits until glass covers 2048 tiles of 8 × 8 pixels, about a seventh of a picture of 1288 × 724. Below that every pixel is traced, which is faster and sharper: so it is with the windows of a few cars. Thin panes and all other glass are counted apart. Without `glass_few`, `glass_half` works on any amount |
 | `glass_pack` | Within each tile the pixels to be traced move together, so the card works on full groups |
 | `glass_grid` | The processor marks on a grid of 64 × 64 fields where glass can be. Elsewhere no ray looks for it |
 | `glass_unseen` | The search passes over a veil where less than one part in 2048 of it would be seen, up to three behind each other |
