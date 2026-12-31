@@ -79,7 +79,8 @@ float pasted(float3x3 t, float3 s, float3 p, bool wide) {
     Surf a = {};
     float3 glow = 0;
     float share = 1;
-    float3 there = wide ? at : p, dx = wide ? UNDER.wx : mul(UNDER.wx, t) / s, dy = wide ? UNDER.wy : mul(UNDER.wy, t) / s;
+    float3 there = wide ? at : p, dx = wide ? UNDER.wx : mul(UNDER.wx, t) / s;
+    float3 dy = wide ? UNDER.wy : mul(UNDER.wy, t) / s;
     own_dab(on.f, o, UNDER, xform(o.m0, o.m1, o.m2, there), wide ? n : p, dx, dy, a, glow, share);
     float bad = off(GOT.tangent, r[0]) + off(GOT.across, -r[1]) + off(GOT.rest, mul(r, n)) + off(GOT.normal, n);
     bad += off(GOT.local, mul(r, at) / size) + off(GOT.at, 0);
