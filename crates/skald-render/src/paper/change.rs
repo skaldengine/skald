@@ -133,6 +133,31 @@ fn only_a_thin_pane_asks_for_the_small_program() -> Result<()> {
     Ok(())
 }
 #[test]
+fn hidden_panes_ask_for_no_small_program() -> Result<()> {
+    let mut s = glazed()?;
+    s.put("glass", Vec3::new(0.0, 1.0, 2.0), Vec3::splat(0.6))?;
+    s.put("pane", Vec3::new(1.0, 1.0, 2.0), Vec3::splat(0.6))?;
+    let does = |s: &Stage| ["shade_panes", "shade_mirrors", "shade_glass", "glass.slang:find"].map(|p| s.does(p) > 0);
+    s.frames(3)?;
+    assert_eq!(does(&s), [true; 4]);
+    s.view().instances.last_mut().unwrap().flags |= I_UNSEEN;
+    s.frames(1)?;
+    assert_eq!(does(&s), [false, false, true, true], "only the body is in the picture");
+    s.view().instances.iter_mut().rev().take(2).for_each(|i| i.flags |= I_UNSEEN);
+    s.frames(1)?;
+    assert_eq!(does(&s), [false; 4]);
+    Ok(())
+}
+#[test]
+fn the_steps_that_sort_and_draw_panes_ask_only_for_glass_the_eye_may_meet() {
+    let find = include_str!("../../../../shaders/glass_find.slang");
+    let through = include_str!("../../../../shaders/glass_through.slang");
+    let rays = |text: &'static str, call: &'static str| text.lines().filter(move |l| l.contains(call));
+    let all: Vec<_> = rays(find, "TraceRayInline(").chain(rays(through, "h = next(")).collect();
+    assert_eq!(all.len(), 4, "{all:#?}");
+    assert!(all.iter().all(|l| l.contains("SHOWN")), "{all:#?}");
+}
+#[test]
 fn a_running_game_draws_panes_while_their_program_is_made() -> Result<()> {
     let mut s = glazed()?;
     s.r.live = true;
