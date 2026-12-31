@@ -34,6 +34,7 @@ pub struct Kind {
     grounds: u32,
     wade: f32,
     crown: f32,
+    steady: bool,
 }
 pub struct Grass {
     pub desc: GrassDesc,
@@ -66,8 +67,11 @@ impl Flora {
                     grounds: bits(land, &p.ground).with_context(|| format!("{}: '{}'", what(), p.name))?,
                     wade: p.wade.unwrap_or(if near { 0.35 } else { 0.0 }).max(0.0),
                     crown: p.crown(),
+                    steady: true,
                     desc: p.clone(),
                 });
+                let last = f.kinds.len() - 1;
+                f.kinds[last].steady = f.is_steady(last);
             }
             for g in &d.grass {
                 f.grasses.push(Grass {

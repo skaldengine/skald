@@ -18,7 +18,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use skald_asset::MeshInfo;
 use skald_render::{Camera, MaterialDesc, WaterSet};
-use skald_work::{part, rest, through, within};
+use skald_work::{Steps, part, rest, through, within};
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
     sync::Arc,
@@ -50,6 +50,7 @@ impl World {
     }
     pub async fn rise(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Box<Self>> {
         scene.warnings.iter().for_each(|w| log::warn!("{w}"));
+        let mut t = Steps::new();
         let mut w = within("files", Self::lay_out(a, name, scene, seed)).await?;
         rest().await;
         {
@@ -58,8 +59,10 @@ impl World {
             w.check_effects()?;
         }
         rest().await;
+        t.done("files");
         within("characters", w.load_chars(a)).await?;
-        let born = w.furnish_scene(a).await?;
+        t.done("characters");
+        let born = w.furnish_scene(a, &mut t).await?;
         w.furnish_yard(None)?;
         w.set_the_mood(a)?;
         w.watch(name, born);
@@ -70,12 +73,18 @@ impl World {
         within("zones", w.tend_zones_in_pieces(a, true)).await?;
         w.tend_decals();
         rest().await;
+        t.done("zones");
         within("physics", w.settle_ground()).await;
         w.begin_water();
         rest().await;
+        t.done("physics");
         w.plan_sim(a)?;
         rest().await;
         within("ways", w.plan_nav(a)).await?;
+        t.done("ways");
+        if t.is_long() {
+            log::info!("The world of scene '{name}' was built in {t}");
+        }
         Ok(w)
     }
     async fn load_chars(&mut self, a: &Assets) -> Result<()> {

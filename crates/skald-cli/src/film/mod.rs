@@ -125,6 +125,9 @@ fn render(e: &mut Engine, s: &Film, target: &mut Target) -> Result<usize> {
         if i < from {
             continue;
         }
+        if n == 0 {
+            log::info!("The first picture of the film was there after {:.1} s", t.elapsed().as_secs_f32());
+        }
         target.picture(n, &img)?;
         n += 1;
         let g = e.r.res.streaming();

@@ -4,7 +4,7 @@ use glam::Vec3;
 use skald_core::ui::Text;
 use skald_gpu::Swapchain;
 use skald_render::{Camera, FLOWS, I_HELD, I_SHEER, I_UNSEEN, Overlay, Still, View};
-use skald_work::part;
+use skald_work::{Steps, part};
 use std::time::Duration;
 
 #[derive(Clone, Copy, Default, Debug)]
@@ -84,6 +84,7 @@ impl Engine {
         }
         let w = self.game.world.borrow();
         let g = Gaze::new(&cam, self.size[1], self.r.quality.textures).all(&w).and(other);
+        let mut t = Steps::new();
         self.r.gentle = self.gentle;
         self.r.live = self.gentle && !std::mem::take(&mut self.fresh);
         if beside.is_none_or(|b| !b.same) {
@@ -94,6 +95,7 @@ impl Engine {
                 self.stock.fill(&mut self.r, &w, &g, Duration::MAX)?;
             }
         }
+        t.done("streaming");
         let mut v = {
             part!("view");
             self.slots.update(&w, &mut self.r)?;
@@ -144,8 +146,13 @@ impl Engine {
         for k in 1..views.len() {
             views[k].stamps = views[0].stamps.clone();
         }
+        t.done("view");
         if let Some(l) = self.land.as_mut().filter(|_| views[0].flat.is_none()) {
             l.show(&mut self.r, &self.game.world.borrow(), &mut views, self.gentle)?;
+        }
+        t.done("land");
+        if t.is_long() {
+            log::info!("A picture of scene '{}' was prepared in {t}", self.scene);
         }
         if let Some(t) = &mut top {
             let own = (views[0].cam.pos, views[0].cam.target);

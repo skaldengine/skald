@@ -7,7 +7,7 @@ use crate::{
     world::World,
 };
 use anyhow::Result;
-use skald_work::{part, rest, through, within};
+use skald_work::{Steps, part, rest, through, within};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 pub(super) fn load(a: &Assets, r: &Replay) -> Result<Running> {
@@ -38,7 +38,7 @@ pub(super) fn run(a: &Assets, w: World, net: Option<SharedNet>, l: Option<Lastin
     let example = a.for_example(&w.scene_name)?;
     let a = example.as_ref().unwrap_or(a);
     let file = w.scene.script.clone().unwrap_or_else(|| format!("scripts/{}.luau", w.scene_name));
-    let mut w = w;
+    let (mut w, mut t) = (w, Steps::new());
     w.speak(None)?;
     let net = match net {
         Some(n) => {
@@ -55,6 +55,7 @@ pub(super) fn run(a: &Assets, w: World, net: Option<SharedNet>, l: Option<Lastin
         },
     };
     w.restore()?;
+    t.done("state");
     let w = Rc::new(RefCell::new(w));
     let s = {
         part!("script begins");
@@ -62,9 +63,14 @@ pub(super) fn run(a: &Assets, w: World, net: Option<SharedNet>, l: Option<Lastin
     };
     code::forget();
     let s = s?;
+    t.done("script");
     w.borrow_mut().resume_tunes();
     w.borrow_mut().tend_zones(a, true)?;
     s.wire()?;
+    t.done("zones");
+    if t.is_long() {
+        log::info!("Scene '{}' began in {t}", w.borrow().scene_name);
+    }
     if net.is_some() {
         s.files.borrow_mut().push(a.game.join("net.toml"));
     }

@@ -19,6 +19,7 @@ use skald_land::{
     Flora, Land, Shell,
     tile::{Key, Known, Tree},
 };
+use skald_work::Steps;
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
@@ -101,12 +102,23 @@ impl LandStream {
     }
 
     pub fn arrive(&mut self, res: &mut Resources, eyes: &[Vec3], limit: Duration) -> Result<bool> {
-        let t = Instant::now();
+        let (t, mut steps) = (Instant::now(), Steps::new());
         let grown = self.plants.as_mut().is_none_or(|p| p.arrive(res, eyes, limit));
+        steps.done("plants");
+        let there = self.arrive_ground(res, eyes, limit.saturating_sub(t.elapsed()))?;
+        steps.done("ground");
+        if steps.is_long() {
+            let (tiles, _, plants, _) = self.count();
+            log::info!("The land around was made in {steps}: {plants} plants, {tiles} pieces of ground");
+        }
+        Ok(grown && there)
+    }
+    fn arrive_ground(&mut self, res: &mut Resources, eyes: &[Vec3], limit: Duration) -> Result<bool> {
+        let t = Instant::now();
         loop {
             self.select(eyes);
             if self.want.is_empty() && self.soil.stale.is_empty() {
-                return Ok(grown);
+                return Ok(true);
             }
             self.hands.wish(&self.first());
             let Some(rest) = limit.checked_sub(t.elapsed()) else { return Ok(false) };
