@@ -2,6 +2,7 @@ mod before;
 mod beside;
 mod programs;
 mod quality;
+mod worn;
 
 use super::super::{Ahead, Engine, Eye, ahead::wanted, idle};
 use skald_core::{assets::Assets, files::Workspace};

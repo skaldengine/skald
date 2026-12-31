@@ -1,7 +1,7 @@
 use super::{
     BLOCK, Field,
     crowd::Herd,
-    kinds::{has_own, snow},
+    kinds::{shown, snow},
     laid::{GONE, Laid},
     makes::Makes,
 };
@@ -108,7 +108,7 @@ pub struct Fields {
 pub struct FieldSet {
     pub at: u64,
     pub blocks: Vec<u32>,
-    pub own: bool,
+    pub own: u128,
 }
 
 impl Fields {
@@ -242,7 +242,7 @@ impl Fields {
             all.push(f);
             blocks.push(f.block_count);
         }
-        let own = res.own.any() && has_own(res, &self.makes, v);
+        let own = if res.own.any() { shown(res, &self.makes, v) } else { 0 };
         Ok(FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks, own })
     }
 }

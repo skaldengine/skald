@@ -1,5 +1,5 @@
 use super::{
-    Given, Grids, Hook, Kind, OwnLook, OwnMat, Owned, Shade,
+    Given, Grids, Hook, Kind, OwnLook, OwnMat, Owned, Shade, bit,
     kept::{self, Kept},
     picture::source,
     row_name,
@@ -12,6 +12,7 @@ use crate::{
 use skald_work::gather;
 use std::{
     collections::{BTreeMap, HashMap},
+    ops::Range,
     sync::Arc,
 };
 
@@ -36,6 +37,7 @@ pub(crate) struct Rows {
     pub data: Vec<[f32; 4]>,
     pub looks: [u32; 6],
     pub land: bool,
+    pub strange: u128,
     lists: HashMap<Key, u32>,
     owned: HashMap<(u32, usize), Owned>,
     meshes: Arc<[Owned]>,
@@ -79,6 +81,7 @@ impl Resources {
                     veil: o.veil | m.veil,
                     reach: o.reach.max(m.reach),
                     holes: o.holes | m.holes,
+                    nrs: o.nrs | if m.veil || m.sticker { 0 } else { bit(m.nr) },
                 };
             }
         }
@@ -217,11 +220,24 @@ impl Rows {
     pub fn shown(&self) -> bool {
         self.plain || self.owned.values().any(|o| o.any)
     }
-    pub fn owned(&self, i: &Instance) -> Owned {
+    fn wears(&self, i: &Instance) -> Owned {
         match &i.paint {
             Some(_) => self.owned.get(&(i.mesh, at(&i.paint))).copied().unwrap_or_default(),
             None => kept::of(&self.meshes, i),
         }
+    }
+    pub fn owned(&self, i: &Instance) -> Owned {
+        let o = self.wears(i);
+        if o.nrs & self.strange == 0 { o } else { Owned::default() }
+    }
+    pub fn seen(&self, things: &[Instance]) -> u128 {
+        let painted = self.owned.values().fold(0, |all, o| all | o.nrs);
+        if self.meshes.iter().all(|o| o.nrs & !painted == 0) {
+            return painted;
+        }
+        let bare = |i: &Instance| if i.paint.is_none() { kept::of(&self.meshes, i).nrs } else { 0 };
+        let some = |r: Range<usize>, out: &mut Vec<u128>| out.push(things[r].iter().fold(0, |all, i| all | bare(i)));
+        gather(things.len(), GRAIN, some).into_iter().fold(painted, |all, nrs| all | nrs)
     }
     pub fn list(&self, i: &Instance) -> u32 {
         let (Some(s), Some(p)) = (&i.shade, self.past.get(&i.id)) else { return 0 };

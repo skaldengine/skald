@@ -7,7 +7,6 @@ use crate::{
     I_WIND, View,
     own::{self, Owned},
     res::{GpuMesh, Resources},
-    view::I_OWN,
 };
 use std::{
     collections::HashMap,
@@ -96,7 +95,7 @@ impl Makes {
     pub fn known(&self, make: u32) -> &Known {
         &self.all[make as usize].known
     }
-    pub fn has_own(&self) -> bool {
-        self.all.iter().flat_map(|m| &m.kinds).any(|k| k.flags & I_OWN != 0)
+    pub fn owned(&self) -> impl Iterator<Item = Owned> {
+        self.all.iter().flat_map(|m| m.known.own.iter().copied())
     }
 }

@@ -1,5 +1,6 @@
 mod check;
 mod game;
+mod steps;
 
 use super::{
     Does, OwnShader, Shelf,
@@ -11,6 +12,8 @@ use anyhow::Result;
 use check::check;
 use game::game;
 use skald_gpu::Own;
+pub(super) use steps::{STEPS, few};
+use steps::{head, resolve};
 
 const GAME: &str = Part::All.file();
 const LAND: &str = "land.slang";
@@ -35,11 +38,7 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     let worn = |f: fn(&OwnShader) -> bool| shelf.shaders.iter().any(|s| s.is_worn() && f(s));
     let stick = any(|d| d.decal);
     let road = asks_road(&own.made[Part::Things.file()]);
-    let head = |part: Part| {
-        let moves = shelf.of(part).any(|(_, s)| s.is_worn() && s.does.moves && part.pierces(s));
-        let words = [(stick, "OWN_DECALS"), (moves, "OWN_MOVES"), (road && part == Part::Things, "OWN_ROAD")];
-        words.into_iter().filter(|w| w.0).map(|w| format!("#define {}\n", w.1)).collect::<String>()
-    };
+    let head = |part: Part| head(shelf, part, road);
     let twin =
         |part: Part, of: &str| format!("{}#define OWN\n#include \"{of}\"\n#include \"{}\"\n", head(part), part.file());
     let (looks, rayed) = (Part::Looks.file(), Part::Rays.file());
@@ -113,13 +112,7 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     Ok(())
 }
 fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) {
-    let resolve = [("resolve_own", false), ("resolve_own_large", true)].map(|(name, on)| {
-        format!(
-            "[shader(\"compute\")] [numthreads(64, 1, 1)]\nvoid {name}(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {{\n    \
-             RICH = {on};\n    STUCK = {on};\n    own_pixel(g, t);\n}}\n"
-        )
-    });
-    own.made.insert("own_resolve.slang".into(), twin("geometry.slang") + &resolve.concat());
+    own.made.insert("own_resolve.slang".into(), twin("geometry.slang") + &resolve());
     let land = [("resolve_land_own", false), ("resolve_land_own_stuck", true)].map(|(name, on)| {
         format!(
             "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid {name}(uint3 id: SV_DispatchThreadID) {{\n    STUCK = \

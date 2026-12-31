@@ -1,6 +1,7 @@
 use super::{
     Ctx, GEOMETRY_ORDER,
-    pipes::{Soil, land_own, own, solid, stuck},
+    own_steps::OwnSteps,
+    pipes::{Soil, land_own, solid, stuck},
     portraits::{Far, Pipes},
     pyramid::Pyramid,
     sieve::*,
@@ -56,7 +57,7 @@ pub struct Geometry {
     land: [Pipe; 2],
     land_own: Option<[Pipe; 2]>,
     pub soil: Soil,
-    own: Option<[Pipe; 3]>,
+    pub own: Option<OwnSteps>,
     pub own_large: bool,
     pub mine: bool,
     stuck: Option<Pipe>,
@@ -108,7 +109,7 @@ impl Geometry {
             rich: false,
             fine: false,
             marked: false,
-            own: own(pl),
+            own: OwnSteps::new(pl, true),
             own_large: false,
             mine: false,
             stuck: stuck(pl),
@@ -137,18 +138,24 @@ impl Geometry {
     }
     pub fn sleepers(&self, land: bool, r: super::Rare) -> impl Iterator<Item = Pipe> + use<> {
         let large = self.own.filter(|_| r.own_rich || r.decals || r.contact);
-        let rest = [self.stuck.filter(|_| r.decals), large.map(|o| o[2])];
+        let rest = [self.stuck.filter(|_| r.decals), large.map(|o| o.first()[1])];
         let ground = [Some(self.land), self.land_own].into_iter().filter(move |_| land).flatten().flatten();
         ground.chain(rest.into_iter().flatten()).chain(self.far.pipes().into_iter().filter(move |_| r.far))
     }
-    pub fn want_own(&mut self, pl: &mut Pipelines, large: bool) -> Result<()> {
-        if self.own.is_none() {
-            self.own = own(pl);
-            if self.own.is_some() {
-                pl.refresh()?;
+    pub fn want_own(&mut self, pl: &mut Pipelines) -> Result<()> {
+        match &mut self.own {
+            Some(o) => o.follow(pl),
+            None => {
+                self.own = OwnSteps::new(pl, true);
+                if self.own.is_some() {
+                    pl.refresh()?;
+                }
             }
         }
-        pl.wake(|| "shaders of the game".into(), self.own.filter(|_| large).map(|o| o[2]).into_iter())
+        Ok(())
+    }
+    pub fn choose_own(&mut self, pl: &mut Pipelines, seen: u128, large: bool, gentle: bool) -> Result<u128> {
+        self.own.as_mut().map_or(Ok(u128::MAX), |o| o.choose(pl, seen, large, gentle))
     }
     pub fn want_stuck(&mut self, pl: &mut Pipelines) -> Result<()> {
         if self.stuck.is_none() {
@@ -240,12 +247,12 @@ impl Geometry {
             let made = |p: &Pipe| pl.get(*p) != vk::Pipeline::null();
             let stuck = self.stuck.filter(|p| self.sticky && made(p));
             let own = self.own.filter(|_| self.mine);
-            let own_large = own.map(|p| p[2]).filter(|p| self.own_large && made(p));
+            let own_large = own.map(|o| o.shown[1]).filter(|p| self.own_large && made(p));
             let deep = GeoPush { level: t.depth[x.cur].tex, ..base };
-            if let Some([list, ..]) = own {
+            if let Some(o) = own {
                 cmd.barrier();
                 let push = GeoPush { phase: own_large.is_some() as u32, ..deep };
-                cmd.dispatch_px(pl.get(list), &push, t.res[0], t.res[1]);
+                cmd.dispatch_px(pl.get(o.gather), &push, t.res[0], t.res[1]);
             }
             let both = self.rich && stuck.is_none();
             for r in 0..=both as usize {
@@ -260,9 +267,9 @@ impl Geometry {
             if j.far.at != 0 {
                 cmd.dispatch_px(pl.get(self.far.resolve), &base, t.res[0], t.res[1]);
             }
-            if let Some([_, slim, _]) = own {
+            if let Some(o) = own {
                 cmd.barrier();
-                indirect(cmd, slim, &base, Q_OWN);
+                indirect(cmd, o.shown[0], &base, Q_OWN);
                 if let Some(large) = own_large {
                     indirect(cmd, large, &base, Q_OWN + 1);
                 }

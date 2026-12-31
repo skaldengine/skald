@@ -2,7 +2,7 @@ use super::{
     Passes,
     raster::{self, Kinds},
 };
-use crate::{Instance, LOOK_HAZE, MaterialDesc, Quality, Renderer, View, res::any};
+use crate::{Instance, LOOK_HAZE, MaterialDesc, Quality, Renderer, View, own::Worn, res::any};
 use anyhow::Result;
 use skald_gpu::Pipe;
 
@@ -51,9 +51,12 @@ impl Rare {
     }
 }
 impl Passes {
-    pub(crate) fn spare(&self, r: Rare) -> impl Iterator<Item = Pipe> + use<> {
+    pub(crate) fn spare(&self, r: Rare, worn: Option<&Worn>) -> impl Iterator<Item = Pipe> + use<> {
         let low = Quality { shadows: crate::Rays::Half, ..Quality::default() };
-        self.light(&low, r.decals || r.clear)
+        let own = self.rays.as_ref().and_then(|p| p.geometry.own);
+        let large = r.own_rich || r.decals || r.contact;
+        let own: Vec<Pipe> = own.map(|o| o.spare(worn, large).collect()).unwrap_or_default();
+        self.light(&low, r.decals || r.clear).chain(own)
     }
     pub(crate) fn rare(&self, r: Rare) -> impl Iterator<Item = Pipe> + use<> {
         let marked = r.decals || r.contact;
@@ -108,7 +111,7 @@ impl Renderer {
         if !self.live {
             return pl.wake(|| need.since(old), light);
         }
-        pl.beside(light.chain(p.spare(need)));
+        pl.beside(light.chain(p.spare(need, self.worn.as_ref())));
         pl.tend();
         Ok(())
     }

@@ -1,4 +1,4 @@
-use super::Rare;
+use super::{Rare, own_steps::OwnSteps};
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Blend, Kind, Pipe, PipeDesc, Pipelines, vk};
 
@@ -85,10 +85,6 @@ impl Soil {
     }
 }
 
-pub(super) fn own(pl: &mut Pipelines) -> Option<[Pipe; 3]> {
-    let large = later(pl, "own_resolve.slang", "resolve_own_large")?;
-    Some([pl.compute("geometry.slang", "own_gather"), pl.compute("own_resolve.slang", "resolve_own"), large])
-}
 pub(super) fn stuck(pl: &mut Pipelines) -> Option<Pipe> {
     later(pl, "own_stuck.slang", "resolve_stuck")
 }
@@ -97,12 +93,12 @@ pub(super) fn land_own(pl: &mut Pipelines) -> Option<[Pipe; 2]> {
     Some([plain?, stuck?])
 }
 pub(crate) fn coming(pl: &mut Pipelines, r: Rare, land: bool) {
-    let large = own(pl).filter(|_| r.own_rich || r.decals || r.contact).map(|o| o[2]);
+    let large = OwnSteps::again(pl).filter(|_| r.own_rich || r.decals || r.contact).map(|o| o.first()[1]);
     let sticky = stuck(pl).filter(|_| r.decals);
     let ground = land_own(pl).filter(|_| land).into_iter().flat_map(|l| l.into_iter().take(1 + r.decals as usize));
     pl.soon(large.into_iter().chain(sticky).chain(ground));
 }
-fn later(pl: &mut Pipelines, file: &'static str, entry: &'static str) -> Option<Pipe> {
+pub(super) fn later(pl: &mut Pipelines, file: &'static str, entry: &'static str) -> Option<Pipe> {
     pl.own().made.contains_key(file).then(|| pl.later(PipeDesc::compute(file, entry)))
 }
 

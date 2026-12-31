@@ -5,7 +5,7 @@ const PLAIN: u8 = 128;
 
 #[derive(Default)]
 pub(crate) struct Steady {
-    at: Option<(u32, u64)>,
+    at: Option<(u32, u64, u128)>,
     still: Still,
     pub notes: Vec<u8>,
 }
@@ -14,9 +14,9 @@ pub struct Before {
     old: Still,
 }
 impl Steady {
-    pub fn turn(&mut self, res: &Resources, c: &Camera, still: &Still, things: usize) -> Before {
+    pub fn turn(&mut self, res: &Resources, c: &Camera, (still, strange): (&Still, u128), things: usize) -> Before {
         let clear = c.see_through <= 0.0 && c.see_plants <= 0.0;
-        let at = clear.then(|| (res.looks(), res.moves()));
+        let at = clear.then(|| (res.looks(), res.moves(), strange));
         let same = at.is_some() && self.at == at;
         self.at = at;
         self.notes.resize(things.div_ceil(GRAIN), 0);

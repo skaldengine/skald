@@ -5,7 +5,7 @@ use crate::{
         flat::{Flat, Set},
         ui::{Font, alone},
     },
-    own::{ShaderFile, Shelf},
+    own::{ShaderFile, Shelf, Worn},
     show,
     workshop::{Made, Workshop, make},
 };
@@ -23,6 +23,7 @@ use std::{
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct Side {
     pub own: Vec<ShaderFile>,
+    pub worn: Option<Worn>,
     pub flat: bool,
     pub both: bool,
     pub beside: bool,
@@ -36,6 +37,9 @@ pub(crate) struct Solid(Option<Box<Passes>>);
 impl Solid {
     pub(crate) fn is_there(&self) -> bool {
         self.0.is_some()
+    }
+    pub(crate) fn there(&self) -> Option<&Passes> {
+        self.0.as_deref()
     }
 }
 impl Deref for Solid {
@@ -91,6 +95,7 @@ impl Renderer {
         self.passes.0 = Some(Box::new(p));
     }
     pub fn begin(&mut self, pl: &mut Pipelines, side: &Side, lenient: bool) -> Result<()> {
+        self.worn = side.worn.clone();
         self.take_shaders(Some(&mut *pl), &side.own, lenient)?;
         if side.flat {
             let mut f = Flat::new(&self.gpu, pl)?;
@@ -140,11 +145,9 @@ impl Renderer {
         if *old == shelf {
             return Ok(());
         }
-        let before = pl.set_own(shelf.own()?);
-        if running && let Err(e) = pl.refresh() {
-            pl.restore_own(before);
-            pl.refresh()?;
-            return Err(e);
+        let before = pl.set_own(shelf.own_for(self.worn.as_ref(), pl.paths())?);
+        if running {
+            self.renew_own(before)?;
         }
         self.res.set_shaders(shelf);
         Ok(())

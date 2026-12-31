@@ -94,8 +94,7 @@ impl Passes {
     }
     pub(super) fn want_own(&mut self, pl: &mut Pipelines, v: &View, res: &Resources) -> Result<()> {
         if let Some(r) = self.rays.as_mut().filter(|_| res.own.any()) {
-            let large = res.own_rich || res.has_decals() || v.env.contact.is_some();
-            r.geometry.want_own(pl, large)?;
+            r.geometry.want_own(pl)?;
             r.bend.want(pl)?;
         }
         if let Some(r) = self.rays.as_mut().filter(|_| res.own.stickers()) {

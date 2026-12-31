@@ -48,6 +48,7 @@ pub(super) fn wanted(a: &Assets, first: &str, page: bool) -> Result<Side> {
     }
     if !flat || s.both {
         s.rare = a.rare(&scenes);
+        s.worn = super::wear::first_worn(a, first, flat);
     }
     Ok(s)
 }

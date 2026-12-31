@@ -10,11 +10,17 @@ use std::{
 
 pub const OWN: &str = "own/";
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Chosen {
+    pub file: &'static str,
+    pub knows: u128,
+}
 #[derive(Clone, Default, PartialEq, Debug)]
 pub struct Own {
     pub files: BTreeMap<String, PathBuf>,
     pub made: BTreeMap<String, String>,
     pub twins: BTreeMap<String, String>,
+    pub chosen: Option<Chosen>,
 }
 impl Own {
     fn dir(&self) -> String {
@@ -45,6 +51,10 @@ impl ShaderPaths {
             return file;
         }
         t.get(&format!("{file}:{entry}")).or_else(|| t.get(file)).map_or(file, |s| s)
+    }
+    pub fn is_shipped(&self, file: &str, entries: &[&str]) -> bool {
+        let there = |hash, e: &&str| skald_files::exists(self.spv(file, e, hash));
+        self.source_hash(file).is_ok_and(|hash| entries.iter().all(|e| there(hash, e)))
     }
     pub(super) fn gone(&self, file: &str) -> bool {
         if let Some(n) = file.strip_prefix(OWN) {
