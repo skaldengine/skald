@@ -128,7 +128,7 @@ void weathered(inout Work w, VOut v) {
         rim.x = vnoise_seen(q, px * 3.1) - .5;
         rim.y = vnoise_seen(q + 9, px * 3.1) - .5;
         rim.z = vnoise_seen(q + 21, px * 3.1) - .5;
-        open = open_sky(f, v.world + w.n * .04 + rim * .45);
+        open = open_sky_once(f, v.world + w.n * .04 + rim * .45);
     }
     if (terrain) snowed_ground(w, v, open);
     float wetness = figure ? rained(w.i) : hit * open;
