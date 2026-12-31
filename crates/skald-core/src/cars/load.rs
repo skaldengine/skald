@@ -137,14 +137,15 @@ mod tests {
             for k in 0..20_000 {
                 let (x, z) = ((k * 71 % 3301) as f32 * 0.1 - 110.0, (k * 113 % 2003) as f32 * 0.1 - 60.0);
                 let (past, taken) = (t.road.outside(x, z), t.paving().taken(glam::Vec2::new(x, z)));
-                let ends = [t.road.list[0], t.road.list[t.road.list.len() - 1]];
-                if !closed && ends.iter().any(|e| e.p.distance(glam::Vec3::new(x, 0.0, z)) < 40.0) {
-                    continue;
-                }
                 assert!(taken || past > BESIDE - 0.19, "{x} {z} is free, {past} m beside the verge");
                 assert!(!taken || past < BESIDE + 0.19, "{x} {z} is taken, {past} m beside the verge");
                 (on, off) = (on + taken as usize, off + !taken as usize);
             }
+            let c = t.road.list[0];
+            let before = |m: f32| glam::Vec2::new(c.p.x, c.p.z) - c.t * m;
+            let (near, far) = (before(0.1), before(41.0));
+            assert!(t.paving().taken(near), "closed = {closed}");
+            assert!(closed || t.road.outside(far.x, far.y) > 40.0, "{} m", t.road.outside(far.x, far.y));
         }
         assert!(on > 3000 && off > 10_000, "{on} {off}");
     }
