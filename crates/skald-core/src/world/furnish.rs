@@ -6,7 +6,7 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::Vec3;
 use skald_asset::apart;
-use skald_work::{in_pieces, rest, within};
+use skald_work::{Steps, in_pieces, rest, within};
 use std::collections::BTreeSet;
 
 async fn fetch<T: Sync, R: Send>(all: &[T], get: impl Fn(&T) -> Result<R> + Sync) -> Result<Vec<R>> {
@@ -22,14 +22,17 @@ async fn fetch<T: Sync, R: Send>(all: &[T], get: impl Fn(&T) -> Result<R> + Sync
 }
 
 impl World {
-    pub(super) async fn furnish_scene(&mut self, a: &Assets) -> Result<Vec<(u32, String)>> {
+    pub(super) async fn furnish_scene(&mut self, a: &Assets, t: &mut Steps) -> Result<Vec<(u32, String)>> {
         within("walls", self.load_walls(a)).await?;
         self.open_garage(a)?;
         rest().await;
         self.fetch_sprites()?;
         rest().await;
+        t.done("walls");
         let mut born = within("things", self.furnish_things()).await?;
+        t.done("things");
         within("scatter", self.furnish_ground(a, &mut born)).await?;
+        t.done("scatter");
         tell_apart(&mut born, |id| self.get(id).map_or(Vec3::ZERO, |e| e.pos));
         Ok(born)
     }

@@ -94,3 +94,10 @@ The simplifier is good at closed surfaces and bad at everything else. Each of th
 - **Actions of an example stand after those of the game.** A pressed key is a bit at the place of its action, in recordings and over the network. Anything inserted before would press other keys. `crates/skald-ui/src/input/actions/example.rs`
 - **The store of the game travels inside the store of the example**, as `_home`. Recordings, rewinding, reloading and a restart carry the store along anyway, a second field would have to be added to each of them. Only the store of the game is written to the disk. `crates/skald-core/src/save/home.rs`
 - **What the graphics card or the sound output loads at the start is not lent.** It would have to be loaded and let go in the middle of a game. `ONLY_IN_A_GAME` in `crates/skald-packages/src/stage.rs` lists it, and a warning names the files.
+
+## Where a large scene spends its start
+
+Two things grew without anybody noticing, because small scenes hide them. Neither is kept between starts.
+
+- `[[scatter]]` (`skald-scene/src/scatter/`) asks every circle of `avoid`, every piece of `paths` and every edge of an area for each place it tries, on one core. With 300,000 plants beside a path of 800 pieces that took 20 of the 21 seconds of building the world, judged by leaving out scenes without such paths, not measured on its own.
+- `Flora::kind` (`skald-land/src/flora/spots.rs`) works out the places of every kind in `shy` and `of` again for each kind that names it, and theirs again below that. Kinds that name each other in a chain multiply: in one landscape 47 million places instead of 3.7 million, counted from its files.
