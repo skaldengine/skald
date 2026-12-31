@@ -14,12 +14,16 @@ struct Cast {
 };
 static const uint BENT = 1u << 31;
 static const uint NOBODY = 64;
+static const uint MANY = 2048;
 
 groupshared Cast CAST[64];
 groupshared float NEAR[64];
 groupshared uint LIST[64];
 groupshared uint COUNT;
 
+bool halved(Frame* f, uint tiles) {
+    return saves(f, T_GLASS_HALF) && (tiles >= MANY || !saves(f, T_GLASS_FEW));
+}
 void enlist(uint k, bool pack) {
     uint at = k;
     if (pack) InterlockedAdd(COUNT, 1, at);
