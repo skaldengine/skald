@@ -22,6 +22,8 @@ unsafe extern "system" {
 }
 const ADDRESS_WITHOUT_HOLDING: u32 = 4 | 2;
 const NO_WINDOWS: u32 = 1 | 2;
+const HEADER: usize = 0x3c;
+const SIZE: usize = 0x50;
 
 pub fn quiet() {
     unsafe { SetErrorMode(NO_WINDOWS) };
@@ -41,6 +43,15 @@ pub fn place(address: *const c_void) -> String {
     format!("{name} + {:#x}", address as usize - module as usize)
 }
 
+pub fn is_ours(p: &Pointers) -> bool {
+    unsafe extern "C" {
+        static __ImageBase: u8;
+    }
+    let (at, base) = (unsafe { (*p.record).address } as usize, &raw const __ImageBase);
+    let word = |at: usize| unsafe { base.add(at).cast::<u32>().read_unaligned() as usize };
+    let size = word(word(HEADER) + SIZE);
+    (base as usize..base as usize + size).contains(&at)
+}
 pub fn describe(p: &Pointers) -> String {
     let (record, context) = (unsafe { &*p.record }, p.context);
     let how = match (record.count, record.facts[0]) {
@@ -131,5 +142,14 @@ mod tests {
         let own = place(quiet as *const c_void);
         assert!(own.contains(".exe + 0x") && !own.contains('\\'), "{own}");
         assert_eq!(place(std::ptr::without_provenance(8)), "0x8, in no module");
+    }
+    #[test]
+    fn the_engine_knows_its_own_code() {
+        let ours = |address| {
+            let record = Record { code: 0, flags: 0, next: null_mut(), address, count: 0, facts: [0; 15] };
+            is_ours(&Pointers { record: &record, context: null_mut() })
+        };
+        assert!(ours(quiet as *const c_void));
+        assert!(!ours(std::ptr::without_provenance(8)));
     }
 }

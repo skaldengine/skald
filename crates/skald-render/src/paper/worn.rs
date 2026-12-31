@@ -1,10 +1,12 @@
 use super::{
     Host, real_shaders,
     stage::{Stage, materials, paint},
+    state::state,
 };
 use crate::{Dressed, MaterialDesc, On, ShaderFile, Worn, frame::OwnSteps, view::I_OWN};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
+use skald_gpu::ShaderPaths;
 use std::{
     collections::BTreeSet,
     time::{Duration, Instant},
@@ -12,10 +14,10 @@ use std::{
 
 const NAMES: [&str; 3] = ["bark", "curb", "moss"];
 const TEXT: &str = "#pragma rays plain\nvoid surface(inout Surface s, Point p, Values v) { s.color.r = 1; }\n";
-type Names = BTreeSet<&'static str>;
+pub(super) type Names = BTreeSet<&'static str>;
 const PATIENCE: Duration = Duration::from_secs(300);
 
-fn worn(names: &[&str], alone: bool) -> Worn {
+pub(super) fn worn(names: &[&str], alone: bool) -> Worn {
     Worn { shaders: names.iter().map(|n| n.to_string()).collect(), alone }
 }
 fn looks(wear: f32) -> Vec<(String, MaterialDesc)> {
@@ -24,8 +26,11 @@ fn looks(wear: f32) -> Vec<(String, MaterialDesc)> {
     materials().into_iter().filter(|m| m.1.decal.is_none()).chain(own).collect()
 }
 fn begun(first: Worn) -> Result<Option<(Stage, Names)>> {
-    let Some(shaders) = real_shaders() else { return Ok(None) };
-    let mut s = Stage::real(Host::Strong, shaders)?;
+    real_shaders().map(|paths| begun_on(paths, first, None)).transpose()
+}
+pub(super) fn begun_on(paths: ShaderPaths, first: Worn, dies: Option<&'static str>) -> Result<(Stage, Names)> {
+    let mut s = Stage::real(Host::Strong, paths)?;
+    state().dies = dies;
     s.r.worn = Some(first);
     let on = On { things: true, ..On::NONE };
     let file = |n: &str| ShaderFile { name: n.into(), path: n.into(), label: n.into(), text: Some(TEXT.into()), on };
@@ -38,7 +43,7 @@ fn begun(first: Worn) -> Result<Option<(Stage, Names)>> {
     s.r.live = true;
     let before: Names = s.r.pipelines.late().collect();
     ensure!(!before.iter().any(|n| n.starts_with("resolve_own")), "the program of the scene was not made at once");
-    Ok(Some((s, before)))
+    Ok((s, before))
 }
 fn steps(s: &Stage) -> Result<OwnSteps> {
     s.r.passes.rays.as_ref().and_then(|r| r.geometry.own).context("there are no steps for shaders of the game")
@@ -46,14 +51,14 @@ fn steps(s: &Stage) -> Result<OwnSteps> {
 fn shown(s: &Stage) -> Result<&'static str> {
     Ok(s.r.pipelines.desc(steps(s)?.shown[0]).file)
 }
-fn is_whole(s: &Stage) -> Result<bool> {
+pub(super) fn is_whole(s: &Stage) -> Result<bool> {
     Ok(shown(s)? == "own_resolve.slang")
 }
 fn dress(s: &mut Stage, names: &[&str]) -> Result<()> {
     let (shelf, paths) = s.r.wardrobe().context("the game has no shaders")?;
     s.r.wear(Dressed::new(shelf, worn(names, true), &paths)?)
 }
-fn until(s: &mut Stage, what: &str, done: impl Fn(&mut Stage) -> Result<bool>) -> Result<()> {
+pub(super) fn until(s: &mut Stage, what: &str, done: impl Fn(&mut Stage) -> Result<bool>) -> Result<()> {
     let begin = Instant::now();
     while !done(s)? {
         ensure!(begin.elapsed() < PATIENCE, "{what}, after {PATIENCE:?}");

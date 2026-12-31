@@ -7,6 +7,8 @@ mod cmd;
 #[cfg(test)]
 mod diff;
 #[cfg(test)]
+mod dying;
+#[cfg(test)]
 mod every;
 #[cfg(test)]
 mod fields;

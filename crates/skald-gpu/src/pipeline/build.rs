@@ -1,4 +1,4 @@
-use super::{Blend, Kind, PipeDesc, Rays, care::Making, cold, make::Maker, pushed::places, stand_in};
+use super::{Blend, Kind, PipeDesc, Rays, cold, make::Maker, note::Making, pushed::places, stand_in};
 use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use std::{collections::HashMap, sync::atomic::Ordering::Relaxed, time::Instant};
@@ -17,6 +17,10 @@ const LARGE: usize = 64 << 10;
 pub(super) struct How {
     pub cache: vk::PipelineCache,
     pub known: bool,
+    pub slow: bool,
+}
+pub(super) fn program(d: &PipeDesc, sum: u64) -> String {
+    format!("{} [{}] {sum:016x}", d.file, d.name)
 }
 
 impl Maker {
@@ -27,7 +31,7 @@ impl Maker {
     pub(super) fn known(&self, d: &PipeDesc, hash: &HashMap<String, u64>) -> Result<Option<Built>> {
         let _busy = self.cache.busy.read();
         let known = self.gpu.limits.asks;
-        let r = self.make(d, hash, How { cache: self.cache.raw, known })?;
+        let r = self.make(d, hash, How { cache: self.cache.raw, known, slow: false })?;
         self.cache.answers.fetch_or(known && r.is_some(), Relaxed);
         Ok(r)
     }
@@ -41,12 +45,12 @@ impl Maker {
         }
         if !self.cache.answers.load(Relaxed) {
             let _busy = self.cache.busy.read();
-            return self.make(d, hash, How { cache: self.cache.raw, known: false })?.with_context(nothing);
+            return self.make(d, hash, How { cache: self.cache.raw, known: false, slow: false })?.with_context(nothing);
         }
         let dev = &self.gpu.dev;
         let cache = unsafe { dev.create_pipeline_cache(&Default::default(), None)? };
         let begin = Instant::now();
-        let r = self.make(d, hash, How { cache, known: false });
+        let r = self.make(d, hash, How { cache, known: false, slow: false });
         if r.is_ok() {
             self.cache.take_in(cache, begin.elapsed());
         }
@@ -83,7 +87,9 @@ impl Maker {
             }
             log::debug!("building {} [{}]", d.file, d.name);
             let _slow = Slow(d, Instant::now());
-            let _making = Making::new(&self.gpu, &self.paths.driver);
+            let program = program(d, self.sum(d, hash));
+            let how = How { slow: self.care.slows(&program), ..how };
+            let _making = Making::new(self.care.note(&program));
             let narrow = self.gpu.limits.eight && long > LARGE;
             let mut eight = vk::PipelineShaderStageRequiredSubgroupSizeCreateInfo::default().required_subgroup_size(8);
             let stages: Vec<_> = d
@@ -141,7 +147,7 @@ impl Maker {
 
     pub(super) fn flags(&self, how: How) -> vk::PipelineCreateFlags {
         use vk::PipelineCreateFlags as F;
-        let quick = if self.careful { F::DISABLE_OPTIMIZATION } else { F::empty() };
+        let quick = if how.slow { F::DISABLE_OPTIMIZATION } else { F::empty() };
         quick | if how.known { F::FAIL_ON_PIPELINE_COMPILE_REQUIRED } else { F::empty() }
     }
     unsafe fn graphics(

@@ -10,6 +10,7 @@ type Pair = [Pipe; 2];
 struct Step {
     pair: Pair,
     lean: Pipe,
+    can_lean: bool,
     knows: u128,
 }
 impl Step {
@@ -25,6 +26,7 @@ pub struct OwnSteps {
     left: Option<Step>,
     pub shown: Pair,
     pub lean: Option<Pipe>,
+    of: &'static str,
 }
 
 fn part(p: Pair, large: bool) -> impl Iterator<Item = Pipe> {
@@ -43,15 +45,16 @@ impl OwnSteps {
         let chosen = pl.own().chosen;
         let mut step = |file, knows| {
             let [slim, large, lean] = STEPS.map(|e| pl.later(PipeDesc::compute(file, e)));
-            Step { pair: [slim, large], lean, knows }
+            Step { pair: [slim, large], lean, can_lean: !pl.died(lean), knows }
         };
         let (whole, scene) = (step(WHOLE, u128::MAX), chosen.map(|c| step(c.file, c.knows)));
+        let scene = scene.filter(|s| !s.pair.iter().any(|p| pl.died(*p)));
         let first = scene.unwrap_or(whole).pair;
         if now && !pl.made(slim) {
             pl.soon(first.into_iter().take(1));
         }
         let gather = pl.compute("geometry.slang", "own_gather");
-        Some(Self { gather, whole, scene, left: None, shown: first, lean: None })
+        Some(Self { gather, whole, scene, left: None, shown: first, lean: None, of: chosen.map_or(WHOLE, |c| c.file) })
     }
     pub fn again(pl: &mut Pipelines) -> Option<Self> {
         let s = Self::new(pl, false)?;
@@ -75,9 +78,7 @@ impl OwnSteps {
         self.scene.unwrap_or(self.whole).pair
     }
     pub fn follow(&mut self, pl: &mut Pipelines) {
-        let file = |p: Pipe, pl: &Pipelines| pl.desc(p).file;
-        let now = pl.own().chosen.map_or(WHOLE, |c| c.file);
-        if file(self.first()[0], pl) == now {
+        if self.of == pl.own().chosen.map_or(WHOLE, |c| c.file) {
             return;
         }
         let Some(new) = Self::new(pl, false) else { return };
@@ -106,13 +107,14 @@ impl OwnSteps {
             }
         }
         let step = all[shown.unwrap_or(wished)];
-        let wanted = Some(step.lean).filter(|p| seen.bare && !pl.made(*p) && shown.is_none_or(|k| k == wished));
+        let bare = step.can_lean && seen.bare;
+        let wanted = Some(step.lean).filter(|p| bare && !pl.made(*p) && shown.is_none_or(|k| k == wished));
         match gentle {
             true => pl.first_beside(wanted.into_iter()),
             false => pl.wake(|| "shaders of the game".into(), wanted.into_iter())?,
         }
         self.shown = step.pair;
-        self.lean = Some(step.lean).filter(|p| seen.bare && seen.nrs & !step.knows == 0 && pl.made(*p));
+        self.lean = Some(step.lean).filter(|p| bare && seen.nrs & !step.knows == 0 && pl.made(*p));
         Ok(step.knows)
     }
 }

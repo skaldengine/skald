@@ -70,7 +70,7 @@ impl Pipelines {
             false
         });
         let (make, descs, crew): (&Maker, _, _) = (&self.make, &self.descs, &self.crew);
-        let most = if make.careful { 1 } else { rayon::current_num_threads() };
+        let most = if make.care.all { 1 } else { rayon::current_num_threads() };
         let first = !todo.is_empty() && make.cache.is_new();
         let seconds = todo.iter().map(|t| t.seconds).collect();
         LOAD.begin_shaders(seconds, crew.hands(most).min(todo.len()), sure, first);

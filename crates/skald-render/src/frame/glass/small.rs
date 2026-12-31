@@ -38,20 +38,18 @@ pub struct Small {
     panes: Pipe,
     mirrors: Pipe,
     notes: Option<Buffer>,
+    out: bool,
     on: bool,
 }
 impl Small {
     pub fn new(pl: &mut Pipelines) -> Self {
-        Self {
-            panes: pl.later(PipeDesc::compute("glass_panes.slang", "shade_panes")),
-            mirrors: pl.later(PipeDesc::compute("glass_mirrors.slang", "shade_mirrors")),
-            notes: None,
-            on: false,
-        }
+        let panes = pl.later(PipeDesc::compute("glass_panes.slang", "shade_panes"));
+        let mirrors = pl.later(PipeDesc::compute("glass_mirrors.slang", "shade_mirrors"));
+        Self { panes, mirrors, notes: None, out: pl.died(panes) || pl.died(mirrors), on: false }
     }
     pub fn choose(&mut self, gpu: &Gpu, pl: &mut Pipelines, lists: Option<&Lists>, live: bool) -> Result<()> {
         self.on = false;
-        let Some(lists) = lists else { return Ok(()) };
+        let Some(lists) = lists.filter(|_| !self.out) else { return Ok(()) };
         let both = [self.panes, self.mirrors];
         if live {
             pl.beside(both.into_iter());
