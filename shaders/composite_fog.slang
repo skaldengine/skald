@@ -7,6 +7,7 @@
 #include "glass_light.slang"
 #include "haze.slang"
 #include "lights.slang"
+#include "mist_map.slang"
 #include "mist_shape.slang"
 #include "noise.slang"
 #include "rays.slang"
@@ -17,8 +18,8 @@ float4 fog_at(Frame* f, float3 p) {
     float3 o = p - f->origin;
     float n = fbm3(o * float3(.22, .5, .22) - float3(f->air->drift.x, 0, f->air->drift.y) * .0625, 3);
     float4 den = f->fog_density * (h * lerp(.35, 2.1, n) + .10);
-    for (uint k = 0; k < f->mists_n; k++) {
-        Mist m = f->mists[k];
+    for (uint left = mists_here(f, p); left != 0; left &= left - 1) {
+        Mist m = f->mists[firstbitlow(left)];
         den += float4(m.color, 1) * mist_at(f, m, p, o);
     }
     if (f->air->bank > 0) den += bank_at(f, p);

@@ -16,6 +16,7 @@ gpu_types.rs FrameGpu scene_types.slang Frame
 gpu_types.rs DecalGpu common_clear.slang Decal
 gpu_types.rs Tread scene_types.slang Tread
 gpu_types.rs MistGpu scene_types.slang Mist
+frame/mist_map.rs MistMapGpu mist_map.slang MistMap
 gpu_types.rs Stamp trail.slang Stamp
 gpu_types.rs WaterSetGpu water_types.slang Set
 fields/crowd.rs Walker field_types.slang Walker

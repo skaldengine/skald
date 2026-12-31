@@ -1,12 +1,10 @@
 """Runs functions of the shaders on the processor and checks their numbers: python scripts/shader_numbers.py
 Needs slangc and a C++ compiler, no graphics card. What is computed stands in scripts/numbers/."""
 
-import argparse, os, re, shutil, subprocess, sys, tempfile
-from pathlib import Path
+import argparse, sys
 
-ROOT = Path(__file__).resolve().parent.parent
-OPTIONS = "-entry numbers -stage compute -target cpp -warnings-disable 39001,41012,39029,30856,41017".split()
-STEPS = 101
+from shader_host import STEPS, numbers
+
 COVERS = [f"{cover} in {place} surroundings" for cover in ("dirt", "film", "steel") for place in ("dark", "bright")]
 ROWS = ("houses without a gap", "a gap between two houses", "the end of the row", "houses behind the river")
 MOST = {
@@ -35,6 +33,7 @@ SUNS = (
     "the edge, haze = 0.5 to 3",
 )
 CRACKS = ("tar over a crack", "tar where the noise is flat", "tar over a crack far away")
+MISTS = [f"{shape}, soft = {soft}" for soft in (0.15, 0.35, 0.65) for shape in ("ellipsoid", "box", "cylinder", "cone")]
 MIRRORS = ("a mirror image at rest", "a mirror image at walking pace", "a mirror image at 60 km/h")
 EDGES = [f"{what}, {turn}" for what in ("edge", "thin line") for turn in ("nearly level", "slanted", "steep")]
 RIDES = (
@@ -52,54 +51,6 @@ TURF = (
     "a meadow with paints = 0.5",
     "a meadow with paints = 0",
 )
-HOST = (ROOT / "scripts/numbers/host.cpp").read_text("utf8")
-
-
-def tool(own, names, why):
-    found = [os.environ.get(own), *(shutil.which(n) for n in names)]
-    if path := next((str(p) for p in found if p and Path(p).is_file()), None):
-        return path
-    sys.exit(why)
-
-
-def slangc():
-    folder = ROOT / "tools/slang/bin"
-    why = "slangc is missing. Set it up once with scripts/setup.ps1 (Windows) or scripts/setup.sh (Linux)"
-    return tool("SKALD_SLANGC", [str(folder / "slangc.exe"), str(folder / "slangc"), "slangc"], why)
-
-
-def build(source, program):
-    if os.name != "nt":
-        cxx = tool("CXX", ["c++", "g++", "clang++"], "A C++ compiler is missing. Install g++ or clang")
-        return subprocess.run([cxx, "-std=c++17", "-O1", "-w", source, "-o", program], capture_output=True, text=True)
-    where = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio/Installer/vswhere.exe"
-    ask = [where, "-latest", "-products", "*", "-property", "installationPath"]
-    home = subprocess.run(ask, capture_output=True, text=True).stdout.strip() if where.is_file() else ""
-    if not home:
-        sys.exit("A C++ compiler is missing. Install Visual Studio with C++")
-    ready = Path(home) / "VC/Auxiliary/Build/vcvars64.bat"
-    call = f'call "{ready}" >nul && cl /nologo /std:c++17 /EHsc /w "{source}" /Fe:"{program}"'
-    return subprocess.run(f'cmd /s /c "{call}"', cwd=program.parent, capture_output=True, text=True)
-
-
-def numbers(name, kinds):
-    with tempfile.TemporaryDirectory() as folder:
-        to = Path(folder)
-        file, made = ROOT / f"scripts/numbers/{name}.slang", to / "numbers.cpp"
-        call = [slangc(), file, *OPTIONS, "-I", ROOT / "shaders", "-o", made]
-        run = subprocess.run(call, capture_output=True, text=True)
-        if run.returncode:
-            sys.exit(f"{file.name} does not compile:\n{run.stdout}{run.stderr}")
-        field = re.search(r"On_0\* (on_\d+);", made.read_text("utf8"))[1]
-        host = HOST.replace("SIZE", str(kinds * STEPS * 2)).replace("FIELD", field)
-        host = host.replace("KINDS", str(kinds)).replace("STEPS", str(STEPS))
-        (to / "main.cpp").write_text(host, "utf8")
-        run = build(to / "main.cpp", to / "numbers.exe")
-        if run.returncode:
-            sys.exit(f"The C++ of {file.name} does not compile:\n{run.stdout[-3000:]}{run.stderr[-3000:]}")
-        out = subprocess.run([to / "numbers.exe"], capture_output=True, text=True, check=True).stdout.split()
-    flat = [float(x) for x in out]
-    return [[flat[(k * STEPS + s) * 2 :][:2] for s in range(STEPS)] for k in range(kinds)]
 
 
 def paint():
@@ -293,8 +244,18 @@ def edge():
     return wrong
 
 
+def mist():
+    wrong = []
+    for name, row in zip(MISTS, numbers("mist", len(MISTS))):
+        off, true = sum(r[0] for r in row), sum(r[1] for r in row)
+        print(f"{name:29} a ray sees its mist with a mean error of {off / true:.1%}")
+        if off > (0.15 if name.startswith("cone") else 0.06) * true:
+            wrong.append(f"mist, {name}: three places on a ray are {off / true:.0%} off from the whole way")
+    return wrong
+
+
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
-    faults = paint() + water() + turf() + trees() + leaves() + sun() + road() + mirror() + ride() + edge()
+    faults = paint() + water() + turf() + trees() + leaves() + sun() + road() + mirror() + ride() + edge() + mist()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

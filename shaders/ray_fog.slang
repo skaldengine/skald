@@ -5,12 +5,13 @@
 #include "haze.slang"
 #include "lights.slang"
 #include "math.slang"
+#include "mist_map.slang"
 #include "mist_shape.slang"
 #include "noise.slang"
 #include "rays.slang"
 #include "sky.slang"
 
-static const uint MIST_STEPS = 6;
+static const float MIST_MEAN = .8;
 
 bool foggy(Frame* f) { return f->fog_density > 0 || f->mists_n > 0; }
 float4 in_front(float4 a, float4 b) { return float4(a.rgb + a.a * b.rgb, a.a * b.a); }
@@ -50,55 +51,28 @@ float low_way(Frame* f, float y, float rise, float way) {
     if (abs(e - y) < .01 * H) return exp(-max(y + e, 0) * .5 / H) * way;
     return (below(e, H) - below(y, H)) / (e - y) * way;
 }
-uint mists_on(Frame* f, float3 o, float3 d, float t, out float a, out float b) {
-    uint got = 0;
-    a = t;
-    b = 0;
-    for (uint k = 0; k < min(f->mists_n, 32u); k++) {
-        Mist m = f->mists[k];
-        float3 q = mist_local(m, o), v = float3(dot(d, m.x), dot(d, m.y), dot(d, m.z));
-        v = select(abs(v) < 1e-6, float3(1e-6), v);
-        float3 x = (-1 - q) / v, y = (1 - q) / v, lo = min(x, y), hi = max(x, y);
-        float from = max(max(lo.x, lo.y), max(lo.z, 0)), to = min(min(hi.x, hi.y), min(hi.z, t));
-        if (from >= to) continue;
-        got |= 1u << k;
-        a = min(a, from);
-        b = max(b, to);
-    }
-    return got;
+float mist_seen(Frame* f, Mist m, float3 o, float3 d, MistWay w) {
+    float k = lerp(1, MIST_MEAN, m.clumps), fine = 1 - smoothstep(2, 6, w.way);
+    if (m.clumps * fine > 0) k = lerp(k, mist_wisps(f, m, o + d * (w.from + w.way * .5) - f->origin), fine);
+    return mist_along(m, w) * k;
 }
 float4 fog_near(Frame* f, float3 o, float3 d, float t, inout uint s, out float at) {
-    float a, b, sum = 0, j = rnd(s);
-    uint got = mists_on(f, o, d, t, a, b), n = got != 0 ? MIST_STEPS + 2 : 1;
-    float4 r = float4(0, 0, 0, 1);
-    at = 0;
-    for (uint i = 0; i < n && r.a > .004; i++) {
-        float from = 0, to = t;
-        bool mist = got != 0 && i > 0 && i <= MIST_STEPS;
-        if (mist) {
-            from = lerp(a, b, float(i - 1) / MIST_STEPS);
-            to = lerp(a, b, float(i) / MIST_STEPS);
-        } else if (got != 0) {
-            from = i == 0 ? 0 : b;
-            to = i == 0 ? a : t;
-        }
-        float way = to - from;
-        if (way <= 0) continue;
-        float4 od = f->fog_density * (low_way(f, o.y + d.y * from, d.y, way) * 1.12 + .10 * way);
-        if (mist) {
-            float3 p = o + d * lerp(from, to, j);
-            for (uint left = got; left != 0; left &= left - 1) {
-                Mist m = f->mists[firstbitlow(left)];
-                od += float4(m.color, 1) * mist_at(f, m, p, p - f->origin) * way;
-            }
-        }
-        float gone = 1 - exp(-od.a);
-        float3 c = od.rgb * (r.a * gone / max(od.a, 1e-7));
-        r = float4(r.rgb + c, r.a * (1 - gone));
-        sum += lum(c);
-        if (rnd(s) * sum < lum(c)) at = from + way * saturate(-log(1 - rnd(s) * gone) / max(od.a, 1e-7));
+    float4 od = f->fog_density * (low_way(f, o.y, d.y, t) * 1.12 + .10 * t);
+    float from = 0, way = t, sum = lum(od.rgb);
+    for (uint left = mists_near(f, o); left != 0; left &= left - 1) {
+        Mist m = f->mists[firstbitlow(left)];
+        MistWay w;
+        if (!mist_way(m, o, d, t, w)) continue;
+        float4 e = float4(m.color, 1) * mist_seen(f, m, o, d, w);
+        od += e;
+        sum += lum(e.rgb);
+        if (rnd(s) * sum >= lum(e.rgb)) continue;
+        from = w.from;
+        way = w.way;
     }
-    return r;
+    float gone = 1 - exp(-od.a), most = max(od.a, 1e-7);
+    at = from + way * saturate(-log(1 - rnd(s) * gone) / most);
+    return float4(od.rgb * (gone / most), 1 - gone);
 }
 float3 lamp_in_fog(Frame* f, float3 p, float3 d, float wide, inout uint s, out float3 dir, out float free) {
     Draw lots = Draw(cell_at(f, p), 8, rnd(s));

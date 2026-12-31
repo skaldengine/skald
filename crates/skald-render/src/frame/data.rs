@@ -1,4 +1,4 @@
-use super::{T_WIND, eye::Eye, indirect, raster, tracks};
+use super::{T_WIND, eye::Eye, indirect, mist_map, raster, tracks};
 use crate::{Env, MistGpu, Quality, Renderer, Tread, View, gpu_types::FrameGpu};
 use bytemuck::Zeroable;
 use glam::Vec3;
@@ -10,7 +10,7 @@ impl Renderer {
         d.instances = instances;
         d.instance_count = v.instances.len().min(crate::MAX_INST as usize) as u32;
         d.pages = cmd.data(&[self.res.stream.gpu()]);
-        lists(&mut d, cmd, v, eye.pos);
+        lists(&mut d, cmd, v, eye.pos, self.passes.rays.is_some());
         self.fires(&mut d, cmd, v, eye.pos);
         eye.fill(&mut d, &self.last);
         self.levels.fill(&mut d);
@@ -84,14 +84,16 @@ impl Renderer {
     }
 }
 
-fn lists(d: &mut FrameGpu, cmd: &Cmd, v: &View, cam: Vec3) {
+fn lists(d: &mut FrameGpu, cmd: &Cmd, v: &View, cam: Vec3, rays: bool) {
     let mut mists = v.mists.clone();
     mists.truncate(32);
     d.mists_n = mists.len() as u32;
-    if mists.is_empty() {
+    d.mists = if rays && !mists.is_empty() {
+        cmd.data(&mist_map::list(&mists, cam, v.env.fog_far.max(5.0)))
+    } else {
         mists.push(MistGpu::zeroed());
-    }
-    d.mists = cmd.data(&mists);
+        cmd.data(&mists)
+    };
     let mut treads = v.treads.clone();
     let far = |t: &Tread| Vec3::from(t.pos).distance_squared(cam);
     treads.sort_by(|a, b| far(a).total_cmp(&far(b)));
