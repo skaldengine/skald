@@ -25,6 +25,8 @@ impl Gpu {
             room,
             more: Default::default(),
             scopes: vec![],
+            splits: vec![],
+            pass: None,
             parts: vec![],
             parts_main: 1,
             sides: 0,
@@ -43,6 +45,7 @@ impl Gpu {
             let mut f = self.frames[cmd.idx].lock();
             f.value = value;
             f.scopes = std::mem::take(&mut cmd.scopes);
+            f.splits = std::mem::take(&mut cmd.splits);
             f.more.truncate(cmd.more.get());
         }
         let all = vk::PipelineStageFlags2::ALL_COMMANDS;

@@ -1,5 +1,5 @@
 use super::{Buffer, Garbage, Gpu};
-use crate::cmd::Lanes;
+use crate::cmd::{Lanes, PartTime, Split};
 use anyhow::Result;
 use ash::vk;
 use gpu_allocator::MemoryLocation;
@@ -22,7 +22,13 @@ pub struct FrameData {
     pub(crate) value: u64,
     sent_before: u64,
     pub(crate) scopes: Vec<(String, u32, u32)>,
+    pub(crate) splits: Vec<Split>,
     garbage: Vec<Garbage>,
+}
+struct Timings {
+    passes: Vec<(String, f32)>,
+    parts: Vec<PartTime>,
+    span: f32,
 }
 impl FrameData {
     pub(super) fn new(gpu: &Gpu) -> Result<Self> {
@@ -49,19 +55,23 @@ impl FrameData {
                 value: 0,
                 sent_before: 0,
                 scopes: vec![],
+                splits: vec![],
                 garbage: vec![],
             })
         }
     }
-    fn timings(&self, gpu: &Gpu) -> Option<(Vec<(String, f32)>, f32)> {
-        let n = self.scopes.iter().map(|s| s.2 + 1).max()?;
+    fn timings(&self, gpu: &Gpu) -> Option<Timings> {
+        let ends = self.scopes.iter().map(|s| s.2).chain(self.splits.iter().map(|s| s.first + 1));
+        let n = ends.max()? + 1;
         let mut t = vec![0u64; n as usize];
         unsafe { gpu.dev.get_query_pool_results(self.queries, 0, &mut t, vk::QueryResultFlags::TYPE_64).ok()? };
         let ms = |a: u32, b: u32| {
             (t[b as usize].saturating_sub(t[a as usize]) as f64 * gpu.limits.timestamp_ns * 1e-6) as f32
         };
         let span = ms(self.scopes.first()?.1, self.scopes.last()?.2);
-        Some((self.scopes.iter().map(|(n, a, b)| (n.clone(), ms(*a, *b))).collect(), span))
+        let passes = self.scopes.iter().map(|(n, a, b)| (n.clone(), ms(*a, *b))).collect();
+        let part = |s: &Split| PartTime { ms: ms(s.first, s.first + 1), ..s.time.clone() };
+        Some(Timings { passes, parts: self.splits.iter().map(part).collect(), span })
     }
 }
 
@@ -85,11 +95,12 @@ impl Gpu {
                 u64::MAX,
             ))?;
             self.waited.store(t.elapsed().as_micros() as u64, Ordering::Relaxed);
-            if let Some((t, span)) = f.timings(self) {
-                *self.timings.lock() = t;
-                self.span.store((span * 1000.0) as u64, Ordering::Relaxed);
+            if let Some(t) = f.timings(self) {
+                (*self.timings.lock(), *self.parts.lock()) = (t.passes, t.parts);
+                self.span.store((t.span * 1000.0) as u64, Ordering::Relaxed);
             }
             f.scopes.clear();
+            f.splits.clear();
             self.dev.reset_query_pool(f.queries, 0, MAX_QUERIES);
             self.dev.reset_command_pool(f.pool, vk::CommandPoolResetFlags::empty())?;
             if f.lanes.side_pool != vk::CommandPool::null() {

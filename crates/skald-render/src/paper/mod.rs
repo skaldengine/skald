@@ -26,6 +26,8 @@ mod memory;
 mod mixed;
 #[cfg(test)]
 mod outdoors;
+#[cfg(test)]
+mod parts;
 mod rays;
 mod reach;
 #[cfg(test)]

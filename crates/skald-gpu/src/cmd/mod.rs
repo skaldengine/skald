@@ -3,6 +3,7 @@ mod compute;
 mod copy;
 mod data;
 mod draw;
+mod parts;
 mod patch;
 mod rays;
 mod submit;
@@ -10,6 +11,8 @@ mod sync;
 
 pub(crate) use aside::Lanes;
 pub use draw::Attach;
+pub use parts::PartTime;
+pub(crate) use parts::Split;
 pub(crate) use sync::{ANY, Due, SIDE, change, everything, transition, transition_on};
 
 use crate::{Gpu, pipeline::MOST};
@@ -17,7 +20,10 @@ use ash::vk;
 use data::Room;
 use std::{
     cell::{Cell, RefCell},
-    sync::{Arc, atomic::AtomicBool},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 pub struct Cmd {
@@ -30,6 +36,8 @@ pub struct Cmd {
     room: RefCell<Room>,
     more: Cell<usize>,
     scopes: Vec<(String, u32, u32)>,
+    splits: Vec<Split>,
+    pass: Option<String>,
     parts: Vec<aside::Part>,
     parts_main: usize,
     sides: u32,
@@ -68,11 +76,14 @@ impl Cmd {
         self.next_query += 2;
         let on = q + 1 < 256;
         self.gpu.step(self.raw, name);
+        let now = self.gpu.apart.load(Ordering::Relaxed).then(|| name.into());
+        let before = std::mem::replace(&mut self.pass, now);
         unsafe {
             if on {
                 self.gpu.dev.cmd_write_timestamp2(self.raw, vk::PipelineStageFlags2::ALL_COMMANDS, self.queries, q);
             }
             let r = f(self);
+            self.pass = before;
             if on {
                 self.gpu.dev.cmd_write_timestamp2(self.raw, vk::PipelineStageFlags2::ALL_COMMANDS, self.queries, q + 1);
                 self.scopes.push((name.to_string(), q, q + 1));

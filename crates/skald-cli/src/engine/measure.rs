@@ -1,12 +1,16 @@
 use super::{Engine, Eye};
 use anyhow::Result;
+use skald_gpu::PartTime;
+use skald_render::Counted;
 
 pub struct Times {
     pub passes: Vec<(String, f32)>,
     pub total: f32,
+    pub parts: Vec<PartTime>,
 }
 pub fn measure(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Times> {
     let mut sum: Vec<(String, f32)> = vec![];
+    let mut parts: Vec<PartTime> = vec![];
     let mut all = 0.0;
     let cut = std::mem::replace(&mut e.game.world.borrow_mut().cut, false);
     e.r.measuring = true;
@@ -26,11 +30,33 @@ pub fn measure(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Times> {
                 None => sum.push((n, t / frames as f32)),
             }
         }
+        for p in e.gpu.parts.lock().iter() {
+            let ms = p.ms / frames as f32;
+            let same = |x: &&mut PartTime| (&x.pass, x.part, &x.program) == (&p.pass, p.part, &p.program);
+            match parts.iter_mut().find(same) {
+                Some(x) => x.ms += ms,
+                None => parts.push(PartTime { ms, ..p.clone() }),
+            }
+        }
     }
     e.r.measuring = false;
     e.game.world.borrow_mut().cut = cut;
     done?;
-    Ok(Times { passes: sum, total: all })
+    Ok(Times { passes: sum, total: all, parts })
+}
+pub fn measure_apart(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Times> {
+    e.gpu.take_apart(true);
+    let t = measure(e, eye, frames);
+    e.gpu.take_apart(false);
+    t
+}
+pub fn count(e: &mut Engine, eye: &Eye) -> Result<Option<Counted>> {
+    e.r.counting = true;
+    let done = e.draw(None, eye);
+    e.r.counting = false;
+    done?;
+    e.gpu.wait_submitted()?;
+    Ok(e.r.counted())
 }
 pub fn r2(v: f32) -> f64 {
     (v as f64 * 100.0).round() / 100.0

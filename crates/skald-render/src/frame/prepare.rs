@@ -201,6 +201,8 @@ impl Renderer {
             g.mine = own.shown() || fields.own.nrs != 0;
             g.own_large = self.res.own_rich || g.marked || seen.rich;
             g.sticky = sticky;
+            let room = self.counting.then(|| [self.res.meshes.len(), self.res.materials.len()]);
+            g.tally.aim(&self.gpu, &mut self.pipelines, room)?;
             let own = v.land.is_some() && (own.land || sticky);
             g.soil = Soil { own, stuck: !v.decals.is_empty() || v.plan.is_some() };
         }

@@ -1,3 +1,5 @@
+mod materials;
+
 use super::{
     Ctx, GEOMETRY_ORDER,
     land_steps::LandSteps,
@@ -6,6 +8,7 @@ use super::{
     portraits::{Far, Pipes},
     pyramid::Pyramid,
     sieve::*,
+    tally::Tally,
 };
 use crate::fields::{FieldSet, Low};
 use anyhow::Result;
@@ -70,6 +73,7 @@ pub struct Geometry {
     pub far: Pipes,
     pyramid: Pyramid,
     pub sieve: Sieve,
+    pub tally: Tally,
 }
 impl Geometry {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
@@ -121,6 +125,7 @@ impl Geometry {
             far: Pipes::new(pl),
             pyramid: Pyramid::new(pl),
             sieve: Sieve::new(gpu)?,
+            tally: Tally::new(pl),
         })
     }
 
@@ -223,40 +228,9 @@ impl Geometry {
         let Some(g) = &t.rays else { return };
         cmd.scope("materials", |cmd| {
             cmd.sampled(&[&t.vis]).storage(&g.surface(&t.motion, x.cur));
-            let made = |p: &Pipe| pl.get(*p) != vk::Pipeline::null();
-            let stuck = self.stuck.filter(|p| self.sticky && made(p));
-            let own = self.own.filter(|_| self.mine);
-            let own_large = own.map(|o| o.shown[1]).filter(|p| self.own_large && made(p));
-            let deep = GeoPush { level: t.depth[x.cur].tex, ..base };
-            let mut lean = None;
-            if let Some(o) = own {
-                cmd.barrier();
-                lean = o.lean.and_then(|p| Some((p, s.lean(cmd, t.res)?)));
-                cmd.barrier();
-                let push = GeoPush { phase: own_large.is_some() as u32 | 2 * lean.is_some() as u32, ..deep };
-                cmd.dispatch_px(pl.get(o.gather), &push, t.res[0], t.res[1]);
-            }
-            let both = self.rich && stuck.is_none();
-            for r in 0..=both as usize {
-                let fine = Some(self.slim_fine).filter(|_| self.fine && !self.marked && r == 0);
-                let pipe = stuck.or(fine).unwrap_or(self.resolve[r][self.marked as usize]);
-                cmd.dispatch_px(pl.get(pipe), &GeoPush { phase: 2 * both as u32, ..deep }, t.res[0], t.res[1]);
-            }
-            if x.v.land.is_some() {
-                let land = self.land[self.snowy as usize];
-                let p = self.soil.of(self.land_own.map(|l| l.shown), land).find(made).unwrap_or(self.land[0][0]);
-                cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
-            }
-            if j.far.at != 0 {
-                cmd.dispatch_px(pl.get(self.far.resolve), &base, t.res[0], t.res[1]);
-            }
-            if let Some(o) = own {
-                cmd.barrier();
-                indirect(cmd, o.shown[0], &base, Q_OWN);
-                own_large.into_iter().for_each(|p| indirect(cmd, p, &base, Q_OWN + 1));
-                lean.into_iter().for_each(|(p, (b, at))| cmd.dispatch_indirect(pl.get(p), &base, b, at));
-            }
+            self.surfaces(cmd, x, j, &base);
         });
+        self.tally.record(cmd, x, s);
     }
 
     fn draw(&self, cmd: &Cmd, x: &Ctx, base: &GeoPush, j: &Task, again: bool) {
