@@ -137,7 +137,7 @@ impl World {
             let s = self.shades.shader(name).with_context(|| {
                 format!("material '{name}' has no shader of the game. Add `shader = \"name\"` to it in materials.toml")
             })?;
-            s.0.check(&new)?;
+            new.iter().try_for_each(|(k, g)| s.0.fits(k, g))?;
         }
         put(&mut self.shades.all, name, new);
         Ok(())

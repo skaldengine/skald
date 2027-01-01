@@ -18,8 +18,8 @@ mod variant;
 
 pub(crate) use choice::bit;
 pub use choice::{Dressed, Worn};
-pub(crate) use given::names;
-pub use given::{Given, Shade};
+pub(crate) use given::laid;
+pub use given::{Given, Laid, Shade};
 pub use look::{Hook, OwnLook};
 pub use on::On;
 pub use parse::{Does, Kind, OwnValue};

@@ -167,7 +167,7 @@ impl Side {
             return say(ui, "In a moment", more);
         };
         let fits = |k: &String, v: &mut Value| {
-            serde_json::from_value::<Given>(v.clone()).is_ok_and(|g| known.fits(k, &g).is_ok())
+            serde_json::from_value::<Given>(v.clone()).is_ok_and(|g| known.takes(k, &g).is_ok())
         };
         let mut values = values.clone();
         values.retain(fits);

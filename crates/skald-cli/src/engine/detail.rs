@@ -86,8 +86,11 @@ impl Detail {
         for (n, m) in mats {
             let one = |l: &LayerDesc, d: &mut Self| Use { set: d.id(&l.set), metres: l.size, uv: l.uv };
             let mut uses: Vec<_> = m.every_layer().map(|l| one(l, d)).collect();
-            let own: Vec<_> = m.every_set(shelf).filter(|s| m.every_layer().all(|l| l.set != **s)).cloned().collect();
-            uses.extend(own.iter().map(|s| Use { set: d.id(s), metres: 1.0, uv: false }));
+            for (set, size) in m.own_sets(shelf) {
+                if size.is_some() || m.every_layer().all(|l| l.set != *set) {
+                    uses.push(Use { set: d.id(set), metres: size.unwrap_or(1.0), uv: false });
+                }
+            }
             d.looks.insert(n.clone(), d.list.len() as u32);
             d.list.push(Look { uses, moss: m.moss > 0.0 || m.special == "terrain" });
         }
@@ -229,11 +232,31 @@ pub fn level(px: f32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use skald_render::{On, ShaderFile};
     #[test]
     fn level_never_falls_short() {
         for px in [1.0, 256.0, 257.0, 1024.0, 1500.0, 1e9] {
             assert!(level(px) as f32 >= px.min(32768.0) && level(px) >= LEAST);
         }
         assert_eq!((level(1024.0), level(1025.0)), (1024, 2048));
+    }
+    #[test]
+    fn a_picture_of_a_shader_is_as_fine_as_the_metres_it_covers() {
+        let text = "struct Values {\n    Image view;\n};\n\
+                    void surface(inout Surface s, Point p, Values v) { s.color = v.view.color(p).rgb; }\n";
+        let (name, label) = ("far".to_string(), "shaders/far.slang".to_string());
+        let file = ShaderFile { path: name.clone().into(), name, label, text: Some(text.into()), on: On::NONE };
+        let shelf = Shelf::load(&[file]);
+        let px = |set: &str, view: &str| {
+            let t = format!(r#"{{"a": {{"set": "{set}", "size": 8}}, "shader": "far", "values": {{"view": {view}}}}}"#);
+            let mut d = Detail::new(&[("hill".into(), serde_json::from_str(&t).unwrap())], &shelf);
+            let g = Gaze { pos: Vec3::ZERO, more: vec![], density: 1000.0 };
+            d.surface(d.looks["hill"], 1.0, 1.0, 2.0, &g, false);
+            ["rock", "peaks"].map(|n| d.ids.get(n).map_or(0.0, |i| d.seen[*i as usize]))
+        };
+        assert_eq!(px("rock", r#""peaks""#), [4000.0, 500.0], "a name alone counts as one metre");
+        assert_eq!(px("rock", r#"{"set": "peaks", "size": 3000}"#), [4000.0, 1.5e6]);
+        assert_eq!(px("peaks", r#""peaks""#), [0.0, 4000.0], "the layer already says how large it is");
+        assert_eq!(px("peaks", r#"{"set": "peaks", "size": 3000}"#), [0.0, 1.5e6]);
     }
 }

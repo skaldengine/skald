@@ -5,6 +5,7 @@ mod larger;
 mod parts;
 mod record;
 pub mod savings;
+mod sets;
 
 use super::{
     Command,
@@ -19,7 +20,8 @@ pub const PERF: Command = Command::new(
     "Measure where the time goes. Without a word: GPU time per pass, with memory, resolution and warnings. \
      'cpu': processor time per part of the frame. 'cores': which thread worked on what, on which core and for how \
      long, with a picture of two frames. 'scripts': the lines of the scripts that cost most. \
-     'memory': what holds main and graphics memory. 'budget': compare with the limits in budget.toml. \
+     'memory': what holds main and graphics memory, and how fine each texture set is loaded. \
+     'budget': compare with the limits in budget.toml. \
      'savings': what each shortcut of the renderer is worth, measured without it. \
      'history': earlier measurements as a chart. 'stutters': the frames of the last seconds that took too long, why, \
      and what helps. 'frame 120': everything that happened in one frame. 'record': keep the last frames in a file. \
@@ -37,7 +39,12 @@ pub const PERF: Command = Command::new(
         may("file", Text, "stutters, frame, compare: a recording instead of the running game"),
         may("before", Text, "compare: the older recording"),
         may("without", List, "GPU time without these shortcuts, names from 'perf savings', or all"),
-        may("of", Text, "savings: only those whose names start like this, for example glass or denoise"),
+        may(
+            "of",
+            Text,
+            "savings: only those whose names start like this, for example glass. memory: only texture sets with this in \
+             their name",
+        ),
         may("parts", Bool, "What the large passes consist of, and what each model and material adds to the picture"),
         may("memory", Bool, "List the largest allocations of graphics memory"),
         may("scene", Text, "history: only scenes with this in their name"),
@@ -75,7 +82,7 @@ fn answer(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         Some("cpu") => cpu::cpu(s, frames(240.0)),
         Some("cores") => cpu::cores(s, frames(120.0), &d.root),
         Some("scripts") => cpu::scripts(s, frames(900.0)),
-        Some("memory") => gpu::memory(s),
+        Some("memory") => gpu::memory(s, a.text("of")),
         Some("savings") => savings::savings(d, s, a, frames(120.0)),
         Some("budget") => budget::budget(d, s, frames(240.0), a.yes("write")),
         Some("history") => history::show(&d.root, s.e.a.name(), a.text("scene")),

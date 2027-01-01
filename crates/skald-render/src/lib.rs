@@ -47,7 +47,7 @@ pub use making::Making;
 pub use marks::Marks;
 pub use overlay::Overlay;
 pub use own::{
-    CellAnswer, CellAnswers, ComputeDesc, Does, Dressed, Given, Hook, Kind as OwnKind, MOST_ASKED, On, OwnLook,
+    CellAnswer, CellAnswers, ComputeDesc, Does, Dressed, Given, Hook, Kind as OwnKind, Laid, MOST_ASKED, On, OwnLook,
     OwnShader, OwnValue, PictureDesc, PictureFormat, PictureSize, ScreenAt, ScreenDesc, ScreenView, Shade, ShaderFile,
     Shelf, Worn, check_pictures,
 };

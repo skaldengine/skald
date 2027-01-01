@@ -4,7 +4,7 @@ use super::{
         view::{note, view},
     },
     larger::larger,
-    parts,
+    parts, sets,
 };
 use crate::{
     dev::Dev,
@@ -75,7 +75,7 @@ fn own_steps(s: &Session, times: &[(String, f32)]) -> Vec<Value> {
 fn largest(s: &Session) -> Value {
     s.e.gpu.memory_by_name().iter().take(30).map(|(n, c, b)| json!([n, c, b >> 20])).collect()
 }
-pub fn memory(s: &mut Session) -> Result<Value> {
+pub fn memory(s: &mut Session, of: Option<&str>) -> Result<Value> {
     let (used, vram) = s.e.gpu.memory();
     let kb = |b: usize| b as u64 >> 10;
     Ok(json!({
@@ -84,5 +84,7 @@ pub fn memory(s: &mut Session) -> Result<Value> {
         "scripts_kb": kb(s.e.game.script.lua.used_memory()),
         "vram_mb": [used >> 20, vram >> 20],
         "vram_by_name_mb": largest(s),
+        "texture_sets": sets::sets(s, of),
+        "textures_eased": r2(s.e.stock.eased()),
     }))
 }

@@ -1,4 +1,4 @@
-use super::{EFFECT, OwnShader, Shade, ShaderFile, Shelf, given::names, is_effect};
+use super::{EFFECT, OwnShader, Shade, ShaderFile, Shelf, given::laid, is_effect};
 use anyhow::{Context, Result, anyhow, ensure};
 use skald_gpu::{OWN, ShaderPaths};
 use std::sync::Arc;
@@ -39,10 +39,13 @@ impl Shelf {
         self.faults.contains_key(name) || whole()
     }
     pub fn sets<'a>(&'a self, name: &str, s: &'a Shade) -> Vec<&'a String> {
+        self.laid(name, s).into_iter().map(|l| l.0).collect()
+    }
+    pub(crate) fn laid<'a>(&'a self, name: &str, s: &'a Shade) -> Vec<(&'a String, Option<f32>)> {
         if self.is_broken(name) {
-            return names(s).collect();
+            return laid(s).collect();
         }
-        self.find(name).map_or(vec![], |f| f.1.sets(s).collect())
+        self.find(name).map_or(vec![], |f| f.1.laid(s).collect())
     }
     pub(super) fn set_aside(&mut self, name: &str, why: String) {
         self.shaders.retain(|s| s.name != name);

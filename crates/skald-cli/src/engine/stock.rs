@@ -235,6 +235,12 @@ impl Stock {
         }
         true
     }
+    pub fn wanted(&self, n: &str) -> u32 {
+        self.wish(n, 1.0)
+    }
+    pub fn eased(&self) -> f32 {
+        self.thrift
+    }
     pub(super) fn goal(&self, n: &str) -> u32 {
         self.wish(n, self.thrift)
     }
