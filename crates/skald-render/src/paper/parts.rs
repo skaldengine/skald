@@ -1,4 +1,5 @@
-use super::stage::Stage;
+use super::stage::{Stage, materials};
+use crate::StackDesc;
 use anyhow::Result;
 use skald_gpu::PartTime;
 
@@ -23,6 +24,23 @@ fn a_pass_is_taken_apart_only_on_request_and_does_the_same_work() -> Result<()> 
     s.r.gpu.take_apart(false);
     s.frames(5)?;
     assert!(parts(&s).is_empty());
+    Ok(())
+}
+#[test]
+fn layers_lie_behind_the_materials_and_are_counted_with_the_one_they_cover() -> Result<()> {
+    let mut s = Stage::plain()?;
+    let mut all = materials();
+    let stone = all[0].1.a.clone();
+    all.iter_mut().filter(|m| m.0 == "stone").for_each(|m| {
+        m.1.layers = vec![StackDesc { a: stone.clone(), ..Default::default() }; 2];
+    });
+    s.r.res.set_materials(&all)?;
+    let (rows, named) = (s.r.res.materials.len(), s.r.res.every_named().len());
+    assert_eq!((rows, named), (all.len() + 2, all.len()));
+    assert!(s.r.res.material_ids.values().all(|i| (*i as usize) < named), "no thing wears a layer alone");
+    s.r.counting = true;
+    s.frames(1)?;
+    assert!(s.r.counted().is_some());
     Ok(())
 }
 #[test]

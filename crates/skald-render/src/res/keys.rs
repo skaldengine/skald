@@ -31,6 +31,9 @@ impl Resources {
     pub(crate) fn named(&self, id: u32) -> &(String, MaterialDesc) {
         &self.descs[id as usize]
     }
+    pub(crate) fn every_named(&self) -> &[(String, MaterialDesc)] {
+        &self.descs
+    }
     pub(crate) fn takes_contact(&self, id: u32) -> bool {
         flags::contact(&self.descs[id as usize].1) > 0.0
     }

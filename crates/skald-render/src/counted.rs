@@ -38,11 +38,7 @@ impl Renderer {
         for (name, id) in &self.res.mesh_ids {
             names.get_mut(*id as usize).into_iter().for_each(|n| n.clone_from(name));
         }
-        let look = |id| {
-            let (name, desc) = self.res.named(id as u32);
-            (name.clone(), desc.shader.clone())
-        };
-        let looks = (0..n.materials.len()).map(look).collect();
+        let looks = self.res.every_named().iter().map(|(name, desc)| (name.clone(), desc.shader.clone())).collect();
         Some(Counted::of(n, names, looks))
     }
 }
