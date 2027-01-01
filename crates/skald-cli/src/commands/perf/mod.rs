@@ -2,6 +2,7 @@ mod budget;
 mod cpu;
 mod gpu;
 mod larger;
+mod parts;
 mod record;
 pub mod savings;
 
@@ -37,6 +38,7 @@ pub const PERF: Command = Command::new(
         may("before", Text, "compare: the older recording"),
         may("without", List, "GPU time without these shortcuts, names from 'perf savings', or all"),
         may("of", Text, "savings: only those whose names start like this, for example glass or denoise"),
+        may("parts", Bool, "What the large passes consist of, and what each model and material adds to the picture"),
         may("memory", Bool, "List the largest allocations of graphics memory"),
         may("scene", Text, "history: only scenes with this in their name"),
         may("write", Bool, "budget: write limits for this scene, half more than measured now"),

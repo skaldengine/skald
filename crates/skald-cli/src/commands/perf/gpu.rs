@@ -4,6 +4,7 @@ use super::{
         view::{note, view},
     },
     larger::larger,
+    parts,
 };
 use crate::{
     dev::Dev,
@@ -55,6 +56,9 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
     let own = own_steps(s, &t);
     if !own.is_empty() {
         j["shaders_of_the_game"] = own.into();
+    }
+    if a.yes("parts") {
+        parts::add(&mut j, s, &e, frames, &t)?;
     }
     if a.yes("memory") {
         j["memory"] = largest(s);

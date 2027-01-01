@@ -1,4 +1,4 @@
-use super::{Ctx, portraits::Far};
+use super::{Ctx, portraits::Far, tally::TallyPush};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Buffer, Cmd, FRAMES, Gpu, gpu_location_readback};
@@ -136,6 +136,17 @@ impl Sieve {
         let cards = q(Q_PORTRAIT) + q(Q_PORTRAIT + 1);
         load = load.max(part(cards, PORTRAITS));
         Counts { clusters: solid + cut, tris: q(Q_TRIS), load, copies: q(Q_ROWS), leaving: q(Q_LEAVING), cards }
+    }
+    pub fn tally(&self) -> TallyPush {
+        TallyPush {
+            lists: self.lists.addr,
+            visible: self.visible.addr,
+            clusters: CLUSTERS,
+            solid: SOLID,
+            patches: PATCHES,
+            portraits: PORTRAITS,
+            ..TallyPush::zeroed()
+        }
     }
     pub fn answers(&self, n: u64) -> &[[u32; 2]] {
         let all: &[[u32; 2]] = bytemuck::cast_slice(self.answers[(n % FRAMES as u64) as usize].read());

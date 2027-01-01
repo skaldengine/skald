@@ -63,7 +63,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | let a town or a swarm run without graphics, try values | `skald sim run --days 10`, `skald sim balance --try KEY=a,b,c` |
 | find what goes wrong when people play | `skald playtest --runs 10`, then open `cache/playtest/<game>/report.html` |
 | find what flickers in motion | `skald calm`, `skald calm --without all`, `skald docs calm` |
-| find what costs time | `skald perf` |
+| find what costs time | `skald perf`, `skald perf --parts` for programs, models and materials |
 | find why the game stutters, and what helps | `skald perf stutters`, `skald perf frame 120`, `skald perf record --out before.json`, `skald perf compare --before before.json` |
 | get a sound or music without a download | `skald sound list`, `skald --game mygame sound new step --like steps`, `skald sound new theme --like dark` |
 | make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land add river -200,40 200,-30`, `skald land describe`, `skald land map` |

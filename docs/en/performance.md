@@ -57,6 +57,7 @@ Measured with example games on an Intel Arc A750 (8 GB) with an i5-12600K under 
 ```sh
 skald perf
 skald perf --at gate --memory
+skald perf --parts             # what 'materials' consists of, and what each model adds
 ```
 
 ```json
@@ -107,6 +108,39 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 In a game with [shaders of its own](shaders.md), `programs` says which programs draw their surfaces: `draw` the ones at work, `being_made` and `in_line` the smaller ones this picture still waits for, `for_later` how many others are prepared beside the game. While something is being made or in line, a larger program draws the same picture and `gpu_ms` is too high. A line under `warnings` says so too, also in `skald state`. Measure again when it is gone. Without a window, `skald perf` first waits for the programs a player would see, which takes up to a minute after a shader has changed. A file you have just saved counts too, with and without a window: the measurement begins when the new shader is drawn. After 90 seconds it measures the old one, says so under `warnings` and names under `being_made` what is still missing. If the new shader has a mistake, the one from before is measured at once, and the warning names file and line. With `--bench`, `larger_programs` says in how many frames that was the case, and `skald perf record` puts a `warning` into its answer.
 
 `larger` under `programs` names the materials in view whose shader [misses the smallest program](shaders.md#how-it-works-and-its-limits), those that cover most of the picture first, and everything that is to blame. It is a hint and no mistake: often the look needs it.
+
+### What a pass consists of
+
+`skald perf --parts` measures twice. The first measurement is the usual one, and nothing about it changes. In the second one the parts of a pass wait for each other, so that each has a time of its own. Then one more picture is drawn and counted.
+
+```json
+"parts": {
+  "materials": {
+    "ms": 4.1, "sum": 4.4, "columns": ["part", "program", "ms"],
+    "rows": [["with a shader", "own_resolve.slang [resolve_own]", 2.2], ["without a shader", "geometry.slang [resolve]", 1.3]]
+  }
+},
+"counted": {
+  "models": { "columns": ["model", "triangles", "clusters", "pixels_percent"], "rows": [["fir", 812000, 9400, 21.5]], "more": 31 },
+  "materials": { "columns": ["material", "shader", "pixels_percent"], "rows": [["bark", "bark", 12.5]], "more": 8 }
+}
+```
+
+`parts` holds **times**. `ms` is the pass as it usually runs, `sum` what its parts take one after the other. That is a little more, because otherwise they run side by side. So compare the parts with each other, and take the time of the pass from `ms`.
+
+| Part of `materials` | |
+|---|---|
+| `without a shader` | Surfaces of the engine. Looks at the whole picture, even where every surface has a shader |
+| `without a shader, layers and paint` | The same for materials with layers, paint or fabric |
+| `sorting the pixels` | Finds out which pixels belong to which program |
+| `with a shader` | Your shaders, in the program that can do most of what a material can |
+| `with a shader, layers and paint` | The large program for what only few materials need |
+| `with a shader, smallest program` | Your shaders on surfaces that [need nothing else](shaders.md#how-it-works-and-its-limits) |
+| `landscape`, `distant trees` | The ground of a [landscape](land.md), and trees drawn as pictures |
+
+`counted` holds **counts, not times**: the triangles and clusters of each model that were drawn after everything hidden was left out, and the share of the picture in which it is in front. Models are sorted by triangles, materials by their share, 20 of each, and `more` says how many follow. Many triangles on few pixels are a reason for a slow `geometry`: make such a model coarser. A material that covers much of the picture is the one to simplify when `materials` is slow. Glass, water, hair and effects are not counted. Models have no times because the card draws all of them in one go.
+
+Only `materials` comes apart so far. On a card without ray tracing there are no parts and no counts, and `note` says so.
 
 | Reason | What helps if the look does not need it |
 |---|---|

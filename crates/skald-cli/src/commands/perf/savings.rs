@@ -96,7 +96,7 @@ mod tests {
     #[test]
     fn a_group_knows_its_passes() {
         let passes = [("waves", 1.0), ("water", 2.0), ("glass find", 3.0), ("glass", 4.0)];
-        let t = Times { passes: passes.map(|p| (p.0.to_string(), p.1)).to_vec(), total: 10.0 };
+        let t = Times { passes: passes.map(|p| (p.0.to_string(), p.1)).to_vec(), total: 10.0, parts: vec![] };
         assert_eq!(share(&t, "water"), Some(3.0));
         assert_eq!(share(&t, "glass"), Some(7.0));
         assert_eq!(share(&t, "fog"), None);

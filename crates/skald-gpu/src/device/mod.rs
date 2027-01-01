@@ -48,7 +48,7 @@ pub use usage::Use;
 pub(crate) use usage::{building, shaders};
 pub use words::missing_words;
 
-use crate::pipeline::Nothing;
+use crate::{cmd::PartTime, pipeline::Nothing};
 use anyhow::{Context, Result};
 use ash::{ext, khr, vk};
 use bindless::{Bindless, Room, Slots};
@@ -64,7 +64,7 @@ use std::{
     ffi::CString,
     sync::{
         Arc,
-        atomic::{AtomicU8, AtomicU64},
+        atomic::{AtomicBool, AtomicU8, AtomicU64},
     },
     time::Instant,
 };
@@ -103,6 +103,8 @@ pub struct Gpu {
     pub(crate) frame: AtomicU64,
     pub(crate) garbage: Bin,
     pub timings: Mutex<Vec<(String, f32)>>,
+    pub parts: Mutex<Vec<PartTime>>,
+    pub(crate) apart: AtomicBool,
     pub(crate) span: AtomicU64,
     pub waited: AtomicU64,
     pub(crate) rest: Rest,
@@ -205,6 +207,8 @@ impl Gpu {
             frame: AtomicU64::new(0),
             garbage: Bin::default(),
             timings: Mutex::new(vec![]),
+            parts: Mutex::new(vec![]),
+            apart: AtomicBool::new(false),
             span: AtomicU64::new(0),
             waited: AtomicU64::new(0),
             rest: Rest::new(),
