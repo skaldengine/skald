@@ -27,7 +27,7 @@ skald play
 `skald upgrade` does this:
 
 - It gives everything that had a German name [its English one](changed-names.md), for example `ease = "weich"` becomes `ease = "smooth"`.
-- It writes `engine = "0.3.22"` into `game.toml`, a nightly writes `"nightly"`.
+- It writes `engine = "0.3.23"` into `game.toml`, a nightly writes `"nightly"`.
 
 With `--packages` it also adds what the engine no longer brings itself: `platformer` for 2D platform games, `cars` and `racing` for everything that drives, `effects` for some of the ready-made effects. They are loaded once from the internet and belong to the game from then on. Without `--packages` the command only names them, and asks if you run it in a terminal.
 
