@@ -5,6 +5,7 @@ use super::{
     },
     larger::larger,
     parts, sets,
+    trees::without_picture,
 };
 use crate::{
     dev::Dev,
@@ -52,6 +53,10 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
         if !all.is_empty() {
             j["programs"]["larger"] = all.into();
         }
+    }
+    let trees = without_picture(s, &e);
+    if !trees.is_empty() {
+        j["geometry"]["trees_without_picture"] = trees.into();
     }
     let own = own_steps(s, &t);
     if !own.is_empty() {

@@ -6,6 +6,7 @@ mod parts;
 mod record;
 pub mod savings;
 mod sets;
+mod trees;
 
 use super::{
     Command,

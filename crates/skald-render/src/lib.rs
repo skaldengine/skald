@@ -38,7 +38,7 @@ pub use fields::{BLOCK as FIELD_BLOCK, Crowd, Dress, Field, Gait, Growth, Looks,
 pub use frame::flat::web;
 pub use frame::{
     Counts, Libraries, Method, Rare, RoomGpu, SAVINGS, SNAP, Saving, Share, T_FAR, T_FOAM, T_FRESH, T_JUMP, T_LEAVES,
-    T_LIFT, T_SHINE, T_SPREAD, T_WIND, all_savings, savings_of,
+    T_LIFT, T_SHINE, T_SPREAD, T_WIND, Unpictured, all_savings, savings_of,
 };
 pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, KEYED, Lamp, MAX_LAMPS, Pictures, Shape};

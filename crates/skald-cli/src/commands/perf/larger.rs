@@ -3,7 +3,7 @@ use skald_render::Larger;
 
 const MOST: usize = 8;
 
-fn list(all: &[&str]) -> String {
+pub(super) fn list(all: &[&str]) -> String {
     match all.split_last() {
         Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
         _ => all.concat(),

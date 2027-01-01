@@ -83,6 +83,7 @@ pub(crate) use own_steps::OwnSteps;
 pub use passes::{Common, Passes, RayPasses};
 pub(crate) use pipes::coming;
 pub(crate) use portraits::Portraits;
+pub use portraits::Unpictured;
 pub use rare::Rare;
 pub(crate) use rays::{Found, Look, One, Rays, See, mark, rough};
 pub use sieve::Counts;
