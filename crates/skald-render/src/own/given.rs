@@ -73,6 +73,9 @@ impl OwnShader {
             _ => None,
         })
     }
+    pub fn unset<'a>(&'a self, s: &'a Shade) -> impl Iterator<Item = &'a String> {
+        self.values.iter().filter(|v| v.kind == Kind::Image && !s.contains_key(&v.name)).map(|v| &v.name)
+    }
 }
 pub(crate) fn names(s: &Shade) -> impl Iterator<Item = &String> {
     s.values().filter_map(|g| match g {

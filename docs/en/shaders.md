@@ -73,7 +73,7 @@ Write at least one of them. Names and order of the parameters are fixed.
 
 ### Values
 
-Every line of `struct Values` is one value: `float`, `float2`, `float3`, `float4`, `int`, `bool`, `Image`, [`Grid`](#memory) or [`Picture`](#several-steps), at most 32, with a default in plain numbers. The comment behind it is shown in the editor. Limits in it, as in `// how wet it is, 0 to 1`, become those of the slider, and a `float3` whose name or comment says *colour* gets a colour field. Scripts and files may go beyond. An `Image` is the name of a [texture set](scene-format.md#materials):
+Every line of `struct Values` is one value: `float`, `float2`, `float3`, `float4`, `int`, `bool`, `Image`, [`Grid`](#memory) or [`Picture`](#several-steps), at most 32, each counting as one whatever its kind, with a default in plain numbers. The comment behind it is shown in the editor. Limits in it, as in `// how wet it is, 0 to 1`, become those of the slider, and a `float3` whose name or comment says *colour* gets a colour field. Scripts and files may go beyond. An `Image` is the name of a [texture set](scene-format.md#materials):
 
 ```c
 struct Values {
@@ -91,7 +91,7 @@ void surface(inout Surface s, Point p, Values v) {
 | `image.wrap(p, metres, shift)`, `image.wrap_orm(…)`, `image.wrap_normal(p, metres, strength, shift)` | Without UVs, laid on from three sides |
 | `image.at(uv, width)` | The colour anywhere. `width`: how much of the picture one pixel covers |
 
-All but the first parameter can be left out. An image that is not set is white and flat.
+All but the first parameter can be left out. An image that is not set is white and flat. [`skald check`](testing.md) gives a hint for each one that `values` does not name, with the file and the material, the `[[ground]]` or water of a [landscape](land.md#ground), the `[[emitter]]`, `[[water]]`, `[[compute]]` or `[[screen]]`. `cracks = ""` says that it is meant to be white, or that `shade` or a script sets it later.
 
 ### Variants of one shader
 

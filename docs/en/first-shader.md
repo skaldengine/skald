@@ -253,6 +253,7 @@ And when there is no message, but the picture is wrong:
 | All copies pulse alike | Add `p.seed * 10` to the time |
 | Parts are cut off while moving | `reach` is smaller than what `move` returns |
 | Steel no longer shines through at the edges | `wear` is 0 with a shader. Write `wear = 0.5` at the material |
+| A texture of the shader is missing, all is white | One of those who use the shader does not name its `Image`. A `[[ground]]` of a land counts too, not only `materials.toml`: `skald check` says which |
 | The glow does not dazzle | It is too weak for daylight. Take 5 to 20 |
 
 ## Where to go from here

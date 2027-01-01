@@ -254,3 +254,41 @@ fn a_material_that_the_card_would_refuse_is_a_mistake() {
     let says = place.mistakes("plain");
     assert!(!says.contains("special"), "{says}");
 }
+#[test]
+fn an_image_that_nothing_names_is_a_hint() {
+    let place = Place::new("images");
+    for dir in ["shaders", "lands", "effects"] {
+        fs::create_dir_all(place.0.join("games/plain").join(dir)).unwrap();
+    }
+    let code = "struct Values {\n    float wet = 0;\n    Image cracks;\n}\nvoid surface(inout Surface s, Point p, Values v) {\n    \
+                s.color *= v.cracks.wrap(p, 2).rgb;\n}\n";
+    place.put("games/plain/shaders/wall.slang", code);
+    let told = |values: &str| {
+        let own = format!("shader = \"wall\"\nvalues = {{ {values} }}\n");
+        let row = format!("{{ shader = \"wall\", values = {{ {values} }} }}");
+        place.put("games/plain/materials.toml", &format!("[stone]\n{own}"));
+        let ground = format!("[[ground]]\nname = \"meadow\"\nmaterial = {row}\n");
+        place.put("games/plain/lands/hill.toml", &format!("size = 64\nsea = 0\nsea_water = {row}\n{ground}"));
+        place.put("games/plain/effects/dust.toml", &format!("[[emitter]]\nname = \"puff\"\n{own}"));
+        place.put(
+            "games/plain/scenes/start.toml",
+            &format!("[[water]]\nname = \"pond\"\nsize = [4, 4]\n{own}[[screen]]\nname = \"haze\"\n{own}"),
+        );
+        images::hints(&Assets::open(&Workspace::shared(HOME, &place.0), "plain").unwrap())
+    };
+    let all = told("wet = 1");
+    let at = [
+        "materials.toml, [stone]",
+        "lands/hill.toml, [[ground]] 'meadow'",
+        "lands/hill.toml, sea_water",
+        "effects/dust.toml, [[emitter]] 'puff'",
+        "scenes/start.toml, [[water]] 'pond'",
+        "scenes/start.toml, [[screen]] 'haze'",
+    ];
+    assert_eq!(all.len(), at.len(), "{all:#?}");
+    for (hint, at) in all.iter().zip(at) {
+        assert!(hint.starts_with(&format!("Hint: {at}: shaders/wall.slang has the image 'cracks'")), "{hint}");
+    }
+    assert_eq!(told("cracks = \"stone\""), [""; 0]);
+    assert_eq!(told("cracks = \"\""), [""; 0]);
+}
