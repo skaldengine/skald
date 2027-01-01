@@ -7,7 +7,7 @@
 
 A free game engine for 3D and 2D. Work in the editor, in text files or with a coding agent.
 
-[Website](https://skaldengine.github.io/skald/) · [Documentation](https://skaldengine.github.io/skald/docs/getting-started.html) · [Quick start](#quick-start) · [Known limitations](docs/en/limitations.md)
+[Website](https://skaldengine.dev/) · [Documentation](https://skaldengine.dev/docs/getting-started.html) · [Quick start](#quick-start) · [Known limitations](docs/en/limitations.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/site/hero.jpg">
@@ -130,7 +130,7 @@ Every new game comes with an `AGENTS.md` that explains this to the agent. [Worki
 
 ## Documentation
 
-Everything is on the [website](https://skaldengine.github.io/skald/docs/getting-started.html), in [`docs/en`](docs/en) and in the program: try `skald docs topics` or `skald recipe water`.
+Everything is on the [website](https://skaldengine.dev/docs/getting-started.html), in [`docs/en`](docs/en) and in the program: try `skald docs topics` or `skald recipe water`.
 
 - **Begin:** [Getting started](docs/en/getting-started.md) · [Your first game in the editor](docs/en/first-game-editor.md) · [The editor](docs/en/editor.md) · [Cookbook](docs/en/cookbook.md) · [Troubleshooting](docs/en/troubleshooting.md)
 - **Coming from another engine:** [Unity](docs/en/from-unity.md) · [Unreal](docs/en/from-unreal.md) · [Godot](docs/en/from-godot.md)

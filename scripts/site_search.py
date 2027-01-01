@@ -8,7 +8,6 @@ from site_markdown import esc, picture_size
 CONFIRM = ""
 LONGEST = 155
 SHORTEST = 70
-PLAY = r"https://skaldengine\.github\.io/play/[\w/-]*"
 OWN = {
     "2d": "2D games with the Skald Engine: pictures, tiles, bodies and lamps in a flat scene, with the same objects, "
     "scripts and menus as in 3D.",
@@ -122,12 +121,13 @@ def head(page, path, url, repo, media):
     return page.replace("<!-- search -->", "\n".join(lines))
 
 
-def sitemap(out, names, page, url):
-    places = [url, *(f"{url}docs/{n}.html" for n in names), *sorted(set(re.findall(PLAY, page)))]
+def sitemap(out, names, url):
+    places = [url, *(f"{url}docs/{n}.html" for n in names)]
     rows = "".join(f"<url><loc>{esc(p)}</loc></url>\n" for p in places)
     kind = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
     text = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset {kind}>\n{rows}</urlset>\n'
     (out / "sitemap.xml").write_text(text, "utf8")
+    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {url}sitemap.xml\n", "utf8")
 
 
 def check(out, url):
@@ -135,15 +135,14 @@ def check(out, url):
     listed = re.findall(r"<loc>(.*?)</loc>", (out / "sitemap.xml").read_text("utf8"))
     for place in listed:
         file = out / (place.removeprefix(url) or "index.html")
-        if place.startswith(url):
-            page = file.read_text("utf8") if file.is_file() else ""
-            if f'<link rel="canonical" href="{place}">' not in page:
-                bad.append(f"sitemap.xml: {place} is not the address its page names")
-                continue
-            title, text = map(html.unescape, named(page))
-            titles[title] += 1
-            texts[text] += 1
-            if not 40 <= len(text) <= LONGEST:
-                bad.append(f"{file.name}: its description has {len(text)} characters")
+        page = file.read_text("utf8") if file.is_file() else ""
+        if f'<link rel="canonical" href="{place}">' not in page:
+            bad.append(f"sitemap.xml: {place} is not the address its page names")
+            continue
+        title, text = map(html.unescape, named(page))
+        titles[title] += 1
+        texts[text] += 1
+        if not 40 <= len(text) <= LONGEST:
+            bad.append(f"{file.name}: its description has {len(text)} characters")
     bad += [f"two pages are called {t}" for t, n in titles.items() if n > 1]
     return bad + [f"two pages have the description {t}" for t, n in texts.items() if n > 1]

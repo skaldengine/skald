@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        address: ${{ fromJSON(inputs.address && format('["{0}"]', inputs.address) || '["", "https://skaldengine.github.io/skald/"]') }}
+        address: ${{ fromJSON(inputs.address && format('["{0}"]', inputs.address) || '["", "https://skaldengine.dev/"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

@@ -12,7 +12,7 @@ import site_search
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/skaldengine/skald"
-URL = "https://skaldengine.github.io/skald/"
+URL = "https://skaldengine.dev/"
 DOWNLOAD = "https://github.com/skaldengine/hub/releases/latest"
 DRAFTS = {"editor-commands"}
 NAV = [
@@ -133,7 +133,7 @@ def build(out, media):
     page = landing((site / "index.html").read_text("utf8"), media)
     page = fill(page, logo=logo, download=DOWNLOAD, license=license, repo=REPO, url=URL)
     page = site_search.head(page, "index.html", URL, REPO, media)
-    site_search.sitemap(out, order, page, URL)
+    site_search.sitemap(out, order, URL)
     (out / "index.html").write_text(page, "utf8")
     for file in sorted(set(re.findall(r"media/[\w./-]+", page))):
         (out / file).parent.mkdir(parents=True, exist_ok=True)

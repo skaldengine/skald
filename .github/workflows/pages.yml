@@ -44,4 +44,4 @@ jobs:
       contents: read
     uses: ./.github/workflows/site.yml
     with:
-      address: https://skaldengine.github.io/skald/
+      address: https://skaldengine.dev/

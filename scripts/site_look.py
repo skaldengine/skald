@@ -20,7 +20,7 @@ BROWSERS = ("chromium", "firefox", "webkit")
 SIZES = {"desktop": (1440, 900), "phone": (390, 844)}
 SHOWN = ("index", "docs/getting-started", "docs/first-game-editor", "docs/editor", "docs/browser", "404")
 SPEEDS = {"fast": None, "phone on slow 4G": (1.6e6 / 8, 150)}
-PUBLISHED = "https://skaldengine.github.io/skald/"
+PUBLISHED = "https://skaldengine.dev/"
 MOST_MOVED = 0.1
 TALLEST = 15000
 TIMES = """() => new Promise((done) => {
