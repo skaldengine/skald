@@ -240,7 +240,7 @@ Metres and seconds as in Unity. y is up. **Forward is −z**, not +z, and the sy
 
 Know this before you begin:
 
-- **Platforms.** Windows, on a graphics card with ray tracing and mesh shaders. No consoles, no phones, no web, no Mac. Linux compiles but is untested. VR does not exist. If your game has to run on weak computers, stay with Unity.
+- **Platforms.** Windows, and 3D is made for graphics cards with ray tracing and mesh shaders. In a browser only 2D games run, as [a trial](browser.md). No consoles, no apps for phones, no Mac. There is a [package for Linux](getting-started.md#on-linux), but nobody has run it with a real graphics card. VR does not exist. If your game has to run on weak computers, stay with Unity.
 - **Shader graphs for everything.** The editor has [nodes](editor.md#nodes) for surfaces, about a dozen kinds of them. Decals, water, particles, light and steps over the picture are written [as text](shaders.md).
 - **A debugger.** No breakpoints and no stepping through a script. What takes their place is asking the running game, recordings that play again exactly, and `skald rewind`.
 - **The Asset Store.** Models and sounds come from anywhere glTF, FBX and WAV come from. A scene or prefab of a Unity project can be [imported as it is](importing.md#from-a-unity-project), with its models, materials, lamps and colliders, but without its scripts and shaders. Ready-made game systems you write, or let write.

@@ -251,7 +251,7 @@ Angles are **degrees** in the files and in scripts, not radians. `yaw = 90` look
 
 Know this before you begin:
 
-- **Platforms.** Windows, and in 3D only on a graphics card with ray tracing and mesh shaders. There is nothing like the Compatibility renderer for old computers. No phones, no web, no Mac, no consoles, no VR. Linux compiles but is untested. If your game has to run in a browser or on a phone, stay with Godot.
+- **Platforms.** Windows, and 3D is made for graphics cards with ray tracing and mesh shaders. Older cards draw it in a [simpler way](graphics-cards.md#optional-features) that nobody has reported from a real one yet. In a browser only 2D games run, as [a trial](browser.md). No apps for phones, no Mac, no consoles, no VR. There is a [package for Linux](getting-started.md#on-linux), but nobody has run it with a real graphics card. If your game has to run in a browser or on a phone, stay with Godot.
 - **An editor for everything.** The [editor](editor.md) has panels for scenes, landscapes, materials, [shaders](editor.md#shaders), effects, animations and cutscenes. Small changes to scripts are made in [its panel for them](editor.md#scripts), without completion or breakpoints. For more, and for user interfaces, take the text editor of your choice: there is no visual one. `@tool` scripts do not exist.
 - **C# and GDExtension.** Rules are Luau. What is too slow for it belongs into the engine, in Rust.
 - **The Asset Library.** Models and sounds come from anywhere glTF, FBX and WAV come from, [packages](packages.md) are folders you copy. There is no list of them to browse.
