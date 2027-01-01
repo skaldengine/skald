@@ -73,6 +73,7 @@ use crate::weather::{SkyDesc, WeatherDesc};
 use glam::Vec2;
 pub use skald_drive::street::TrafficDesc;
 use skald_render::{ComputeDesc, Env, ScreenDesc, WaterDesc};
+use skald_ui::settings::Presets;
 use std::{collections::BTreeMap, sync::Arc};
 
 #[derive(Clone, Debug, Default)]
@@ -90,6 +91,7 @@ pub struct SceneDesc {
     pub water: Vec<WaterDesc>,
     pub compute: Vec<ComputeDesc>,
     pub screen: Vec<ScreenDesc>,
+    pub presets: Presets,
     pub mist: Vec<MistDesc>,
     pub decal: Vec<DecalDesc>,
     pub indoor: Vec<IndoorDesc>,

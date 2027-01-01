@@ -119,6 +119,7 @@ fn option(lua: &Lua, d: &Desk, o: &Opt) -> R<Table> {
     set!(t, "label" => o.label.get(l), "help" => o.help.get(l), "unit" => &o.unit[..]);
     set!(t, "default" => lua_val(lua, s.default(&o.key))?, "value" => lua_val(lua, v.clone())?);
     set!(t, "chosen" => s.chosen(&o.key), "sign" => o.sign, "confirm" => o.apply == "confirm");
+    set!(t, "from" => s.source(&o.key).name(), "default_from" => s.default_source(&o.key).name());
     set!(t, "gpu" => o.gpu, "memory" => o.memory);
     let ms = o.ms.iter().map(|(k, v)| (&k[..], *v)).collect::<Vec<_>>();
     t.set("ms", lua.create_table_from(ms)?)?;

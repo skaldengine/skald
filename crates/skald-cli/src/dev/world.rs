@@ -90,7 +90,7 @@ impl Dev {
 fn options(s: &mut Session) -> Result<bool> {
     let mut new = Settings::new(&s.e.a)?;
     let old = &s.e.a.desk.settings;
-    new.saved = old.saved.clone();
+    (new.saved, new.scene, new.flat) = (old.saved.clone(), old.scene.clone(), old.flat);
     let same = new.actions.names() == old.actions.names();
     s.e.a.desk.settings = new;
     Ok(same)

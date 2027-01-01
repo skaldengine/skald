@@ -119,7 +119,7 @@ impl Renderer {
         let (p, pl) = (&*self.passes, &mut self.pipelines);
         pl.wake(|| need.since(old), p.rare(need))?;
         let light = p.light(&self.quality, need.decals || need.clear);
-        if !self.live {
+        if !self.live && !self.gentle {
             return pl.wake(|| need.since(old), light);
         }
         pl.beside(light.chain(p.spare(need, self.worn.as_ref())));

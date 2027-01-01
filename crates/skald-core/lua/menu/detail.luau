@@ -120,8 +120,11 @@ function P.draw(page, o, x, y, w, a)
     y += cost(x, y, w, "cost_memory", o.memory, a)
     if o.chosen then
         local t = B.say("default") .. ": " .. R.value(o, o.default)
+        if o.default_from == "scene" then t ..= " · " .. B.say("default_scene") end
         B.text(x, y + 6, t, 14.5, { a = 0.8 * a, color = "dim", max = w })
         y += 34
+    elseif o.from == "scene" then
+        y += B.para(x, y, B.say("from_scene"), 14.5, w, { a = 0.8 * a, color = "dim" }) + 14
     end
     return y
 end

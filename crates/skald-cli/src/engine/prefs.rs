@@ -1,12 +1,15 @@
 use super::Engine;
 use crate::crash;
 use anyhow::{Context, Result};
-use skald_core::settings::{Saved, Settings, Val};
+use skald_core::settings::{Catalog, OfScene, Saved, Settings, Val};
 use skald_render::Frill;
+use std::sync::Arc;
 
 #[derive(Default)]
 pub struct Applied {
     saved: Saved,
+    scene: Arc<OfScene>,
+    catalog: Option<Arc<Catalog>>,
     device: String,
     pub player: bool,
     pub auto: bool,
@@ -23,7 +26,9 @@ impl Engine {
         let w = self.game.world.borrow();
         let s = &w.desk.settings;
         let low = crash::left_out().contains(&Frill::Quality);
-        if !force && s.saved == self.applied.saved && low == self.applied.low {
+        let read_again = self.applied.catalog.as_ref().is_some_and(|c| !Arc::ptr_eq(c, &s.catalog));
+        let as_before = !read_again && s.scene == self.applied.scene;
+        if !force && as_before && s.saved == self.applied.saved && low == self.applied.low {
             return;
         }
         let old = self.r.quality.scale;
@@ -52,7 +57,10 @@ impl Engine {
             }
         }
         self.applied.saved = s.saved.clone();
+        self.applied.scene = s.scene.clone();
+        self.applied.catalog = Some(s.catalog.clone());
         self.a.desk.settings.take_over(&s.saved);
+        self.a.desk.settings.scene = s.scene.clone();
     }
     pub fn settings(&self) -> Settings {
         let w = self.game.world.borrow();

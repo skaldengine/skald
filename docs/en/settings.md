@@ -213,6 +213,21 @@ A game can say what a quality means for it, in its [`settings.toml`](#a-games-ow
 
 The player then still has the quality `high`. Only options from the table above can stand there.
 
+### A quality for one scene
+
+A scene can say it for itself, with the same table in its [own file](scene-format.md#presets-what-a-quality-means-here). A dry track looks the same with fewer rays for its reflections, a wet road at night does not:
+
+```toml
+[presets.high]
+"graphics.reflections" = "medium"
+```
+
+What counts, from the weakest to the strongest: the engine, the `settings.toml` of the game, the scene, and above all of them what the player chose. Somebody who set the reflections in the menu has them like that in every scene, also if they chose what was the default there.
+
+The values of a scene count from its first picture to its last. In the next scene the game's values are back, and nothing of this is written into the settings of the player. The change happens while the scene loads and never waits for a shader: until the one for the new quality is ready, the usual one draws. The menu says below an option that its value belongs to the place, and `skald settings` names where each value comes from.
+
+Three things cannot stand in a scene, and `skald check` names them: options that belong to no quality, `graphics.texture_memory`, because all scenes share the memory of the card, and in a 2D scene the options that only act in 3D.
+
 ### How weak cards are helped
 
 `low` does not switch ray tracing off, it spends fewer rays. A ray is traced for every second or fourth pixel, in a pattern that changes with every frame, and the others take the light of their neighbours that lie on the same surface. The denoiser then has several frames to fill in the rest. In a snowy forest the light alone takes 1.6 ms at `low`, 2.7 at `medium`, 4.3 at `high` and 10.1 at `ultra`, each at its own resolution (Arc A750, 1080p). Lamps cast no shadow inside a reflection, fog uses a coarser volume, and waterfalls are sampled in fewer steps.
@@ -382,7 +397,7 @@ When a player gives an action a key that another one uses, the menu asks: swap, 
 | `settings.pads` | False in a browser, where gamepads do nothing yet |
 | `settings:groups()`, `settings:list(page)` | Everything a menu of your own needs: label, help, value, range, cost, reason for being blocked. A page with `empty = true` has nothing to show |
 
-An entry of `settings:list(page)` has `key`, `group`, `kind` (`"slider"`, `"choice"`, `"toggle"`, `"text"`), `label`, `help`, `unit`, `default`, `value`. Sliders also have `min`, `max`, `step`, `sign`, `zero`, choices have `values`, a list of `{ value, label, missing }`. `gpu` and `memory` are the bars, `blocked` is `"when"` or `"needs"` if the option cannot be used now.
+An entry of `settings:list(page)` has `key`, `group`, `kind` (`"slider"`, `"choice"`, `"toggle"`, `"text"`), `label`, `help`, `unit`, `default`, `value`, `chosen`. `from` and `default_from` say where the value and the default [come from](#checking). Sliders also have `min`, `max`, `step`, `sign`, `zero`, choices have `values`, a list of `{ value, label, missing }`. `gpu` and `memory` are the bars, `blocked` is `"when"` or `"needs"` if the option cannot be used now.
 
 | More methods | |
 |---|---|
@@ -401,7 +416,7 @@ Settings are part of a recording, so a replay runs with the settings of that tim
 
 A finished game stores `settings.toml` in the user folder of the game, next to the [saved state](shipping.md). `skald dev` with a window uses `cache/settings-<game>.toml`. Without a window nothing is read or stored, so that pictures and tests are the same everywhere.
 
-Only what differs from the default is stored. A better default in an update therefore reaches every player who never touched the option. If the file is damaged, the readable lines count. Unknown or impossible values are skipped with a warning, and the file as it was is kept as `settings.kept`. The game always starts.
+Only what differs from the default is stored, and every option of a quality that the player set, because a [scene](#a-quality-for-one-scene) can have another default. What a scene says is never stored. A better default in an update therefore reaches every player who never touched the option. If the file is damaged, the readable lines count. Unknown or impossible values are skipped with a warning, and the file as it was is kept as `settings.kept`. The game always starts.
 
 `skald shot` and `skald film` take `--quality low` and `--set picture.motion_blur=0`, `skald play` takes `--set`. In dev mode, `skald settings graphics.preset low` switches the running game.
 
@@ -425,10 +440,24 @@ One option looks like this:
   "help": "Detail of waterfalls, rivers and what they mirror.",
   "kind": "choice",
   "value": "high",
+  "from": "engine",
   "default": "high",
+  "default_from": "engine",
   "allowed": ["low", "medium", "high", "ultra"]
 }
 ```
+
+`from` says who set the value that counts now, and `default_from` who set the one that would count without the player:
+
+| | |
+|---|---|
+| `player` | Chosen in the menu, by a script or with `skald settings`, or measured on this card and kept |
+| `card` | A careful guess from the memory of the card, until a scene in 3D was measured |
+| `scene` | `[presets.…]` in the file of this scene. `scene` then has its name |
+| `game` | `[defaults]` or `[presets.…]` in the `settings.toml` of the game or of a package |
+| `engine` | Nobody, this is what Skald does |
+
+A list has the same under `from`, without the options that come from the engine.
 
 An option that cannot be used now also has `blocked` with the reason. `skald check` reads `settings.toml` and `input.toml`, and a bot can walk through a menu with `menu_down` and `menu_ok`, see [Testing](testing.md#bots).
 
@@ -447,7 +476,8 @@ An option that cannot be used now also has `blocked` with the reason. `skald che
 | `menu.style: unknown key 'x'. Known keys: …` | |
 | `use` or `jump` does nothing | `only` in `input.toml` leaves the action out. A script that asks for it gets `false` |
 | The game stands still although no menu is open | Another layer has the keys, see [Interface](ui.md#when-something-is-wrong) |
-| A changed default does not show | The player, or you in dev mode, has set the option once. `skald settings <key> --reset` |
+| `'x' does not belong to a quality, so a scene cannot change it. …` | `[presets.…]` of a scene takes only the options in the table under [Quality](#quality) |
+| A changed default does not show | The open [scene](#a-quality-for-one-scene) says something else, `from` in `skald settings <key>` tells. Or the player, or you in dev mode, has set the option once. `skald settings <key> --reset` |
 
 ## Limits
 

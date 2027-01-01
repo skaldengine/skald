@@ -18,7 +18,7 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 - **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing, see [memory](#when-graphics-memory-is-short).
 - **Assets.** Meshes, textures and shaders are converted once and stored in `cache/`. Only what changed is converted again.
 
-The player chooses a [quality](settings.md#quality), and the first start chooses it for them. Build and measure at `high`, which is what the dev mode shows, then look at `low` once: `skald settings graphics.preset low`.
+The player chooses a [quality](settings.md#quality), and the first start chooses it for them. Build and measure at `high`, which is what the dev mode shows, then look at `low` once: `skald settings graphics.preset low`. If one scene can do with less than the others, or needs more, [it says so itself](settings.md#a-quality-for-one-scene).
 
 Eleven more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
 
