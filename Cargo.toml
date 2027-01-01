@@ -40,6 +40,7 @@ skald-profile = { path = "crates/skald-profile" }
 skald-props = { path = "crates/skald-props" }
 skald-read = { path = "crates/skald-read" }
 skald-screen = { path = "crates/skald-screen" }
+skald-wheel = { path = "crates/skald-wheel" }
 skald-2d = { path = "crates/skald-2d" }
 anyhow = "1"
 ash = { version = "0.38", default-features = false, features = ["std", "debug"] }

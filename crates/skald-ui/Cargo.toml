@@ -10,6 +10,7 @@ skald-asset.workspace = true
 skald-packages.workspace = true
 skald-render.workspace = true
 skald-work.workspace = true
+skald-wheel.workspace = true
 anyhow.workspace = true
 bytemuck.workspace = true
 glam.workspace = true

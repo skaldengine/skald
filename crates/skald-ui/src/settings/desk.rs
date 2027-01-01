@@ -1,5 +1,8 @@
 use super::{Machine, Settings};
-use crate::{input::Device, texts::Texts};
+use crate::{
+    input::{Device, Force, PLAYERS},
+    texts::Texts,
+};
 use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -29,6 +32,7 @@ pub struct Desk {
     pub apart: bool,
     pub pads: [String; 4],
     pub rumble: Vec<Rumble>,
+    pub force: [Option<Force>; PLAYERS],
     pub listen: Option<Device>,
     pub heard: Option<String>,
     pub fewer: [f32; 2],

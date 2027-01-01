@@ -4793,6 +4793,7 @@ dependencies = [
  "skald-files",
  "skald-packages",
  "skald-render",
+ "skald-wheel",
  "skald-work",
  "skrifa 0.50.0",
  "toml",
@@ -4825,6 +4826,10 @@ dependencies = [
  "skald-draw",
  "wgpu",
 ]
+
+[[package]]
+name = "skald-wheel"
+version = "0.3.19"
 
 [[package]]
 name = "skald-work"

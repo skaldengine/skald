@@ -12,6 +12,7 @@ pub use cells::{CellRead, Cells};
 pub use finger::Finger;
 pub use replay::Replay;
 pub use seat::{SEATS, Seat, Seats};
+pub use skald_wheel::{Force, PLAYERS};
 pub use touch::Touch;
 
 use glam::Vec2;
