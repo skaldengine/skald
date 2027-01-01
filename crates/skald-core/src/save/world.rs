@@ -52,10 +52,10 @@ impl World {
             self.memory.scene = self.setting();
         }
     }
-    pub(crate) fn watch_env(&mut self) {
-        let env = self.setting()["env"].take();
-        if let Some(was) = self.memory.scene.get_mut("env") {
-            *was = env;
+    pub(crate) fn watch_part(&mut self, part: &str) {
+        let now = self.setting()[part].take();
+        if let Some(was) = self.memory.scene.get_mut(part) {
+            *was = now;
         }
     }
     pub(super) fn made(&self) -> impl Iterator<Item = (String, &Entity, &Arc<(EntityDesc, Thing)>)> {

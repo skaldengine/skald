@@ -87,7 +87,9 @@ impl Gpu {
                 let _q = self.queue_lock.lock();
                 d.queue_submit2(self.queue, &[vk::SubmitInfo2::default().command_buffer_infos(&ci)], fence)?;
             }
+            let asked = std::time::Instant::now();
             self.told(d.wait_for_fences(&[fence], true, u64::MAX))?;
+            self.has_waited(asked);
             d.destroy_fence(fence, None);
             d.free_command_buffers(pool, &[c]);
             if held.is_none() {

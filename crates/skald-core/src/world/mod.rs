@@ -67,7 +67,8 @@ pub use cost::FigureCost;
 pub use decals::Thrown;
 pub use doll::{Doll, FallDesc, Fate, HitDesc, Reaction};
 pub use drape::Cloths;
-pub use edit::{Figure, Follow, Followed, Puppet};
+pub use edit::{Figure, Follow, Followed, Former, Puppet};
+pub(crate) use edit::{SKY, WET};
 pub use entity::{AttachTo, Body, Entity};
 pub(crate) use entity::{ends_with, last};
 pub use event::{AudioCmd, Event, Ring, Tune};
@@ -120,7 +121,7 @@ use kind::Kind;
 use skald_render::{Camera, Field, Stamp, WaterSet};
 use std::{
     collections::{BTreeSet, HashMap},
-    sync::Arc,
+    sync::{Arc, atomic::AtomicBool},
 };
 
 #[derive(Default)]
@@ -128,6 +129,9 @@ pub(crate) struct Asked {
     pub read: BTreeSet<String>,
     pub wrote: BTreeSet<String>,
     pub plants: bool,
+    pub around: bool,
+    pub sensed: AtomicBool,
+    pub why: Option<String>,
 }
 
 pub struct World {

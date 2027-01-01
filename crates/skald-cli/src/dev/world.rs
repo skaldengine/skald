@@ -13,11 +13,9 @@ const FEW: usize = 60;
 impl Dev {
     pub fn world(&mut self, s: &mut Session) -> Result<()> {
         let (_lists, mut t) = (s.e.a.hold_lists(), Steps::new());
-        self.world_in(s, &mut t)?;
-        if t.is_long() {
-            log::info!("The scene was made again in {t}");
-        }
-        Ok(())
+        let r = self.world_in(s, &mut t);
+        self.steps.join(t);
+        r
     }
     fn world_in(&mut self, s: &mut Session, t: &mut Steps) -> Result<()> {
         s.e.release();
@@ -46,7 +44,8 @@ impl Dev {
         if !same_actions {
             let g = fresh(s, &scene)?;
             t.done("world");
-            s.e.replace(g)?;
+            let old = s.e.exchange(g)?;
+            self.keep_former(s, old);
             t.done("entering");
             return Ok(());
         }
@@ -70,7 +69,8 @@ impl Dev {
             }
         };
         t.done("world");
-        s.e.replace(g)?;
+        let old = s.e.exchange(g)?;
+        self.keep_former(s, old);
         t.done("entering");
         Ok(())
     }

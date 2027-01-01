@@ -96,6 +96,7 @@ impl Gpu {
             None => Ok(false),
         };
         self.waited.fetch_add(t.elapsed().as_micros() as u64, Ordering::Relaxed);
+        self.has_waited(t);
         stale
     }
     pub fn newest(&self) -> u64 {
@@ -122,7 +123,10 @@ impl Gpu {
     pub fn wait_for(&self, value: u64) -> Result<()> {
         let (sems, values) = ([self.timeline], [value]);
         let info = vk::SemaphoreWaitInfo::default().semaphores(&sems).values(&values);
-        self.told(unsafe { self.dev.wait_semaphores(&info, u64::MAX) })
+        let t = Instant::now();
+        let r = self.told(unsafe { self.dev.wait_semaphores(&info, u64::MAX) });
+        self.has_waited(t);
+        r
     }
     pub fn frame_index(&self) -> u64 {
         self.frame.load(Ordering::Relaxed)

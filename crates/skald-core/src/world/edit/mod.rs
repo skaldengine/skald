@@ -9,10 +9,13 @@ mod retune;
 mod scatter;
 mod soil;
 mod street;
+mod things;
 mod yard;
 
 pub use follow::{Follow, Followed};
 pub use puppet::{Figure, Puppet};
+pub use things::Former;
+pub(crate) use things::{SKY, WET};
 
 use super::World;
 

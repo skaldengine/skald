@@ -23,6 +23,14 @@
 - `--bench` keeps every single frame, because means hide hitches. `skald-cli/src/window/bench.rs`
 - `skald calm` blurs a little before it compares. Without that every edge that is a bit softer and moves counts as flicker. `skald-cli/src/calm/score.rs`
 
+## Reloading a file
+
+- **The pictures before and after took longer than the change.** In the demo *Klamm* on an Arc A750 a saved value needed 3.6 to 4.0 s until it was in the picture, 0.9 to 1.0 s of it for the picture before and 0.8 to 1.0 s for the one after. Nobody had asked for them. Measured with 0.3.23 on 2027-01-01. `skald-cli/src/dev/photos.rs`
+- **A few reloads took 7 to 36 s, and nobody knows why.** The change itself took up to 28 s, but the pictures and even writing the PNG files were slower too, so the computer was held up and not one place in the code. Ruled out: a scene that starts from the beginning, a loop of reloads, a driver that started again, programs of the graphics card that were made anew. Nothing was written down that would tell memory, disk and other programs apart. Therefore each reload now says how long the processor worked and the card was waited for, and how much memory was free. `skald-cli/src/dev/took.rs`
+- **The fog of *Klamm* makes the world again, and has to.** A script reads `world.env.fog` at the start and mixes its own values from it later. The new value would be overwritten or mixed twice. The line in the log names the key.
+- **A thing counts as used as soon as a script has ever got its handle**, even if it let go of it. One bit per thing is enough for that. `skald-core/src/script/entity.rs`
+- **The old game is kept for the picture before**, which needs the memory of a second world until the next change. The models and materials that only the old one has are asked for again with it, or the picture before would have holes.
+
 ## Pace of the frames
 
 - **A frame is sent just before the card is done with the last one.** Earlier it only stands in line and gets older. `skald-cli/src/engine/aside.rs`

@@ -109,7 +109,7 @@ impl World {
         let all = self.memory.base.values().flatten().map(|b| (b.0, (b.2.link, b.2.follows)));
         all.filter(|(_, (link, _))| link.parent.is_some() || !link.active).collect()
     }
-    pub(super) fn thing(&self, e: &Entity) -> Thing {
+    pub(crate) fn thing(&self, e: &Entity) -> Thing {
         Thing::of(e).hanging(self.tree.link(e.id), self.hung(e.id).is_some())
     }
     pub(super) fn note_link<'a>(
