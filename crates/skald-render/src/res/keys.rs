@@ -1,17 +1,18 @@
-use super::{MaterialDesc, Resources, flags, own::OWN};
+use super::{MaterialDesc, Resources, flags, own::OWN, rich::Reads};
 
-fn keys(d: &MaterialDesc, reads_road: bool) -> Vec<&'static str> {
-    let (textured, special) = (!d.bare(), d.special.as_str());
+fn keys(d: &MaterialDesc, reads: Reads) -> Vec<&'static str> {
+    let (engine, special) = (!d.shader_paints, d.special.as_str());
+    let textured = engine && !d.bare();
     let all = [
         (textured, "a.set"),
         (textured && d.a.depth > 0.0 && !d.a.uv && special != "terrain", "a.depth"),
-        (!d.cutout && d.a.relief > 0.0, "a.relief"),
+        (engine && !d.cutout && d.a.relief > 0.0, "a.relief"),
         (d.b.is_some() && special != "runes", "b"),
-        (!special.is_empty() && !(special == "road" && reads_road), "special"),
+        (!special.is_empty() && !(special == "road" && reads.road), "special"),
         (!d.layers.is_empty(), "layers"),
         (d.fabric.is_some(), "fabric"),
         (d.cloth, "cloth"),
-        (d.cutout, "cutout"),
+        (engine && d.cutout, "cutout"),
         (d.wear.is_some_and(|k| k > 0.0), "wear"),
         (d.folds.is_some_and(|k| k > 0.0), "folds"),
         (d.moss > 0.0, "moss"),
@@ -25,7 +26,7 @@ impl Resources {
         let solid = self.own.of(id).is_some_and(|m| !m.veil && !m.sticker);
         let solid = solid && self.materials[id as usize].flags & (OWN | flags::GLASS) == OWN;
         let d = &self.descs[id as usize].1;
-        solid.then(|| keys(d, self.reads_road(d)))
+        solid.then(|| keys(d, self.reads(d)))
     }
     pub(crate) fn named(&self, id: u32) -> &(String, MaterialDesc) {
         &self.descs[id as usize]

@@ -109,6 +109,34 @@ In a game with [shaders of its own](shaders.md), `programs` says which programs 
 
 `larger` under `programs` names the materials in view whose shader [misses the smallest program](shaders.md#how-it-works-and-its-limits), those that cover most of the picture first, and everything that is to blame. It is a hint and no mistake: often the look needs it.
 
+| Reason | What helps if the look does not need it |
+|---|---|
+| `a.set`, `a.depth`, `a.relief`, `cutout` | [`shader_paints = true`](shaders.md#a-shader-that-paints-the-whole-surface) if the shader reads its pictures itself. Or leave out all of `a`, or write `set = ""` in it |
+| `b`, `layers` | Leave them out. The shader can mix pictures itself |
+| `special`, `fabric`, `cloth`, `wear`, `folds`, `moss`, `pane` | Leave the key out. `special = "road"` is only named if the shader reads neither `p.rubber` nor `p.dry` |
+| `contact`, `snow` | `contact = 0` or `snow = 0` in the material. They only count where the scene has [`[env.contact]`](materials.md#contact-with-the-ground), or where snow lies or may fall |
+| `wind` | `shader_paints = true`. One such material in the scene is enough for the wind of all |
+| `the function move of the shader`, `bones`, `scars`, `dirt`, `a wet body`, `decals on the thing` | Comes from at least one thing in view and not from the material. The others stay cheap |
+
+If the list consists of things that `shader_paints` does away with, the line says so. This is for shaders that read their pictures themselves, such as those of leaves and bark:
+
+```toml
+[fern]
+a = { set = "fern", uv = true }
+cutout = true
+shader = "fern"
+shader_paints = true          # `a` only cuts out the shape, the shader paints
+values = { look = "fern" }
+```
+
+[A shader that paints the whole surface](shaders.md#a-shader-that-paints-the-whole-surface) shows the shader for it, and what rays see.
+
+Things hidden behind others are named too. What lies under a decal of the scene and plants of a landscape are not.
+
+`waves` and most of `water` cost next to nothing while no water lies in the view, or while hills, houses or a wood hide all of it.
+
+`skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
+
 ### What a pass consists of
 
 `skald perf --parts` measures twice. The first measurement is the usual one, and nothing about it changes. In the second one the parts of a pass wait for each other, so that each has a time of its own. Then one more picture is drawn and counted.
@@ -141,19 +169,6 @@ In a game with [shaders of its own](shaders.md), `programs` says which programs 
 `counted` holds **counts, not times**: the triangles and clusters of each model that were drawn after everything hidden was left out, and the share of the picture in which it is in front. Models are sorted by triangles, materials by their share, 20 of each, and `more` says how many follow. Many triangles on few pixels are a reason for a slow `geometry`: make such a model coarser. A material that covers much of the picture is the one to simplify when `materials` is slow. Glass, water, hair and effects are not counted. Models have no times because the card draws all of them in one go.
 
 Only `materials` comes apart so far. On a card without ray tracing there are no parts and no counts, and `note` says so.
-
-| Reason | What helps if the look does not need it |
-|---|---|
-| `a.set`, `a.depth`, `a.relief`, `b`, `layers` | Leave out all of `a`, or write `set = ""` in it, and the others too. The shader can read its pictures itself |
-| `special`, `fabric`, `cloth`, `cutout`, `wear`, `folds`, `moss`, `pane` | Leave the key out. `special = "road"` is only named if the shader reads neither `p.rubber` nor `p.dry` |
-| `contact`, `snow` | `contact = 0` or `snow = 0` in the material. They only count where the scene has [`[env.contact]`](materials.md#contact-with-the-ground), or where snow lies or may fall |
-| `wind`, `the function move of the shader`, `bones`, `scars`, `dirt`, `a wet body`, `decals on the thing` | Comes from at least one thing in view and not from the material. The others stay cheap |
-
-Things hidden behind others are named too. What lies under a decal of the scene and plants of a landscape are not.
-
-`waves` and most of `water` cost next to nothing while no water lies in the view, or while hills, houses or a wood hide all of it.
-
-`skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
 
 ### Shortcuts
 

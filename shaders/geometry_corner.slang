@@ -59,10 +59,7 @@ float snow_lift(Scene f, float3 w, float d) {
     return min(air(f).snow_depth, .4) * waft * saturate(1 - d * 14);
 }
 
-void place(Scene f, InstanceView i, float3 p, float3 pp, uint color, out float3 w, out float3 wp) {
-    float time = f.time;
-    w = xform(i.m0, i.m1, i.m2, p);
-    wp = xform(i.p0, i.p1, i.p2, pp);
+void blow(Scene f, InstanceView i, uint color, float time, inout float3 w, inout float3 wp) {
     if ((i.flags & I_WIND) != 0) {
         float k = float(color >> 24) / 255, px = f.wind * f.lod_px / max(length(w - f.cam), f.near);
         float tall = mesh(f, i.mesh).sphere.w * 2 * i.scale, far = saturate(k * px - .5);
@@ -83,6 +80,13 @@ void place(Scene f, InstanceView i, float3 p, float3 pp, uint color, out float3 
             wp += yield(f, wp, k, time - f.dt, f.dt);
         }
     }
+}
+
+void place(Scene f, InstanceView i, float3 p, float3 pp, uint color, out float3 w, out float3 wp) {
+    float time = f.time;
+    w = xform(i.m0, i.m1, i.m2, p);
+    wp = xform(i.p0, i.p1, i.p2, pp);
+    blow(f, i, color, time, w, wp);
     if ((i.flags & I_TERRAIN) != 0) {
         float d = trail(f, w.xz).x;
         if (air(f).snow_depth > 0 && (i.flags & I_LAND) == 0) {

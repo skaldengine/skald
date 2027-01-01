@@ -1,4 +1,4 @@
-use super::{GpuMesh, LayerDesc, MaterialDesc, Resources, own::OWN};
+use super::{GpuMesh, LayerDesc, MaterialDesc, Resources, own::OWN, whole};
 use crate::gpu_types::{LayerGpu, MaterialGpu, PaintGpu};
 use anyhow::{Result, bail, ensure};
 use bytemuck::Zeroable;
@@ -88,6 +88,7 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
          or two_sided and goes together neither with glass, veil, fur, groom, relief, cloth, fabric, paint, pane nor \
          with a special"
     );
+    whole::check(name, d)?;
     let mut flags = 0;
     for (on, f) in [
         (d.a.uv, UV_A),

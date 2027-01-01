@@ -34,8 +34,15 @@ void object(inout Work w, VOut v) {
 #endif
     if (BARE || bare && (w.m.flags & M_PLAIN) != 0)
         plain_base(w);
+#ifdef OWN_PAINTS
+    else if (painted_whole(w.m.flags))
+        plain_base(w);
+#endif
     else
         object_base(w, v);
+#ifdef OWN_PAINTS
+    if ((w.m.flags & (M_UV_A | M_CUT)) == (M_UV_A | M_CUT)) w.special = LEAF * 4;
+#endif
     if (!BARE && (w.m.flags & M_CLOTH) != 0) w.special = 1;
     if (RICH && (w.m.flags & M_PAINT) != 0) paint(w, v);
     if (RICH && (w.m.flags & M_FABRIC) != 0) fabric_base(w, v);
@@ -92,8 +99,13 @@ static const uint NO_ROAD = 0;
 #else
 static const uint NO_ROAD = M_ROAD;
 #endif
+#ifdef OWN_PAINTS
+static const uint NO_CUT = 0;
+#else
+static const uint NO_CUT = M_CUT;
+#endif
 static const uint NEVER_BARE = M_TERRAIN | M_LAYER_B | M_CLOTH | M_MOUNTAIN | NO_ROAD | M_RUNES | M_EMBER | M_GEM
-    | M_FUR | M_CUT | M_BODY | M_RICH;
+    | M_FUR | NO_CUT | M_BODY | M_RICH;
 GOut shade(VOut v) {
     Scene f = view(pc.f);
     Work w;
@@ -145,7 +157,7 @@ GOut shade(VOut v) {
         body(w, v);
     else
         object(w, v);
-    if (!BARE && (w.i.flags & I_WIND) != 0 && w.m.sss > 0 && w.dist > 35) crown(w, v);
+    if (!STILL && (w.i.flags & I_WIND) != 0 && w.m.sss > 0 && w.dist > 35) crown(w, v);
     if (!BARE && w.i.dirt != 0) dirty(w, v);
     stand(w, v, soil);
 #ifdef OWN

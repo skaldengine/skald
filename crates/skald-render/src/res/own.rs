@@ -1,4 +1,7 @@
-use super::{MaterialDesc, Resources, rich};
+use super::{
+    MaterialDesc, Resources,
+    rich::{self, Reads},
+};
 use crate::{Decal, Instance, Shade, View};
 use anyhow::{Result, ensure};
 
@@ -11,8 +14,8 @@ impl Resources {
         for i in 0..self.descs.len() {
             let holes = self.own.of(i as u32).is_some_and(|m| m.holes);
             self.materials[i].flags = self.materials[i].flags & !PIERCED | if holes { PIERCED } else { 0 };
-            let reads_road = self.reads_road(&self.descs[i].1);
-            rich::mark(&mut self.materials[i], reads_road);
+            let reads = self.reads(&self.descs[i].1);
+            rich::mark(&mut self.materials[i], reads);
         }
         self.new_materials = true;
         self.looks += 1;
@@ -44,8 +47,8 @@ impl Resources {
         let own = d.shader.as_deref().filter(|_| d.decal.is_none()).and_then(|s| self.own.shelf.find(s));
         own.is_some_and(|s| s.1.does.holes)
     }
-    pub(super) fn reads_road(&self, d: &MaterialDesc) -> bool {
+    pub(super) fn reads(&self, d: &MaterialDesc) -> Reads {
         let own = d.shader.as_deref().and_then(|s| self.own.shelf.find(s));
-        own.is_some_and(|s| s.1.does.road)
+        Reads { road: own.is_some_and(|s| s.1.does.road), pictures: d.shader_paints }
     }
 }

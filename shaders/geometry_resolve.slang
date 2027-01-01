@@ -121,6 +121,9 @@ void pixel(uint3 id) {
             if (BARE) {
                 now[n0] = xform(i.m0, i.m1, i.m2, e[n0].pos);
                 old[n0] = xform(i.p0, i.p1, i.p2, e[n0].pos);
+#ifdef OWN_PAINTS
+                blow(f, i, e[n0].color, f.time, now[n0], old[n0]);
+#endif
             } else
                 corner(f, i, m, sl, k[n0], e[n0].pos, e[n0].color, now[n0], old[n0]);
 #ifdef OWN
@@ -139,8 +142,11 @@ void pixel(uint3 id) {
     OWN_SLOT = sl.c.counts >> 16;
     OWN_BASE = calm[0] * s.weight.x + calm[1] * s.weight.y + calm[2] * s.weight.z;
     windy = OWN_BASE;
+#ifdef OWN_PAINTS
+    if (BARE) windy = v.world;
 #endif
-    float2 away = raised || BARE ? 0 : blown(i, windy, v.local);
+#endif
+    float2 away = raised || STILL ? 0 : blown(i, windy, v.local);
     GOut o = shade(v);
     float3 r1 = s.normal[1] - s.normal[0], r2 = s.normal[2] - s.normal[0];
     o.material.x = blunt(f, o.material.x, r1 * s.x.x + r2 * s.x.y, r1 * s.y.x + r2 * s.y.y);

@@ -95,6 +95,14 @@ fn apart(s: &OwnShader, d: &MaterialDesc) -> Option<String> {
              shader gets a plain surface",
             d.special
         ),
+        _ if d.shader_paints && !s.does.surface => {
+            format!("`shader_paints` needs a function `surface` in {}, which paints the surface", s.label)
+        }
+        "road" if d.shader_paints && !s.does.road => format!(
+            "on a road `shader_paints` needs a shader that reads `p.rubber` or `p.dry`. Draw the marks in {} or remove \
+             `special`",
+            s.label
+        ),
         "road" if !flat => format!(
             "on a road a shader can only have `surface`, because wheels stand on its shape. Remove `move` and `hole` \
              from {}",

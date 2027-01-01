@@ -79,6 +79,11 @@ STICKERS = [
     ("glass", "find compute, shade_glass compute", ""),
     ("water", "shade_water compute", ""),
 ]
+PAINTS = [
+    ("geometry", "resolve_own compute, resolve_own_large compute, resolve_own_bare compute", OWN + STUCK),
+    ("rt", "lighting compute", ""),
+    ("glass", "shade_glass compute", ""),
+]
 
 
 def compiler():
@@ -96,7 +101,9 @@ def git(*args):
 def twins(made):
     jobs = {}
     (made / "own_game.slang").write_text(GAME, "utf8")
-    for what, all_, more_head in (("a shader", TWINS, ""), ("a sticker", STICKERS, "#define OWN_DECALS\n")):
+    kinds = [("a shader", TWINS, ""), ("a sticker", STICKERS, "#define OWN_DECALS\n")]
+    kinds.append(("a painter", PAINTS, "#define OWN_PAINTS\n"))
+    for what, all_, more_head in kinds:
         for of, entries, more in all_:
             head = more_head + "#define OWN_MOVES\n#define OWN\n" + "#define OWN_WATER\n" * (of == "water")
             file = made / f"{of}_with_{what[2:]}.slang"

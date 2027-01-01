@@ -671,6 +671,7 @@ A picture without such a material pays nothing: the ray has a program of its own
 | Leaves glow against the sun, or do not | `sss` of the material with `cutout`: 0.1 to 0.2 for needles, 0.6 for leaves | [Light through leaves](#light-through-leaves) |
 | Half of the blades of grass are nearly black in the sun | Their normals point up, and those seen from behind are turned into the ground | [`keep_normals = true`](#cards-whose-normals-point-up) |
 | `Material 'x': keep_normals is for cards whose normals were made by hand, such as grass. …` | It stands without `cutout` or `two_sided`, or beside something that replaces the surface | Only on plain cards |
+| `Material 'x': with shader_paints = true the shader paints the whole surface, so 'b' would never be seen. …` | [`shader_paints`](shaders.md#a-shader-that-paints-the-whole-surface) leaves the whole surface to the shader | Remove the key it names, or `shader_paints` |
 | `wear` does nothing | Cloth, paint, `cutout`, `fur` and every `special` never wear | Layers |
 | Bricks run upwards | The layer uses UVs that lie that way | Without `uv` the engine lays them level |
 | A thing with `relief` stays flat at its edges | Its normals are hard there, and at such places the surface stays where it is | Smooth normals, or `depth` |

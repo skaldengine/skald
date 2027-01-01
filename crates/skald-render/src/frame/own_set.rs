@@ -1,5 +1,5 @@
 use super::pipes::later;
-use crate::own::{LAND_STEPS, STEPS, Worn};
+use crate::own::{LAND_STEPS, STEPS, Worn, blows};
 use anyhow::Result;
 use skald_gpu::{Chosen, Own, Pipe, PipeDesc, Pipelines};
 
@@ -30,15 +30,16 @@ impl Use {
         }
     }
     fn step(self, pl: &mut Pipelines, file: &'static str, knows: u128) -> Step {
+        let windy = self == Self::Things && blows(pl.own(), file);
         let mut later = |e| pl.later(PipeDesc::compute(file, e));
         match self {
             Self::Things => {
                 let [slim, large, lean] = STEPS.map(&mut later);
-                Step { pair: [slim, large], snowy: None, lean: Some(lean), can_lean: !pl.died(lean), knows }
+                Step { pair: [slim, large], snowy: None, lean: Some(lean), can_lean: !pl.died(lean), windy, knows }
             }
             Self::Land => {
                 let [slim, stuck, snowy, both] = LAND_STEPS.map(&mut later);
-                Step { pair: [slim, stuck], snowy: Some([snowy, both]), lean: None, can_lean: false, knows }
+                Step { pair: [slim, stuck], snowy: Some([snowy, both]), lean: None, can_lean: false, windy, knows }
             }
         }
     }
@@ -50,6 +51,7 @@ pub struct Step {
     snowy: Option<Pair>,
     pub lean: Option<Pipe>,
     pub can_lean: bool,
+    pub windy: bool,
     pub knows: u128,
 }
 impl Step {
@@ -109,7 +111,10 @@ impl OwnSet {
         Self { whole: of(self.whole), scene: self.scene.map(of), left: self.left.map(of), ..self }
     }
     pub fn first(&self) -> Pair {
-        self.scene.unwrap_or(self.whole).pair
+        self.step().pair
+    }
+    pub fn step(&self) -> Step {
+        self.scene.unwrap_or(self.whole)
     }
     pub fn follow(&mut self, pl: &mut Pipelines) -> bool {
         if self.of == self.who.chosen(pl.own()).map_or(self.who.whole(), |c| c.file) {

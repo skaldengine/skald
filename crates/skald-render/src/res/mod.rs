@@ -25,6 +25,7 @@ mod stack;
 mod stream;
 mod texture;
 mod turf;
+mod whole;
 
 pub use art::{Art, Levels};
 pub use burn::BurnDesc;

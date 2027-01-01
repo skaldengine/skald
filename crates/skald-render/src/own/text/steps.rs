@@ -1,14 +1,23 @@
-use super::{super::Shelf, LAND, Own, Part, asks_road, game};
+use super::{
+    super::{OwnShader, Shelf},
+    LAND, Own, Part, asks_road, game,
+};
 use anyhow::Result;
 
+const PAINTS: &str = "OWN_PAINTS";
 pub(crate) const STEPS: [&str; 3] = ["resolve_own", "resolve_own_large", "resolve_own_bare"];
 pub(crate) const LAND_STEPS: [&str; 4] =
     ["resolve_land_own", "resolve_land_own_stuck", "resolve_land_own_snow", "resolve_land_own_snow_stuck"];
 
+pub(crate) fn blows(own: &Own, file: &str) -> bool {
+    own.made.get(file).is_some_and(|t| t.contains(&format!("#define {PAINTS}\n")))
+}
 pub(super) fn head(shelf: &Shelf, part: Part, road: bool) -> String {
     let stick = shelf.shaders.iter().any(|s| s.does.decal);
-    let moves = shelf.of(part).any(|(_, s)| s.is_worn() && s.does.moves && part.pierces(s));
-    let words = [(stick, "OWN_DECALS"), (moves, "OWN_MOVES"), (road && part == Part::Things, "OWN_ROAD")];
+    let any = |f: fn(&OwnShader) -> bool| shelf.of(part).any(|(_, s)| s.is_worn() && f(s) && part.pierces(s));
+    let (moves, paints) = (any(|s| s.does.moves), any(|s| s.on.paints));
+    let road = road && part == Part::Things;
+    let words = [(stick, "OWN_DECALS"), (moves, "OWN_MOVES"), (road, "OWN_ROAD"), (paints, PAINTS)];
     words.into_iter().filter(|w| w.0).map(|w| format!("#define {}\n", w.1)).collect()
 }
 pub(super) fn resolve() -> String {
