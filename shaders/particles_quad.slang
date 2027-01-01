@@ -95,7 +95,7 @@ Over fs(V v) {
     float r = length(v.uv);
     if (r > 1 || other_side(pc.pane, v.pos.xy, v.w)) discard;
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
-    float sd = z <= 0 ? 1e4 : f->near / z;
+    float sd = z <= 0 ? SKY_FAR : f->near / z;
     if (sd < v.w) discard;
     float a = saturate(smoothstep(1, .35, r) * v.color.a);
     return over(f, float4(v.color.rgb * v.light * a, a));

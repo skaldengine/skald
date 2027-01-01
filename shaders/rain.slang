@@ -228,7 +228,7 @@ float crown(float2 u, float t, float same, float px) {
 Over fall_fs(V v) {
     float px = fwidth(v.uv.x);
     float z = depth_at(int2(v.pos.xy));
-    float sd = z <= 0 ? 1e4 : scene(pc.f).near / z;
+    float sd = z <= 0 ? SKY_FAR : scene(pc.f).near / z;
     if (sd < v.w) discard;
     float a, covers = v.k.x > 1.5 ? .4 : .85;
     float r = length(v.uv);

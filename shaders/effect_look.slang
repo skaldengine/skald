@@ -38,7 +38,7 @@ struct Look {
 
 float room(Look v) {
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
-    return (z <= 0 ? 1e4 : pc.f->near / z) - v.w;
+    return (z <= 0 ? SKY_FAR : pc.f->near / z) - v.w;
 }
 float six(float3 a, float3 b, float3 d) {
     float3 w = d * d;

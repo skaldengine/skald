@@ -10,7 +10,7 @@ float2 wave_ring(float r, float2 away, float tall, float gap, float w) {
 [shader("fragment")]
 float4 haze_fs(Look v) {
     float z = T2[pc.depth].Load(int3(v.pos.xy * 2, 0)).x, r = length(v.uv);
-    float gap = (z <= 0 ? 1e4 : pc.f->near / z) - v.w;
+    float gap = (z <= 0 ? SKY_FAR : pc.f->near / z) - v.w;
     float2 out_dir = float2(ddx(r), ddy(r));
     if (r > 1 || gap < 0 || other_side(pc.pane, v.pos.xy * 2, v.w)) discard;
     float a = saturate(v.color.a);

@@ -23,7 +23,7 @@ struct Walk {
             if (sky) x = sky_end(f, e, cone);
             else {
                 Spot p = pictured(f, o, e, t, .012 + cone, false);
-                if (p.any && p.t < SKYWARD && !(fog && bare)) x = behind(f, p.at, cone * p.t * f->res.y * .8 / p.w);
+                if (p.any && !p.sky && !(fog && bare)) x = behind(f, p.at, cone * p.t * f->res.y * .8 / p.w);
                 else if (fog && !seen || !last_seen(f, o + e * t, x, fog)) continue;
             }
             x = limit(x, f, 60);
@@ -208,10 +208,9 @@ struct Walk {
             r.c += body(f, e.x - 1, e.y, o, d, h.any ? h.t : 4, thr, r.ask, s);
         }
         if (p.any && !h.any) {
-            bool sky = p.t >= SKYWARD;
-            float3 c = sky ? sky_end(f, d, cone) : behind(f, p.at, cone * p.t * f->res.y * .8 / p.w);
+            float3 c = p.sky ? sky_end(f, d, cone) : behind(f, p.at, cone * p.t * f->res.y * .8 / p.w);
             SEEN = false;
-            arrive(c, min(p.t, 300), sky, sky);
+            arrive(c, min(p.t, 300), p.sky, p.sky);
             return;
         }
         if (!h.any || !h.clear) {

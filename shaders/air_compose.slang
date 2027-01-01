@@ -6,13 +6,13 @@
 #include "rainbow.slang"
 #include "sun_veil.slang"
 
-float4 clouds_here(Frame* f, float2 uv, float3 d, float t, out float far) {
+float4 clouds_here(Frame* f, float2 uv, float3 d, float t, bool sky, out float far) {
     far = t;
     if (before_clouds(f, d, t)) return float4(0, 0, 0, 1);
     uint w, h;
     T2[f->air->clouds].GetDimensions(w, h);
     float2 p = uv * float2(w, h) - .5, b = floor(p), r = p - b;
-    float lim = t >= 1e4 ? 1000 : t * 1e-3;
+    float lim = sky ? 1000 : t * 1e-3;
     float4 s = 0;
     float ws = 0;
     far = 0;
@@ -27,15 +27,14 @@ float4 clouds_here(Frame* f, float2 uv, float3 d, float t, out float far) {
     }
     far *= 1000 / ws;
     s /= ws;
-    if (t < 1e4) s = lerp(s, float4(0, 0, 0, 1), saturate((far - t) / max(t * .12, 30)));
+    if (!sky) s = lerp(s, float4(0, 0, 0, 1), saturate((far - t) / max(t * .12, 30)));
     return s;
 }
 
-float2 through_air(Frame* f, float2 uv, float3 d, float t, inout float3 c) {
+float2 through_air(Frame* f, float2 uv, float3 d, float t, bool sky, inout float3 c) {
     Air* a = f->air;
     float2 cloud = 0;
     if (a->on == 0) return 0;
-    bool sky = t >= 1e4;
     if ((a->on & AIR_SKY) != 0 && !sky) {
         float4 l = far_air(f, uv, t);
         c = c * l.a + l.rgb;
@@ -43,7 +42,7 @@ float2 through_air(Frame* f, float2 uv, float3 d, float t, inout float3 c) {
     float4 s = float4(0, 0, 0, 1);
     if ((a->on & AIR_CLOUDS) != 0) {
         float far;
-        s = clouds_here(f, uv, d, t, far);
+        s = clouds_here(f, uv, d, t, sky, far);
         if (s.a < .999) {
             cloud = float2(far, 1 - s.a);
             if ((a->on & AIR_SKY) != 0) {

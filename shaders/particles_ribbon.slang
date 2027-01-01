@@ -75,7 +75,7 @@ Over ribbons_fs(B v) {
     float px = fwidth(v.uv.x) + 1e-4;
     if (hidden(v.pos.xy, v.w)) discard;
     float z = depth_at(int2(v.pos.xy));
-    float sd = z <= 0 ? 1e4 : f.near / z, a = 0, x = v.uv.x, y = v.uv.y, t = f.time;
+    float sd = z <= 0 ? SKY_FAR : f.near / z, a = 0, x = v.uv.x, y = v.uv.y, t = f.time;
     float3 c = v.color.rgb;
 #ifdef OWN
     float4 h = v.own != 0 ? f.own[v.own] : float4(0);

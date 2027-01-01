@@ -72,7 +72,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
     float t, fleeting = 0, rides = 0;
     if (z <= 0) {
         c = backdrop(f, d);
-        t = 1e4;
+        t = SKY_FAR;
     } else {
         float3 p = world_of(f, uv, z);
         t = length(p - f->cam);
@@ -115,7 +115,7 @@ void composite(uint3 id: SV_DispatchThreadID) {
         vz = -dot(d, float3(f->view[2].xyz)) * t;
         moved(f, px, uv, f->cam + d * t);
     }
-    float2 cloud = through_air(f, uv, d, t, c);
+    float2 cloud = through_air(f, uv, d, t, z <= 0 && !lamp, c);
     float reach = z <= 0 ? 9000 : t;
     if (cloud.y > 0) {
         float3 way = float3(f->air->cloud_move.x, 0, f->air->cloud_move.y) * f->dt;

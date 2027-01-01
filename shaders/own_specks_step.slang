@@ -88,7 +88,7 @@ Over speck_pixel(Shown v) {
     float a = shape(v);
     float4 c = v.color * a;
     float z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
-    float room = (z <= 0 ? 1e4 : f->near / z) - v.w;
+    float room = (z <= 0 ? SKY_FAR : f->near / z) - v.w;
 #ifdef OWN_SPECK_LOOK
     float4 h = f->own[pc.row];
     if (h.w != 0) {

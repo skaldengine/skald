@@ -41,7 +41,7 @@ Over fire_fs(Box b) {
     float2 uv = b.pos.xy * f->res_inv;
     float3 d = ray_dir(f, uv), em, tr;
     float along = max(dot(d, -float3(f->view[2].xyz)), 1e-3), z = T2[pc.depth].Load(int3(b.pos.xy, 0)).x;
-    float most = z > 0 ? f->near / z / along : 1e4, j = blue2(f, uint2(b.pos.xy), f->number & 7).x;
+    float most = z > 0 ? f->near / z / along : SKY_FAR, j = blue2(f, uint2(b.pos.xy), f->number & 7).x;
     if (!fire_seen(f, b.k, f->cam, d, most, j, em, tr)) discard;
     Fire v = f->fires[b.k];
     float cover = 1 - dot(tr, float3(1. / 3)), w = dot(v.lo + v.size * .5 - f->cam, -float3(f->view[2].xyz));
