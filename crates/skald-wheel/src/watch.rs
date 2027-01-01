@@ -44,9 +44,6 @@ impl Watch {
         (self.runs, self.stop) = (None, None);
     }
     pub fn see(&mut self, now: f64, push: f32, half: f32, t: &Track) -> Option<Doubt> {
-        if !t.clean(now) {
-            return None;
-        }
         let (at, v) = (t.at(), t.speed(now - SPAN, now));
         let home = push * at < 0.0 && push.abs() >= FELT;
         let runs = home && v * at > 0.0 && v.abs() >= QUICK;

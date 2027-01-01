@@ -1,4 +1,5 @@
 use crate::pilot::Pilot;
+use crate::rush::rush;
 use crate::{Fake, Force, Found, Order, Raw, Word};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -34,11 +35,18 @@ struct Work<B> {
     words: Vec<(String, Word)>,
     busy: Option<String>,
     late: bool,
+    quick: Option<bool>,
 }
 impl<B: Bus> Work<B> {
     fn new(bus: B) -> Self {
         let (pilot, words, live) = Default::default();
-        Self { bus, found: vec![], looked: None, live, pilot, words, busy: None, late: false }
+        Self { bus, found: vec![], looked: None, live, pilot, words, busy: None, late: false, quick: None }
+    }
+    fn rush(&mut self, on: bool) {
+        if self.quick.is_some_and(|q| q != on) {
+            self.quick = Some(on);
+            rush(on);
+        }
     }
     fn still(&mut self) {
         self.pilot.let_go();
@@ -48,11 +56,13 @@ impl<B: Bus> Work<B> {
     }
     fn read(&mut self, now: f64) -> Vec<(Found, Raw)> {
         if self.looked.is_none_or(|t| now - t >= LOOKS) && !self.pilot.busy() {
+            self.rush(false);
             (self.found, self.looked) = (self.bus.look(), Some(now));
         }
         let bus = &mut self.bus;
         let all: Vec<_> = self.found.iter().filter_map(|f| Some((f.clone(), bus.read(&f.id)?))).collect();
         self.live = all.iter().filter(|d| d.0.force).map(|d| (d.0.id.clone(), d.1.clone())).collect();
+        self.rush(!self.live.is_empty());
         all
     }
     fn press(&mut self, now: f64, ask: Option<Ask>) {
@@ -63,7 +73,7 @@ impl<B: Bus> Work<B> {
         }
         let (force, word) = self.pilot.force(now, at, &o, &self.live[k].1, self.late);
         self.words.extend(word.map(|w| (o.id.clone(), w)));
-        if force == Force::NONE && now - at > 0.1 || o.strength <= 0.0 {
+        if force == Force::NONE && o.old(now - at) || o.strength <= 0.0 {
             return self.still();
         }
         self.bus.push(&o.id, force, now);
@@ -113,7 +123,7 @@ impl Wheels {
         let mine = shared.clone();
         let run = move || {
             let Some(bus) = bus() else { return };
-            let mut w = Work::new(bus);
+            let mut w = Work { quick: Some(false), ..Work::new(bus) };
             while let Some(idle) = round(&mut w, &mine, || begun.elapsed().as_secs_f64()) {
                 thread::sleep(Duration::from_millis(if idle { 50 } else { 4 }));
             }

@@ -44,7 +44,7 @@ impl Probe {
         let off = (t.at() - self.from - self.speed * d as f32).abs();
         self.holed |= t.holed(self.begun);
         let faster = (t.speed(now - RISE, now) - self.speed).abs();
-        if off >= WILD_FAR || d >= RISE && t.clean(now) && faster >= WILD_FAST {
+        if off >= WILD_FAR || d >= RISE && faster >= WILD_FAST {
             return Step::Wild;
         }
         self.moved = self.moved.max((t.at() - self.from).abs());
