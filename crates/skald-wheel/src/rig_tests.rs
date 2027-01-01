@@ -29,6 +29,14 @@ fn a_wheel_drives_without_any_setup() {
     assert!((g.value("Brake") - 0.5).abs() < 1e-3);
 }
 #[test]
+fn an_inverted_wheel_steers_the_other_way_round_in_every_number() {
+    let mut g = seen(&[rest(), rest()]);
+    g.dress(|_| (Profile::default(), Tune { invert: true, ..Default::default() }));
+    g.see(&[(wheel(), turned(135.0))], false, 2.0);
+    assert!((g.steer().unwrap() + 0.5).abs() < 1e-4 && (g.degrees().unwrap() + 135.0).abs() < 0.1);
+    assert_eq!((g.value("SteerRight"), g.value("SteerLeft") > 0.2), (0.0, true));
+}
+#[test]
 fn a_resting_wheel_leaves_the_steering_to_others() {
     let g = seen(&[turned(20.0), turned(20.0), turned(23.0)]);
     assert_eq!((g.in_hand(), g.steer()), (false, None));
