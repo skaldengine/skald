@@ -63,6 +63,7 @@ Tape.into(f: () -> ()): () -- Effects made inside f belong to the old scene, not
 Settings.language: string -- The language of the player, such as "en"
 Settings.pads: boolean -- Can gamepads be used here? False in a browser
 Settings.wheel: string? -- The name of the steering wheel that is connected
+Settings.wheel_pulls: string? -- Which way the steering wheel counts a force: "unknown", "normal" or "reversed". nil without a wheel that can pull
 Settings.playstation: boolean -- Should buttons look like those of a PlayStation gamepad?
 Settings.fresh: boolean -- True until the player has seen the settings for the first time
 Settings.get(key: string): any -- The value of an option
@@ -74,7 +75,7 @@ Settings.save_point(): string -- Remembers all options, for settings:restore
 Settings.restore(point: string): () -- Brings the options of settings:save_point back
 Settings.stats(): any -- What the picture costs: gpu_ms, fps, memory, render, output, card
 Settings.calibrate(what: string?): () -- Measures a part of the steering wheel: left, right, quarter, force, throttle, brake, clutch or handbrake. nil stops it
-Settings.calibrated(): boolean -- Has the part that settings:calibrate asked for been measured?
+Settings.calibrated(): (boolean, boolean) -- Is the step of settings:calibrate over? True once. And was something found out?
 Settings.detect(): () -- Measures the graphics card again
 Settings.actions(): { any } -- The actions of the player and their keys, for a menu of your own
 Settings.bind(action: string, device: string, slot: number, key: string): () -- Puts an action on a key. device is "keys", "pad" or "wheel", slot counts from 1

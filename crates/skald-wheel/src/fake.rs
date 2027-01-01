@@ -15,12 +15,13 @@ struct State {
 pub struct Motor {
     pub pull: f32,
     pub rub: f32,
+    pub stick: f32,
     pub drag: f32,
     pub range: f32,
 }
 impl Default for Motor {
     fn default() -> Self {
-        Self { pull: 6000.0, rub: 100.0, drag: 2.0, range: 900.0 }
+        Self { pull: 6000.0, rub: 100.0, stick: 0.0, drag: 2.0, range: 900.0 }
     }
 }
 impl State {
@@ -33,7 +34,7 @@ impl State {
         for _ in 0..4 {
             let drive = m.pull * old + self.hand - m.drag * self.speed;
             let held = drive.abs() <= m.rub;
-            if self.speed == 0.0 && held {
+            if self.speed == 0.0 && drive.abs() <= m.rub.max(m.stick) {
                 continue;
             }
             let way = if self.speed == 0.0 { drive } else { self.speed };

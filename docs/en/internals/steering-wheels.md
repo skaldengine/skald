@@ -39,6 +39,8 @@ Pedals rest at one end, some at 0 and some at the other. `Rest` takes the end at
 - **Why not simply look at force and movement.** "The car wants back to the middle, and the wheel moves away from it" is true for a wheel that is the wrong way round, and for every player who turns into a corner. Which of the two it is cannot be seen from outside. So `watch.rs` only doubts, and `probe.rs` asks: a push to and fro, four times. A motor follows each time, a hand does not do so by accident.
 - It compares speeds, not places. A light wheel keeps rolling when the push ends, a heavy one stops, and the speed changes in the direction of the push in both cases.
 - The first push ends early when the wheel has moved 6 degrees, the other three last as long as the first. So a strong wheel does not swing far.
+- Small wheels with gears may need more than 15 % to move at all, so calibrating goes up to 25 %, in steps of 5. Only there the player was asked to let go. A wheel that moved by half a degree or more gets no higher step, also if that was too little for an answer. After six pushes without one it is given up.
+- A push ends at once when the wheel gets faster by 400 degrees per second or swings 30 degrees: then it broke loose, or a hand did it.
 - In doubt the first push goes to where a wheel that is right would move outwards. One that is wrong is slowed down by it.
 - A push without an answer makes the watch wait, 5 seconds, then 10, up to 60. Otherwise each slow corner would cost a third of a second of force.
 - The thresholds come from a simulation of wheels with 2 to 20 Nm, a delay of 4 to 40 ms and a coarse axis, not from a device. The cases of the tests in `pilot_tests.rs` are the same ones.

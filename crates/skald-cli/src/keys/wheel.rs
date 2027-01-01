@@ -2,9 +2,9 @@ use skald_core::{
     input::{
         Force, Input,
         steer::steering,
-        wheel::{Goal, Learn, Order, Rig, Wheels, Word},
+        wheel::{Goal, Learn, Order, Part, Rig, Wheels, Word},
     },
-    settings::{Desk, Settings, Val},
+    settings::{Desk, Pulls, Settings, Val},
 };
 use std::{sync::Arc, time::Instant};
 
@@ -82,6 +82,8 @@ impl Wheel {
         }
         self.study(d);
         self.push(d);
+        let pulls = |p: &Part| Pulls::of(d.settings.tune().flip.or(d.settings.profile(&p.found.id).flip));
+        d.pulls = self.rig.main().filter(|p| p.found.force).map(pulls);
     }
     fn study(&mut self, d: &mut Desk) {
         let now = self.now();
@@ -164,6 +166,13 @@ fn hear(d: &mut Desk, id: &str, name: String, word: Word) {
         Word::Turned(flip) => {
             log::warn!("'{name}' pulled away from the middle, so the direction of its force was turned round");
             flip
+        }
+        Word::Unsure => {
+            log::info!("'{name}' did not move, so the direction of its force was not found out");
+            if d.learn == Some(Goal::Force) {
+                (d.learn, d.learned, d.missed) = (None, Some(Goal::Force), true);
+            }
+            return;
         }
         Word::Off => {
             log::warn!(

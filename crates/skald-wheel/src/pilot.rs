@@ -7,6 +7,9 @@ use crate::{Force, MOST, Raw};
 pub const WEAK: f32 = 0.15;
 const GENTLE: f32 = 0.1;
 const FAINT: f32 = 0.025;
+pub const STRONG: f32 = 0.25;
+const STEP: f32 = 0.05;
+const TRIES: u8 = 6;
 const TOLD: f64 = 0.1;
 const REST: f64 = 0.25;
 const AGAIN: f64 = 3.0;
@@ -27,6 +30,7 @@ pub struct Order {
 pub enum Word {
     Measured(bool),
     Turned(bool),
+    Unsure,
     Off,
 }
 
@@ -42,6 +46,9 @@ pub(crate) struct Pilot {
     known: Option<bool>,
     power: f32,
     lost: bool,
+    testing: bool,
+    moved: bool,
+    tries: u8,
     turns: u8,
     seeks: Option<f64>,
     next: f64,
@@ -60,6 +67,9 @@ impl Default for Pilot {
             known: None,
             power: GENTLE,
             lost: false,
+            testing: false,
+            moved: false,
+            tries: 0,
             turns: 0,
             seeks: None,
             next: 0.0,
@@ -76,6 +86,16 @@ impl Pilot {
         self.watch.let_go();
         self.track.clear();
         (self.probe, self.doubt, self.seeks) = (None, None, None);
+        if std::mem::take(&mut self.testing) {
+            self.power = GENTLE;
+        }
+    }
+    fn test(&mut self, now: f64, on: bool) {
+        if self.testing != on {
+            self.let_go();
+            (self.testing, self.power, self.next) = (on, GENTLE, now);
+            (self.moved, self.lost, self.tries) = (false, false, 0);
+        }
     }
     fn hear(&mut self, o: &Order) {
         if self.id != o.id {
@@ -94,6 +114,7 @@ impl Pilot {
             self.let_go();
             return (Force::NONE, None);
         }
+        self.test(now, o.test);
         self.track.see(now, o.helm.degrees(raw));
         if let Some(p) = &mut self.probe {
             let step = p.step(now, &self.track);
@@ -143,13 +164,34 @@ impl Pilot {
             (self.seeks, self.next, self.lost) = (None, now + AGAIN, false);
         }
     }
+    fn climb(&mut self, now: f64, step: Step) -> Option<Word> {
+        self.next = now;
+        self.tries += 1;
+        self.moved |= step != Step::Held;
+        let over = !self.moved && self.power >= STRONG - 1e-3 || self.tries >= TRIES;
+        if over {
+            self.next = now + AGAIN;
+            return Some(Word::Unsure);
+        }
+        if step == Step::Wild {
+            self.power = (self.power * 0.5).max(FAINT);
+        } else if !self.moved {
+            self.power = (self.power + STEP).min(STRONG);
+        }
+        None
+    }
     fn judge(&mut self, now: f64, step: Step, o: &Order) -> Option<Word> {
         self.stop(now);
         let doubt = self.doubt.take();
         let Step::Follows(follows) = step else {
-            let held = step == Step::Held;
-            if doubt.is_none() || doubt == Some(Doubt::Stop) && !held {
-                self.power = if held { (self.power + FAINT).min(WEAK) } else { (self.power * 0.5).max(FAINT) };
+            if o.test {
+                return self.climb(now, step);
+            }
+            let held = matches!(step, Step::Held | Step::Faint);
+            if held && doubt.is_none() {
+                self.power = (self.power + FAINT).min(WEAK);
+            } else if step == Step::Wild && doubt != Some(Doubt::Runs) {
+                self.power = (self.power * 0.5).max(FAINT);
             }
             match doubt {
                 Some(d) => self.watch.unclear(now, d, o.helm.range * 0.5, self.track.at(), held),

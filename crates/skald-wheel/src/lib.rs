@@ -24,6 +24,6 @@ pub use hub::{Bus, Wheels};
 pub use kind::{Kind, Role, claim, recognise};
 pub use learn::{Goal, Learn, Learned};
 pub use name::{check as check_name, label as name_label, names};
-pub use pilot::{Order, WEAK, Word};
+pub use pilot::{Order, STRONG, WEAK, Word};
 pub use raw::{AXES, Found, Raw};
 pub use rig::{Hold, Part, Rig};

@@ -5,7 +5,7 @@ use skald_core::{
         Actions, Device, Force, Input,
         wheel::{Fake, Found, Goal, Kind, Motor, Raw, WEAK, Wheels},
     },
-    settings::{Desk, Settings},
+    settings::{Desk, Pulls, Settings},
 };
 use std::{
     thread::sleep,
@@ -160,6 +160,19 @@ fn calibrating_finds_the_way_of_the_force_and_keeps_it() {
     assert_eq!((s.desk.learn, s.desk.settings.profile(ID).flip, s.desk.settings.tune().flip), (None, Some(true), None));
 }
 #[test]
+fn a_wheel_that_stands_still_says_so_and_stays_weak() {
+    let mut s = Seat::new();
+    s.calm();
+    assert_eq!(s.desk.pulls, Some(Pulls::Unknown));
+    s.desk.learn = Goal::of("force");
+    s.until("it is given up", |_, s| s.desk.learned.is_some());
+    s.frame();
+    assert_eq!((s.desk.missed, s.desk.learn, s.desk.pulls), (true, None, Some(Pulls::Unknown)));
+    s.desk.settings.set("steering.force_flip", "reversed".into()).unwrap();
+    s.frame();
+    assert_eq!(s.desk.pulls, Some(Pulls::Reversed));
+}
+#[test]
 fn a_wheel_without_force_has_nothing_to_find_out() {
     let mut s = Seat::with(false);
     s.calm();
@@ -167,4 +180,5 @@ fn a_wheel_without_force_has_nothing_to_find_out() {
     s.frame();
     assert_eq!((s.desk.learn, s.desk.learned), (None, Goal::of("force")));
     assert_eq!((s.felt(), s.desk.settings.profile(ID).flip), (Force::NONE, None));
+    assert_eq!((s.desk.pulls, s.desk.missed), (None, false));
 }

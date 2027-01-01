@@ -431,6 +431,7 @@ wheel = ["Button7", "044f_b66e:Button2"]
 | `input:force({ torque = 0.3, damper = 0, shake = 0, shake_hz = 0 })` | Lets the wheel pull for this frame, `torque` −1 to 1, right is positive. [Cars](cars.md#a-steering-wheel-that-pushes-back) do it by themselves |
 | `input.wheel_force` | What the wheel was asked for in this frame, for a bot or a display |
 | `settings.wheel` | Name of the wheel that is connected, or nil |
+| `settings.wheel_pulls` | `"unknown"`, `"normal"` or `"reversed"`: is the [direction of its force](#force) known? nil without a wheel that can pull |
 
 Wheel, gamepad and keyboard work side by side, and one of them steers:
 
@@ -446,7 +447,7 @@ No device tells how many degrees it turns. 900 is the default, because most whee
 
 Which axis is which pedal is told by some devices. For the others the usual order counts: throttle on Y, brake on Rz and clutch on the slider, and brake and throttle exchanged for Thrustmaster. If a pedal does the wrong thing, calibrating puts it right. A pedal that has not been moved yet counts as not pressed. Everything that is measured and set is kept per device in the settings of the player, under `[devices.<maker>_<model>]`.
 
-`settings:calibrate("left")` begins one step for a menu of your own: `left`, `right`, `quarter`, `force`, `throttle`, `brake`, `clutch` or `handbrake`. `settings:calibrated()` is true once when it is done.
+`settings:calibrate("left")` begins one step for a menu of your own: `left`, `right`, `quarter`, `force`, `throttle`, `brake`, `clutch` or `handbrake`. `settings:calibrated()` is true once when it is over. Its second value says whether something was found out, only `force` can end without.
 
 ### Force
 
@@ -460,9 +461,12 @@ Which axis is which pedal is told by some devices. For the others the usual orde
 No device tells whether it counts a force to the left or to the right, and a wheel that gets it the wrong way round does not go back to the middle, it runs to its stop. So the direction is found out first:
 
 - Before the first drive with a device, and while calibrating, the wheel gets a push of 10 % to one side and back, twice, 0.2 seconds each. When it follows each time, the direction is known and kept for this device. Until then it never gets more than 15 %.
-- A wheel that is held tight does not follow. Then nothing is decided, and it is tried again 3 seconds later, with up to 15 %. A wheel too stiff for that stays weak until the player chooses `normal` or `reversed`.
+- A wheel that is held tight does not follow. Then nothing is decided, and it is tried again 3 seconds later, with up to 15 %. If that is not enough, the menu points to calibrating.
+- While calibrating, where the player has let go of the wheel, the push may grow: 10, 15, 20, 25 %. It only grows when the wheel did not move at all, so a strong wheel never gets more than the first step, and it ends at once when the wheel turns further or faster than such a push explains. If nothing moves at 25 % either, the menu says so, the force stays weak, and the player can choose `normal` or `reversed`.
 - While driving, a wheel that runs away from the middle for 0.3 seconds, or lies at its stop, although the car wants it back, loses its force and gets the same push again. Only if it follows the wrong way round is the direction turned, with a line in the log. A player who turns into a corner looks the same at first, but does not follow the push. In a drift or a spin the car itself pulls away from the middle, so nobody asks.
 - If a device has been turned round three times, it gets no more force until it is calibrated or the game starts again.
+
+All these numbers come from a simulation, not from a device. One case is open: a very strong wheel whose direction was chosen wrongly by hand may run to its stop without being noticed.
 
 When a player gives an action a key that another one uses, the menu asks: swap, use for both, or cancel. Actions that share a key by default do not disturb each other.
 
