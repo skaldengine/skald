@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} · Skald</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../designs/2/style.css">
+<link rel="stylesheet" href="../designs/2/docs.css">
+<script src="../site.js" defer></script>
+</head>
+<body class="docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <div>
+    <a class="word" href="../designs/2/index.html" aria-label="Skald, start page">{{logo}}</a>
+    <nav aria-label="Main"><a href="../designs/2/index.html#download">Download</a><a href="getting-started.html" aria-current="true">Documentation</a><a href="../designs/2/index.html#starters">Starter games</a><a href="https://skaldengine.github.io/play/">Play in the browser</a><a href="{{repo}}">GitHub</a></nav>
+    <form role="search" id="search" hidden>
+      <input type="search" id="q" placeholder="Search the documentation" aria-label="Search the documentation" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="found" aria-keyshortcuts="/">
+      <ul id="found" role="listbox" aria-label="Results" hidden></ul>
+    </form>
+  </div>
+</header>
+{{page}}
+<footer>
+  <div>
+    <nav aria-label="All pages">
+      <section><h2>Skald</h2><a href="../designs/2/index.html#download">Download</a><a href="{{repo}}/releases">All versions and changes</a><a href="limitations.html">Known limitations</a><a href="https://skaldengine.github.io/play/">Browser games</a></section>
+      <section><h2>Learn</h2><a href="getting-started.html">Getting started</a><a href="first-game-editor.html">Your first game in the editor</a><a href="cookbook.html">Cookbook</a><a href="troubleshooting.html">Troubleshooting</a></section>
+      <section><h2>Reference</h2><a href="scene-format.html">Scene format</a><a href="scripting.html">Scripting</a><a href="cli.html">Command line</a><a href="editor.html">Editor</a></section>
+      <section><h2>Source</h2><a href="{{repo}}">Engine</a><a href="https://github.com/skaldengine/packages">Packages</a><a href="https://github.com/skaldengine/hub">Hub</a><a href="{{repo}}/issues/new/choose">Report a bug</a></section>
+    </nav>
+    <details><summary>Licence and credits</summary>{{license}}</details>
+  </div>
+</footer>
+</body>
+</html>

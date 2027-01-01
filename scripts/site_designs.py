@@ -11,12 +11,21 @@ spec.loader.exec_module(web)
 ROOT, REPO, fill = web.ROOT, web.REPO, web.fill
 
 site_home.SIZES |= {
-    "full": "100vw",
-    "most": "(min-width: 60rem) 62vw, 100vw",
-    "two": "(min-width: 48rem) 50vw, 100vw",
-    "three": "(min-width: 48rem) 34vw, 100vw",
-    "four": "(min-width: 60rem) 25vw, 80vw",
+    "page": "(min-width: 70rem) 67.5rem, 96vw",
+    "most": "(min-width: 70rem) 45rem, 96vw",
+    "two": "(min-width: 70rem) 33rem, (min-width: 40rem) 48vw, 96vw",
+    "third": "(min-width: 40rem) 21rem, 50vw",
+    "thumb": "(min-width: 40rem) 9.5rem, 32vw",
 }
+
+
+def guide(folder, out, values):
+    built = (out / "docs/getting-started.html").read_text("utf8")
+    page = built[built.index('<div class="page">') : built.index("</body>")]
+    title = re.search(r"<title>(.*?) ·", built)[1]
+    text = fill((folder / "docs.html").read_text("utf8"), page=page, title=title, **values)
+    name = f"draft-{folder.name}.html"
+    (out / "docs" / name).write_text(text.replace('"getting-started.html"', f'"{name}"'), "utf8")
 
 
 def main():
@@ -29,13 +38,15 @@ def main():
     shutil.rmtree(out / "designs", ignore_errors=True)
     for folder in sorted(p for p in (site / "designs").iterdir() if (p / "index.html").exists()):
         to = out / "designs" / folder.name
-        shutil.copytree(folder, to)
+        shutil.copytree(folder, to, ignore=shutil.ignore_patterns("docs.html"))
         page = fill(site_home.landing((folder / "index.html").read_text("utf8"), media), **values)
         for file in sorted(set(re.findall(r"media/[\w./-]+", page))):
             (out / file).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(media / file.removeprefix("media/"), out / file)
         page = re.sub(r'(?<=["\s])(media/(?:site|films)/|docs/[\w-]+\.html)', r"../../\1", page)
+        page = page.replace("docs/getting-started.html", f"docs/draft-{folder.name}.html")
         (to / "index.html").write_text(page, "utf8")
+        guide(folder, out, values)
     return web.check(out)
 
 
