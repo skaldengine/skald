@@ -5,7 +5,7 @@ use super::{
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use skald_core::files::Workspace;
-use skald_gpu::{CardInfo, EXTRAS, Extra, ExtraInfo, Usual, cards, survey_extras};
+use skald_gpu::{EXTRAS, Extra, ExtraInfo, Usual, survey_extras};
 use std::{
     path::Path,
     process::{Command, Stdio},
@@ -13,8 +13,6 @@ use std::{
 };
 
 const LIMIT: Duration = Duration::from_secs(900);
-const INTEL: u32 = 0x8086;
-const LEFT_OUT: &str = "Without ray_pipeline: Intel's driver for Windows did not come to an end with its program";
 
 pub struct Trial {
     pub name: &'static str,
@@ -38,27 +36,16 @@ pub fn all(root: &Workspace, to: &Path, game: &str, n: usize, layer: bool) -> Re
         false,
         &[("SKALD_WITHOUT", names(|e| !matches!(e.id, Extra::Mesh | Extra::Rays)))],
     )?);
-    let card = cards().unwrap_or_default().into_iter().find(|c| c.used);
-    let hangs = card.is_some_and(|c| never_ends(&c));
-    let (tried, can) = (tried(hangs), survey_extras());
-    if can.as_ref().is_ok_and(|x| tried.iter().any(|e| x.can(e.id))) {
-        let names = tried.iter().map(|e| e.name).collect::<Vec<_>>().join(",");
-        let mut t = p.trial("with everything", false, &[("SKALD_WITH", names)])?;
-        if hangs && can.is_ok_and(|x| x.can(Extra::RayPipeline)) {
-            t.facts["left_out"] = LEFT_OUT.into();
-        }
-        out.push(t);
+    if survey_extras().is_ok_and(|x| EXTRAS.iter().any(|e| is_off(e) && x.can(e.id))) {
+        out.push(p.trial("with everything", false, &[("SKALD_WITH", names(is_off))])?);
     }
     if layer {
         out.push(p.trial("with the validation layer", true, &[])?);
     }
     Ok(out)
 }
-fn never_ends(c: &CardInfo) -> bool {
-    c.vendor == INTEL && c.driver.starts_with("Intel Corporation")
-}
-fn tried(hangs: bool) -> Vec<&'static ExtraInfo> {
-    EXTRAS.iter().filter(|e| e.state == Usual::Off && !(hangs && e.id == Extra::RayPipeline)).collect()
+fn is_off(e: &ExtraInfo) -> bool {
+    e.state == Usual::Off
 }
 impl Plan<'_> {
     fn trial(&self, name: &'static str, validate: bool, env: &[(&str, String)]) -> Result<Trial> {
@@ -111,8 +98,7 @@ impl Plan<'_> {
 }
 
 #[test]
-fn a_run_leaves_out_what_never_ends_on_this_card() {
-    let names = |hangs| tried(hangs).iter().map(|e| e.name).collect::<Vec<_>>();
-    assert_eq!(names(false), ["ray_pipeline", "async_compute"]);
-    assert_eq!(names(true), ["async_compute"]);
+fn the_run_with_everything_turns_on_what_is_off_by_default() {
+    let names: Vec<_> = EXTRAS.iter().filter(|e| is_off(e)).map(|e| e.name).collect();
+    assert_eq!(names, ["ray_pipeline", "async_compute"]);
 }

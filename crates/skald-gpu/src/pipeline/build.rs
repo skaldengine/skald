@@ -52,7 +52,7 @@ impl Maker {
         let begin = Instant::now();
         let r = self.make(d, hash, How { cache, known: false, slow: false });
         if r.is_ok() {
-            let _work = AtWork::on(format!("keeping {} [{}] for the next start", d.file, d.name));
+            let _work = AtWork::on(format!("adding {} [{}], which is done, to what is stored", d.file, d.name));
             self.cache.take_in(cache, begin.elapsed());
         }
         unsafe { dev.destroy_pipeline_cache(cache, None) };

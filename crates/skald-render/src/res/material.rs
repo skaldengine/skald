@@ -88,7 +88,7 @@ impl Resources {
     }
 
     fn material(&self, name: &str, d: &MaterialDesc) -> Result<MaterialGpu> {
-        let (mut a, s) = if d.bare() { no_layer(&d.a) } else { self.layer(name, d, &d.a)? };
+        let (mut a, s) = if d.bare() { no_layer(&d.a, self.smooth.as_ref()) } else { self.layer(name, d, &d.a)? };
         let (lack, cloth) = (d.painted(), d.fabric.as_ref());
         if let Some(color) = lack.as_ref().map(|p| p.color).or(cloth.map(|c| c.color)) {
             for (t, c) in a.tint.iter_mut().zip(color) {
@@ -212,8 +212,9 @@ impl Resources {
     }
 }
 
-fn no_layer(l: &LayerDesc) -> (LayerGpu, TexSet) {
-    let mut a = LayerGpu { tile: 1.0, tint: [1.0; 4], rough: 1.0, hex: -1.0, ..LayerGpu::zeroed() };
+fn no_layer(l: &LayerDesc, smooth: Option<&TexSet>) -> (LayerGpu, TexSet) {
+    let [base, norm, orm] = smooth.map_or([0; 3], |s| s.ids);
+    let mut a = LayerGpu { base, norm, orm, tile: 1.0, tint: [1.0; 4], rough: 1.0, hex: -1.0, ..LayerGpu::zeroed() };
     let mut s = TexSet { mean: [1.0; 3], mean_rough: 0.3, ..Default::default() };
     if l.set.is_empty() {
         a.tint[..3].copy_from_slice(&l.tint);

@@ -19,6 +19,7 @@ mod ready;
 mod refresh;
 mod shader;
 mod stand_in;
+mod stored;
 pub(crate) mod tables;
 #[cfg(test)]
 mod tests;
@@ -31,6 +32,7 @@ pub use note::{is_making, remember_death};
 pub use own::{Chosen, OWN, Own};
 pub(crate) use pushed::{MOST, Nothing};
 pub use rays::Rays;
+pub(crate) use stored::programs;
 
 use crate::Gpu;
 use anyhow::Result;

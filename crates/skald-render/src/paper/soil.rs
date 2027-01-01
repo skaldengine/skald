@@ -6,7 +6,7 @@ use super::{
     state::state,
     worn::until,
 };
-use crate::{AIR_WEATHER, Dressed, GroundLook, LandLook, MaterialDesc, On, Plan, ShaderFile, Shows, Worn};
+use crate::{AIR_WEATHER, Dressed, GroundLook, LandLook, LayerDesc, MaterialDesc, On, Plan, ShaderFile, Shows, Worn};
 use anyhow::{Context, Result, ensure};
 use skald_gpu::ShaderPaths;
 use std::sync::Arc;
@@ -139,4 +139,21 @@ fn a_land_with_a_plan_or_snow_is_ready_before_its_first_picture() -> Result<()> 
     let waited: Vec<_> = s.r.pipelines.late().filter(|n| !before.contains(n)).collect();
     ensure!(waited.is_empty(), "a picture waited for {waited:?}");
     s.right()
+}
+#[test]
+fn a_ground_with_a_shader_and_no_picture_reads_white_and_not_the_first_picture_there_is() -> Result<()> {
+    let Some(paths) = real_shaders() else { return Ok(()) };
+    let mut s = set_out(paths, Some(worn("loam")))?;
+    let layer = |s: &Stage, n: &str| {
+        let m = s.r.res.materials[s.r.res.material_ids[n] as usize].a;
+        ([m.base, m.norm, m.orm], m.tint, m.rough)
+    };
+    let (white, ..) = layer(&s, "ground");
+    let (ids, tint, rough) = layer(&s, "loam");
+    ensure!(ids == white && ids.iter().all(|i| *i != 0), "{ids:?} instead of {white:?}");
+    ensure!(tint[..3] == [0.5; 3] && rough == 0.8, "its own colour and roughness stay");
+    let said_nothing = MaterialDesc { shader: Some("loam".into()), a: LayerDesc::default(), ..Default::default() };
+    s.r.res.set_materials(&[("loam".to_string(), said_nothing)])?;
+    ensure!(layer(&s, "loam").0 == white);
+    Ok(())
 }
