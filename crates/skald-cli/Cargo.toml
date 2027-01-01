@@ -22,6 +22,7 @@ skald-gpu.workspace = true
 skald-asset = { workspace = true, features = ["cook"] }
 skald-blocks.workspace = true
 skald-render.workspace = true
+skald-video.workspace = true
 skald-sound = { workspace = true, features = ["device"] }
 skald-server.workspace = true
 skald-core.workspace = true

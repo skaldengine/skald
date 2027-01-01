@@ -29,7 +29,7 @@ pub const TOPICS: &[Topic] = &[
     Topic {
         name: "stock",
         about: "Models, surfaces, effects, sounds and music made from rules without a download, and your own files.",
-        of: &["model", "material", "effect", "sound", "import", "motions", "voice", "lips", "recipe"],
+        of: &["model", "material", "effect", "sound", "import", "video", "motions", "voice", "lips", "recipe"],
     },
     Topic {
         name: "measure",

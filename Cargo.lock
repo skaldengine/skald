@@ -4379,6 +4379,7 @@ dependencies = [
  "skald-start",
  "skald-tones",
  "skald-upgrade",
+ "skald-video",
  "skald-work",
  "toml",
  "winit",
@@ -4416,6 +4417,7 @@ dependencies = [
  "skald-sim",
  "skald-sound",
  "skald-ui",
+ "skald-video",
  "skald-work",
  "skrifa 0.50.0",
  "toml",
@@ -4814,6 +4816,16 @@ dependencies = [
  "skald-scene",
  "skald-ui",
  "toml",
+]
+
+[[package]]
+name = "skald-video"
+version = "0.3.19"
+dependencies = [
+ "anyhow",
+ "skald-files",
+ "skald-work",
+ "zune-jpeg",
 ]
 
 [[package]]

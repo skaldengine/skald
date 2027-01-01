@@ -51,6 +51,10 @@ enum Cmd {
         about = "Bring a model (.glb, .gltf, .vrm, .fbx, .usdz, .obj) with materials, textures and skeleton into a game, or motions (also .bvh)"
     )]
     Import(import::Opts),
+    #[command(
+        about = "Turn a film (.mp4, .mkv, .webm, .mov, …) into one that the game plays with ui:video. Needs ffmpeg"
+    )]
+    Video(tools::video::Opts),
     #[command(about = "Write the add-on for Blender: every save there brings the model into the game")]
     Blender(tools::blender::Opts),
     #[command(about = "Teach VS Code to stop scripts at a line and show their values: installs the extension")]

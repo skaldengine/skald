@@ -17,6 +17,7 @@ Ui.ring(x: number, y: number, radius: number, thickness: number, fill: number, c
 Ui.line(x: number, y: number, x2: number, y2: number, thickness: number, color: Color, color2: Color?, soft: number?): () -- A line with round ends
 Ui.lines(points: { vector }, thickness: number, color: Color, options: { [string]: any }?): () -- Many lines in one call: { x, y, scale, closed, pairs, first, last, soft }
 Ui.image(name: string, x: number, y: number, w: number, h: number, options: { [string]: any }?): () -- A picture from ui/: { color, radius, slice, uv }
+Ui.video(name: string, x: number, y: number, w: number, h: number, options: { color: Color?, radius: number?, vol: number?, bus: string?, paused: boolean?, fill: boolean? }?): Video -- Plays a film from videos/ with its sound and draws its picture for this moment. Call it in every frame
 Ui.picture(name: string): (number, number) -- Width and height of a picture from ui/
 Ui.icon(name: string, x: number, y: number, size: number, color: Color?, shadow: number?, outline: number?): () -- An icon of ui.toml
 Ui.shader(name: string, x: number, y: number, w: number, h: number, values: any?, options: any?): () -- A rectangle drawn by a shader of the game
@@ -32,3 +33,11 @@ Ui.has_style(name: string): boolean -- Is there a style of this name?
 Ui.view(number: number?): (number, number, number, number) -- Where one picture of a split screen is: x, y, w, h
 Ui.project(pos: vector, view: number?): (number, number, boolean, boolean) -- Where a place of the world is on the screen: x, y, is it visible, is it ahead
 Ui.ray(x: number, y: number, view: number?): (vector, vector) -- Start and direction of the ray through a point of the screen, for world:ray
+Video.name: string -- The name of the film in videos/
+Video.playing: boolean -- Is it running: neither paused nor over?
+Video.paused: boolean -- Does it stand still?
+Video.ended: boolean -- Has its last picture been on the screen? Also true once it is stopped or cannot be played
+Video.time: number -- Seconds of the film that are over
+Video.length: number -- How long the film is, in seconds
+Video.failed: string? -- Why the film cannot be played, nil if it can
+Video.stop(fade: number?): () -- Ends it: the picture is gone at once, the sound fades over these seconds

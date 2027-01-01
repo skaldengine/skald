@@ -25,6 +25,10 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             println!("{}", client::pretty(&tools::breaks::run(root, game, &o)?));
             Ok(())
         }
+        Cmd::Video(o) => {
+            println!("{}", client::pretty(&tools::video::run(root, game, &o)?));
+            Ok(())
+        }
         Cmd::Play(p) => play(root, game, validate, p),
         Cmd::Dev { win, headless: false, .. } => open(root, game, validate, win, true),
         Cmd::Dev { win, no_gpu, .. } => {

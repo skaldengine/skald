@@ -81,6 +81,10 @@ impl Game {
             let (now, rate) = (n.now, n.rules.desc.tick as f64);
             n.round().map_or((0, false), |r| r.due(dt, now, rate))
         };
+        self.world.borrow_mut().films.step(dt);
+        if count > 0 {
+            self.world.borrow_mut().films.begin();
+        }
         let (start, calm) = (Instant::now(), n.borrow().is_simulated());
         let mut marks = (vec![], vec![], false);
         for k in 0..count {

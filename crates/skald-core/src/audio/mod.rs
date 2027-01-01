@@ -4,6 +4,7 @@ mod bodies;
 pub mod book;
 mod bus;
 mod emit;
+mod film;
 mod hear;
 mod item;
 mod music;
@@ -171,6 +172,7 @@ impl Audio {
         self.run_emitters(w);
         self.run_beds(w, dt);
         self.run_bodies(w, dt);
+        self.run_films(w);
         self.see_files();
         self.move_items(w, dt);
         self.rank(w);
@@ -200,6 +202,7 @@ impl Audio {
             AudioCmd::Loop { key, name, vol, fade, how } => self.keep(Owner::Key(key), &name, vol, fade, &how, w),
             AudioCmd::Voice { file, pos, vol } => self.speak(&file, pos, vol, w),
             AudioCmd::VoiceStop => self.stop(&Owner::Voice, voice::CUT),
+            AudioCmd::FilmStop { name, fade } => self.stop_film(&name, fade),
             AudioCmd::Snapshot { name, weight, fade } => self.blend.want(&self.book, &name, weight, fade),
             AudioCmd::Value { name, value } if value.is_finite() => self.values.set(name, value),
             AudioCmd::Value { name, .. } => self.tell(format!("audio:set(\"{name}\") did not get a number")),

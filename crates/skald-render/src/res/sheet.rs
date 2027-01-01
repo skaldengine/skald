@@ -1,6 +1,9 @@
-use std::sync::{
-    Mutex, MutexGuard,
-    atomic::{AtomicU64, Ordering},
+use std::{
+    borrow::Cow,
+    sync::{
+        Mutex, MutexGuard,
+        atomic::{AtomicU64, Ordering},
+    },
 };
 
 static NEXT: AtomicU64 = AtomicU64::new(1);
@@ -18,14 +21,15 @@ pub struct Inner {
     pub px: Vec<u8>,
     pub offsets: Vec<u64>,
     dirty: Vec<Patch>,
+    edition: u64,
 }
 impl Sheet {
     pub fn empty(size: [u32; 2], bytes: u32) -> Self {
         let px = vec![0; (size[0] * size[1] * bytes) as usize];
-        Self::with(size, bytes, Inner { px, offsets: vec![0], dirty: vec![] })
+        Self::with(size, bytes, Inner { px, offsets: vec![0], ..Default::default() })
     }
     pub fn picture(size: [u32; 2], rgba: Vec<u8>) -> Self {
-        let mut i = Inner { px: rgba, offsets: vec![0], dirty: vec![] };
+        let mut i = Inner { px: rgba, offsets: vec![0], ..Default::default() };
         let (mut s, mut from) = (size, 0);
         while s[0].max(s[1]) > 1 {
             let half = s.map(|v| (v / 2).max(1));
@@ -52,11 +56,35 @@ impl Sheet {
             i.px[o..o + row].copy_from_slice(line);
         }
         i.dirty.push(at);
+        i.edition += 1;
+    }
+    pub fn swap(&self, px: Vec<u8>) -> Vec<u8> {
+        let mut i = self.lock();
+        if px.len() != i.px.len() {
+            return px;
+        }
+        i.dirty = vec![[0, 0, self.size[0], self.size[1]]];
+        i.edition += 1;
+        std::mem::replace(&mut i.px, px)
+    }
+    pub fn edition(&self) -> (u64, u64) {
+        (self.id, self.lock().edition)
     }
 }
 impl Inner {
     pub fn changes(&mut self) -> Vec<Patch> {
         std::mem::take(&mut self.dirty)
+    }
+    pub fn cut(&self, wide: u32, bytes: u32, at: Patch) -> Cow<'_, [u8]> {
+        let (row, b) = (wide as usize * bytes as usize, bytes as usize);
+        if at[0] == 0 && at[2] == wide {
+            return Cow::Borrowed(&self.px[at[1] as usize * row..(at[1] + at[3]) as usize * row]);
+        }
+        let line = |y: u32| {
+            let o = y as usize * row + at[0] as usize * b;
+            &self.px[o..o + at[2] as usize * b]
+        };
+        Cow::Owned((at[1]..at[1] + at[3]).flat_map(|y| line(y).iter().copied()).collect())
     }
 }
 fn shrink(px: &[u8], [w, h]: [u32; 2], half: [u32; 2]) -> Vec<u8> {
@@ -87,6 +115,18 @@ mod tests {
         let mut i = s.lock();
         assert_eq!(i.px, [0, 0, 0, 0, 0, 1, 2, 0, 0, 3, 4, 0]);
         assert_eq!((i.changes(), i.changes()), (vec![[1, 1, 2, 2]], vec![]));
+        assert_eq!(*i.cut(4, 1, [1, 1, 2, 2]), [1, 2, 3, 4]);
+        assert!(matches!(i.cut(4, 1, [0, 1, 4, 2]), Cow::Borrowed([0, 1, 2, 0, 0, 3, 4, 0])));
+    }
+    #[test]
+    fn a_new_picture_takes_the_place_of_the_old_one() {
+        let s = Sheet::empty([2, 1], 4);
+        let first = s.edition();
+        assert_eq!(s.swap(vec![7; 8]), [0; 8]);
+        assert_eq!(s.swap(vec![9; 3]), [9; 3], "a picture of another size is not taken");
+        assert!(s.edition() != first && s.edition().0 == first.0);
+        let mut i = s.lock();
+        assert_eq!((i.changes(), &i.px[..]), (vec![[0, 0, 2, 1]], &[7; 8][..]));
     }
     #[test]
     fn small_levels_ignore_the_colour_of_clear_points() {

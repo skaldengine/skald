@@ -124,6 +124,25 @@ It prints lines, no JSON: one for the model, one for the materials, `Note:` line
 
 Installs the extension for VS Code, which [stops scripts](debugging.md#in-vs-code) and [completes them](completion.md), into every editor of this family it finds: VS Code, VSCodium, Cursor, Windsurf. `skald vscode --out skald.vsix` only writes the file. It works without a game.
 
+### `skald video FILE`
+
+Turns a film into one that the game plays with [`ui:video`](ui.md#films): `videos/<name>.avi` and `videos/<name>.ogg`. It needs ffmpeg and ffprobe, the game does not.
+
+| Option | Default | |
+|---|---|---|
+| `--name` | name of the file | Name in the game |
+| `--quality` | 3 | 2 is the best picture and the largest file, 15 the smallest |
+| `--height` | as in the file | Height in points, the width follows |
+| `--fps` | as in the file | Pictures per second |
+| `--mute` | off | Leaves the sound out |
+| `--replace` | off | Writes over a film of this name |
+
+```sh
+skald video intro.mp4 --height 1080 --quality 4
+```
+
+**Answer.** `film`, `sound`, `size`, `rate`, `pictures`, `seconds`, `megabytes` and `script`, the line that plays it.
+
 ### `skald blender`
 
 Writes the [add-on for Blender](importing.md#from-blender), `skald-blender.zip` or the file named with `-o`. Every save in Blender then brings the model into the game.

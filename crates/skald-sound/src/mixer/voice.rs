@@ -8,6 +8,10 @@ use crate::{
     BLOCK, RATE,
     dsp::{Bands, Binaural, Delay},
 };
+use std::sync::{
+    Arc,
+    atomic::{AtomicU64, Ordering::Relaxed},
+};
 
 pub const LONGEST: usize = 62000;
 
@@ -41,6 +45,7 @@ pub struct Voice {
     wants_line: bool,
     tail: Option<usize>,
     fresh: bool,
+    heard: Option<(Arc<AtomicU64>, u64)>,
 }
 impl Voice {
     pub fn new(id: u32, bus: usize, feed: Feed, placed: bool, p: Params, wait: f32, fade: f32, echo: bool) -> Self {
@@ -67,7 +72,12 @@ impl Voice {
             wants_line: echo && placed,
             tail: None,
             fresh: true,
+            heard: None,
         }
+    }
+    pub fn told(mut self, where_it_is: Arc<AtomicU64>, from: f32) -> Self {
+        self.heard = Some((where_it_is, (from.max(0.0) * RATE as f32) as u64));
+        self
     }
     pub fn set(&mut self, p: Params) {
         if p.whole() {
@@ -108,6 +118,10 @@ impl Voice {
         let old = self.now;
         self.now.approach(&self.goal, k);
         if self.tail.is_none() {
+            if let Some((told, at)) = &mut self.heard {
+                *at += (n - from) as u64;
+                told.store(*at, Relaxed);
+            }
             let go = self.vary.pull(&mut self.feed, &mut x[from..n], old.pitch, self.now.pitch, &mut d.missed);
             if !x[from..n].iter().map(|x| x[0] + x[1]).sum::<f32>().is_finite() {
                 x = [[0.0; 2]; BLOCK];

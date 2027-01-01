@@ -18,6 +18,7 @@ pub mod screens;
 mod sims;
 mod sounds;
 mod story;
+mod videos;
 
 use anyhow::Result;
 use skald_core::files::Workspace;
@@ -65,6 +66,7 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     err.extend(ground::missing(&a));
     ground::skies(&a, &mut err);
     pictures::pictures(&a, &mut err);
+    videos::videos(&a, &lua, &mut err);
     cutscenes::cutscenes(&a, &sounds, hooks.map(|h| h.concat()).as_deref(), &mut err);
     lands::lands(&a, &mut err);
     sims::sims(&a, &mut err);

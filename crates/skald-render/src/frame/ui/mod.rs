@@ -169,14 +169,8 @@ impl Ui {
             return Ok(());
         };
         let todo = i.changes();
-        let (w, b) = (s.size[0] as usize, s.bytes as usize);
         for at in &todo {
-            let row = |y: u32| {
-                let o = ((at[1] + y) as usize * w + at[0] as usize) * b;
-                &i.px[o..o + at[2] as usize * b]
-            };
-            let part: Vec<u8> = (0..at[3]).flat_map(|y| row(y).iter().copied()).collect();
-            cmd.patch_image(img, *at, &part);
+            cmd.patch_image(img, *at, &i.cut(s.size[0], s.bytes, *at));
         }
         if !todo.is_empty() {
             cmd.sampled(&[img]);

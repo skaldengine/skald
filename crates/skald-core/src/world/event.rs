@@ -63,6 +63,7 @@ pub enum AudioCmd {
     Music(Tune),
     Voice { file: std::path::PathBuf, pos: Option<Vec3>, vol: f32 },
     VoiceStop,
+    FilmStop { name: String, fade: f32 },
     Pass { shift: Vec3, ids: Vec<(u32, u32)> },
     Cut { loaded: bool },
     StopAll { fade: f32 },

@@ -1,0 +1,4 @@
+# A film with sound before the menu, which a key skips.
+# The film: python art/lab/video/film.py target/release/skald. Your own one: skald video intro.mp4
+[canvas]
+back = [0.02, 0.02, 0.05]

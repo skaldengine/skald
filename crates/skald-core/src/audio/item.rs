@@ -9,7 +9,7 @@ use skald_sound::{
     mixer::{ECHOES, Params, Tap},
     synth,
 };
-use std::sync::Arc;
+use std::sync::{Arc, atomic::AtomicU64};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Owner {
@@ -21,6 +21,7 @@ pub(super) enum Owner {
     Voice,
     Caller(usize),
     Body(u32),
+    Film(String),
 }
 #[derive(Clone, Debug)]
 pub(super) enum Clip {
@@ -74,6 +75,7 @@ pub(super) struct Item {
     pub followed: [f32; 2],
     pub loud: f32,
     pub turn: u32,
+    pub told: Option<Arc<AtomicU64>>,
 }
 impl Item {
     pub fn is_key(&self, key: &str) -> bool {
