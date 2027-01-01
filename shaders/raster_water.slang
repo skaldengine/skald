@@ -28,6 +28,8 @@ struct Push {
 };
 PASS(Push);
 
+static const float WATER_FAR = 1e4;
+
 #ifdef WEB
 [[vk::binding(0, 2)]] StructuredBuffer<Pool> POOLS;
 [[vk::binding(1, 2)]] StructuredBuffer<Bank> BANKS;
@@ -167,14 +169,14 @@ Seen seen_at(Scene f, int2 px, float2 uv) {
     s.n = float3(0, 1, 0);
     s.dist = s.foam = 0;
     float cosine = max(dot(s.d, -float3(f.view[2].xyz)), 1e-3), bed = front_at(px);
-    s.way = min(bed > 0 ? f.near / bed / cosine : 1e4, 1e4);
+    s.way = bed > 0 ? f.near / bed / cosine : SKY_FAR;
     if (s.wet) {
         s.dist = f.near / water_front(px) / cosine;
         s.n = oct_dec(face.xy);
         s.foam = face.z;
     }
     s.p = s.under ? f.cam : f.cam + s.d * s.dist;
-    s.way = s.under ? min(s.way, s.wet ? s.dist : 1e4) : max(s.way - s.dist, 0);
+    s.way = clamp(s.under ? min(s.way, s.wet ? s.dist : WATER_FAR) : s.way - s.dist, 0, WATER_FAR);
     s.down = s.under ? 1 : s.way * abs(s.d.y);
     return s;
 }

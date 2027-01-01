@@ -3,6 +3,7 @@ Needs slangc and a C++ compiler, no graphics card. What is computed stands in sc
 
 import argparse, sys
 
+from shader_far import far
 from shader_ghost import ghost
 from shader_hidden import hidden
 from shader_host import STEPS, numbers
@@ -46,10 +47,7 @@ SUNS = (
 )
 CRACKS = ("tar over a crack", "tar where the noise is flat", "tar over a crack far away")
 MISTS = [f"{shape}, soft = {soft}" for soft in (0.15, 0.35, 0.65) for shape in ("ellipsoid", "box", "cylinder", "cone")]
-ROOFS = (
-    "where the fine map ends",
-    "where the coarse map ends",
-)
+ROOFS = ("where the fine map ends", "where the coarse map ends")
 TRAILS = (
     "a tail light leaves its shadow",
     "clear glass leaves its shadow",
@@ -295,6 +293,6 @@ def roofs():
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
     faults = paint() + water() + turf() + trees() + leaves() + cards() + sun() + road()
-    faults += mirrors() + mist() + shelter() + roofs() + normals() + trail() + ghost() + veil() + hidden()
+    faults += mirrors() + mist() + shelter() + roofs() + normals() + trail() + ghost() + veil() + hidden() + far()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

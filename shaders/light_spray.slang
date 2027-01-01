@@ -132,7 +132,7 @@ Wet spray_vs(uint vi: SV_VertexID, uint who: SV_InstanceID) {
 Over spray_fs(Wet v) {
     Frame* f = pc.f;
     float r = length(v.uv), z = T2[pc.depth].Load(int3(v.pos.xy, 0)).x;
-    float room = (z <= 0 ? 1e4 : f->near / z) - v.w;
+    float room = (z <= 0 ? SKY_FAR : f->near / z) - v.w;
     if (r > 1 || room < 0) discard;
     float a = smoothstep(1, .25, r);
     if (v.seed < 0) {

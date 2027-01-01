@@ -118,7 +118,7 @@ The light has no steps: the sun fades where it really sets, clouds and high peak
 
 `[sky]` replaces these keys of `[env]`: `sun_angle`, `sun_height`, `sun_color`, `sun_strength`, `sun_size`, `moon`, `zenith`, `horizon`, `sky_image`, `sky_turn`, `clouds`, `aurora`. The others still apply: `exposure` is multiplied by the adaptation of the eye, and `sky` is the brightness of the sky and its light: more than 1 brightens the shade, less than 1 also dims sun and moon. `sun_disc` is the brightness of the disc of the sun alone: 0 takes it away and leaves the light, the moon stays. Lower `sky` to 0 where a tunnel leaves the daylight behind: the sun, the haze of the weather and the adaptation of the eye fade with it, so nothing jumps when the next scene has no sky at all.
 
-Distant things fade into the colour of the air in front of them. That needs no key and no fog.
+Distant things fade into the colour of the air in front of them. That needs no key and no fog. It grows with the distance up to 48 km, what lies farther away looks as if it were there.
 
 ### When the sun rises
 

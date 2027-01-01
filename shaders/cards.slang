@@ -113,7 +113,7 @@ float3 haze(Frame* f, float2 px, float3 p, float w, float3 c) {
     float dist = length(d);
     d /= dist;
     float2 uv = px * f->res_inv;
-    through_air(f, uv, d, dist, c);
+    through_air(f, uv, d, dist, false, c);
     fog_beyond(f, d, f->fog_far, dist, c);
     float4 fg = fog_within(f, pc.fog, uv, uint2(px), w);
     c = c * fg.a + fg.rgb;

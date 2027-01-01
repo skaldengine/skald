@@ -69,7 +69,7 @@ Over spray_fs(V v) {
     float r = length(v.uv);
     if (r > 1 || other_side(pc.b, v.pos.xy, v.w)) discard;
     float z = T2[pc.a].Load(int3(v.pos.xy, 0)).x;
-    float sd = z <= 0 ? 1e4 : f->near / z;
+    float sd = z <= 0 ? SKY_FAR : f->near / z;
     float a;
     if (v.k.x > .5) {
         float n = fbm3(float3(v.uv * 1.5 + v.k.y * 40, f->time * .35 + v.k.y * 9), 3);

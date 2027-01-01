@@ -13,7 +13,7 @@
 #include "water_under.slang"
 
 float3 haze(Frame* f, Spot s, float3 c) {
-    through_air(f, s.uv, s.d, s.dist, c);
+    through_air(f, s.uv, s.d, s.dist, false, c);
     fog_beyond(f, s.d, f->fog_far, s.dist, c);
     float4 fg = fog_within(f, pc.s->fog, s.uv, uint2(s.px), f->near / s.z);
     c = c * fg.a + fg.rgb;

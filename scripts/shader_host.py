@@ -43,7 +43,10 @@ def numbers(name, kinds):
         if run.returncode:
             sys.exit(f"{file.name} does not compile:\n{run.stdout}{run.stderr}")
         field = re.search(r"On_0\* (on_\d+);", made.read_text("utf8"))[1]
-        host = HOST.replace("SIZE", str(kinds * STEPS * 2)).replace("FIELD", field)
+        own = ROOT / f"scripts/numbers/{name}.cpp"
+        shown = (own.read_text("utf8"), "pictures(*(GlobalParams_0*)all.data());") if own.is_file() else ("", "")
+        host = HOST.replace("PICTURES", shown[0]).replace("SHOW", shown[1])
+        host = host.replace("SIZE", str(kinds * STEPS * 2)).replace("FIELD", field)
         host = host.replace("KINDS", str(kinds)).replace("STEPS", str(STEPS))
         (to / "main.cpp").write_text(host, "utf8")
         run = build(to / "main.cpp", to / "numbers.exe")
