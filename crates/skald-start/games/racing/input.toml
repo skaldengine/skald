@@ -7,12 +7,14 @@ label = { en = "Throttle", de = "Gas" }
 keys = ["KeyW", "ArrowUp"]
 pad = ["RightTrigger2"]
 hold = true
+analog = true               # triggers and pedals count from 0 to 1
 [[action]]
 name = "brake"
 label = { en = "Brake, reverse", de = "Bremse, zurück" }
 keys = ["KeyS", "ArrowDown"]
 pad = ["LeftTrigger2"]
 hold = true
+analog = true
 [[action]]
 name = "handbrake"
 label = { en = "Handbrake", de = "Handbremse" }

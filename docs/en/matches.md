@@ -319,7 +319,7 @@ What happens where:
 - Damage, deaths, points and zones come from the server. A hit mark appears after one trip there and back, blood and holes at once.
 - States that others put on you (`stun`, `root`, …) come from the server. Your own hold immediately.
 
-[Vehicles](weapons.md#vehicles) need the tag `match_ride` in the scene. The server drives them, so the steering answers after one trip there and back, and each machine makes the vehicle with `ride.new` itself.
+[Vehicles](weapons.md#vehicles) need the tag `match_ride` in the scene. The server drives them, so the steering answers after one trip there and back, with a [steering wheel](weapons.md#vehicles) too, and each machine makes the vehicle with `ride.new` itself.
 
 ### A waiting room
 

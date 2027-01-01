@@ -450,6 +450,8 @@ Karts on a small course, three laps against four drivers. The best lap stays sav
 | Handbrake | Space | A |
 | Camera, back on the road | C, R | Y, B |
 
+A [steering wheel](settings.md#steering-wheels) works too: the pedals are throttle and brake, button 1 is the handbrake. Nobody has tried it on a real one yet. Triggers and pedals count as far as they are pressed: `analog = true` in `input.toml`.
+
 | File | What is in it |
 |---|---|
 | `scripts/start.luau` | `LAPS`, `RIVALS`, `SKILLS`, driving aids, the results |

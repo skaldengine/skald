@@ -404,7 +404,7 @@ function tick(dt)
 end
 ```
 
-The value has to arrive as it is. Whoever smooths or bends it steers like a stick, with the helpers. `car.direct` tells which of the two it is.
+The value has to arrive as it is. Whoever smooths or bends it steers like a stick, with the helpers and without force. `car.direct` tells which of the two it is.
 
 The wheel in the hands turns as far as the one in the cockpit: 90 degrees here are 90 degrees there. `car.lock_turn` is the angle at which the front wheels are at full `lock`, to one side, half of `turns`. What happens at the ends depends on the device:
 
@@ -415,7 +415,7 @@ The wheel in the hands turns as far as the one in the cockpit: 90 degrees here a
 
 `car.wheel_turn = degrees` steers with an angle of your own. It is always one to one. After either of them `car.steer` reads how far the front wheels are asked to turn, −1 to 1.
 
-The engine sends the force to the wheel by itself, to the car that is steered with it. If a script steers several cars, the nearest to the camera gets it. With a [split screen](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/race.md#several-people), `car.wheel_player = 2` says whose car it is, 1 to 4.
+The engine sends the force to the wheel by itself, and only from the car that the person at this wheel steers in this moment: a script has to set `car.steer` to `input.steer`, or `car.wheel_turn` to `input.steer_degrees`, in every step. Whoever gets out, watches or hands the car to a driver feels nothing any more. Cars that a script or somebody else steers never pull at the wheel, neither on a split screen nor in a network game. If the same wheel steers several cars, the nearest to the camera counts. With a [split screen](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/race.md#several-people), `car.wheel_player = 2` says whose car it is, 1 to 4.
 
 What the hands feel comes from the physics of the front tyres:
 
@@ -495,7 +495,7 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `lock_turn` | Degrees of the steering wheel at full lock, to one side: 360 with `turns = 2` |
 | `direct` | true = the front wheels follow a steering wheel, without help |
 | `wheel_force` | What a steering wheel tells the hands: `torque`, `damper`, `shake`, `shake_hz` |
-| `wheel_player` | 1–4: whose steering wheel gets the force. nil = it is found |
+| `wheel_player` | 1–4: whose car it is on a split screen. It gives force only while the steering wheel steers this car. nil = it is found |
 | `abs_works`, `traction_works` | 0–1: how much the brake or the engine is held back right now, for the lamps on the dashboard |
 | `shifted` | true in the step in which it changed gear |
 | `turn` | How it is turned, `{ x, y, z, w }`. `thing:turn_to(x, y, z, w)` turns another thing the same way, for ghosts |

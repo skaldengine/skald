@@ -8,7 +8,7 @@ use super::{
     },
     lasting, net,
 };
-use crate::{input::Bits, net::Player};
+use crate::{cars::Rim, input::Bits, net::Player};
 use mlua::{FromLua, Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
 
 #[derive(Clone, Copy)]
@@ -160,12 +160,18 @@ impl UserData for PlayerU {
         });
     }
 }
-type Held = (Option<f32>, Option<[f32; 2]>);
-pub(in crate::script) fn steered(lua: &Lua) -> Option<Held> {
-    let n = lua.app_data_ref::<super::SharedNet>()?.clone();
-    let n = n.borrow();
-    let k = n.player_of(n.moving?)?;
-    Some(n.players[k].as_ref()?.now.held())
+pub(in crate::script) fn rims(lua: &Lua, car: u32, here: Option<Rim>) -> Vec<Rim> {
+    let n = lua.app_data_ref::<super::SharedNet>().map(|n| n.clone());
+    let n = n.as_ref().map(|n| n.borrow()).filter(|n| n.awake);
+    let Some(n) = n else { return here.into_iter().collect() };
+    let of = |k: usize| {
+        let (steer, turn) = n.players[k].as_ref()?.now.held();
+        Some(Rim { steer: steer?, turn, own: n.is_local(k) })
+    };
+    if let Some(k) = n.player_of(n.moving.unwrap_or(car)) {
+        return of(k).into_iter().collect();
+    }
+    here.filter(|_| !n.rules.roll()).into_iter().chain((0..n.players.len()).filter_map(of)).collect()
 }
 pub(in crate::script) struct InputOf(PlayerU);
 impl InputOf {

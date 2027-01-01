@@ -14,7 +14,7 @@ pub use heap::Heap;
 pub(super) use heap::Plain;
 #[cfg(feature = "debug")]
 pub(super) use player::InputOf;
-pub(super) use player::steered;
+pub(super) use player::rims;
 pub(super) use sim::fields as sim_fields;
 pub(super) use value::EntNet;
 

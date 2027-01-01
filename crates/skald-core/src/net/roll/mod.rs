@@ -187,7 +187,7 @@ impl Net {
         let (rate, delay) = (self.rules.desc.tick as f32, self.rules.desc.delay);
         let mut i = input.clone();
         if w.desk.seized {
-            (i.mv, i.look, i.down) = Default::default();
+            (i.mv, i.look, i.down, i.steer, i.steer_turn) = Default::default();
         }
         let press = press(&i, 1.0 / rate, &w.cam);
         let Some(r) = self.role.roll() else { return };

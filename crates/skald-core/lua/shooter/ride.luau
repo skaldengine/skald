@@ -139,7 +139,7 @@ function R.leave(s, secs)
     if s.e.alive then s.e:dismount(secs or 0.7, side) end
     if q.drives and shooter.decides then
         local car = r.car
-        car.throttle, car.brake, car.steer, car.handbrake, car.held = 0, 0, 0, 0, true
+        car.throttle, car.brake, car.clutch, car.steer, car.handbrake, car.held = 0, 0, 0, 0, 0, true
     end
     emit("ride", { s = s, ride = r, seat = s.place, on = false })
     if secs == 0 then vacate(s) end
@@ -170,14 +170,25 @@ function R.follow(s)
     end
 end
 
-local function pedals(r, c, dt)
+local function soften(r, c, dt)
     local car = r.car
     local calm = 1 / (1 + math.max(car.speed, 0) / 38)
     local more = math.abs(c.x) > math.abs(r.steer) and c.x * r.steer >= 0
     local k = dt * (if more then 1.4 + 3.2 * calm else 3.2 + 3.5 * calm)
     r.steer += clamp(c.x - r.steer, -k, k)
-    car.steer, car.throttle, car.brake = r.steer, clamp(c.y, 0, 1), clamp(-c.y, 0, 1)
-    car.handbrake = if c.jump then 1 else 0
+end
+local function pedals(r, c, dt)
+    local car, w = r.car, c.wheel
+    local gas, brake, hand = clamp(c.y, 0, 1), clamp(-c.y, 0, 1), if c.jump then 1 else 0
+    if w then
+        r.steer, r.clutch, car.clutch = w.steer, true, w.clutch or 0
+        gas, brake = math.max(gas, w.throttle or 0), math.max(brake, w.brake or 0)
+        hand = math.max(hand, w.handbrake or 0)
+    else
+        soften(r, c, dt)
+        if r.clutch then car.clutch, r.clutch = 0, nil end
+    end
+    car.steer, car.throttle, car.brake, car.handbrake = r.steer, gas, brake, hand
 end
 function R.step(s, c, dt)
     local st = s.s

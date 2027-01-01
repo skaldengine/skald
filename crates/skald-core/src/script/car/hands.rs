@@ -1,25 +1,29 @@
 use super::{
-    super::{access::attempt, error::bad, net::steered},
+    super::{R, access::with, error::bad, net},
     CarRef, change, info, see,
 };
-use crate::input::PLAYERS;
-use mlua::UserDataFields;
+use crate::{cars::Rim, input::PLAYERS};
+use mlua::{Lua, UserDataFields};
 use std::collections::BTreeMap;
 
+fn rims(lua: &Lua, car: u32) -> R<Vec<Rim>> {
+    let here = with(lua, |w| {
+        let steer = w.input.steer.filter(|_| !w.desk.seized)?;
+        Some(Rim { steer, turn: w.input.steer_turn, own: true })
+    })?;
+    Ok(net::rims(lua, car, here))
+}
 pub(super) fn fields<F: UserDataFields<CarRef>>(f: &mut F) {
     info(f, "steer", |v| v.car.pedals.steer);
     f.add_field_method_set("steer", |lua, t, x: f32| {
-        let held = steered(lua);
-        attempt(lua, |w| {
-            let own = (w.input.steer.filter(|_| !w.desk.seized), w.input.steer_turn);
-            let (wheel, turn) = held.unwrap_or(own);
-            let Some(v) = w.car_mut(t.0) else { return bad("the car no longer exists") };
-            v.steer(x, wheel, turn);
-            Ok(())
-        })
+        let rims = rims(lua, t.0)?;
+        change(lua, t, |v| v.steer(x, &rims))
     });
     info(f, "wheel_turn", |v| v.car.s.steer.to_degrees() * v.car.lock_turn() / v.make.desc.steering.lock);
-    f.add_field_method_set("wheel_turn", |lua, t, x: f32| change(lua, t, |v| v.hold_wheel(x)));
+    f.add_field_method_set("wheel_turn", |lua, t, x: f32| {
+        let rims = rims(lua, t.0)?;
+        change(lua, t, |v| v.hold_wheel(x, &rims))
+    });
     info(f, "lock_turn", |v| v.car.lock_turn());
     info(f, "direct", |v| v.car.pedals.direct);
     f.add_field_method_get("wheel_player", |lua, t| see(lua, t, |v| v.hands.player.map(|p| p + 1)));

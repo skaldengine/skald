@@ -37,7 +37,7 @@ Car.wheel_turn: number -- How far the steering wheel is turned, in degrees. Sett
 Car.lock_turn: number -- Degrees of the steering wheel at full lock, to one side
 Car.direct: boolean -- Do the front wheels follow a steering wheel, without help?
 Car.wheel_force: { [string]: number } -- What a steering wheel tells the hands: torque, damper, shake, shake_hz
-Car.wheel_player: number? -- Whose steering wheel gets the force, 1 to 4. nil = it is found
+Car.wheel_player: number? -- Whose car it is for the force of a steering wheel, 1 to 4. nil = it is found
 Car.abs_works: number -- How much the anti-lock brakes hold back right now, 0 to 1
 Car.traction_works: number -- How much the traction control holds back right now, 0 to 1
 Car.airborne: number -- Seconds since the last wheel left the ground

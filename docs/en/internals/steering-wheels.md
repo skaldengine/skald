@@ -61,6 +61,15 @@ Looking for devices can take a tenth of a second, so it happens in a thread of i
 
 `Rig::see` decides with the numbers in [the reference](../settings.md#what-a-script-sees). Only a pedal that *goes* down counts, not one that is held: otherwise the wheel would take over at the end of each key that steers. The force stops with the hand-over, otherwise it would turn the wheel and the wheel would take over by itself.
 
+## Whose force
+
+A force nobody expects can hurt, so `cars/hands.rs` gives it only from the car the person at this wheel steers:
+
+- **The value proves it.** A car counts as steered by this wheel when a script sets it to exactly what the wheel says, in two steps in a row. One step is not enough: the steering of a driver or a script that sweeps past the wheel meets it now and then. 0 and full lock do not count as a proof, any script sets those, but they keep what was proven before.
+- **There is no time that it lasts longer.** A step in which nobody set the value ends it. Until 0.3.21 the force stayed for half a second, and every car that any script steered got it as long as a wheel was in use: as the host of a game one could feel the car of somebody else. After the last order `steering/` needs up to 0.1 seconds to notice, because a picture may come without a step.
+- **With a network the player decides before the value does.** The figure of a player, and everything in `net.move`, only follows the wheel of that player, and only a player at this computer is asked for force. `rims` in `script/net/player.rs`. With `model = "rollback"` the wheel of this computer is no candidate at all: each computer would decide otherwise whether a car steers directly, and the worlds would part.
+- **A car that is smoothed gets no force.** It cannot be told from one that a script steers.
+
 ## Menus and calibrating
 
 - **`input.x` carries the wheel, menus must not.** A game that knows no wheel is steered through `input.x`, so the value stays there. Whatever chooses something asks `stick()` in `ui/focus.luau`, which takes the actions of the menu while a wheel steers.
@@ -73,4 +82,4 @@ Looking for devices can take a tenth of a second, so it happens in a thread of i
 
 ## Network
 
-`Press` of `skald-net` carries `steer` in 32,000 steps and the degrees in tenths. That raised the number of the protocol to 10. Without a wheel a step is as long as before, and 2 bits longer when a trigger moves. A script sets `car.steer` to the value of the wheel, and a car compares the two to know that it is steered directly. While the server repeats a step of a player, the wheel of that player counts, not its own: `steered` in `script/net/player.rs`.
+`Press` of `skald-net` carries `steer` in 32,000 steps and the degrees in tenths. That raised the number of the protocol to 10. Without a wheel a step is as long as before, and 2 bits longer when a trigger moves. A script sets `car.steer` to the value of the wheel, and a car compares the two to know that it is steered directly. While the server repeats a step of a player, the wheel of that player counts, not its own: `rims` in `script/net/player.rs`.
