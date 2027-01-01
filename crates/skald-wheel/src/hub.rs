@@ -78,7 +78,7 @@ struct Hand {
 }
 pub struct Wheels {
     shared: Arc<Mutex<Shared>>,
-    begun: Instant,
+    begun: Option<Instant>,
     thread: Option<JoinHandle<()>>,
     hand: Option<Mutex<Hand>>,
 }
@@ -119,11 +119,11 @@ impl Wheels {
             }
         };
         let thread = thread::Builder::new().name("wheels".into()).spawn(run).ok()?;
-        Some(Self { shared, begun, thread: Some(thread), hand: None })
+        Some(Self { shared, begun: Some(begun), thread: Some(thread), hand: None })
     }
     pub fn by_hand(fake: Fake) -> Self {
         let hand = Hand { work: Work::new(fake.clone()), fake, now: 0.0 };
-        Self { shared: Default::default(), begun: Instant::now(), thread: None, hand: Some(Mutex::new(hand)) }
+        Self { shared: Default::default(), begun: None, thread: None, hand: Some(Mutex::new(hand)) }
     }
     pub fn wait(&self, secs: f64) {
         let Some(hand) = &self.hand else { return };
@@ -147,7 +147,7 @@ impl Wheels {
         None
     }
     pub fn now(&self) -> f64 {
-        self.told().unwrap_or_else(|| self.begun.elapsed().as_secs_f64())
+        self.told().or_else(|| Some(self.begun?.elapsed().as_secs_f64())).unwrap_or(0.0)
     }
     pub fn told(&self) -> Option<f64> {
         self.hand.as_ref().map(|h| open(h).now)
