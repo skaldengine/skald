@@ -5,6 +5,7 @@ mod deeds;
 mod does;
 mod field;
 mod fields;
+mod free;
 mod grip;
 mod head;
 mod look;
@@ -58,6 +59,14 @@ pub const BUTTONS: &[Button] = &[
     Button::new("screens.copy", "Copy block").keys(&[(Context::Menus, "Ctrl+C")]),
     Button::new("screens.paste", "Paste block").keys(&[(Context::Menus, "Ctrl+V")]),
     Button::new("screens.rename", "Rename block …").keys(&[(Context::Menus, "F2")]),
+    Button::new("object.set", "Place block freely")
+        .id("screens.free")
+        .icon(icons::ARROWS_OUT_CARDINAL)
+        .fill(free::leave),
+    Button::new("object.set", "Put block back into its row")
+        .id("screens.back")
+        .icon(icons::ARROW_U_UP_LEFT)
+        .fill(free::back),
     Button::new("object.delete", "Delete block")
         .id("screens.delete")
         .icon(icons::TRASH)
@@ -97,6 +106,7 @@ pub struct Screens {
     shot: Shot,
     seen: Option<Arc<Screen>>,
     grip: Option<grip::Grip>,
+    hint: Option<String>,
 }
 impl Default for Screens {
     fn default() -> Self {
@@ -117,6 +127,7 @@ impl Default for Screens {
             shot: Shot::default(),
             seen: None,
             grip: None,
+            hint: None,
         }
     }
 }
@@ -150,7 +161,7 @@ impl crate::Editor {
         let s = &mut self.screens;
         if s.file != file {
             (s.file, s.pick, s.next, s.view) = (file.into(), None, None, View::default());
-            (s.seen, s.grip) = (None, None);
+            (s.seen, s.grip, s.hint) = (None, None, None);
             s.near.again();
         }
         self.show.push(PANEL.id.into());

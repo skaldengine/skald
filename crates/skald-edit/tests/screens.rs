@@ -193,6 +193,34 @@ fn blocks_are_put_into_a_new_one_where_the_first_of_them_stood() {
     assert_eq!(text(&p), STALL);
 }
 #[test]
+fn a_free_block_is_one_step_and_takes_its_place_along() {
+    let (_place, mut p) = open("screens_free");
+    let free = json!({ "anchor": "top left", "x": 40, "y": 30.5, "room": [120, 40] });
+    act(&mut p, "object.set", json!({ "what": "stall/buy", "with": free }));
+    let now = text(&p);
+    for part in ["anchor = \"top left\"", "y = 30.5", "room = [120, 40]", "# What it sells", "# The stall"] {
+        assert!(now.contains(part), "{part}\n{now}");
+    }
+    let none = json!({ "anchor": null, "x": null, "y": null, "room": null });
+    act(&mut p, "object.set", json!({ "what": "stall/buy", "with": none }));
+    assert_eq!(text(&p), STALL);
+    p.undo().unwrap();
+    assert_eq!(text(&p), now);
+    act(&mut p, "object.copy", json!({ "what": "stall/buy" }));
+    let of = |p: &Project, name: &str| {
+        let s = p.screen("screens/stall.toml").unwrap();
+        let b = &s.blocks[s.find(name).unwrap()];
+        ["anchor", "x", "y", "room"].map(|k| b.values.get(k).map(|v| v.to_string()).unwrap_or_default())
+    };
+    assert_eq!(of(&p, "stall/buy_2"), ["\"top left\"", "64", "54.5", ""]);
+    p.undo().unwrap();
+    act(&mut p, "object.group", json!({ "what": "stall/buy", "name": "box" }));
+    assert_eq!(of(&p, "stall/box"), ["\"top left\"", "40", "30.5", "[120, 40]"]);
+    assert_eq!(of(&p, "stall/box/buy"), ["", "", "", ""]);
+    (0..2).for_each(|_| assert!(p.undo().is_some()));
+    assert_eq!(text(&p), STALL);
+}
+#[test]
 fn an_entry_of_a_list_is_changed_by_its_number() {
     let (_place, mut p) = open("screens_entries");
     let list = json!({ "with": { "kind": "list", "each": "goods" }, "parent": "stall", "name": "all" });

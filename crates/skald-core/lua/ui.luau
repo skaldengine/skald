@@ -174,9 +174,11 @@ function U.draw(n, o)
     x, y = (o.x or 0) + x, (o.y or 0) + y
     n._layer = o.layer or "draw"
     if K == 1 then
+        L.sight = { 0, 0, 1 }
         F.origin(0, 0, 1)
         paint(n, x, y, w, h, n._layer, n.color)
     else
+        L.sight = { x, y, K }
         F.origin(x, y, K)
         ui:push({ x = x, y = y, scale = K })
         paint(n, 0, 0, w, h, n._layer, n.color)

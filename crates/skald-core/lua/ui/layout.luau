@@ -23,6 +23,20 @@ local function size_of(style)
     return sizes[style]
 end
 
+L.sight = { 0, 0, 1 }
+local function flow(n)
+    local list = nil
+    for i, c in ipairs(n) do
+        if c.anchor then
+            list = list or table.move(n, 1, i - 1, 1, {})
+            if c.room then table.insert(list, { kind = "space", w = c.room[1], h = c.room[2], late = grows(c.w) }) end
+        elseif list then
+            table.insert(list, c)
+        end
+    end
+    return list
+end
+
 local measure
 
 local function label(n, room)
@@ -73,19 +87,30 @@ function measure(n, room)
     local gap = n.gap or 0
     local inner = (own or math.min(room, n.max_w or room)) - l - r
     local w, h = 0, 0
-    if n.kind == "row" then
-        local free, parts, count = inner, 0, 0
+    n._flow = flow(n)
+    local list = n._flow or n
+    if n._flow then
         for _, c in ipairs(n) do
+            if c.anchor then
+                local takes = c.room and (n.kind == "row" or n.kind == "grid" or grows(c.w))
+                measure(c, if takes then c.room[1] + 0.1 else inner)
+            end
+        end
+    end
+    if n.kind == "row" then
+        local free, parts, count, late = inner, 0, 0, 0
+        for _, c in ipairs(list) do
             count += 1
             if grows(c.w) then
                 parts += weight(c.w)
             else
                 measure(c, free)
-                free -= c._w
+                if c.late then late += c._w else free -= c._w end
             end
             if count > 1 then free -= gap end
         end
-        for _, c in ipairs(n) do
+        free -= late
+        for _, c in ipairs(list) do
             if grows(c.w) then
                 measure(c, math.max(free, 0) * weight(c.w) / parts)
                 c._share = c._w
@@ -98,7 +123,7 @@ function measure(n, room)
         local cols = n.cols or 2
         local cell = (inner - gap * (cols - 1)) / cols
         n._rows = {}
-        for i, c in ipairs(n) do
+        for i, c in ipairs(list) do
             measure(c, cell)
             local k = math.ceil(i / cols)
             n._rows[k] = math.max(n._rows[k] or 0, c._h)
@@ -108,7 +133,7 @@ function measure(n, room)
             h += y + (if k > 1 then gap else 0)
         end
     else
-        for i, c in ipairs(n) do
+        for i, c in ipairs(list) do
             measure(c, inner)
             w = math.max(w, c._w)
             if n.kind == "stack" then
@@ -129,19 +154,13 @@ L.measure = measure
 local SHIFT = { start = 0, center = 0.5, ["end"] = 1 }
 local function shift(a, room) return (SHIFT[a or "start"] or 0) * room end
 
-function L.place(n, x, y, w, h, f)
-    local l, t, r, b = edges(n.pad)
-    local flip = ui.rtl and not n.ltr
-    if flip then
-        l, r = r, l
-    end
-    x, y, w, h = x + l, y + t, w - l - r, h - t - b
-    local gap, count = n.gap or 0, #n
+local function spread(n, list, flip, x, y, w, h, f)
+    local gap, count = n.gap or 0, #list
     if n.kind == "row" or n.kind == "column" or n.kind == "scroll" then
         local row = n.kind == "row"
         local along = if row then w else h
         local used, parts = gap * math.max(count - 1, 0), 0
-        for _, c in ipairs(n) do
+        for _, c in ipairs(list) do
             local v = if row then c.w else c.h
             if grows(v) then parts += weight(v) else used += if row then c._w else c._h end
         end
@@ -154,7 +173,7 @@ function L.place(n, x, y, w, h, f)
                 at = shift(n.justify, free)
             end
         end
-        for _, c in ipairs(n) do
+        for _, c in ipairs(list) do
             local v = if row then c.w else c.h
             local size = if grows(v) then free * weight(v) / parts elseif row then c._w else c._h
             if row then
@@ -173,7 +192,7 @@ function L.place(n, x, y, w, h, f)
         local cy = y
         for k, high in n._rows do
             for i = 1, cols do
-                local c = n[(k - 1) * cols + i]
+                local c = list[(k - 1) * cols + i]
                 if not c then break end
                 local col = if flip then cols - i else i - 1
                 local cw = if type(c.w) == "number" then c._w else cell
@@ -182,7 +201,7 @@ function L.place(n, x, y, w, h, f)
             cy += high + gap
         end
     else
-        for _, c in ipairs(n) do
+        for _, c in ipairs(list) do
             local cw = if grows(c.w) then w else c._w
             local ch = if grows(c.h) then h else c._h
             local cx = if c.left then (if flip then w - c.left - cw else c.left) else shift(c.at or n.align, w - cw)
@@ -191,17 +210,49 @@ function L.place(n, x, y, w, h, f)
     end
 end
 
-function L.anchor(name, w, h, margin)
+function L.anchor(name, w, h, margin, ltr)
     name = name or "center"
     local m = margin or 0
     local has = function(s) return string.find(name, s, 1, true) ~= nil end
     local left, right = has("left"), has("right")
-    if ui.rtl then
+    if ui.rtl and not ltr then
         left, right = right, left
     end
     local x = if left then m elseif right then ui.width - w - m else (ui.width - w) / 2
     local y = if has("top") then m elseif has("bottom") then 1080 - h - m else (1080 - h) / 2
     return x, y
+end
+
+local function away(n, c, w, h)
+    local room, cell = c.room or { w, h }, c.room and n.kind == "grid"
+    local wide, high = n.align == "stretch" and n.kind ~= "stack", n.align == "stretch" and n.kind == "row"
+    wide = wide and not high
+    local cw = if grows(c.w) or not c.w and (cell or wide) then room[1]
+        elseif c.w or n.kind == "row" or n.kind == "stack" then c._w
+        else math.min(c._w, w)
+    local ch = if grows(c.h) or not c.h and (cell or high) then room[2] else c._h
+    local from_x, from_y, k = table.unpack(L.sight)
+    local x, y = L.anchor(c.anchor, cw * k, ch * k, 0, c.ltr)
+    local dx = if ui.rtl and not c.ltr then -(c.x or 0) else c.x or 0
+    return (x - from_x) / k + dx, (y - from_y) / k + (c.y or 0), cw, ch
+end
+function L.place(n, x, y, w, h, f)
+    local l, t, r, b = edges(n.pad)
+    local flip = ui.rtl and not n.ltr
+    if flip then
+        l, r = r, l
+    end
+    x, y, w, h = x + l, y + t, w - l - r, h - t - b
+    if not n._flow then return spread(n, n, flip, x, y, w, h, f) end
+    local spots = {}
+    spread(n, n._flow, flip, x, y, w, h, function(c, ...) spots[c] = { ... } end)
+    for _, c in ipairs(n) do
+        if c.anchor then
+            f(c, away(n, c, w, h))
+        else
+            f(c, table.unpack(spots[c]))
+        end
+    end
 end
 
 return L

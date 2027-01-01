@@ -18,6 +18,7 @@ pub struct Placed {
     pub disabled: bool,
     pub can_choose: bool,
     pub chosen: bool,
+    pub free: bool,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Wrong {
@@ -86,7 +87,10 @@ impl Frame {
             if b.clip.is_none() {
                 add(Wrong::Outside, beyond(rect, whole));
             }
-            let parent = b.up.map(|up| &self.blocks[up]).filter(|p| !["scroll", "stack"].contains(&p.kind.as_str()));
+            let parent =
+                b.up.filter(|_| !b.free)
+                    .map(|up| &self.blocks[up])
+                    .filter(|p| !["scroll", "stack"].contains(&p.kind.as_str()));
             if let Some(around) = parent.and_then(|p| p.rect) {
                 add(Wrong::Sticks, beyond(rect, around));
             }
