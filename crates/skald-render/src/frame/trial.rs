@@ -35,7 +35,7 @@ pub const TRACKS_MARKS: u64 = 1 << 32;
 pub const GEOMETRY_ORDER: u64 = 1 << 37;
 pub const LIGHT_LEAVES: u64 = 1 << 39;
 pub const GLASS_PLAIN: u64 = 1 << 42;
-pub const SAVINGS: [Saving; 33] = [
+pub const SAVINGS: [Saving; 32] = [
     saving(
         DENOISE_GROUP.trailing_zeros(),
         "denoise_group",
@@ -45,7 +45,6 @@ pub const SAVINGS: [Saving; 33] = [
     saving(12, "denoise_sun", "how much sunlight varies nearby comes from four filtered looks instead of nine"),
     saving(13, "upscale_group", "a tile of 8 x 8 pixels reads the small picture once and shares it"),
     saving(8, "light_dark", "no ray looks for the sun at night or under a closed cover of clouds"),
-    saving(9, "light_sure", "where sun or shadow has been even, every second pixel keeps it for a frame"),
     saving(
         LIGHT_LEAVES.trailing_zeros(),
         "light_leaves",

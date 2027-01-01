@@ -3,6 +3,7 @@
 #include "math.slang"
 #include "mirrored.slang"
 #include "noise.slang"
+#include "sun_memory.slang"
 #include "view.slang"
 
 groupshared uint4 LIGHT[TILE * TILE];
@@ -163,8 +164,7 @@ void temporal(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint3 at: S
         float nsp = min(n, lerp(9, 30, smoothstep(.1, .6, mt.x)));
         nsp = min(lerp(nsp, min(nsp, 3), gone), still);
         s = lerp(hs.rgb, s, 1 / (nsp + 1));
-        hu.x = clamp(hu.x, um - us * 1.1 - .03, um + us * 1.1 + .03);
-        su = lerp(hu.x, su, max(1 / (n + 1), .07));
+        su = sun_kept(hu.x, su, um, us, n);
     }
     float vr = max(mo.y - sq(mo.x), 0);
     if (n < 5) vr = max(vr, dv) * (6 - n);

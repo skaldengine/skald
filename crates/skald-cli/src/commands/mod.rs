@@ -37,7 +37,7 @@ mod view;
 
 pub use args::{Arg, Args, Kind};
 pub use help::help;
-pub use perf::measures;
+pub use perf::{measures, savings};
 pub use set::parse;
 
 use crate::{dev::Dev, session::Session, unseen};

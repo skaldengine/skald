@@ -2,7 +2,6 @@
 #define NO_CLEAR
 #endif
 #include "rt_parts.slang"
-#include "rt_sure.slang"
 
 groupshared float4 G_AT[64];
 groupshared float4 G_SUN[64];
@@ -58,11 +57,8 @@ void lighting_sparse(uint3 id: SV_DispatchThreadID, uint3 group: SV_GroupID, uin
 #endif
     if (k < 64 / every.x) {
         uint2 q = slot(k, every.x, f->number);
-        if (all(float2(base + q) < f->res) && lit_at(f, base + q, g)) {
-            float sun;
-            if (every.x > 1 || !sun_sure(f, g, base + q, sun)) sun = sun_ray(f, g, base + q);
-            G_SUN[q.y * 8 + q.x] = float4(sun, 0, 0, 1);
-        }
+        if (all(float2(base + q) < f->res) && lit_at(f, base + q, g))
+            G_SUN[q.y * 8 + q.x] = float4(sun_ray(f, g, base + q), 0, 0, 1);
     }
     if (every.y > 0 && k < 64 / every.y) {
         uint2 q = slot(k, every.y, f->number), px = base + q;

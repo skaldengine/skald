@@ -2,7 +2,6 @@
 #define NO_CLEAR
 #endif
 #include "rt_parts.slang"
-#include "rt_sure.slang"
 
 #ifndef WITH_CLEAR
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -20,8 +19,7 @@ void light_at(uint3 id) {
     }
     uint r = seed_of(id.xy, f->number, 0);
     if (write_flesh(f, s, id.xy, r)) return;
-    float sun;
-    if (!sun_sure(f, s, id.xy, sun)) sun = sun_ray(f, s, id.xy);
+    float sun = sun_ray(f, s, id.xy);
     float3 diff = 0, spec = 0;
     float hd = 0;
     lamp_ray(f, s, id.xy, pc.quality > 0, r, diff, spec);

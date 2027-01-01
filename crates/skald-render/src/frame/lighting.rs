@@ -90,7 +90,6 @@ impl Lighting {
             &g.normal[old],
             last_hdr,
             was,
-            &g.hist[old][2],
             fog,
         ];
         let [now, last] = [g.pool[0].addr, g.pool[1].addr];
@@ -131,8 +130,8 @@ impl Lighting {
                 q.gi as u32,
                 plain,
                 t.motion.tex,
-                g.hist[old][2].tex,
                 CLUSTERS,
+                0,
                 0,
             ];
             let p = Push { f: x.f, pools: [now, last], visible, v };

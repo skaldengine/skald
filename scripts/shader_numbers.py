@@ -3,6 +3,7 @@ Needs slangc and a C++ compiler, no graphics card. What is computed stands in sc
 
 import argparse, sys
 
+from shader_ghost import ghost
 from shader_host import STEPS, numbers
 from shader_mirrors import mirrors
 from shader_normals import normals
@@ -293,6 +294,6 @@ def roofs():
 if __name__ == "__main__":
     argparse.ArgumentParser(description=__doc__).parse_args()
     faults = paint() + water() + turf() + trees() + leaves() + cards() + sun() + road()
-    faults += mirrors() + mist() + shelter() + roofs() + normals() + trail() + veil()
+    faults += mirrors() + mist() + shelter() + roofs() + normals() + trail() + ghost() + veil()
     print("\n".join(faults) or "All numbers of the shaders are right")
     sys.exit(bool(faults))

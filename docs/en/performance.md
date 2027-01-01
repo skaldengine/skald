@@ -128,6 +128,7 @@ skald perf savings                      # what each shortcut of the renderer is 
 skald perf savings --of denoise         # only those whose names start like this
 skald perf --without glass_half,fog_rest
 skald look --without all                # the picture without any of them
+skald film --to 5 --without all         # the same in motion
 ```
 
 The renderer leaves out work where nobody should notice it. `cinematic` quality and reference pictures do without these shortcuts and without those for [glass](transparency.md#shortcuts).
@@ -135,7 +136,6 @@ The renderer leaves out work where nobody should notice it. `cinematic` quality 
 | Name | What it does | What may look different |
 |---|---|---|
 | `light_dark` | No ray looks for the sun at night, or where clouds let less than 0.4 percent of it through | Nothing |
-| `light_sure` | Where the last frame was evenly lit or evenly dark, only every second pixel asks for the sun, in a chequered pattern that swaps with every frame | A shadow that moves into an even area reaches half of its pixels one frame later |
 | `light_leaves` | A leaf or a blade whose card is smaller than about seven pixels, and at least 14 m away, stops a ray with its whole card. Nothing reads its texture | Shadows of leaves far away are a little too dark |
 | `denoise_group` | A tile of 8 × 8 pixels reads its surroundings once and shares them | Nothing |
 | `denoise_past` | The light of the last frame comes from one filtered look where all four neighbours belong to the same surface | Nothing but rounding |

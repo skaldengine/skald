@@ -37,9 +37,9 @@ impl FarMirror {
                 1,
                 0,
                 t.motion.tex,
-                0,
                 CLUSTERS,
                 was.tex,
+                0,
             ];
             let p = Push { f: x.f, pools: [0; 2], visible, v };
             cmd.dispatch_px(x.pl.get(self.pipe), &p, t.res[0], t.res[1]);

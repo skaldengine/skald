@@ -395,6 +395,7 @@ Renders a film without a window. The engine calculates every step of 1/60 s from
 | `--debug N` | 0 | [Debug view](#views) |
 | `--crf` | 14 | Quality of the video, smaller is better |
 | `--bot NAME` | – | This bot from `bots/` plays while the film is rendered |
+| `--without LIST` | – | Without these [shortcuts](performance.md#shortcuts) of the renderer, or without `all`. Some mistakes only show in motion, where `look --without` cannot find them |
 | `--eval LUAU` | – | Run code before the first frame. May be repeated. |
 | `--output` | `stereo` | Sound for `stereo`, `headphones`, `5.1` or `7.1` |
 | `--mute` | – | Film without sound |

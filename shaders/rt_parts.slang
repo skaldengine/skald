@@ -22,7 +22,7 @@ struct Push {
     uint2* visible;
     uint depth, normal, material, albedo, vis, prev_hdr, prev_depth, out_diff, out_spec, out_sun, quality;
     uint plain;
-    uint motion, hist_sun, clusters, prev_normal;
+    uint motion, clusters, prev_normal;
 };
 [[vk::push_constant]] Push pc;
 

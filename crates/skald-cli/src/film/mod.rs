@@ -1,6 +1,9 @@
 mod video;
 
-use crate::engine::{Engine, Eye, Img, idle};
+use crate::{
+    commands::savings,
+    engine::{Engine, Eye, Img, idle},
+};
 use anyhow::{Result, ensure};
 use skald_core::audio::{Audio, Speakers};
 use skald_core::files::Workspace;
@@ -33,6 +36,12 @@ pub struct Film {
     quality: String,
     #[arg(long, value_name = "KEY=VALUE", help = "Any option of the settings, for example picture.motion_blur=50")]
     set: Vec<String>,
+    #[arg(
+        long,
+        value_delimiter = ',',
+        help = "Without these shortcuts of the renderer, names from 'perf savings', or all"
+    )]
+    without: Vec<String>,
     #[arg(long, help = "Luau to run before the first frame. May be repeated")]
     eval: Vec<String>,
     #[arg(long, help = "Let a bot from bots/ play while the film is rendered")]
@@ -64,12 +73,14 @@ impl Target {
 }
 
 pub fn run(root: &Workspace, game: &str, validate: bool, s: &Film) -> Result<()> {
+    let off = savings::bits(&s.without)?;
     let start = s.bot.as_ref().and_then(|b| crate::tools::bot_scene(root, game, b));
     let mut e = Engine::headless(root, game, s.scene.as_deref().or(start.as_deref()), s.size, validate)?;
     ensure!((1..=60).contains(&s.fps) && 60 % s.fps == 0, "--fps {} does not work: 60 must be divisible by it", s.fps);
     ensure!(s.to > s.from, "--to must be later than --from");
     e.wear(&s.quality, &s.set)?;
     (e.r.quality.scale, e.r.quality.lod) = (s.scale, s.lod);
+    e.r.tests |= off;
     if let Some(b) = &s.bot {
         e.game.set_bot(&e.a, Some(b))?;
     }
