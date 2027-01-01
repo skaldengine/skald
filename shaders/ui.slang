@@ -1,6 +1,7 @@
 #include "common.slang"
 #include "math.slang"
 #include "ui_shapes.slang"
+#include "ui_ring.slang"
 #ifdef OWN
 #include "own_ui.slang"
 #endif
@@ -100,10 +101,10 @@ float4 fs(V v): SV_Target {
     float t = v.q.x / max(i.rect.z, 1);
     float4 c = lerp(i.color, i.color2, i.kind == 2 ? saturate(v.q.y / max(i.rect.w, 1)) : saturate(t));
     if (i.kind == 3) {
-        float r = length(v.q - h) / h.x;
+        float r = length(v.q - h), e = ring_edge(h.x, i.soft, pixel(v.q));
         float ang = atan2(v.q.x - h.x, h.y - v.q.y) / (2 * PI);
         ang = frac(ang + 1);
-        a = smoothstep(1, .96, r) * smoothstep(i.radius / h.x - .04, i.radius / h.x, r) * (ang <= i.param ? 1 : 0);
+        a = smoothstep(h.x, h.x - e, r) * smoothstep(i.radius - e, i.radius, r) * (ang <= i.param ? 1 : 0);
     }
     a *= c.a * framed(v, i.frame);
     return float4(c.rgb * a, a);

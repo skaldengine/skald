@@ -117,7 +117,7 @@ fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
         with(lua, |w| w.ui.frame([x, y, wide, high], th, c.0, r.unwrap_or(0.0)))
     });
     m.add_method("backdrop", |lua, _, k: f32| with(lua, |w| w.desk.backdrop = k.clamp(0.0, 1.0)));
-    m.add_method("ring", |lua, _, (x, y, r, th, fill, c): (f32, f32, f32, f32, f32, Ink)| {
-        with(lua, |w| w.ui.ring(x, y, r, th, fill, c.0))
+    m.add_method("ring", |lua, _, (x, y, r, th, fill, c, soft): (f32, f32, f32, f32, f32, Ink, Option<f32>)| {
+        with(lua, |w| w.ui.ring(x, y, r, th, fill, c.0, soft.unwrap_or(0.0)))
     });
 }

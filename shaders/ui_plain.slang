@@ -1,5 +1,6 @@
 #include "common.slang"
 #include "math.slang"
+#include "ui_ring.slang"
 
 struct Corner {
     float4 pos;
@@ -70,10 +71,10 @@ float4 fs_plain(V v): SV_Target {
 [shader("fragment")]
 float4 fs_ring(V v): SV_Target {
     float2 h = v.shape.xy * .5, p = v.place.xy - h;
-    float r = length(p) / h.x, inner = v.shape.z / h.x;
+    float r = length(p), inner = v.shape.z, e = ring_edge(h.x, v.shape.w, max(v.scale.x, 1e-4));
     float turn = frac(atan2(p.x, -p.y) / (2 * PI) + 1);
     float4 c = lerp(v.color, v.color2, saturate(v.place.z));
-    c.a *= smoothstep(1, .96, r) * smoothstep(inner - .04, inner, r) * (turn <= v.more.x ? 1 : 0);
+    c.a *= smoothstep(h.x, h.x - e, r) * smoothstep(inner - e, inner, r) * (turn <= v.more.x ? 1 : 0);
     return clipped(v, float4(c.rgb * c.a, c.a));
 }
 

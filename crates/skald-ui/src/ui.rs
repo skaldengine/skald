@@ -153,10 +153,10 @@ impl Ui {
         let i = self.item(r, color, 8);
         (i.edge, i.own, i.sheet) = (k, own, sheet);
     }
-    pub fn ring(&mut self, x: f32, y: f32, r: f32, thick: f32, fill: f32, color: [f32; 4]) {
+    pub fn ring(&mut self, x: f32, y: f32, r: f32, thick: f32, fill: f32, color: [f32; 4], soft: f32) {
         let k = self.k;
         let i = self.item([x - r, y - r, r * 2.0, r * 2.0], color, 3);
-        (i.radius, i.param) = ((r - thick) * k, fill);
+        (i.radius, i.param, i.soft) = ((r - thick) * k, fill, soft * k);
     }
     pub fn line(&mut self, a: [f32; 2], b: [f32; 2], thick: f32, color: [f32; 4]) {
         self.stroke(a, b, thick, color, color, 0.0);

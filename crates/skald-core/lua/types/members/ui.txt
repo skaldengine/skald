@@ -13,7 +13,7 @@ Ui.rect(x: number, y: number, w: number, h: number, color: Color, radius: number
 Ui.box(x: number, y: number, w: number, h: number, options: { [string]: any }?): () -- A box with edge and round corners: { fill, radius, edge, line, soft }
 Ui.gradient(x: number, y: number, w: number, h: number, a: Color, b: Color, down: boolean?): () -- A rectangle that goes from one color to another, from top to bottom
 Ui.frame(x: number, y: number, w: number, h: number, thickness: number, color: Color, radius: number?): () -- The outline of a rectangle
-Ui.ring(x: number, y: number, radius: number, thickness: number, fill: number, color: Color): () -- A ring that is filled by this share, 0 to 1
+Ui.ring(x: number, y: number, radius: number, thickness: number, fill: number, color: Color, soft: number?): () -- A ring that is filled by this share, 0 to 1. soft: how wide its edges fade
 Ui.line(x: number, y: number, x2: number, y2: number, thickness: number, color: Color, color2: Color?, soft: number?): () -- A line with round ends
 Ui.lines(points: { vector }, thickness: number, color: Color, options: { [string]: any }?): () -- Many lines in one call: { x, y, scale, closed, pairs, first, last, soft }
 Ui.image(name: string, x: number, y: number, w: number, h: number, options: { [string]: any }?): () -- A picture from ui/: { color, radius, slice, uv }
