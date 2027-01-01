@@ -1,6 +1,7 @@
 mod engine;
 mod layout;
 mod list;
+mod load;
 
 use crate::{AXES, Bus, Force, Found, Raw};
 use engine::Engine;
@@ -36,10 +37,11 @@ fn window() -> Option<HWND> {
 impl Direct {
     pub fn open() -> Option<Self> {
         let mut at: *mut c_void = std::ptr::null_mut();
+        let create = load::create()?;
         let made = unsafe {
             let program = GetModuleHandleW(None).ok()?;
             let version = hid::DIRECTINPUT_VERSION;
-            hid::DirectInput8Create(program.into(), version, &hid::IDirectInput8W::IID, &mut at, None)
+            create(program.into(), version, &hid::IDirectInput8W::IID, &mut at, std::ptr::null_mut()).ok()
         };
         if let Err(e) = made {
             log::warn!("Steering wheels are not read, because DirectInput does not start: {e}");

@@ -14,6 +14,7 @@ Written without a device. Everything about hardware below was read from sources 
 
 So DirectInput reads wheels, and gilrs keeps the gamepads, unchanged. The crate `windows` was part of the program before, through gilrs and cpal.
 
+- **`dinput8.dll` is loaded while running**, from the folder of Windows, once and for good. Skald starts without it and then reads no wheels. Never call `hid::DirectInput8Create`, that makes the whole program need the file, and `scripts/imports.py` refuses to pack it.
 - **Nothing is read twice.** What DirectInput has taken, `Pads` leaves out by maker and model. That is known as soon as it was read for the first time.
 - **A gamepad is never taken.** `claim` refuses what calls itself a gamepad, by kind, by usage or by name, unless maker and model are in the list of wheels. Joysticks are left alone as well. `kind.rs`
 - The list of wheels is the one of SDL.
