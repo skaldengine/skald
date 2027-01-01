@@ -194,6 +194,7 @@ The renderer leaves out work where nobody should notice it. `cinematic` quality 
 | `cloud_near` | No look for clouds in front of ground that is nearer than any cloud or fog bank can be | Nothing |
 | `clouds_none` | While the [weather](weather.md#states) has no `clouds`, no `cirrus` and no `bank`, the passes `clouds` and `cloud maps` are left out. With a `bank` alone only the shadow of the clouds is | Nothing |
 | `composite_lamps` | A look checks the ball around a glowing lamp before its exact shape | Nothing |
+| `geometry_hidden` | The test for hidden clusters reads the depth one or two levels finer, with as many looks. Helps dense models whose inside nobody sees | Nothing |
 | `materials_slim` | Beyond the [`far`](materials.md#layers-that-end-at-a-distance) of its last layer a surface takes the small step. One with a [shader of the game](shaders.md) takes the large step only where its material has layers, paint and the like, or where a decal or contact with the ground is | Nothing |
 | `water_unseen` | No waves and no water surface while no water lies in the view or something hides it, and only those stretches of a river that can be seen. Water that [rises and runs](scene-format.md#water-that-rises-and-runs) is always drawn | Nothing |
 

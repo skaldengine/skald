@@ -37,7 +37,7 @@ pub const GEOMETRY_ORDER: u64 = 1 << 37;
 pub const MATERIALS_OWN: u64 = 1 << 38;
 pub const LIGHT_LEAVES: u64 = 1 << 39;
 pub const GLASS_PLAIN: u64 = 1 << 42;
-pub const SAVINGS: [Saving; 33] = [
+pub const SAVINGS: [Saving; 34] = [
     saving(
         DENOISE_GROUP.trailing_zeros(),
         "denoise_group",
@@ -92,6 +92,11 @@ pub const SAVINGS: [Saving; 33] = [
         GEOMETRY_ORDER.trailing_zeros(),
         "geometry_order",
         "leaves are drawn from near to far, so hidden ones are not cut out",
+    ),
+    saving(
+        44,
+        "geometry_hidden",
+        "the test for hidden clusters reads the depth one or two levels finer with as many looks",
     ),
     saving(20, "glass_half", "every second pixel of glass asks its neighbours where they agree"),
     saving(43, "glass_few", "glass_half waits until glass covers 2048 tiles of 8 x 8 pixels, below that it costs time"),

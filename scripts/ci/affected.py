@@ -8,6 +8,7 @@ SHADERS = (
     "shaders/",
     "scripts/check_shaders.sh",
     "scripts/compare_shaders.py",
+    "scripts/shader_hidden.py",
     "scripts/shader_mirrors.py",
     "scripts/shader_numbers.py",
     "scripts/numbers/",

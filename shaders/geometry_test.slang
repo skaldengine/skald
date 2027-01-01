@@ -47,3 +47,18 @@ bool occluded(float3 c, float r, bool prev) {
 bool was_hidden(InstanceView i, float4 s, float r) {
     return here().reset == 0 && !given(i.skinned) && occluded(xform(i.p0, i.p1, i.p2, s.xyz), r, true);
 }
+bool cluster_hidden(float3 c, float r, bool prev) {
+#ifndef RASTER
+    if (saves(pc.f, T_GEOMETRY_HIDDEN)) {
+        float4x4 vp = prev ? here().vp_prev : here().vp_clean;
+        if (length(c - (prev ? here().cam_prev : here().cam)) <= r * 1.05 + here().near) return false;
+        float2 scale = float2(length(float3(vp[0].xyz)), length(float3(vp[1].xyz)));
+        Pyramid p;
+        return ball_behind(p, mul(vp, float4(c, 1)), r, scale, here().near, pyramid_size(), pyramid_mips());
+    }
+#endif
+    return occluded(c, r, prev);
+}
+bool cluster_was_hidden(InstanceView i, float4 s, float r) {
+    return here().reset == 0 && !given(i.skinned) && cluster_hidden(xform(i.p0, i.p1, i.p2, s.xyz), r, true);
+}
