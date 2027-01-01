@@ -26,6 +26,7 @@ pub(super) fn keep(d: &mut Desk, l: &Learned, name: String) {
     if let Some(range) = range {
         put(s, RANGE, Val::Num(range as f64));
     }
+    d.missed = l.goal == Goal::Quarter && range.is_none();
     if matches!(l.goal, Goal::Left | Goal::Right) && s.tune().invert {
         put(s, INVERT, Val::Bool(false));
     }
@@ -69,5 +70,16 @@ mod tests {
         d.settings.saved.values.insert(RANGE.into(), Val::Num(270.0));
         measure(&mut d, Goal::Quarter, 0.5, 0.6);
         assert_eq!(d.settings.tune().range, 900.0);
+    }
+    #[test]
+    fn a_quarter_to_the_left_or_far_too_little_is_told_and_changes_nothing() {
+        let mut d = desk();
+        d.settings.set(RANGE, Val::Num(540.0)).unwrap();
+        for (to, missed, range) in [(0.4, true, 540.0), (0.53, true, 540.0), (0.6, false, 900.0), (0.3, true, 900.0)] {
+            measure(&mut d, Goal::Quarter, 0.5, to);
+            assert_eq!((d.missed, d.settings.tune().range), (missed, range), "{to}");
+        }
+        measure(&mut d, Goal::Left, 0.5, 0.0);
+        assert!(!d.missed);
     }
 }

@@ -1,6 +1,10 @@
 mod support;
 
-use skald_core::{assets::Assets, input::Input, script::Game};
+use skald_core::{
+    assets::Assets,
+    input::{Input, wheel::Goal},
+    script::Game,
+};
 use support::{frame, game, run};
 
 const GREEN: [f32; 4] = [0.0, 1.0, 0.0, 1.0];
@@ -135,6 +139,25 @@ fn a_menu_follows_the_buttons_of_a_steering_wheel_but_not_its_turning() {
     p.is(now, "pick/pick/b");
     p.send(Input { mv: [-0.9, 0.0].into(), ..frame() });
     p.is(now, "pick/pick/a");
+}
+#[test]
+fn a_quarter_turn_that_was_none_is_asked_for_again() {
+    let mut p = Play::new("menus_quarter", &[]);
+    p.g.world.borrow_mut().desk.wheel = "Wheel".into();
+    p.g.eval("require('skald/menu/calibrate').open()").unwrap();
+    p.wait(40);
+    let goal = |p: &Play| p.g.world.borrow().desk.learn;
+    p.press("menu_ok");
+    p.press("menu_ok");
+    assert_eq!(goal(&p), Goal::of("quarter"));
+    for (missed, next) in [(true, "quarter"), (true, "quarter"), (false, "force")] {
+        {
+            let d = &mut p.g.world.borrow_mut().desk;
+            (d.learn, d.learned, d.missed) = (None, Goal::of("quarter"), missed);
+        }
+        p.wait(3);
+        assert_eq!(goal(&p), Goal::of(next));
+    }
 }
 #[test]
 fn only_a_mouse_that_moves_takes_the_choice_from_the_keys() {

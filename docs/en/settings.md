@@ -447,7 +447,7 @@ No device tells how many degrees it turns. 900 is the default, because most whee
 
 Which axis is which pedal is told by some devices. For the others the usual order counts: throttle on Y, brake on Rz and clutch on the slider, and brake and throttle exchanged for Thrustmaster. If a pedal does the wrong thing, calibrating puts it right. A pedal that has not been moved yet counts as not pressed. Everything that is measured and set is kept per device in the settings of the player, under `[devices.<maker>_<model>]`.
 
-`settings:calibrate("left")` begins one step for a menu of your own: `left`, `right`, `quarter`, `force`, `throttle`, `brake`, `clutch` or `handbrake`. `settings:calibrated()` is true once when it is over. Its second value says whether something was found out, only `force` can end without.
+`settings:calibrate("left")` begins one step for a menu of your own: `left`, `right`, `quarter`, `force`, `throttle`, `brake`, `clutch` or `handbrake`. `settings:calibrated()` is true once when it is over. Its second value says whether something was found out. `force` can end without, and so can `quarter` when the wheel was turned to the left or the result is not between 180 and 2520 degrees. Then everything stays as it was, and you can begin the step again.
 
 ### Force
 
