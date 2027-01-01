@@ -348,7 +348,7 @@ The thickness is that of the collider. A box around a hollow crate counts as sol
 | `s:respawn(pos, yaw)` | Alive, full, with its loadout |
 | `s:eye()`, `s:aim()`, `s:muzzle()` | Place of the eyes, direction, place of the muzzle |
 
-A command is a small table, the same for keyboards, bots and network: `{ x, y, yaw, pitch, fire, aim, reload, jump, crouch, run, slot, use, ability }`. `yaw` and `pitch` are the view in degrees.
+A command is a small table, the same for keyboards, bots and network: `{ x, y, yaw, pitch, fire, aim, reload, jump, crouch, run, slot, use, ability }`. `yaw` and `pitch` are the view in degrees. With a steering wheel `wheel = { steer, throttle, brake, clutch, handbrake }` comes along, for the [vehicle](#vehicles) somebody drives. `steer` has to stay as `input.steer` says it.
 
 `s.s` is the whole state of a shooter as plain values. `s.f` is its fighter in [`skald/combat`](scripting.md#skaldcombat), so blades, bosses and guns meet each other.
 
@@ -490,6 +490,8 @@ function start() ride.new(world:find("buggy"), "buggy") end
 ```
 
 `shooter.update` does the rest. The action `use` gets in beside a free seat and out again; the seat of the driver is filled first, and nobody gets in with an enemy. The driver steers with the movement keys and brakes hard with `jump`; both hands are at the wheel, so there is no weapon. Everybody else aims and shoots as on foot. The view turns with the vehicle.
+
+A [steering wheel](settings.md#steering-wheels) steers it directly: the front wheels follow the hands, without the smoothing that keys and sticks get, and the wheel gets [the force of the car](cars.md#a-steering-wheel-that-pushes-back). Its pedals need the actions `throttle`, `brake`, `clutch` and `handbrake` in `input.toml`, each with `analog = true`. Keys and sticks do not drive with these actions, only with movement and `jump`. In a match over a network the server steers by the wheel too, but only the computer that decides feels the force. Nobody has tried it on a real steering wheel yet.
 
 | Key | Default | Meaning |
 |---|---|---|

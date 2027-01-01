@@ -5,6 +5,7 @@ local K = {
         reload = { "reload", "heal" }, jump = { "leap", "dodge" },
         crouch = { "crouch", "block" }, run = { "sprint" }, sneak = { "walk" }, use = { "use" }, view = { "view" },
         next = { "weapon_next" }, prev = { "weapon_prev" }, shoulder = { "shoulder" },
+        throttle = { "throttle", "accelerate", "gas" },
     },
 }
 local found = {}
@@ -66,11 +67,23 @@ function K.tell(i, s, c)
         i:answer(K.name(k), not why, why or `{w.name} {if k == "fire" then "fires" else "is being loaded"}`)
     end
 end
+local function pull(i, k)
+    local n = action(k)
+    return n and i:value(n) or 0
+end
+local function wheel(i)
+    local steer = i.steer
+    return steer and {
+        steer = steer, throttle = pull(i, "throttle"), brake = pull(i, "brake"), clutch = pull(i, "clutch"),
+        handbrake = pull(i, "handbrake"),
+    }
+end
 function K.read(i, s, yaw, pitch)
     return {
         x = i.x, y = i.y, yaw = yaw, pitch = pitch, fire = down(i, "fire"), aim = down(i, "aim"),
         reload = pressed(i, "reload"), jump = down(i, "jump"), crouch = down(i, "crouch"), run = down(i, "run"),
         sneak = down(i, "sneak"), use = down(i, "use"), slot = slot(i, s), ability = spell(i, s),
+        wheel = wheel(i),
     }
 end
 

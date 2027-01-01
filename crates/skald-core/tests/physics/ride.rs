@@ -37,6 +37,45 @@ fn a_shooter_drives_away() {
 }
 
 #[test]
+fn a_steering_wheel_steers_a_vehicle_directly() {
+    let mut y = seated("ride_wheel");
+    y.eval("keys = require('skald/shooter/keys')\ns.command = function() return keys.read(input, s, 0, 0) end");
+    let lock = y.num("r.car.lock_turn");
+    for k in 0..40 {
+        let turn = 100.0 * (k as f32 / 6.0).sin();
+        y.hands(&format!("{{ steering = {{ turn = {turn}, throttle = 0.5 }} }}"), 1);
+        assert_eq!(y.eval("return r.car.direct"), "true", "smoothed in frame {k}");
+        let steer = y.num("r.car.steer");
+        assert!((steer - turn / lock).abs() < 0.01, "frame {k}: {steer} for {turn} of {lock} degrees");
+        assert!((y.num("r.car.throttle") - 0.5).abs() < 0.01);
+    }
+    y.hands("{ steering = { turn = 90, brake = 0.5, clutch = 0.5, handbrake = 0.5 } }", 20);
+    for pedal in ["brake", "clutch", "handbrake"] {
+        let got = y.num(&format!("r.car.{pedal}"));
+        assert!((got - 0.5).abs() < 0.01, "{pedal}: {got}");
+    }
+    assert!((y.num("r.car.wheel_turn") - 90.0).abs() < 1.0);
+    assert_eq!(y.eval("return input.wheel_force ~= nil"), "true");
+}
+
+#[test]
+fn keys_and_sticks_steer_a_vehicle_softly() {
+    let mut y = seated("ride_soft");
+    y.eval("keys = require('skald/shooter/keys')\ns.command = function() return keys.read(input, s, 0, 0) end");
+    for pad in [false, true] {
+        y.hands("{ steering = { turn = 0, clutch = 1 } }", 2);
+        assert_eq!(y.num("r.car.clutch"), 1.0);
+        y.hands(&format!("{{ x = -1, y = 1, pad = {pad} }}"), 1);
+        assert_eq!(y.eval("return r.car.direct"), "false");
+        let steer = y.num("r.car.steer");
+        assert!(steer < -0.01 && steer > -0.15, "pad {pad}: {steer}");
+        assert_eq!((y.num("r.car.throttle"), y.num("r.car.clutch")), (1.0, 0.0));
+        y.hands(&format!("{{ x = -1, throttle = 1, pad = {pad} }}"), 60);
+        assert_eq!((y.num("r.car.steer"), y.num("r.car.throttle")), (-1.0, 0.0));
+    }
+}
+
+#[test]
 fn a_course_leads_round_a_corner_and_ends_there() {
     let mut y = seated("ride_course");
     y.eval("s.command = { x = 0, y = 0 }\ns.course = r.car:course({ v3(0, 0, -6), v3(26, 0, -6) }, { pace = 12 })");

@@ -87,6 +87,9 @@ fn models(dir: &std::path::Path) {
     man.save(&dir.join("man_bare.skraw")).unwrap();
 }
 const CARS: &str = "format = 2\nname = \"cars\"\nversion = \"0.1.0\"\nnative = [\"cars\"]\n";
+const PEDALS: &str = "[[action]]\nname = \"throttle\"\npad = [\"RightTrigger2\"]\nanalog = true\n\
+                      [[action]]\nname = \"brake\"\nanalog = true\n[[action]]\nname = \"clutch\"\nanalog = true\n\
+                      [[action]]\nname = \"handbrake\"\nanalog = true\n";
 
 static ROOT: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
 
@@ -126,6 +129,8 @@ impl Yard {
                 "[wall]\npieces = 60\nstrength = 1.0\n[jar]\nkind = \"clay\"\npieces = 14\n[tower]\npieces = 40\nseed = 3\n\
                  [bridge]\nparts = true\npieces = 18\nbuilding = true\n",
             ),
+            ("games/t/bots/hands.luau", "return function() return store.hands end"),
+            ("games/t/input.toml", PEDALS),
             ("games/t/fabrics.toml", "[sack]\nsolid = true\nspacing = 0.1\ndensity = 90\nfirm = 15\n"),
             ("games/t/characters/man.toml", who),
             ("games/t/characters/ram.toml", &ram[..]),
@@ -163,6 +168,11 @@ impl Yard {
     pub fn num(&mut self, code: &str) -> f32 {
         let t = self.eval(&format!("return {code}"));
         t.parse().unwrap_or_else(|_| panic!("{code} = {t}"))
+    }
+    pub fn hands(&mut self, t: &str, frames: usize) {
+        self.eval(&format!("store.hands = {t}"));
+        self.g.set_bot(&self.a, Some("hands")).unwrap();
+        self.frames(frames, 1.0 / 60.0);
     }
     pub fn reload(&mut self) {
         let (name, store) = {
