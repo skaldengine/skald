@@ -75,3 +75,80 @@ fn the_own_car_answers_at_once_and_agrees_with_the_server() {
         assert!(speed(&mut p.guests[k], "return net.me.figure.pos.z") > -60.0);
     }
 }
+
+const WHEELS: &str = r#"
+net = require("skald/net")
+net.on("join", function(p)
+    p.figure = world:spawn({ car = "gt", pos = v3(p.id * 30 - 60, 0, 0), tags = { "car" } })
+end)
+net.move(function(e, input)
+    e.car.throttle = 0.3
+    e.car.steer = input.steer or 0
+end)
+function tick()
+    if mine and input.steer then mine.car.throttle, mine.car.steer = 0.3, input.steer end
+    if theirs then theirs.car.throttle, theirs.car.steer = 0.3, net.players[1].input.steer or 0 end
+end
+function feels(e)
+    local f = input.wheel_force
+    return f ~= nil and math.abs(f.torque - e.car.wheel_force.torque) < 0.001
+end
+"#;
+const LEFT: &str = "return function() return { steering = { turn = -40 } } end";
+const RIGHT: &str = "return function() return { steering = { turn = 70 } } end";
+
+#[test]
+fn two_wheels_at_two_computers_feel_only_their_own_car() {
+    let files = [
+        ("net.toml", NET),
+        ("scenes/s.toml", SCENE),
+        ("scripts/s.luau", WHEELS),
+        ("bots/left.luau", LEFT),
+        ("bots/right.luau", RIGHT),
+    ];
+    let a = world_of("net_wheels", &files);
+    let mut p = Party::new(&a, &opts(1, 0.0, 40, false)).unwrap();
+    run(&mut p, &a, 2.0);
+    p.guests[0].game.set_bot(&a, Some("left")).unwrap();
+    p.host.game.set_bot(&a, Some("right")).unwrap();
+    say(&mut p.host, "mine = world:spawn({ car = 'gt', pos = v3(40, 0, 0) })");
+    run(&mut p, &a, 2.0);
+    assert_eq!(say(&mut p.host, "return feels(mine), net.players[1].figure.car.direct"), "true true");
+    assert_eq!(say(&mut p.guests[0], "return feels(net.me.figure), net.me.figure.car.direct"), "true true");
+    say(&mut p.host, "mine = nil");
+    for bot in ["right", "left"] {
+        p.host.game.set_bot(&a, Some(bot)).unwrap();
+        for _ in 0..60 {
+            p.step(&a).unwrap();
+            assert_eq!(say(&mut p.host, "return input.steer ~= nil, input.wheel_force"), "true nil", "{bot}");
+        }
+        say(&mut p.host, "theirs = theirs or world:spawn({ car = 'gt', pos = v3(40, 0, 40) })");
+    }
+}
+
+#[test]
+fn with_rollback_everybody_agrees_whose_wheel_steers_directly() {
+    let net = NET.replacen("players", "model = \"rollback\"\nplayers", 1);
+    let files = [
+        ("net.toml", &net[..]),
+        ("scenes/s.toml", SCENE),
+        ("scripts/s.luau", WHEELS),
+        ("bots/left.luau", LEFT),
+        ("bots/right.luau", RIGHT),
+    ];
+    let a = world_of("roll_wheels", &files);
+    let mut p = Party::new(&a, &opts(3, 0.03, 60, false)).unwrap();
+    for (k, bot) in ["left", "right"].into_iter().enumerate() {
+        p.guests[k].game.set_bot(&a, Some(bot)).unwrap();
+    }
+    run(&mut p, &a, 4.0);
+    let direct = "local t = {} for _, p in net.players do table.insert(t, tostring(p.figure.car.direct)) end \
+                  return table.concat(t, ' '), input.wheel_force ~= nil";
+    assert_eq!(say(&mut p.host, direct), "true true false false");
+    for (g, feels) in p.guests.iter_mut().zip([true, true, false]) {
+        assert_eq!(say(g, direct), format!("true true false {feels}"));
+    }
+    for g in p.report()["players"].as_array().unwrap() {
+        assert_eq!(g["desyncs"].as_f64(), Some(0.0), "{g}");
+    }
+}

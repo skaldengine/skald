@@ -11,6 +11,9 @@ A kart race made with the engine Skald. Start it with `skald play` in this folde
 | Back on the road | R | B |
 | Pause, start again, settings | Esc | Start |
 
+A steering wheel works too: the pedals are throttle and brake, button 1 is the handbrake. Triggers and pedals count as
+far as they are pressed: `analog = true` in `input.toml`.
+
 ## What to change first
 
 Keep `skald dev` running: every file you save appears at once.

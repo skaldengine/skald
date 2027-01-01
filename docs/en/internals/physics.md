@@ -23,7 +23,7 @@
 - **The tyre alone makes the wheel light early enough.** With trail `t` of the tyre and `m` of the caster the torque is `F · (m + t · (1 − 0.9 ρ))`. For the cars that come along its peak lies at 0.58 to 0.64 of the slip at which the tyre holds best, and at twice that slip 0.5 to 0.7 of it are left. The kart has so much caster that only 0.8 was left, hence its `trail = 2`.
 - **The lift of the inner wheel by `scrub` and caster is left out of the torque.** In a fast bend nearly all weight is on the outer wheel, where the same lever pushes the other way, and a kart would lose a third of its force where it should be heaviest.
 - **Torque is smoothed with 12 ms and may change by 12 a second.** The tyres build up their force over a distance already. Only grip jumps, where one surface ends, and there the limit spreads it over several steps.
-- **Direct steering is recognised by the value.** A script that sets `car.steer` to exactly what the wheel says steers directly. That needs no list of devices, works on the computer that checks the moves of a player, and leaves cars alone that a script drives by itself. `crates/skald-core/src/cars/hands.rs`
+- **Direct steering is recognised by the value.** A script that sets `car.steer` to exactly what the wheel says steers directly. That needs no list of devices, works on the computer that checks the moves of a player, tells whose wheel gets the force, and leaves cars alone that a script drives by itself. `crates/skald-core/src/cars/hands.rs`
 
 ## Breaking things
 

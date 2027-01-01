@@ -35,6 +35,7 @@ mod wounds;
 
 pub use back::put_back;
 pub use guide::Guide;
+pub(crate) use hands::Rim;
 pub use keep::Kept;
 pub use load::{LastTrack, Track};
 pub use parts::Part;

@@ -196,6 +196,9 @@ impl Keys {
             self.latched &= !self.map.sprint;
         }
         i.down = i.down & !t | self.latched;
+        for b in self.map.binds.iter().filter(|b| b.bit & t != 0) {
+            b.pull.iter().for_each(|p| i.pull[*p] = (self.latched & b.bit != 0) as u8 as f32);
+        }
     }
 }
 impl Map {
@@ -267,13 +270,17 @@ mod tests {
     }
     #[test]
     fn toggled_block_stays_and_leaves() {
-        let (mut k, mut s) = (Keys::default(), Settings::builtin());
+        let gas = "[[action]]\nname = 'gas'\nkeys = ['KeyG']\nhold = true\nanalog = true";
+        let (mut k, mut s) = (Keys::default(), Settings::of_text(gas, "").unwrap());
         s.set("controls.hold_block", "toggle".into()).unwrap();
+        s.set("controls.hold_gas", "toggle".into()).unwrap();
         let block = Input::action("block").unwrap();
         for want in [true, false] {
             assert_eq!(press(&mut k, &s, "KeyF", true).down & block != 0, want);
             assert_eq!(k.take(0.016, &s, false).down & block != 0, want);
             assert_eq!(press(&mut k, &s, "KeyF", false).down & block != 0, want);
+            assert_eq!(press(&mut k, &s, "KeyG", true).pull[0] == 1.0, want);
+            assert_eq!(press(&mut k, &s, "KeyG", false).pull[0] == 1.0, want);
         }
     }
     #[test]
