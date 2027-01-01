@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     Instance, LandLook, View,
-    res::{Resources, any as any_of, is_bare},
+    res::{Resources, any as any_of, is_bare, is_rich},
     view::{I_CUT, I_MOVED, I_OWN, I_PIERCED},
 };
 use skald_work::gather;
@@ -49,20 +49,21 @@ pub(crate) struct Rows {
 pub(crate) struct Seen {
     pub nrs: u128,
     pub bare: bool,
+    pub rich: bool,
 }
 impl Seen {
-    fn of(o: &Owned) -> Self {
-        Self { nrs: o.nrs, bare: o.bare }
+    pub fn of(o: &Owned, whole: bool) -> Self {
+        Self { nrs: o.nrs, bare: o.bare, rich: o.rich && (whole || o.reach > 0.0) }
     }
     pub fn and(self, o: Self) -> Self {
-        Self { nrs: self.nrs | o.nrs, bare: self.bare | o.bare }
+        Self { nrs: self.nrs | o.nrs, bare: self.bare | o.bare, rich: self.rich | o.rich }
     }
 }
 
 fn at<T>(p: &Option<Arc<T>>) -> usize {
     p.as_ref().map_or(0, |p| Arc::as_ptr(p) as usize)
 }
-fn worn<'a>(res: &'a Resources, i: &'a Instance) -> impl Iterator<Item = &'a String> {
+fn worn<'a>(res: &'a Resources, i: &'a Instance) -> impl Iterator<Item = &'a String> + Clone {
     res.worn(&res.meshes[i.mesh as usize].material_names, i.paint.as_deref())
 }
 fn of(hook: Hook, l: &OwnLook) -> (Hook, &String, &Shade) {
@@ -84,17 +85,17 @@ impl Resources {
         &'a self,
         names: &'a [String],
         paint: Option<&'a BTreeMap<String, String>>,
-    ) -> impl Iterator<Item = &'a String> {
+    ) -> impl Iterator<Item = &'a String> + Clone {
         names.iter().map(move |n| match paint {
             Some(p) => p.get(n).filter(|n| self.material_ids.contains_key(*n)).unwrap_or(n),
             None => n,
         })
     }
-    pub(crate) fn owned<'a>(&self, names: impl Iterator<Item = &'a String>) -> Owned {
+    pub(crate) fn owned<'a>(&self, names: impl Iterator<Item = &'a String> + Clone) -> Owned {
         let mut o = Owned::default();
         if self.own.any() {
-            for (id, m) in names.filter_map(|n| self.material_ids.get(n)).filter_map(|id| Some((id, self.own.of(*id)?)))
-            {
+            let ids = names.filter_map(|n| self.material_ids.get(n));
+            for (id, m) in ids.clone().filter_map(|id| Some((id, self.own.of(*id)?))) {
                 o = Owned {
                     any: o.any | !(m.veil || m.sticker),
                     veil: o.veil | m.veil,
@@ -102,8 +103,10 @@ impl Resources {
                     holes: o.holes | m.holes,
                     nrs: o.nrs | if m.veil || m.sticker { 0 } else { bit(m.nr) },
                     bare: o.bare | is_bare(&self.materials[*id as usize]),
+                    rich: false,
                 };
             }
+            o.rich = o.any && ids.clone().any(|id| is_rich(&self.materials[*id as usize]));
         }
         o
     }
@@ -249,13 +252,14 @@ impl Rows {
         let o = self.wears(i);
         if o.nrs & self.strange == 0 { o } else { Owned::default() }
     }
-    pub fn seen(&self, things: &[Instance]) -> Seen {
-        let painted = self.owned.values().fold(Seen::default(), |all, o| all.and(Seen::of(o)));
-        if self.meshes.iter().all(|o| painted.and(Seen::of(o)) == painted) {
+    pub fn seen(&self, things: &[Instance], whole: bool) -> Seen {
+        let of = |o: &Owned| Seen::of(o, whole);
+        let painted = self.owned.values().fold(Seen::default(), |all, o| all.and(of(o)));
+        if self.meshes.iter().all(|o| painted.and(of(o)) == painted) {
             return painted;
         }
         let bare = |i: &&Instance| i.paint.is_none();
-        let one = |all: Seen, i: &Instance| all.and(Seen::of(&kept::of(&self.meshes, i)));
+        let one = |all: Seen, i: &Instance| all.and(of(&kept::of(&self.meshes, i)));
         let some = |r: Range<usize>, out: &mut Vec<Seen>| {
             out.push(things[r].iter().filter(bare).fold(Seen::default(), one));
         };

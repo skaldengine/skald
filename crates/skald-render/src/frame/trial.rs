@@ -33,6 +33,7 @@ pub const DENOISE_GROUP: u64 = 1 << 10;
 pub const WATER_UNSEEN: u64 = 1 << 17;
 pub const TRACKS_MARKS: u64 = 1 << 32;
 pub const GEOMETRY_ORDER: u64 = 1 << 37;
+pub const MATERIALS_OWN: u64 = 1 << 38;
 pub const LIGHT_LEAVES: u64 = 1 << 39;
 pub const GLASS_PLAIN: u64 = 1 << 42;
 pub const SAVINGS: [Saving; 32] = [
@@ -70,7 +71,11 @@ pub const SAVINGS: [Saving; 32] = [
     ),
     saving(34, "materials_side", "a surface without uv reads its second side only where that can show"),
     saving(35, "materials_dry", "no noise for snow, wet edges and rain where none of them can reach"),
-    saving(38, "materials_own", "a shader of the game runs only where its material is, not on the whole thing"),
+    saving(
+        MATERIALS_OWN.trailing_zeros(),
+        "materials_own",
+        "a shader of the game runs only where its material is, not on the whole thing",
+    ),
     saving(
         40,
         "materials_slim",

@@ -23,6 +23,7 @@ pub(crate) struct Owned {
     pub holes: bool,
     pub nrs: u128,
     pub bare: bool,
+    pub rich: bool,
 }
 #[derive(Default)]
 pub struct Stock {

@@ -41,7 +41,7 @@ pub(crate) use leaf::Leaf;
 pub use mesh::{GpuMesh, Names};
 pub(crate) use once::{Once, any, painted};
 pub use paint::PaintDesc;
-pub(crate) use rich::is_bare;
+pub(crate) use rich::{is_bare, needs as is_rich};
 pub use sheet::Sheet;
 pub use skald_asset::{Reach, Spot};
 pub use skin::SkinDesc;
@@ -86,6 +86,7 @@ pub struct Resources {
     more: Vec<(String, MaterialDesc)>,
     pub partial: bool,
     pub(crate) exact_leaves: bool,
+    pub(crate) own_whole: bool,
     pub volumes: HashMap<String, VolumeTex>,
     holes: Vec<u32>,
     moves: u64,
@@ -126,6 +127,7 @@ impl Resources {
             more: vec![],
             partial: false,
             exact_leaves: false,
+            own_whole: false,
             volumes: HashMap::new(),
             holes: vec![],
             moves: 0,

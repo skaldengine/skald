@@ -9,6 +9,7 @@ use crate::{
     View,
     frame::{Mirror, Rays},
     gpu_types::InstanceGpu,
+    own::Seen,
     res::Resources,
 };
 use anyhow::Result;
@@ -108,7 +109,7 @@ pub struct Fields {
 pub struct FieldSet {
     pub at: u64,
     pub blocks: Vec<u32>,
-    pub own: u128,
+    pub(crate) own: Seen,
 }
 
 impl Fields {
@@ -242,7 +243,7 @@ impl Fields {
             all.push(f);
             blocks.push(f.block_count);
         }
-        let own = if res.own.any() { shown(res, &self.makes, v) } else { 0 };
+        let own = if res.own.any() { shown(res, &self.makes, v) } else { Seen::default() };
         Ok(FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks, own })
     }
 }

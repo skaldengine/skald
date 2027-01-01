@@ -49,7 +49,7 @@ pub(super) fn begun_on(paths: ShaderPaths, first: Worn, dies: Option<&'static st
     ensure!(!before.iter().any(|n| n.starts_with("resolve_own")), "the program of the scene was not made at once");
     Ok((s, before))
 }
-fn steps(s: &Stage) -> Result<OwnSteps> {
+pub(super) fn steps(s: &Stage) -> Result<OwnSteps> {
     s.r.passes.rays.as_ref().and_then(|r| r.geometry.own).context("there are no steps for shaders of the game")
 }
 fn shown(s: &Stage) -> Result<&'static str> {

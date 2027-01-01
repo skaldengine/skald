@@ -11,7 +11,7 @@ pub(super) struct Rich {
     meshes: Vec<[bool; 3]>,
 }
 const LARGE: u32 = flags::PAINT | flags::FABRIC | flags::GROOM;
-pub(super) fn needs(m: &MaterialGpu) -> bool {
+pub(crate) fn needs(m: &MaterialGpu) -> bool {
     m.flags & (flags::GLASS | OWN) == 0 && (m.flags & flags::PLAIN != 0 || large(m))
 }
 pub(super) fn needs_own(m: &MaterialGpu) -> bool {

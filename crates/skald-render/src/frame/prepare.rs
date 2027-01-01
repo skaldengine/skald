@@ -1,8 +1,8 @@
 use super::{
-    GLASS_PLAIN, LIGHT_LEAVES, Lists, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances, pipes::Soil,
-    raster::Kinds, rays, shade, things, weather::Weather,
+    GLASS_PLAIN, LIGHT_LEAVES, Lists, MATERIALS_OWN, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances,
+    pipes::Soil, raster::Kinds, rays, shade, things, weather::Weather,
 };
-use crate::{Renderer, View, gpu_types::InstanceGpu, own::Seen};
+use crate::{Renderer, View, gpu_types::InstanceGpu};
 use anyhow::{Context, Result};
 use skald_gpu::Cmd;
 use skald_work::part;
@@ -41,6 +41,7 @@ impl Renderer {
         self.want(v)?;
         self.start_afresh();
         self.res.exact_leaves = self.off() & LIGHT_LEAVES != 0;
+        self.res.own_whole = self.off() & MATERIALS_OWN != 0;
         self.far_trees(v, &eye, now)?;
         let t = self.t.as_ref().context("there are no render targets")?;
         let cur = (self.n & 1) as usize;
@@ -74,7 +75,7 @@ impl Renderer {
             (rich, fine, mirrors, self.own.build(&self.res, v, things, &grids, self.n))
         };
         let large = self.res.own_rich || self.res.has_decals() || v.env.contact.is_some();
-        let seen = if full { own.seen(things) } else { Default::default() };
+        let seen = if full { own.seen(things, self.res.own_whole) } else { Default::default() };
         if let Some(r) = self.passes.rays.as_mut().filter(|_| own.shown()) {
             own.strange = !r.geometry.choose_own(&mut self.pipelines, seen, large, self.gentle)?;
         }
@@ -115,8 +116,8 @@ impl Renderer {
             low.rows = table + rows[0] as u64 * size_of::<InstanceGpu>() as u64;
             (fields, low, table, rows)
         };
-        if let Some(r) = self.passes.rays.as_mut().filter(|_| fields.own != 0) {
-            let seen = seen.and(Seen { nrs: fields.own, bare: false });
+        let seen = seen.and(fields.own);
+        if let Some(r) = self.passes.rays.as_mut().filter(|_| fields.own.nrs != 0) {
             r.geometry.choose_own(&mut self.pipelines, seen, large, self.gentle)?;
         }
         if self.live && full {
@@ -137,7 +138,7 @@ impl Renderer {
         if let Some(r) = &mut self.passes.rays {
             r.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
         }
-        if let Some(r) = self.passes.rays.as_mut().filter(|_| own.shown() || fields.own != 0) {
+        if let Some(r) = self.passes.rays.as_mut().filter(|_| own.shown() || fields.own.nrs != 0) {
             r.geometry.allow_own(&self.gpu, t.res)?;
         }
         self.passes.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
@@ -197,8 +198,8 @@ impl Renderer {
         if let Some(g) = p.rays.as_mut().map(|r| &mut r.geometry) {
             (g.rich, g.fine) = (rich, fine);
             g.marked = stuck || v.env.contact.is_some();
-            g.mine = own.shown() || fields.own != 0;
-            g.own_large = self.res.own_rich || g.marked;
+            g.mine = own.shown() || fields.own.nrs != 0;
+            g.own_large = self.res.own_rich || g.marked || seen.rich;
             g.sticky = sticky;
             let own = v.land.is_some() && (own.land || sticky);
             g.soil = Soil { own, stuck: !v.decals.is_empty() || v.plan.is_some() };

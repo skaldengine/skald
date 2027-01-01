@@ -1,10 +1,16 @@
 use super::{Field, crowd, makes::Makes, store::KindGpu};
-use crate::{View, own::Owned, res::Resources};
+use crate::{
+    View,
+    own::{Owned, Seen},
+    res::Resources,
+};
 
-pub(super) fn shown(res: &Resources, makes: &Makes, v: &View) -> u128 {
+pub(super) fn shown(res: &Resources, makes: &Makes, v: &View) -> Seen {
     let plants = v.growth.iter().flat_map(|g| g.sorts.iter().map(|s| owned(res, &s.model)));
     let walkers = v.crowd.iter().flat_map(|c| c.dresses()).map(|d| crowd::owned(res, d));
-    plants.chain(walkers).chain(makes.owned()).fold(0, |all, o| all | o.nrs)
+    let all = plants.chain(walkers).chain(makes.owned());
+    let seen = all.fold(Seen::default(), |all, o| all.and(Seen::of(&o, res.own_whole)));
+    Seen { bare: false, ..seen }
 }
 fn owned(res: &Resources, model: &str) -> Owned {
     let m = res.mesh_ids.get(model).map(|i| &res.meshes[*i as usize]);

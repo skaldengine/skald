@@ -19,6 +19,13 @@ pub(super) fn ball(material: &str, figure: bool) -> Result<Model> {
 pub(super) fn round(name: &str, (material, figure): (&str, bool), size: f32) -> Result<Model> {
     saved(name, raw(material, figure, size))
 }
+pub(super) fn halves(name: &str, [a, b]: [&str; 2]) -> Result<Model> {
+    let mut all = raw(a, false, 1.0);
+    let half = all.tri_material.len() / 2;
+    all.tri_material[half..].fill(1);
+    all.materials.push(b.into());
+    saved(name, all)
+}
 pub(super) fn face(material: &str) -> Result<Model> {
     let mut all = raw(material, true, 1.0);
     let n = all.vertices.len();

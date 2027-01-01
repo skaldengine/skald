@@ -1,6 +1,8 @@
 use crate::{
     Dressed, Renderer, Shelf, Worn,
     frame::{LandSteps, OwnSteps, part},
+    own::Seen,
+    res::GpuMesh,
 };
 use anyhow::Result;
 use skald_gpu::{Own, ShaderPaths};
@@ -37,6 +39,7 @@ impl Renderer {
         if let Some(mut o) = self.own_steps() {
             o.follow(&mut self.pipelines);
             self.set_own_steps(o);
+            let large = large || self.moves_rich(o.set.scene.map_or(u128::MAX, |s| s.knows));
             if !o.set.is_ready(&self.pipelines, large) {
                 first.extend(part(o.first(), large));
             }
@@ -58,6 +61,11 @@ impl Renderer {
         self.pipelines.first_beside(first.into_iter());
         self.pipelines.tend();
         Ok(false)
+    }
+    fn moves_rich(&self, knows: u128) -> bool {
+        let res = &self.res;
+        let of = |m: &GpuMesh| Seen::of(&res.owned(m.material_names.iter()), res.own_whole);
+        res.own.any() && res.meshes.iter().map(of).any(|s| s.rich && s.nrs & !knows == 0)
     }
     pub(crate) fn renew_own(&mut self, before: Arc<Own>) -> Result<()> {
         let (old, trodden) = (self.own_steps(), self.land_steps());

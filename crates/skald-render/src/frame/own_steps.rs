@@ -44,14 +44,17 @@ impl OwnSteps {
         self.set.spare(worn, large)
     }
     pub fn choose(&mut self, pl: &mut Pipelines, seen: Seen, large: bool, gentle: bool) -> Result<u128> {
-        let [step, wished] = self.set.pick(pl, seen.nrs, large, |_, right| gentle || right)?;
+        let both = large || seen.rich && self.set.is_ready(pl, true);
+        let [step, wished] = self.set.pick(pl, seen.nrs, both, |_, right| gentle || right)?;
         let bare = step.can_lean && seen.bare;
         let wanted = step.lean.filter(|p| bare && !pl.made(*p) && step == wished);
+        let rich = Some(wished.pair[1]).filter(|_| seen.rich);
+        let more = rich.into_iter().chain(wanted);
         match gentle {
-            true => pl.first_beside(wanted.into_iter()),
-            false => pl.wake(|| "shaders of the game".into(), wanted.into_iter())?,
+            true => pl.first_beside(more),
+            false => pl.wake(|| "shaders of the game".into(), more)?,
         }
-        let first = part(wished.pair, large).find(|p| !pl.made(*p));
+        let first = part(wished.pair, large || seen.rich).find(|p| !pl.made(*p));
         self.wished = first.or(wanted).filter(|p| !pl.made(*p));
         self.shown = step.pair;
         self.lean = step.lean.filter(|p| bare && seen.nrs & !step.knows == 0 && pl.made(*p));
