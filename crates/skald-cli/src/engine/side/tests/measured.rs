@@ -5,6 +5,7 @@ use super::{
 };
 use crate::{
     dev::{By, Dev, ask},
+    engine::steady::{steady, warm_up},
     session::Session,
 };
 use serde_json::{Value, json};
@@ -74,4 +75,15 @@ fn what_is_measured_after_a_shader_was_saved_is_the_new_one() {
     pumped(&mut d, &mut s, "nobody noticed the file", Dev::waits);
     let v = measured(&mut d, &mut s, &p);
     assert!(v.get("warning").is_none() && draws(&s, "s.glow = 3"), "{v}");
+}
+#[test]
+fn a_picture_is_drawn_for_a_while_before_it_is_measured() {
+    let p = Place::new("warm");
+    let mut e = p.engine(Some("room"));
+    frame(&mut e);
+    let begin = Instant::now();
+    let w = warm_up(&mut e, &Eye::default()).unwrap();
+    assert!(w.calm || w.making, "a card of paper has no clock: {:?}", w.last);
+    assert!(begin.elapsed() >= Duration::from_secs(2) && w.frames >= 100, "{}", w.frames);
+    assert!(steady(&mut e, &Eye::default(), 8).unwrap().total.is_finite());
 }
