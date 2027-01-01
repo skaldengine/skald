@@ -65,6 +65,7 @@ Looking for devices can take a tenth of a second, so it happens in a thread of i
 - Measuring left and right ends *invert*. A value that equals the default is not stored, so one that was saved for all devices would show through again: `steering/measured.rs` then writes it into the device.
 - **The wheel of a bot goes the same way**, from `Wheels::by_hand` with a made-up device through `Steering`, so a step that works for a bot works for a player. `steering/bot.rs`. A new device is seen once at rest before the bot presses anything, otherwise a pressed pedal would count as its resting end. `Desk::invented` keeps the real wheel of the window out as long as the bot has one: both would write into the same step of calibrating.
 - A bot and its wheel live in `Script`, which is new in every scene, so `Game::enter` hands the wheel over.
+- `skald-ui` also runs in a browser, where the clock of `std` stops the game: `steering/` takes `Instant` of `skald_work`. In `hub.rs` only `start` reads a clock and begins a thread, and only a real device calls it.
 
 ## Network
 

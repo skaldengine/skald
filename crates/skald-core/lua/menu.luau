@@ -1,5 +1,4 @@
 local B = require("skald/menu/base")
-B.words = table.clone(require("skald/menu/words"))
 local D = require("skald/menu/dialog")
 local G = require("skald/glyphs")
 local S = require("skald/menu/page")

@@ -13,7 +13,7 @@ B.look = {
     sounds = {},
     version = false,
 }
-B.words = {}
+B.words = table.clone(require("skald/menu/words"))
 
 function B.col(name, a, k)
     local c = B.look[name]

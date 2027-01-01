@@ -8,7 +8,7 @@ use std::{
 };
 use support::{game, run};
 
-const PLACES: &str = "work files packages 2d blocks body drive nav land sim net asset sound scene ui core";
+const PLACES: &str = "work files packages 2d blocks body drive nav land sim net asset sound scene wheel ui core";
 const BANNED: [&str; 8] = [
     "thread::spawn",
     "thread::Builder",
@@ -19,13 +19,14 @@ const BANNED: [&str; 8] = [
     "rayon::spawn",
     "rayon::scope",
 ];
-const ALLOWED: [(&str, &str); 13] = [
+const ALLOWED: [(&str, &str); 14] = [
     ("work/src/", "the one place that knows both kinds of computers"),
     ("sound/src/device/", "a real device"),
     ("sound/src/talk/mic.rs", "a real microphone"),
     ("sound/src/board.rs", "only with a real device, otherwise the call that renders fills the streams"),
     ("net/src/door/host/", "only a host"),
     ("net/src/door/folk.rs", "only a host"),
+    ("wheel/src/hub", "only with a real device, the wheel of a bot is told the time"),
     ("asset/src/room.rs", "only prepares files, a finished game has them"),
     ("files/src/replace.rs", "waits only for another program that holds the file"),
     ("core/src/apace.rs", "asks for a single thread first"),

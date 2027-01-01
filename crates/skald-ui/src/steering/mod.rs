@@ -12,7 +12,8 @@ use crate::{
 pub use bot::{BotWheel, Invented, Model};
 
 use measured::keep;
-use std::{sync::Arc, time::Instant};
+use skald_work::Instant;
+use std::sync::Arc;
 
 const STEERS: f32 = 0.3;
 const STALE: f64 = 0.1;
