@@ -53,15 +53,11 @@ impl Track {
     pub fn holed(&self, since: f64) -> bool {
         self.hole >= since
     }
-    pub fn clean(&self, now: f64) -> bool {
-        now - self.hole >= HOLE - EDGE
-    }
     pub fn at(&self) -> f32 {
         self.all.back().map_or(0.0, |s| s.1)
     }
     pub fn speed(&self, from: f64, to: f64) -> f32 {
-        let two = self.all.iter().rev().filter(|s| s.0 <= to + EDGE).nth(1);
-        let from = two.map_or(from, |s| s.0.min(from));
+        let from = self.all.iter().rev().map(|s| s.0).find(|t| *t <= from + EDGE).unwrap_or(from);
         let all = || self.all.iter().filter(|s| (from - EDGE..=to + EDGE).contains(&s.0));
         let n = all().count();
         if n < 2 {
@@ -77,6 +73,6 @@ impl Track {
         let long = self.all.front().is_some_and(|s| s.0 <= now - span);
         let all = self.all.iter().filter(|s| s.0 >= now - span).map(|s| s.1);
         let (lo, hi) = all.fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)));
-        long && self.clean(now) && lo <= hi && hi - lo <= STILL
+        long && lo <= hi && hi - lo <= STILL
     }
 }

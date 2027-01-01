@@ -1,5 +1,5 @@
 use super::*;
-use crate::{Fake, Helm, Kind, MOST, RUNS};
+use crate::{Fake, Helm, Kind, MOST, Motor, RUNS};
 
 const FULL: Force = Force { torque: 1.0, damper: 0.0, shake: 0.0, shake_hz: 0.0 };
 const ID: &str = "0001_0002";
@@ -66,6 +66,45 @@ fn a_device_comes_and_goes_while_running() {
     assert_eq!(w.read(4.01).len(), 1);
     w.press(4.01, ask(4.01));
     assert_eq!(f.felt(4.01), Force::NONE);
+}
+struct Honest(Fake, Instant);
+impl Honest {
+    fn now(&self) -> f64 {
+        self.1.elapsed().as_secs_f64()
+    }
+}
+impl Bus for Honest {
+    fn look(&mut self) -> Vec<Found> {
+        self.0.look()
+    }
+    fn read(&mut self, id: &str) -> Option<Raw> {
+        self.0.pass(self.now());
+        self.0.read(id)
+    }
+    fn push(&mut self, id: &str, force: Force, _: f64) {
+        let now = self.now();
+        self.0.push(id, force, now);
+    }
+    fn rest(&mut self) {
+        self.0.pass(self.now());
+        self.0.rest();
+    }
+}
+#[test]
+fn the_real_thread_finds_the_way_of_the_force_also_on_a_full_machine() {
+    let f = fake();
+    f.motor(ID, Motor { pull: -6000.0, ..Default::default() });
+    let w = Wheels::start(move || Some(Honest(f, Instant::now()))).unwrap();
+    let begun = Instant::now();
+    let found = loop {
+        w.ask(Order { test: true, ..order() });
+        thread::sleep(Duration::from_millis(3));
+        if let Some((_, word)) = w.words().into_iter().find(|w| w.1 != Word::Unsure) {
+            break word;
+        }
+        assert!(begun.elapsed() < Duration::from_secs(60), "the direction was not found");
+    };
+    assert_eq!(found, Word::Measured(true));
 }
 #[test]
 fn the_thread_reads_and_lets_go_at_the_end() {

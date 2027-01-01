@@ -29,7 +29,7 @@ Pedals rest at one end, some at 0 and some at the other. `Rest` takes the end at
 
 - DirectInput names the direction a force comes *from*. To push right, its number is negative. Wine says so in its source, no page of Microsoft was found that does. Nobody could try it, so the program finds it out, see below.
 - Everything that protects hands is in `guard.rs`, which knows no device, and is tested with the made-up wheel. What a game asks for goes through it in any case.
-- There are three watches, each for the one before it: an order older than 0.1 s no longer counts, so a hanging game lets go. Effects end after 0.2 s, so a hanging thread lets go. The device is opened for the window in front, so Windows takes it away from a window that is not.
+- There are three watches, each for the one before it: an order older than 0.1 s, or 0.3 s while calibrating, no longer counts, so a hanging game lets go. Effects end after 0.2 s, so a hanging thread lets go. The device is opened for the window in front, so Windows takes it away from a window that is not.
 - Each effect is started again every 50 ms. In between only its strength is changed, because some drivers interrupt the force for a moment at each start.
 - The spring of the driver is switched off with the first force, not before. Whoever plays without force keeps the wheel as it was.
 
@@ -46,7 +46,11 @@ Pedals rest at one end, some at 0 and some at the other. `Rest` takes the end at
 - A push without an answer makes the watch wait, 5 seconds, then 10, up to 60. Otherwise each slow corner would cost a third of a second of force.
 - The thresholds come from a simulation of wheels with 2 to 20 Nm, a delay of 4 to 40 ms and a coarse axis, not from a device. The cases of the tests in `pilot_tests.rs` are the same ones.
 - Left over: a strong wheel with a wrong direction chosen by hand and a delay of more than 20 ms runs to its stop, and the watch may not notice.
-- **A thread that hangs.** On a full machine the thread may stand still for 50 to 150 ms. In a simulation of that the direction was never wrong, but it was given up needlessly, for 37 of 240 wheels at nine holes a second, now for 5. So every position counts with its real time, one that was read more than 10 ms before it could be used is left out, and a push without an answer does not count if there was a hole of more than 40 ms in it. An even clock of 16 or 31 ms does no harm. No devices are looked for during a push.
+- **A full machine.** Measured on Windows with a real clock, a computer with four cores: with one busy thread for each core the wheel is read every 12 ms, at most 35 ms. With three for each core it is every 77 ms, always, not now and then. So nothing may wait for an even clock. Every position counts with its real time, a speed goes back to the last position before its window, and one that was read more than 10 ms before it could be used is left out.
+- A push with a hole of more than 40 ms in it does not count as a try, unless the wheel stood still. The answer of such pushes only counts when it comes twice in a row. In a simulation with holes and late positions a single one confirmed the wrong direction once in 750 drives, twice in a row never.
+- The thread gets a priority one step above normal while a wheel with force is there, but not while it looks for devices. It only reads and writes a few numbers and then sleeps. With that it is read every 4 ms also with three busy threads for each core, and two steps are no better.
+- A Skald that was started with a low priority keeps it for this thread too. Windows lifts a starved thread for a moment, and setting its priority takes that away: with twelve busy programs on four cores the thread then never got a turn.
+- Calibrating ends after 30 seconds in any case. A wheel that is never let go would otherwise keep it waiting.
 - The tests do not wait for a real clock. `Wheels::by_hand` is the same thread with a time that the test tells.
 
 ## The thread

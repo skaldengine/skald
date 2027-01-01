@@ -14,6 +14,7 @@ mod pilot;
 mod probe;
 mod raw;
 mod rig;
+mod rush;
 mod watch;
 
 pub use fake::{Fake, Motor};

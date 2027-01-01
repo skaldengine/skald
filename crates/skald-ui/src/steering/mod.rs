@@ -17,6 +17,7 @@ use std::sync::Arc;
 
 const STEERS: f32 = 0.3;
 const STALE: f64 = 0.1;
+const LONGEST: f64 = 30.0;
 const TURNED: f32 = 5.0;
 const HERE: &str = "wheel";
 const FLIP: &str = "steering.force_flip";
@@ -31,6 +32,7 @@ pub struct Steering {
     others: bool,
     goal: Option<Goal>,
     learn: Option<Learn>,
+    since: Option<f64>,
     force: Option<(Force, f64)>,
 }
 impl Default for Steering {
@@ -45,6 +47,7 @@ impl Default for Steering {
             others: false,
             goal: None,
             learn: None,
+            since: None,
             force: None,
         }
     }
@@ -145,7 +148,12 @@ impl Steering {
             let flip = t.flip.or(p.profile.flip);
             Some(Order { id: p.found.id.clone(), force, strength: t.strength, helm, flip, test })
         };
-        if d.learn == Some(Goal::Force) {
+        self.since = (d.learn == Some(Goal::Force)).then(|| self.since.unwrap_or(now));
+        if let Some(since) = self.since {
+            if now - since > LONGEST {
+                h.let_go();
+                return missed(d);
+            }
             match order(Force::NONE, true).filter(|_| t.strength > 0.0 && main.is_some_and(|m| m.0.found.force)) {
                 Some(o) => h.ask(o),
                 None => {
@@ -187,6 +195,12 @@ impl Steering {
         }
     }
 }
+fn missed(d: &mut Desk) {
+    log::info!("The direction of the force of the steering wheel was not found out");
+    if d.learn == Some(Goal::Force) {
+        (d.learn, d.learned, d.missed) = (None, Some(Goal::Force), true);
+    }
+}
 fn hear(d: &mut Desk, id: &str, name: String, word: Word) {
     let flip = match word {
         Word::Measured(flip) => {
@@ -200,13 +214,7 @@ fn hear(d: &mut Desk, id: &str, name: String, word: Word) {
             log::warn!("'{name}' pulled away from the middle, so the direction of its force was turned round");
             flip
         }
-        Word::Unsure => {
-            log::info!("'{name}' did not move, so the direction of its force was not found out");
-            if d.learn == Some(Goal::Force) {
-                (d.learn, d.learned, d.missed) = (None, Some(Goal::Force), true);
-            }
-            return;
-        }
+        Word::Unsure => return missed(d),
         Word::Off => {
             log::warn!(
                 "'{name}' keeps pulling the wrong way and gets no more force. Calibrate it in the page for keys"

@@ -239,6 +239,16 @@ fn drives(clock: Clock) {
     assert_eq!(d.run(20.0, |t, at| sway(t) + at / 300.0, hold(|t| 200.0 * sway(t))), SILENT, "{name}");
 }
 #[test]
+fn a_thread_that_only_comes_by_every_77_milliseconds_still_finds_the_way() {
+    let often = (0..6).map(|dice| Clock::Holes { every: 1.0, late: 0.0, dice });
+    for clock in often.chain([Clock::Even(0.077)]) {
+        for m in wheels().chain([Motor { pull: -4200.0, rub: 700.0, ..WRONG }]) {
+            assert_eq!(calibrate_at(clock, m).0, [Word::Measured(m.pull < 0.0)], "{clock:?} {m:?}");
+        }
+    }
+    drives(Clock::Even(0.077));
+}
+#[test]
 fn a_game_that_hangs_while_calibrating_costs_no_three_seconds() {
     let mut d = Drive::new(None, WRONG, true);
     d.put(20.0);

@@ -171,6 +171,21 @@ fn a_wheel_that_stands_still_says_so_and_stays_weak() {
     assert_eq!(s.desk.pulls, Some(Pulls::Reversed));
 }
 #[test]
+fn a_hand_that_never_rests_ends_the_calibrating_after_half_a_minute() {
+    let mut s = Seat::new();
+    s.calm();
+    s.desk.learn = Goal::of("force");
+    let begun = s.clock();
+    while s.desk.learned.is_none() {
+        let t = s.clock() - begun;
+        assert!(t < 31.0, "still waiting");
+        s.fake.axis(ID, 0, 0.5 + 0.1 * (t * 3.0).sin() as f32);
+        s.frame();
+    }
+    assert!(s.clock() - begun > 29.0);
+    assert_eq!((s.desk.missed, s.desk.learn, s.desk.pulls), (true, None, Some(Pulls::Unknown)));
+}
+#[test]
 fn a_wheel_without_force_has_nothing_to_find_out() {
     let mut s = Seat::with(false);
     s.calm();

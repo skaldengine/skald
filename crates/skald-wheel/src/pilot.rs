@@ -12,6 +12,7 @@ const STEP: f32 = 0.05;
 const TRIES: u8 = 6;
 const HOLES: [u8; 2] = [4, 20];
 const TOLD: f64 = 0.1;
+const HANGS: f64 = 0.3;
 const REST: f64 = 0.25;
 const AGAIN: f64 = 3.0;
 const WAITS: f64 = 1.0;
@@ -51,6 +52,7 @@ pub(crate) struct Pilot {
     moved: bool,
     tries: u8,
     holes: u8,
+    first: Option<bool>,
     turns: u8,
     seeks: Option<f64>,
     next: f64,
@@ -73,11 +75,17 @@ impl Default for Pilot {
             moved: false,
             tries: 0,
             holes: 0,
+            first: None,
             turns: 0,
             seeks: None,
             next: 0.0,
             pause: 0.0,
         }
+    }
+}
+impl Order {
+    pub(crate) fn old(&self, age: f64) -> bool {
+        age > if self.test { HANGS } else { TOLD }
     }
 }
 fn torque(torque: f32) -> Force {
@@ -88,7 +96,7 @@ impl Pilot {
         self.guard.let_go();
         self.watch.let_go();
         self.track.clear();
-        (self.probe, self.doubt, self.seeks) = (None, None, None);
+        (self.probe, self.doubt, self.seeks, self.first) = (None, None, None, None);
         if std::mem::take(&mut self.testing) {
             self.power = GENTLE;
         }
@@ -116,7 +124,7 @@ impl Pilot {
     }
     pub fn force(&mut self, now: f64, at: f64, o: &Order, raw: &Raw, late: bool) -> (Force, Option<Word>) {
         self.hear(o);
-        if now - at > TOLD || o.strength <= 0.0 || !o.strength.is_finite() {
+        if o.old(now - at) || o.strength <= 0.0 || !o.strength.is_finite() {
             self.let_go();
             return (Force::NONE, None);
         }
@@ -127,7 +135,7 @@ impl Pilot {
             if let Step::Push(f) = step {
                 return (torque(f), None);
             }
-            let void = p.holed;
+            let void = p.holed && step != Step::Held;
             self.probe = None;
             return (Force::NONE, self.judge(now, step, void, o));
         }
@@ -136,9 +144,6 @@ impl Pilot {
         }
         let way = if self.known == Some(true) { -1.0 } else { 1.0 };
         if self.doubt.is_some() {
-            if !self.track.clean(now) {
-                return (Force::NONE, None);
-            }
             let out = self.track.at().signum() * way;
             self.probe = Some(Probe::new(out * self.power, now, &self.track));
             return (Force::NONE, None);
@@ -204,7 +209,11 @@ impl Pilot {
     fn judge(&mut self, now: f64, step: Step, void: bool, o: &Order) -> Option<Word> {
         self.stop(now);
         let doubt = self.doubt.take();
-        let Step::Follows(follows) = step else {
+        let sure = match step {
+            Step::Follows(f) if !void || self.first.replace(f) == Some(f) => Some(f),
+            _ => None,
+        };
+        let Some(follows) = sure else {
             if void && self.void(now, doubt, o.test) {
                 return None;
             }
@@ -228,7 +237,7 @@ impl Pilot {
             }
             return None;
         };
-        self.holes = 0;
+        (self.holes, self.first) = (0, None);
         let old = self.known.replace(!follows);
         if old == self.known && doubt.is_some() {
             self.watch.fine(now);
