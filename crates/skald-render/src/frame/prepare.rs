@@ -163,7 +163,7 @@ impl Renderer {
         };
         let mut data = self.data(cmd, v, &eye, table, reset);
         data.shades = shades;
-        let seen = match rays.clear.is_empty() {
+        let panes = match rays.clear.is_empty() {
             true => Default::default(),
             false => glass::scan(&self.res, things, inst, &eye, &self.fields.near.balls),
         };
@@ -178,7 +178,7 @@ impl Renderer {
             r.far_mirror.shown = mirrors;
             data.hair = r.hair.plan(&self.gpu, cmd, &self.res, (v, things, &skins), &eye, self.live)?;
         }
-        self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
+        self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), panes, cur, stuck);
         let (glazed, how) =
             (self.t.as_ref().and_then(|t| t.glass.as_ref()), [self.live, data.off() & GLASS_PLAIN == 0]);
         self.passes.glass.choose(&self.gpu, &mut self.pipelines, glazed, how)?;
