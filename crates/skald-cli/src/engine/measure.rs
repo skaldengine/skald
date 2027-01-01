@@ -11,18 +11,21 @@ pub struct Times {
     pub parts: Vec<PartTime>,
 }
 pub fn measure(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Times> {
+    after(e, eye, 4, frames)
+}
+pub fn after(e: &mut Engine, eye: &Eye, skip: u32, frames: u32) -> Result<Times> {
     let mut sum: Vec<(String, f32)> = vec![];
     let mut parts: Vec<PartTime> = vec![];
     let mut all = 0.0;
     let cut = std::mem::replace(&mut e.game.world.borrow_mut().cut, false);
     e.r.measuring = true;
     let mut done = Ok(());
-    for i in 0..frames + 4 {
+    for i in 0..frames + skip {
         done = e.draw(None, eye).map(drop);
         if done.is_err() {
             break;
         }
-        if i < 4 {
+        if i < skip {
             continue;
         }
         all += e.gpu_ms() / frames as f32;

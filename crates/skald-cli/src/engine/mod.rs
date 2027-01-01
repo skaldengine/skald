@@ -13,6 +13,7 @@ mod prefs;
 mod ripen;
 mod side;
 mod slots;
+pub mod steady;
 mod stock;
 mod stop;
 mod stream;
