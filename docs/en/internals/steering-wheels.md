@@ -26,11 +26,23 @@ Pedals rest at one end, some at 0 and some at the other. `Rest` takes the end at
 
 ## Force
 
-- DirectInput names the direction a force comes *from*. To push right, its number is negative. Wine says so in its source, no page of Microsoft was found that does. Hence `steering.force_flip`.
+- DirectInput names the direction a force comes *from*. To push right, its number is negative. Wine says so in its source, no page of Microsoft was found that does. Nobody could try it, so the program finds it out, see below.
 - Everything that protects hands is in `guard.rs`, which knows no device, and is tested with the made-up wheel. What a game asks for goes through it in any case.
 - There are three watches, each for the one before it: an order older than 0.1 s no longer counts, so a hanging game lets go. Effects end after 0.2 s, so a hanging thread lets go. The device is opened for the window in front, so Windows takes it away from a window that is not.
 - Each effect is started again every 50 ms. In between only its strength is changed, because some drivers interrupt the force for a moment at each start.
 - The spring of the driver is switched off with the first force, not before. Whoever plays without force keeps the wheel as it was.
+
+## Which way it pulls
+
+`pilot.rs` stands between the order of the game and `guard.rs`. It counts in degrees of the axis, not of the steering, so *invert* and a wheel whose axis falls to the right change nothing about what was found out.
+
+- **Why not simply look at force and movement.** "The car wants back to the middle, and the wheel moves away from it" is true for a wheel that is the wrong way round, and for every player who turns into a corner. Which of the two it is cannot be seen from outside. So `watch.rs` only doubts, and `probe.rs` asks: a push to and fro, four times. A motor follows each time, a hand does not do so by accident.
+- It compares speeds, not places. A light wheel keeps rolling when the push ends, a heavy one stops, and the speed changes in the direction of the push in both cases.
+- The first push ends early when the wheel has moved 6 degrees, the other three last as long as the first. So a strong wheel does not swing far.
+- In doubt the first push goes to where a wheel that is right would move outwards. One that is wrong is slowed down by it.
+- A push without an answer makes the watch wait, 5 seconds, then 10, up to 60. Otherwise each slow corner would cost a third of a second of force.
+- The thresholds come from a simulation of wheels with 2 to 20 Nm, a delay of 4 to 40 ms and a coarse axis, not from a device. The cases of the tests in `pilot_tests.rs` are the same ones.
+- Left over: a strong wheel with a wrong direction chosen by hand and a delay of more than 20 ms runs to its stop, and the watch may not notice.
 
 ## The thread
 

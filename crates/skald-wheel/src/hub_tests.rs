@@ -1,5 +1,5 @@
 use super::*;
-use crate::{Fake, Kind, MOST, RUNS};
+use crate::{Fake, Helm, Kind, MOST, RUNS};
 
 const FULL: Force = Force { torque: 1.0, damper: 0.0, shake: 0.0, shake_hz: 0.0 };
 const ID: &str = "0001_0002";
@@ -9,8 +9,12 @@ fn fake() -> Fake {
     f.plug(Found::new(1, 2, "Wheel", Kind::Wheel).with(&[0, 1, 5], 10, true), Raw::default());
     f
 }
+fn order() -> Order {
+    let helm = Helm { axis: 0, left: 0.0, right: 1.0, range: 900.0, invert: false };
+    Order { id: ID.into(), force: FULL, strength: 1.0, helm, flip: Some(false), test: false }
+}
 fn ask(at: f64) -> Option<Ask> {
-    Some(Ask { id: ID.into(), at, force: FULL, strength: 1.0, flip: false })
+    Some((at, order()))
 }
 fn run(w: &mut Work<Fake>, from: f64, to: f64) {
     for k in (from * 100.0) as usize..=(to * 100.0) as usize {
@@ -73,7 +77,7 @@ fn the_thread_reads_and_lets_go_at_the_end() {
         thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(w.devices().len(), 1);
-    w.ask(ID, FULL, 1.0, false);
+    w.ask(order());
     drop(w);
     assert_eq!(f.felt(0.0), Force::NONE);
 }

@@ -156,7 +156,7 @@ If you find a limit that is not on this page, it belongs here. How to report it 
 ## Steering wheels
 
 - [Steering wheels](settings.md#steering-wheels) are read with force on Windows only. On Linux a wheel arrives the way it did before, as a gamepad whose buttons may be in the wrong place, and without force. In a browser there are none.
-- Nobody has tried it on a real device yet. What is proven is the way from a made-up wheel to the car and back. Not proven are: which devices are found, the order of the pedals, the direction of the force, whether 40 % feels right, and what happens when the program of the maker holds the device at the same time.
+- Nobody has tried it on a real device yet. What is proven is the way from a made-up wheel to the car and back. Not proven are: which devices are found, the order of the pedals, whether the push that finds out the direction of the force moves every wheel, whether 40 % feels right, and what happens when the program of the maker holds the device at the same time.
 - One wheel at a time gets the force. With a split screen it takes the place of a gamepad.
 - Force needs the wheel for the game alone. If another program holds it, the wheel steers but does not pull.
 - Gears of an H shifter are buttons, no gear is chosen from them by itself. Displays and lights on a wheel stay dark.

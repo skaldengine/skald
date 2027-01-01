@@ -47,6 +47,8 @@ pub struct Profile {
     pub steer: Option<Turn>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub fits: BTreeMap<Role, Fit>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flip: Option<bool>,
 }
 
 impl Profile {
@@ -64,11 +66,11 @@ pub struct Tune {
     pub curve: f32,
     pub invert: bool,
     pub strength: f32,
-    pub flip: bool,
+    pub flip: Option<bool>,
 }
 impl Default for Tune {
     fn default() -> Self {
-        Self { range: 900.0, lock: 540.0, dead: 0.0, curve: 0.0, invert: false, strength: 0.4, flip: false }
+        Self { range: 900.0, lock: 540.0, dead: 0.0, curve: 0.0, invert: false, strength: 0.4, flip: None }
     }
 }
 impl Tune {

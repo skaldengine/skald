@@ -2,7 +2,7 @@ local B = require("skald/menu/base")
 local G = require("skald/glyphs")
 local C = {}
 
-local STEPS = { "left", "right", "quarter", "throttle", "brake", "clutch", "handbrake" }
+local STEPS = { "left", "right", "quarter", "force", "throttle", "brake", "clutch", "handbrake" }
 local OPTIONAL = { clutch = true, handbrake = true }
 
 function C.open()
@@ -44,6 +44,7 @@ function C.open()
         B.text(x, 400, count, 17, { align = 0.5, a = k, color = "accent" })
         B.text(x, 470, B.say("turn_" .. step), 36, { align = 0.5, a = k, max = ui.width - 160 })
         local how = if p.at < 4 then "turn_hold_wheel" else "turn_hold_pedal"
+        if step == "force" then how = "turn_hold_free" end
         if OPTIONAL[step] then how = "turn_skip" end
         B.text(x, 532, B.say(how), 20, { align = 0.5, a = 0.85 * k, color = "dim", max = ui.width - 160 })
         if p.good > 0 then B.text(x, 612, B.say("measured"), 20, { align = 0.5, a = k * p.good, color = "good" }) end

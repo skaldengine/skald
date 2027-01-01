@@ -2,7 +2,7 @@ use skald_core::{
     input::{
         Force, Input,
         steer::steering,
-        wheel::{Goal, Learn, Rig, Wheels},
+        wheel::{Goal, Learn, Order, Rig, Wheels, Word},
     },
     settings::{Desk, Settings, Val},
 };
@@ -11,6 +11,7 @@ use std::{sync::Arc, time::Instant};
 const STEERS: f32 = 0.3;
 const STALE: f64 = 0.1;
 const HERE: &str = "wheel";
+const FLIP: &str = "steering.force_flip";
 
 pub struct Wheel {
     hub: Option<Wheels>,
@@ -86,7 +87,7 @@ impl Wheel {
         let now = self.now();
         if self.goal != d.learn {
             self.goal = d.learn;
-            self.learn = self.goal.map(|g| Learn::new(g, &self.rig, now));
+            self.learn = self.goal.filter(|g| *g != Goal::Force).map(|g| Learn::new(g, &self.rig, now));
         }
         let Some(l) = self.learn.as_mut().and_then(|l| l.step(&self.rig, now)) else { return };
         let name = self.rig.parts().iter().find(|p| p.found.id == l.id).map(|p| p.found.name.clone());
@@ -105,14 +106,32 @@ impl Wheel {
             self.force = Some((f, now));
         }
         let Some(h) = &self.hub else { return };
+        for (id, word) in h.words() {
+            let name = self.rig.parts().iter().find(|p| p.found.id == id).map(|p| p.found.name.clone());
+            hear(d, &id, name.unwrap_or_default(), word);
+        }
+        let t = d.settings.tune();
+        let main = self.rig.main().and_then(|p| Some((p, p.helm()?)));
+        let order = |force: Force, test: bool| {
+            let (p, helm) = main?;
+            let flip = t.flip.or(p.profile.flip);
+            Some(Order { id: p.found.id.clone(), force, strength: t.strength, helm, flip, test })
+        };
+        if d.learn == Some(Goal::Force) {
+            match order(Force::NONE, true).filter(|_| t.strength > 0.0 && main.is_some_and(|m| m.0.found.force)) {
+                Some(o) => h.ask(o),
+                None => {
+                    h.let_go();
+                    (d.learn, d.learned) = (None, Some(Goal::Force));
+                }
+            }
+            return;
+        }
         let wanted = self.force.filter(|f| now - f.1 < STALE && self.rig.in_hand());
         let free = !d.seized && self.learn.is_none();
-        match (wanted.filter(|_| free), self.rig.main()) {
-            (Some((f, _)), Some(p)) => {
-                let t = d.settings.tune();
-                h.ask(&p.found.id, f, t.strength, t.flip);
-            }
-            _ => h.let_go(),
+        match wanted.filter(|_| free).and_then(|f| order(f.0, false)) {
+            Some(o) => h.ask(o),
+            None => h.let_go(),
         }
     }
     pub fn poll(&mut self, s: &Settings, apart: bool) {
@@ -131,5 +150,37 @@ impl Wheel {
             (i.steer, i.steer_turn) = steering(&self.rig);
             i.mv.x = i.steer.unwrap_or(i.mv.x);
         }
+    }
+}
+fn hear(d: &mut Desk, id: &str, name: String, word: Word) {
+    let flip = match word {
+        Word::Measured(flip) => {
+            log::info!(
+                "The direction of the force of '{name}' is known now: {}",
+                if flip { "reversed" } else { "normal" }
+            );
+            flip
+        }
+        Word::Turned(flip) => {
+            log::warn!("'{name}' pulled away from the middle, so the direction of its force was turned round");
+            flip
+        }
+        Word::Off => {
+            log::warn!(
+                "'{name}' keeps pulling the wrong way and gets no more force. Calibrate it in the page for keys"
+            );
+            return;
+        }
+    };
+    let s = &mut d.settings.saved;
+    s.values.remove(FLIP);
+    let own = s.devices.entry(id.into()).or_default();
+    own.values.remove(FLIP);
+    own.profile.flip = Some(flip);
+    if !name.is_empty() {
+        own.name = name;
+    }
+    if d.learn == Some(Goal::Force) {
+        (d.learn, d.learned) = (None, Some(Goal::Force));
     }
 }

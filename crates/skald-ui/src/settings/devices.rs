@@ -47,7 +47,11 @@ impl Settings {
             curve: num("curve") / 100.0,
             invert: on("invert"),
             strength: num("force") / 100.0,
-            flip: on("force_flip"),
+            flip: match self.get(&format!("{OWN}.force_flip")).text() {
+                "normal" => Some(false),
+                "reversed" => Some(true),
+                _ => None,
+            },
         }
     }
     pub(super) fn take_device(&mut self, id: &str, v: &toml::Value) -> Option<String> {
@@ -82,12 +86,16 @@ mod tests {
         let fit = Fit { axis: 5, rest: 1.0, full: 0.25 };
         let steer = Some(Turn { axis: 0, left: 0.0, centre: 0.5, right: 1.0 });
         let d = s.saved.devices.get_mut("044f_b66e").unwrap();
-        (d.name, d.profile) = ("Wheel".into(), Profile { steer, fits: [(Role::Throttle, fit)].into() });
+        (d.name, d.profile) =
+            ("Wheel".into(), Profile { steer, fits: [(Role::Throttle, fit)].into(), flip: Some(true) });
         let text = s.text().unwrap();
         let mut new = Settings::builtin();
         assert_eq!(new.take(&text), Vec::<String>::new());
         assert_eq!(new.saved, s.saved, "{text}");
         assert_eq!((new.tune().range, new.profile("044f_b66e").fits[&Role::Throttle]), (270.0, fit));
+        assert_eq!((new.tune().flip, new.profile("044f_b66e").flip), (None, Some(true)));
+        new.set("steering.force_flip", Val::Text("normal".into())).unwrap();
+        assert_eq!(new.tune().flip, Some(false));
         new.reset("steering.range");
         assert_eq!(new.tune().range, 900.0);
         new.saved.wheel = "046d_c24f".into();

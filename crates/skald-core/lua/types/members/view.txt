@@ -73,7 +73,7 @@ Settings.list(page: string?): { any } -- The options of a page, with label, help
 Settings.save_point(): string -- Remembers all options, for settings:restore
 Settings.restore(point: string): () -- Brings the options of settings:save_point back
 Settings.stats(): any -- What the picture costs: gpu_ms, fps, memory, render, output, card
-Settings.calibrate(what: string?): () -- Measures a part of the steering wheel: left, right, quarter, throttle, brake, clutch or handbrake. nil stops it
+Settings.calibrate(what: string?): () -- Measures a part of the steering wheel: left, right, quarter, force, throttle, brake, clutch or handbrake. nil stops it
 Settings.calibrated(): boolean -- Has the part that settings:calibrate asked for been measured?
 Settings.detect(): () -- Measures the graphics card again
 Settings.actions(): { any } -- The actions of the player and their keys, for a menu of your own

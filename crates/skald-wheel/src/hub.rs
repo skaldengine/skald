@@ -1,5 +1,5 @@
-use crate::guard::Guard;
-use crate::{Force, Found, Raw};
+use crate::pilot::Pilot;
+use crate::{Force, Found, Order, Raw, Word};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
@@ -14,19 +14,13 @@ pub trait Bus {
     fn rest(&mut self);
 }
 
-#[derive(Clone, Debug, PartialEq)]
-struct Ask {
-    id: String,
-    at: f64,
-    force: Force,
-    strength: f32,
-    flip: bool,
-}
+type Ask = (f64, Order);
 #[derive(Debug, Default)]
 struct Shared {
     devices: Vec<(Found, Raw)>,
     taps: BTreeMap<String, u128>,
     ask: Option<Ask>,
+    words: Vec<(String, Word)>,
     stop: bool,
 }
 
@@ -34,16 +28,18 @@ struct Work<B> {
     bus: B,
     found: Vec<Found>,
     looked: Option<f64>,
-    live: Vec<String>,
-    guard: Guard,
+    live: Vec<(String, Raw)>,
+    pilot: Pilot,
+    words: Vec<(String, Word)>,
     busy: Option<String>,
 }
 impl<B: Bus> Work<B> {
     fn new(bus: B) -> Self {
-        Self { bus, found: vec![], looked: None, live: vec![], guard: Guard::default(), busy: None }
+        let (pilot, words, live) = Default::default();
+        Self { bus, found: vec![], looked: None, live, pilot, words, busy: None }
     }
     fn still(&mut self) {
-        self.guard.let_go();
+        self.pilot.let_go();
         if self.busy.take().is_some() {
             self.bus.rest();
         }
@@ -54,22 +50,22 @@ impl<B: Bus> Work<B> {
         }
         let bus = &mut self.bus;
         let all: Vec<_> = self.found.iter().filter_map(|f| Some((f.clone(), bus.read(&f.id)?))).collect();
-        self.live = all.iter().filter(|d| d.0.force).map(|d| d.0.id.clone()).collect();
+        self.live = all.iter().filter(|d| d.0.force).map(|d| (d.0.id.clone(), d.1.clone())).collect();
         all
     }
     fn press(&mut self, now: f64, ask: Option<Ask>) {
-        let ask = ask.filter(|a| self.live.contains(&a.id));
-        let Some(a) = ask else { return self.still() };
-        if self.busy.as_ref().is_some_and(|b| *b != a.id) {
+        let Some((at, o)) = ask else { return self.still() };
+        let Some(k) = self.live.iter().position(|l| l.0 == o.id) else { return self.still() };
+        if self.busy.as_ref().is_some_and(|b| *b != o.id) {
             self.still();
         }
-        self.guard.ask(a.at, a.force);
-        let force = self.guard.force(now, a.strength, a.flip);
-        if force == Force::NONE && now - a.at > 0.1 || a.strength <= 0.0 {
+        let (force, word) = self.pilot.force(now, at, &o, &self.live[k].1);
+        self.words.extend(word.map(|w| (o.id.clone(), w)));
+        if force == Force::NONE && now - at > 0.1 || o.strength <= 0.0 {
             return self.still();
         }
-        self.bus.push(&a.id, force, now);
-        self.busy = Some(a.id);
+        self.bus.push(&o.id, force, now);
+        self.busy = Some(o.id);
     }
 }
 
@@ -98,6 +94,7 @@ impl Wheels {
                         *s.taps.entry(f.id.clone()).or_default() |= r.buttons;
                     }
                     s.devices = devices;
+                    s.words.append(&mut w.words);
                     (s.ask.clone(), s.stop)
                 };
                 if stop {
@@ -133,9 +130,12 @@ impl Wheels {
         all.iter_mut().for_each(|(f, r)| r.buttons |= taps.get(&f.id).copied().unwrap_or(0));
         all
     }
-    pub fn ask(&self, id: &str, force: Force, strength: f32, flip: bool) {
-        let ask = Ask { id: id.into(), at: self.now(), force, strength, flip };
-        open(&self.shared).ask = Some(ask);
+    pub fn ask(&self, o: Order) {
+        let at = self.now();
+        open(&self.shared).ask = Some((at, o));
+    }
+    pub fn words(&self) -> Vec<(String, Word)> {
+        std::mem::take(&mut open(&self.shared).words)
     }
     pub fn let_go(&self) {
         open(&self.shared).ask = None;
@@ -158,6 +158,9 @@ impl Drop for Wheels {
     }
 }
 
+#[cfg(test)]
+#[path = "pilot_tests.rs"]
+mod pilot_tests;
 #[cfg(test)]
 #[path = "hub_tests.rs"]
 mod tests;
