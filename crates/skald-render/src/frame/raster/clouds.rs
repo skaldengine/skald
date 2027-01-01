@@ -39,7 +39,7 @@ impl Clouds {
     pub fn fresh(&self) -> bool {
         self.turn.fresh
     }
-    pub fn follow(&mut self, gpu: &Gpu, v: &View, cam: Vec3, origin: Vec3) -> Result<()> {
+    pub fn follow(&mut self, gpu: &Gpu, v: &View, [cam, origin]: [Vec3; 2], saves: bool) -> Result<()> {
         let a = &v.air.gpu;
         if a.on & AIR_CLOUDS == 0 {
             self.turn.rest();
@@ -50,7 +50,12 @@ impl Clouds {
             self.made = Some([make("cloud dome a")?, make("cloud dome b")?, make("cloud dome c")?]);
         }
         let at = (cam - origin).xz();
-        self.turn.follow(at - Vec2::from(a.cloud_drift), cam.y - a.cloud_low, looks(v, at));
+        let (place, above, looks) = (at - Vec2::from(a.cloud_drift), cam.y - a.cloud_low, looks(v, at));
+        if saves && !a.clouded() {
+            self.turn.stay_empty(place, above, looks);
+        } else {
+            self.turn.follow(place, above, looks);
+        }
         Ok(())
     }
     pub fn fill(&self, a: &mut AirGpu) {
@@ -63,6 +68,9 @@ impl Clouds {
         a.img[14] = t.share() | if t.whole { WHOLE } else { 0 };
         (a.dome_x, a.dome_y) = (t.since(was).x, t.since(was).y);
         a.dome_now = t.since(now).into();
+    }
+    pub fn rests(&self) -> bool {
+        self.turn.asleep()
     }
     pub fn record(&self, cmd: &Cmd, x: &Ctx, dark: &Image, fine: f32) {
         let (t, Some(made)) = (&self.turn, &self.made) else { return };

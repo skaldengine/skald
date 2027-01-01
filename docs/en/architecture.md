@@ -610,7 +610,7 @@ Only in scenes with [`[sky]` or `[weather]`](weather.md). The other scenes run t
 | Pass | What happens |
 |---|---|
 | `air` | Three small tables after Hillaire (2020): how much light the air lets through, light scattered many times, and the sky as seen from the camera. The sky map for reflections and ambient light is painted from them. |
-| `cloud maps` | Shadow of the clouds on the land, 256² over 16 km, and the clouds all around for reflections and ambient light. The noise cubes are calculated once. |
+| `cloud maps` | Shadow of the clouds on the land, 256² over 16 km, and the clouds all around for reflections and ambient light. The noise cubes are calculated once. Not while the weather has no clouds. |
 | `shelter` | Two maps of what lies above every spot, traced along the falling rain against everything but characters: 64 m finely around the camera, 512 m coarsely. A part of them is renewed in each frame. |
 | `clouds` | Rays through the cloud layer in a quarter of the output size, each with another offset, collected over time into half of the output. Depth goes along, so mountains stand in clouds and the camera can fly through. |
 | `far air` | The air between camera and surface |

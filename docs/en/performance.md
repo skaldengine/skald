@@ -142,7 +142,8 @@ The renderer leaves out work where nobody should notice it. `cinematic` quality 
 | `denoise_sun` | How much sunlight varies nearby comes from four filtered looks instead of nine | Nothing but rounding |
 | `upscale_group` | A tile of 8 × 8 pixels reads the small picture once. For the engine's own upscaler and for FSR | Nothing |
 | `fog_rest` | Every second cell of the fog sends no rays for a frame where its past is good | Slightly more noise in the fog, and it follows changing light a little later |
-| `cloud_near` | No look for clouds in front of ground that is nearer than any cloud can be | Nothing |
+| `cloud_near` | No look for clouds in front of ground that is nearer than any cloud or fog bank can be | Nothing |
+| `clouds_none` | While the [weather](weather.md#states) has no `clouds`, no `cirrus` and no `bank`, the passes `clouds` and `cloud maps` are left out. With a `bank` alone only the shadow of the clouds is | Nothing |
 | `composite_lamps` | A look checks the ball around a glowing lamp before its exact shape | Nothing |
 | `materials_slim` | Beyond the [`far`](materials.md#layers-that-end-at-a-distance) of its last layer a surface takes the small step. One with a [shader of the game](shaders.md) takes the large step only where its material has layers, paint and the like, or where a decal or contact with the ground is | Nothing |
 | `water_unseen` | No waves and no water surface while no water lies in the view or something hides it, and only those stretches of a river that can be seen. Water that [rises and runs](scene-format.md#water-that-rises-and-runs) is always drawn | Nothing |

@@ -12,6 +12,7 @@ static const uint T_UPSCALE_GROUP = 1u << 13;
 static const uint T_LIGHT_DARK = 1u << 8;
 static const uint T_FOG_REST = 1u << 14;
 static const uint T_CLOUD_NEAR = 1u << 16;
+static const uint T_CLOUDS_NONE = 1u << 18;
 static const uint T_COMPOSITE_LAMPS = 1u << 19;
 static const uint T_WATER_UNSEEN = 1u << 17;
 static const uint2 T_TRACKS_MARKS = uint2(0, 1u << 0);

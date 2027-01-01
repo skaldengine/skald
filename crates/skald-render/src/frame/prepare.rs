@@ -1,6 +1,6 @@
 use super::{
-    GLASS_PLAIN, LIGHT_LEAVES, Lists, MATERIALS_OWN, Passes, T_LIFT, Task, eye::Eye, figures, glass, instances,
-    pipes::Soil, raster::Kinds, rays, shade, things, weather::Weather,
+    CLOUDS_NONE, GLASS_PLAIN, LIGHT_LEAVES, Lists, MATERIALS_OWN, Passes, T_LIFT, Task, eye::Eye, figures, glass,
+    instances, pipes::Soil, raster::Kinds, rays, shade, things, weather::Weather,
 };
 use crate::{Renderer, View, gpu_types::InstanceGpu};
 use anyhow::{Context, Result};
@@ -146,7 +146,7 @@ impl Renderer {
         let Passes { common, raster, .. } = &mut *self.passes;
         let shades = match raster {
             Some(r) => {
-                r.clouds.follow(&self.gpu, v, eye.pos, self.origin)?;
+                r.clouds.follow(&self.gpu, v, [eye.pos, self.origin], off & CLOUDS_NONE == 0)?;
                 let (arrived, fresh) = (self.res.stream.arrived(), reset == 1);
                 let (meshes, lamps) = (&self.res.meshes[..], common.lamps.table());
                 let look = -eye.view.row(2).truncate();
