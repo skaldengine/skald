@@ -4,7 +4,7 @@ use super::{
     floor::Floor,
     soil::{self, Beds, Names},
 };
-use crate::{phys::spin_between, tally, world::World};
+use crate::{assets::Height, phys::spin_between, tally, world::World};
 use glam::{Quat, Vec3};
 use skald_drive::{Air, Pedals, Surfaces};
 use std::{
@@ -56,7 +56,8 @@ impl Way {
             road: self.track.as_ref().map(|t| &t.road),
             last: Cell::new(f32::NAN),
             phys: &w.phys,
-            height: w.height.as_deref(),
+            height: w.height.as_deref().unwrap_or(Height::flat()),
+            plain: w.height.is_none(),
             known,
             land: w.scape.as_ref().map(|s| &*s.country),
             beds: &self.beds,

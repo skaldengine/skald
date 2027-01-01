@@ -159,7 +159,7 @@ Everything is optional. What is missing comes from `preset`, and without one fro
 
 A car that stands in a scene is loaded with it. One that only a script creates has to be listed under [`preload`](scene-format.md#gametoml). If the player chooses it, name it with the [change of scene](scripting.md#models-for-one-visit) instead, then only the cars of this race are loaded.
 
-The origin of a car is on the ground, in the middle between the axles. Forward is −z.
+The origin of a car is on the ground, in the middle between the axles. Forward is −z. With `height = ""` in `game.toml` or in the scene a car stands on flat ground at height 0 without any collider, with `"none"` only on roads and colliders.
 
 | Key | Meaning |
 |---|---|

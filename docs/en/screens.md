@@ -216,11 +216,30 @@ y = -30
 |---|---|
 | `anchor` | The place on the screen it holds on to, the same words as in `[screen]`: `"center"`, `"top"`, `"bottom"`, `"left"`, `"right"`, `"top left"`, `"top right"`, `"bottom left"`, `"bottom right"` |
 | `x`, `y` | So far to the right of that place and below it. Negative from a right or a lower edge |
-| `room` | `[width, height]`: the gap it leaves among its neighbours. Without it they move together |
+| `room` | `[width, height]`: the gap it leaves among its neighbours. Without it they move together. [On a small screen](#a-gap-on-small-screens) it can be another one |
 
 On a wider or narrower screen the block keeps its distance from its anchor, with larger text the distance grows along. In languages that run from right to left the left and the right side are exchanged, unless it has `ltr`. Its path stays as it was, so scripts and translations still find it, and it is drawn in the order of the file. `anchor` of the outermost block belongs into `[screen]`. Inside a `scroll` or a block with `clip` it is cut off like everything else, and in a `list` every entry would stand at the same place.
 
 In the editor a click on [*Place freely*](editor.md#menus-and-displays) writes all four keys so that nothing moves, and the block can be dragged from then on.
+
+#### A gap on small screens
+
+The gap keeps its size on every screen. In a row on a phone it can take so much that the words of a neighbour break into several lines. Values for [small screens](#small-screens-and-large-text) close it there:
+
+```toml
+[[block]]
+name = "foot/start"
+kind = "button"
+text = "Start race"
+w = "grow"
+anchor = "bottom right"
+x = -40
+y = -30
+room = [213, 60]
+narrow = { room = [0, 0], w = 213 }
+```
+
+The neighbours then share the whole row. In a row or a grid `room` is also the width that a block with `w = "grow"` or without `w` has for itself, so `narrow` names a `w` in numbers as well. In a column `room = [0, 0]` is enough, unless the block has `w = "grow"`.
 
 A color is four numbers, or the name of a `[color]` in `ui.toml`: `"accent"`, `"accent 0.5"` with half the opacity. Names are better: whoever changes `ui.toml` changes all screens.
 

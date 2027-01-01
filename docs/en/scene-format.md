@@ -64,7 +64,7 @@ You see a cube on a plain under a clear sky. The defaults of `[env]` are a cold 
 | `gpu_budget_ms` | number | 0 | GPU time per frame that the automatic resolution aims for. 0 means 90 % of a frame at `fps`. |
 | `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. `"weapons/*"` stands for all models and characters that the files of this folder name. |
 | `load` | string | `"all"` | `"all"` keeps the models and textures of every scene in graphics memory, scene changes are immediate. `"scene"` keeps only what the current scene needs, for games whose scenes do not fit together. A scene change then loads what is missing while the picture is black, usually one or two seconds, or without any break if the script [prepared it](scripting.md#scene-changes). |
-| `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means flat ground at height 0, `"none"` no ground at all: only colliders carry, everything else falls. |
+| `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means flat ground at height 0 that carries characters, cars and loose things, `"none"` no ground at all: only colliders carry, everything else falls. |
 | `language` | string | `"en"` | The language the game is written in. See [Texts](texts.md) |
 | `languages` | list of strings | `[]` | Languages the player can choose, each with a file `texts/<language>.toml` |
 | `[packages]` | table | `{}` | [Packages](packages.md) and the version the game wants: `fishing = "1.2"` |

@@ -7,7 +7,9 @@ fn seated(name: &str) -> Yard {
     with(name, "")
 }
 fn with(name: &str, more: &str) -> Yard {
-    let mut y = Yard::new(name, &format!("{SCENE}{more}"));
+    started(Yard::new(name, &format!("{SCENE}{more}")))
+}
+fn started(mut y: Yard) -> Yard {
     y.eval(
         "shooter, ride = require('skald/shooter'), require('skald/shooter/ride')\n\
          shooter.quiet = true\n\
@@ -34,6 +36,17 @@ fn a_shooter_drives_away() {
     y.eval("s.command = { x = 0, y = 0, use = true }");
     y.run(1.2);
     assert_eq!(y.eval("return s.ride == nil and held.mounted == nil and next(r.seats) == nil"), "true");
+}
+
+#[test]
+fn a_shooter_drives_on_flat_ground_without_a_collider() {
+    let beside = SCENE.replace("[-1.9, 0, 20]", "[78.1, 0, 20]").replace("[0, 0.05, 20]", "[80, 0.05, 20]");
+    let mut y = started(Yard::new("ride_flat", &beside));
+    assert_eq!(y.eval("return s.ride == r and held.seated == 1"), "true");
+    y.eval("s.command = { x = 0, y = 1 }");
+    y.run(2.0);
+    assert!(y.num("r.car.speed") > 2.0, "{} m/s", y.num("r.car.speed"));
+    assert!(y.num("math.abs(r.e.pos.y)") < 0.15, "{} m", y.num("r.e.pos.y"));
 }
 
 #[test]
