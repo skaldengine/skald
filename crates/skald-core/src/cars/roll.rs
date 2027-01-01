@@ -1,7 +1,7 @@
 use super::{
     Garage, Track, Vehicle,
     damp::Drier,
-    floor::Floor,
+    floor::{self, Floor},
     soil::{self, Beds, Names},
 };
 use crate::{assets::Height, phys::spin_between, tally, world::World};
@@ -25,14 +25,17 @@ pub(super) struct Way {
     beds: RefCell<Beds>,
     asked: RefCell<BTreeSet<u32>>,
     damp: Option<Box<Drier>>,
+    deep: bool,
 }
 impl Way {
     pub fn new(g: &mut Garage, w: &World) -> Self {
         let surfaces = g.surfaces.clone();
+        let track = g.track.clone().filter(|t| !t.road.desc.on_land());
         let soil = surfaces.find(soil::for_cars(&w.scene.sound.ground)).unwrap_or(0);
         Self {
             wind: w.wind(),
-            track: g.track.clone().filter(|t| !t.road.desc.on_land()),
+            deep: w.height.is_none() && track.as_ref().is_some_and(|t| floor::is_deep(&t.road)),
+            track,
             soil,
             snow: soil::snow(w),
             white: surfaces.find("snow").unwrap_or(soil),
@@ -58,6 +61,7 @@ impl Way {
             phys: &w.phys,
             height: w.height.as_deref().unwrap_or(Height::flat()),
             plain: w.height.is_none(),
+            deep: self.deep,
             known,
             land: w.scape.as_ref().map(|s| &*s.country),
             beds: &self.beds,

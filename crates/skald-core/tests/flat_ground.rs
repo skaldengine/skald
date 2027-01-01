@@ -13,9 +13,23 @@ const PLATE: &str = "[[entity]]\nname = \"plate\"\npos = [0, -0.5, 0]\n\
 const BELOW: &str = "width = 12\ncolumns = \"x z y\"\npoints = \"\"\"\n0 0 -3\n0 -150 -3\n60 -220 -3\n160 -220 -3\n\
                      220 -150 -3\n220 0 -3\n160 70 -3\n60 70 -3\n\"\"\"\n";
 
+const WORM: &str = "model = \"worm\"\nbody = \"spine\"\nidle = \"calm\"\nradius = 0.3\nheight = 1\n";
+const PIT: &str = "[[entity]]\nname = \"pit\"\npos = [20, -3.5, 0]\n\
+                   collider = { shape = \"box\", size = [3, 0.5, 3] }\n\
+                   [[entity]]\nname = \"diver\"\ncharacter = \"worm\"\npos = [-20, 0, 0]\n";
+const LANE: &str = "width = 12\nverge = \"grass\"\ncolumns = \"x z y\"\npoints = \"\"\"\n0 0 0.03\n0 -150 0.03\n\
+                    60 -220 0.03\n160 -220 0.03\n220 -150 0.03\n220 0 0.03\n160 70 0.03\n60 70 0.03\n\"\"\"\n";
+
 fn world(name: &str, scene: &str) -> (Assets, Game) {
     let scene = format!("preload = [\"gt\"]\n{scene}");
-    let a = game(name, &[("scenes/s.toml", &scene), ("scripts/s.luau", ""), ("tracks/below.toml", BELOW)]);
+    let files = [
+        ("scenes/s.toml", &scene[..]),
+        ("scripts/s.luau", ""),
+        ("tracks/below.toml", BELOW),
+        ("tracks/lane.toml", LANE),
+        ("characters/worm.toml", WORM),
+    ];
+    let a = game(name, &files);
     Height::save(&place(name).join("games/t/zero.hgt"), 65, -256.0, 8.0, &[0.0; 65 * 65]).unwrap();
     let g = Game::new(&a, "s", Default::default()).unwrap();
     (a, g)
@@ -95,9 +109,42 @@ fn a_car_falls_where_there_is_no_ground() {
 #[test]
 fn a_track_below_the_flat_ground_catches_the_car_that_jumps() {
     let (a, mut g) = world("below", "height = \"\"\ntrack = \"below\"\n");
-    spawn(&mut g, "pos = v3(0, 1, -70)");
+    spawn(&mut g, "pos = world:track_at(75) + v3(0, 4, 0)");
     run(&mut g, &a, 120);
     let y = car(&g, |v| v.car.origin().y);
     assert!((y + 3.0).abs() < 0.2, "{y} m instead of -3");
     assert_eq!(touching(&g), 4);
+}
+
+#[test]
+fn a_car_beside_the_road_stands_on_the_meadow_and_not_below_it() {
+    for (name, side) in [("verge_left", -1.0), ("verge_right", 1.0)] {
+        let (a, mut g) = world(name, "height = \"\"\ntrack = \"lane\"\n");
+        spawn(&mut g, &format!("pos = world:track_at(75, {}) + v3(0, 0.3, 0)", side * 7.6));
+        run(&mut g, &a, 90);
+        let on = car(&g, |v| v.car.out.wheels.map(|w| (w.touching, w.at.y, w.surface)));
+        assert!(on.iter().all(|w| w.0 && (-0.004..0.04).contains(&w.1)), "{name}: {on:?}");
+        let grass = g.world.borrow().garage.as_ref().unwrap().surfaces.find("grass").unwrap();
+        assert!(on.iter().any(|w| w.2 == grass), "{name}: {on:?}, grass is {grass}");
+    }
+}
+
+#[test]
+fn a_shot_meets_flat_ground_but_goes_into_a_pit_and_to_a_diver() {
+    let struck = |name: &str, height: &str, before: &str, from: &str, dir: &str| {
+        let (a, mut g) = world(name, &format!("height = \"{height}\"\n{PIT}"));
+        run(&mut g, &a, 3);
+        g.eval(&format!(
+            "{before}\nlocal h = world:shoot({{ from = {from}, dir = {dir}, range = 60 }})[1]\n\
+             return h and string.format('%s %.2f', h.entity and h.entity.name or 'ground', h.pos.y) or 'nothing'"
+        ))
+        .unwrap()
+    };
+    let down = "v3(0, -1, 0)";
+    assert_eq!(struck("shot", "", "", "v3(0, 2, 0)", down), "ground 0.00");
+    assert_eq!(struck("shot_none", "none", "", "v3(0, 2, 0)", down), "nothing");
+    assert_eq!(struck("shot_pit", "", "", "v3(20, 2, 0)", down), "pit -3.00");
+    assert_eq!(struck("shot_up", "", "", "v3(0, -2, 0)", "v3(0, 1, 0)"), "nothing");
+    let dives = "world:find('diver').pos = v3(0, -6, 0)";
+    assert_ne!(struck("shot_diver", "", dives, "v3(0, 2, 0)", down), "ground 0.00");
 }

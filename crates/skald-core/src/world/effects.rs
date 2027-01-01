@@ -65,8 +65,13 @@ impl World {
             return;
         }
         let (wind, dt) = (self.wind(), self.dt);
+        let flat = self.scene.is_flat();
         let Self { fx, phys, height, models, yard, .. } = self;
-        let feel = |p: Vec3, dir: Vec3, max: f32| phys.ray(p, dir, max, height.as_deref()).map(|h| (h.pos, h.normal));
+        let feel = |p: Vec3, dir: Vec3, max: f32| {
+            let h = height.as_deref();
+            let hit = if flat { phys.ray(p, dir, max, h) } else { phys.strike(p, dir, max, h) };
+            hit.map(|h| (h.pos, h.normal))
+        };
         fx.pieces.step(dt, &|p| yard.air(wind, p), &feel, &|n: &str| models.get(n).map(|m| (m.min, m.max)));
     }
     pub(crate) fn follow_effects(&mut self) {

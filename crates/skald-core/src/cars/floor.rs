@@ -22,6 +22,7 @@ pub struct Floor<'a> {
     pub phys: &'a Phys,
     pub height: &'a Height,
     pub plain: bool,
+    pub deep: bool,
     pub known: &'a std::collections::BTreeMap<u32, u8>,
     pub land: Option<&'a Country>,
     pub beds: &'a RefCell<Beds>,
@@ -33,6 +34,9 @@ pub struct Floor<'a> {
     pub wet: f32,
     pub puddles: f32,
     pub damp: Option<&'a Damp>,
+}
+pub fn is_deep(r: &Road) -> bool {
+    r.list.iter().any(|s| s.p.y - s.half * s.bank.abs() < -LAID)
 }
 impl Floor<'_> {
     fn wetness(&self, p: Vec3) -> f32 {
@@ -61,9 +65,16 @@ impl Floor<'_> {
             None => max,
         }
     }
+    fn over_verge(&self, from: Vec3, dir: Vec3, road: &Spot) -> Option<Spot> {
+        if !self.plain || self.deep {
+            return None;
+        }
+        let soil = self.terrain(from, dir, road.dist - 2.0 * LAID / dir.y.abs())?;
+        Some(Spot { surface: road.surface, ..soil })
+    }
     fn terrain(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Spot> {
         let h = self.height;
-        if dir.y > -0.05 || from.y < h.at(from.x, from.z) || self.plain && self.over_road(from) {
+        if dir.y > -0.05 || from.y < h.at(from.x, from.z) || self.deep && self.over_road(from) {
             return None;
         }
         let (dist, normal) = meet(h, from, dir, max)?;
@@ -95,10 +106,12 @@ impl Floor<'_> {
 impl Ground for Floor<'_> {
     fn cast(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Spot> {
         let road = self.road.and_then(|r| r.cast_near(from, dir, max, &self.last));
-        let mut best = road.or_else(|| self.terrain(from, dir, max));
+        let over = road.as_ref().and_then(|r| self.over_verge(from, dir, r));
+        let on_road = road.is_some() && over.is_none();
+        let mut best = over.or(road).or_else(|| self.terrain(from, dir, max));
         if self.solid
             && let Some((dist, normal, who)) =
-                self.phys.wheel_ray(from, dir, self.reach(dir, max, road.is_some(), best.as_ref()))
+                self.phys.wheel_ray(from, dir, self.reach(dir, max, on_road, best.as_ref()))
         {
             let surface = self.known.get(&who).copied().unwrap_or_else(|| {
                 self.asked.borrow_mut().insert(who);

@@ -88,7 +88,9 @@ pub fn ray(w: &World, from: Vec3, dir: Vec3, max: f32, without: Option<u32>) -> 
     if max.is_nan() || max < 0.0 {
         return None;
     }
-    let solid = w.phys.ray(from, d, max, w.height.as_deref());
+    let solid = w.phys.ray(from, d, max, None);
+    let limit = solid.as_ref().map_or(max, |h| h.dist);
+    let solid = w.struck_ground(from, d, limit).or(solid);
     let mut best = solid.map(|h| Shot { pos: h.pos, normal: h.normal, dist: h.dist, entity: h.entity, part: None });
     let figures = w.entities.of(CHAR).filter(|e| Some(e.id) != without && e.visible);
     for (e, c) in figures.filter_map(|e| Some((e, e.char.as_ref().filter(|c| c.hurtable)?))) {

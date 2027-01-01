@@ -113,6 +113,8 @@ fog = 0.0028
 exposure = 0.95
 snowfall = 0.0
 snow_cover = 0.0
+[sound]
+ground = "grass"             # what the wheels meet beside the road
 [camera]
 pos = [-4, 2, 40]
 target = [0, 1, 20]
