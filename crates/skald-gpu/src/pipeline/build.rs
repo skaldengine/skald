@@ -1,4 +1,4 @@
-use super::{Blend, Kind, PipeDesc, Rays, cold, make::Maker, note::Making, pushed::places, stand_in};
+use super::{Blend, Kind, PipeDesc, Rays, at_work::AtWork, cold, make::Maker, note::Making, pushed::places, stand_in};
 use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use std::{collections::HashMap, sync::atomic::Ordering::Relaxed, time::Instant};
@@ -52,6 +52,7 @@ impl Maker {
         let begin = Instant::now();
         let r = self.make(d, hash, How { cache, known: false, slow: false });
         if r.is_ok() {
+            let _work = AtWork::on(format!("keeping {} [{}] for the next start", d.file, d.name));
             self.cache.take_in(cache, begin.elapsed());
         }
         unsafe { dev.destroy_pipeline_cache(cache, None) };
@@ -87,6 +88,8 @@ impl Maker {
             }
             log::debug!("building {} [{}]", d.file, d.name);
             let _slow = Slow(d, Instant::now());
+            let what = if how.known { "looking whether it knows" } else { "making" };
+            let _work = AtWork::on(format!("{what} {} [{}]", d.file, d.name));
             let program = program(d, self.sum(d, hash));
             let how = How { slow: self.care.slows(&program), ..how };
             let _making = Making::new(self.care.note(&program));

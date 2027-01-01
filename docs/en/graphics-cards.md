@@ -329,7 +329,9 @@ Written: C:\Temp\skald-report.html
 Nothing was sent. Open the file in a browser to see what is in it, then send it yourself.
 ```
 
-(The numbers only show the form.) The run `with everything` is left out where the card has nothing that is off by default, the one with the validation layer where the layer is not installed. A run that takes longer than 15 minutes is stopped, and the report says so. Pictures have 1280 × 720 points.
+(The numbers only show the form.) The run `with everything` is left out where the card has nothing that is off by default, the one with the validation layer where the layer is not installed. On Intel under Windows it leaves out `ray_pipeline`, because that driver once did not come to an end with its program, and its messages say so. `SKALD_WITH=ray_pipeline` still turns it on by hand.
+
+A run is stopped when nothing new happened for 5 minutes, no picture, no shader and no message, and in any case after 15 minutes. The report then names what the driver was busy with and for how long: `The graphics driver was still making sky.slang [sky] (301 s)`. Pictures have 1280 × 720 points.
 
 ### Reading a report
 
@@ -339,7 +341,7 @@ The file has its parts in this order. Go through them the same way:
 2. **Computer** and **Optional features**. Compare them with your own output: a feature that is `used` there and `missing` on your card is a path you have never tried. Turn it on or off with `SKALD_WITH` and `SKALD_WITHOUT`.
 3. **Time on the graphics card**, one row for each view, one column for each run. One view that is much slower than the others is a matter of that place in your game. All views slow is a matter of the card. A column faster than `normal` shows a feature that this card should use differently.
 4. **Pictures**, the runs side by side. Wrong in `normal` and right in `without optional features`: one of the features is to blame, and the variable finds out which.
-5. **Messages** of each run. `stopped with …` with fewer pictures than asked for means that the next view after the last one crashed. Its name is in the row of another run.
+5. **Messages** of each run. `stopped with …` with fewer pictures than asked for means that the next view after the last one crashed. Its name is in the row of another run. `stopped, because nothing new happened` names the shader the driver did not finish. Leave out the feature it belongs to, and send the line to whoever makes the driver.
 6. **Last crash**, the text of the newest folder described [below](#after-a-crash).
 
 The same facts are in the file once more as JSON, in a `<script id="report">` at the end, with the time of every pass and the last five hitches, for a program or an [agent](agents.md) to read.

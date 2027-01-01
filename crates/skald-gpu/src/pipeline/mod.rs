@@ -1,5 +1,6 @@
 mod aside;
 mod asks;
+mod at_work;
 mod build;
 mod care;
 mod cold;
@@ -22,6 +23,7 @@ pub(crate) mod tables;
 #[cfg(test)]
 mod tests;
 
+pub use at_work::{Work, at_work};
 pub use crew::Crew;
 pub use desc::{Blend, Kind, PipeDesc};
 pub use make::keep_pipelines;
