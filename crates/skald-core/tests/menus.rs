@@ -141,6 +141,15 @@ fn a_menu_follows_the_buttons_of_a_steering_wheel_but_not_its_turning() {
     p.is(now, "pick/pick/a");
 }
 #[test]
+fn calibrating_opens_without_the_rest_of_the_menu() {
+    let mut p = Play::new("menus_calibrate", &[]);
+    p.g.world.borrow_mut().desk.wheel = "Wheel".into();
+    p.g.eval("require('skald/menu/calibrate').open()").unwrap();
+    p.wait(5);
+    p.is("#require('skald/menu/base').stack", "1");
+    p.is("require('skald/menu/base').say('turn_left') ~= 'turn_left'", "true");
+}
+#[test]
 fn a_quarter_turn_that_was_none_is_asked_for_again() {
     let mut p = Play::new("menus_quarter", &[]);
     p.g.world.borrow_mut().desk.wheel = "Wheel".into();
