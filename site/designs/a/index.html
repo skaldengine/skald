@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skald, a free game engine for 3D and 2D</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c0b0a">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/league-gothic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="../../home.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header>
+  <a class="word" href="index.html" aria-current="page" aria-label="Skald, start page">{{logo}}</a>
+  <nav aria-label="Main">
+    <a href="docs/getting-started.html">Documentation</a>
+    <a href="{{repo}}">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="open" aria-labelledby="t-open">
+  <figure>
+    {{film hero full "A flight up a turquoise river between mossy cliffs, towards two waterfalls and a stone figure" eager}}
+    <figcaption>Klamm, an example game made with Skald</figcaption>
+  </figure>
+  <div class="title">
+    <h1 id="t-open">Skald is a free game engine <span>for 3D and 2D.</span></h1>
+    <div class="lead">
+      <p>Work in the editor, in text files or with a coding agent. When you save, the running game changes.</p>
+      <div>
+        <p class="go"><a class="main" href="{{download}}">Download the Skald Hub for Windows</a><a href="docs/getting-started.html">Get started</a></p>
+        <p class="note">Skald 0.3.23 is an early alpha. <a href="#needs">What you need</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="games" id="starters" aria-labelledby="t-games">
+  <figure class="wide">{{film fight full "A fight in a temple hall. A golden giant appears beside the hero and strikes at a masked shaman with antlers"}}<figcaption>Action and story</figcaption></figure>
+  <div class="text">
+    <h2 id="t-games">Many kinds of games</h2>
+    <p>There are no modes to choose between: a platformer can have dialogue, a story can have a car race. Start with one of 23 small games that run at once and are yours to change. <a href="docs/kinds-of-games.html">See those inside the program</a> and <a href="docs/examples.html">those it loads</a></p>
+  </div>
+  <div class="reel" tabindex="0" role="group" aria-label="Four more kinds of games">
+    <figure>{{film race four "A blue and a red sports car side by side before a bend"}}<figcaption>Racing</figcaption></figure>
+    <figure>{{film flat four "A small spirit rides a floating stone through a teal forest, then a hero walks through a garden in pixels"}}<figcaption>2D</figcaption></figure>
+    <figure>{{film shoot four "Two teams fight in an old factory hall"}}<figcaption>Shooters</figcaption></figure>
+    <figure>{{film town four "A town of red roofs in the evening, seen from above. Smoke rises and lights go on"}}<figcaption>Towns and simulation</figcaption></figure>
+  </div>
+</section>
+
+<section class="change" id="change" aria-labelledby="t-change">
+  <div class="cut">
+    <h2 id="t-change"><span>Change a line,</span> <span>see it at once</span></h2>
+    <figure>{{picture valley-fair two "A green mountain valley with a lake and a log cabin in the morning sun"}}<figcaption><code>world.weather:set("fair", 0)</code><code>world.weather.snow_depth = 0</code></figcaption></figure>
+    <figure>{{picture valley-snow two "The same valley with the same cabin under deep snow"}}<figcaption><code>world.weather:set("snow", 0)</code><code>world.weather.snow_depth = 0.22</code></figcaption></figure>
+  </div>
+  <p class="say">Scenes, scripts, materials and shaders reload while the game runs. Light is ray traced on every frame, so there is nothing to bake and nothing to wait for. <a href="docs/first-place.html">Build your first place</a></p>
+</section>
+
+<section class="editor" id="editor" aria-labelledby="t-editor">
+  <h2 id="t-editor">An editor around the real game</h2>
+  <figure class="screen">{{picture editor full "The Skald editor: the objects of the scene on the left, a stone gate in a mountain valley in the middle, the components of the selected crystal on the right, the files of the game below"}}</figure>
+  <p class="say">The picture in the middle is the game itself. Place objects, change them in the inspector, press play. The game shown here is one that <code>skald new</code> makes. The editor writes plain text files that you can read and compare. <a href="docs/editor.html">About the editor</a></p>
+  <div class="reel parts" tabindex="0" role="group" aria-label="Four parts of the editor">
+    <figure>{{picture editor-objects-part four "A cart is selected in the scene, the inspector beside it shows its components: Place, Model, Look and Body with a mass of 240 kg"}}<figcaption><a href="docs/objects.html">Objects and components</a> <span>A lantern below a cart moves with the cart. Your own scripts are components too.</span></figcaption></figure>
+    <figure>{{picture editor-stop-part four "The script of a stopped game: a red dot at line 5, the line that comes next is marked, beside it stand the values of angle and side"}}<figcaption><a href="docs/debugging.html">Stop a script</a> <span>Click beside a line, play, and see every value when the game gets there.</span></figcaption></figure>
+    <figure>{{picture editor-menu-part four "The window Screens: the blocks of the menu The stall as a list, beside it the menu with the button Buy bread for 2 selected, then the settings of this button"}}<figcaption><a href="docs/screens.html">Menus and displays</a> <span>Arrange them with the mouse, at the size of a computer or a phone.</span></figcaption></figure>
+    <figure>{{picture editor-2d-part four "A 2D forest in the editor: the hero is selected, squares at its edges give its body a size, a circle shows how far its lamp reaches"}}<figcaption><a href="docs/editor.html#2d-scenes">2D scenes</a> <span>The same editor, seen straight from the front.</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="agents" id="agents" aria-labelledby="t-agents">
+  <div>
+    <h2 id="t-agents">For you and for your agent</h2>
+    <p>A coding agent can look at the game, play it, compare before and after, and go back when an idea was bad. It uses the same commands and the same files as you, in the terminal or over MCP. <a href="docs/agents.html">Set up your agent</a></p>
+    <p>Skald is made this way too: most of its code is written by coding agents, mainly Claude. A person decides what gets built, looks at the results and plays the games.</p>
+{{code console
+$ skald look --at boss --side front
+$ skald press attack --frames 6
+$ skald change
+$ skald rewind 3
+$ skald test
+}}
+  </div>
+  <figure>{{picture editor-review-part most "The panel Review beside the scene: Claude changed a lamp and a market stall, Codex moved a cart, each change has the old and the new value and buttons to accept or reject it"}}<figcaption>Two agents changed three things in this scene. You accept or reject each of them, or let them ask first. <a href="docs/editor.html#working-beside-others">Working beside others</a></figcaption></figure>
+</section>
+
+<section class="play" id="play" aria-labelledby="t-play">
+  <a class="game" href="https://skaldengine.github.io/play/meadow/">{{picture play-meadow two "A hooded hero on a sandy path through a pixel forest, with five hearts in the corner"}}<span><b>Meadow</b> Bring three crystals to the stone circle. 5 MB</span></a>
+  <a class="game" href="https://skaldengine.github.io/play/jumper/">{{picture play-jumper two "A small white spirit runs over a hill in a dark teal forest, between glowing plants and a tree with eyes"}}<span><b>Jumper</b> Run, swim and dash through a glowing forest and open the gate. 7 MB</span></a>
+  <div class="text">
+    <h2 id="t-play">Play one in your browser</h2>
+    <div>
+      <p>Three small 2D games run on a web page, without a download. The third is <a href="https://skaldengine.github.io/play/lamps/">Lamps</a>: keep five lamps burning at once before the night is over. They need a browser with WebGPU, such as a current Chrome or Edge. This is a trial: 3D games do not run in a browser yet.</p>
+      <p class="go"><a href="https://skaldengine.github.io/play/">All browser games</a><a href="docs/browser.html">Put your own on a page</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="box" id="box" aria-labelledby="t-box">
+  <figure class="wide">{{picture village full "A snowy village with log cabins, red banners and strings of lanterns below a mountain forest"}}<figcaption>The village of Weltenflug, an example game</figcaption></figure>
+  <h2 id="t-box">What is in it</h2>
+  <p>All of this comes in one program. Every part has a guide with examples.</p>
+  <dl>
+    <div><dt><a href="docs/lights.html">Ray traced light</a></dt><dd>Every lamp casts traced shadows and shows in reflections.</dd></div>
+    <div><dt><a href="docs/weather.html">Sky and weather</a></dt><dd>One number for the time of day. Clouds, rain, snow and lightning.</dd></div>
+    <div><dt><a href="docs/land.html">Landscapes</a></dt><dd>Mountains, rivers and roads from one text file, up to 16&nbsp;×&nbsp;16&nbsp;km.</dd></div>
+    <div><dt><a href="docs/physics.html">Physics</a></dt><dd>Things fall, walls break where they are hit, cloth hangs in the wind.</dd></div>
+    <div><dt><a href="docs/animation.html">Animation</a></dt><dd>Walking, landing and looking around need no clips.</dd></div>
+    <div><dt><a href="docs/ai.html">Characters that see and hear</a></dt><dd>They find their way, notice things and decide what to do.</dd></div>
+    <div><dt><a href="docs/dialogue.html">Dialogue and quests</a></dt><dd>Talks with answers to choose from, and a story that remembers.</dd></div>
+    <div><dt><a href="docs/cutscenes.html">Cutscenes</a></dt><dd>A list of shots, with figures, lamps and sound beside it.</dd></div>
+    <div><dt><a href="docs/networking.html">Multiplayer</a></dt><dd>One file says what is shared, the engine sends it.</dd></div>
+    <div><dt><a href="docs/sound.html">Sound in 3D</a></dt><dd>Echoes and obstacles come from the shape of the place.</dd></div>
+    <div><dt><a href="docs/2d.html">2D with light and shadow</a></dt><dd>Pictures, tiles and bodies, with the same scripts and menus as in 3D.</dd></div>
+    <div><dt><a href="docs/testing.html">Bots that test your game</a></dt><dd>They play it with <code>skald test</code> and tell you what broke.</dd></div>
+  </dl>
+</section>
+
+<section class="plain" aria-label="Before you start">
+  <div id="worth">
+    <h2>When is Skald worth a look?</h2>
+    <p>It is an early alpha: good for trying things out and for small projects. If you know another engine, these pages compare: <a href="docs/from-unity.html">Unity</a>, <a href="docs/from-unreal.html">Unreal</a>, <a href="docs/from-godot.html">Godot</a></p>
+    <div class="pair">
+      <div><h3>Yes, if you want to</h3>
+        <ul><li>see every change in the running game at once</li><li>keep your whole game as readable text in Git</li><li>work with a coding agent that can look at the game and test it</li></ul></div>
+      <div><h3>No, if you</h3>
+        <ul><li>have to finish a game soon, because formats still change</li><li>need a Mac, a console or an app for phones</li><li>want a big community and an asset store</li></ul></div>
+    </div>
+  </div>
+  <div id="needs">
+    <h2>What you need</h2>
+    <h3>3D</h3><p>A graphics card with mesh shaders and ray tracing: RTX&nbsp;20, RX&nbsp;6000, Arc&nbsp;A or newer. Skald is developed on an Arc&nbsp;A750, <a href="https://github.com/skaldengine/skald/issues/35">tell us how it runs on yours</a>.</p>
+    <h3>2D</h3><p>A graphics card with Vulkan 1.3, no ray tracing. 2D games have run on a laptop with Intel UHD Graphics.</p>
+    <h3>System</h3><p>Windows. There is also an early <a href="docs/getting-started.html#on-linux">package for Linux</a>.</p>
+    <p class="note"><a href="docs/limitations.html">Known limitations</a></p>
+  </div>
+</section>
+
+<section class="end" id="download" aria-labelledby="t-end">
+  <h2 id="t-end">Free, also when <span>your game sells</span></h2>
+  <p>No fee, no account, no share of your income. Skald is open source under the Apache License 2.0.</p>
+  <p class="go"><a class="main" href="{{download}}">Download the Skald Hub for Windows</a><a href="docs/getting-started.html">Get started</a></p>
+  <p class="note">The Hub installs Skald and gets you newer versions when you want them. It is not signed yet, so Windows may ask before it starts: choose <em>More info</em>, then <em>Run anyway</em>. There is also <a href="https://github.com/skaldengine/hub/releases/latest">the Hub for Linux</a> and <a href="{{repo}}/releases/latest">the engine alone</a>.</p>
+</section>
+</main>
+
+<footer>
+  <nav aria-label="More">
+    <a href="docs/getting-started.html">Documentation</a>
+    <a href="{{repo}}">Source on GitHub</a>
+    <a href="{{repo}}/releases">All versions</a>
+    <a href="{{repo}}/issues/new/choose">Report a bug</a>
+    <a href="../../llms.txt">llms.txt</a>
+  </nav>
+  <p class="note">All pictures and films on this page come from Skald. They show what it looks like, not how fast it is: the film at the top was drawn frame by frame with <code>skald film</code>.</p>
+  <details><summary>Licence and credits</summary>{{license}}</details>
+</footer>
+</body>
+</html>
