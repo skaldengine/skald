@@ -4,8 +4,8 @@ const HAT: [&str; 4] = ["HatUp", "HatDown", "HatLeft", "HatRight"];
 const ROLES: [(&str, [&str; 2]); 6] = [
     ("Throttle", ["Throttle pedal", "Gaspedal"]),
     ("Brake", ["Brake pedal", "Bremspedal"]),
-    ("Clutch", ["Clutch", "Kupplung"]),
-    ("Handbrake", ["Handbrake", "Handbremse"]),
+    ("Clutch", ["Clutch pedal", "Kupplungspedal"]),
+    ("Handbrake", ["Handbrake lever", "Handbremse"]),
     ("SteerLeft", ["Wheel left", "Lenkrad links"]),
     ("SteerRight", ["Wheel right", "Lenkrad rechts"]),
 ];

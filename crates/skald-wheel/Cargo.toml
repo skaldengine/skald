@@ -8,8 +8,8 @@ edition.workspace = true
 device = ["dep:windows", "dep:log"]
 [dependencies]
 serde.workspace = true
-log = { workspace = true, optional = true }
 [target.'cfg(windows)'.dependencies]
+log = { workspace = true, optional = true }
 windows = { version = "0.62", optional = true, features = [
     "Win32_Devices_HumanInterfaceDevice",
     "Win32_Foundation",
