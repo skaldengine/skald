@@ -22,9 +22,9 @@ Unknown words are explained in [the glossary](glossary.md).
 
 If you have the [Skald Hub](https://github.com/skaldengine/hub/releases/latest), you need no ZIP: choose *Versions*, then *Install*. You also make and open your projects in the Hub, so you can go on with [your first game in the editor](first-game-editor.md). For the commands on this page you need the folder of the engine. The button with the folder beside the installed version opens it. Use its path wherever this page says `C:\Skald`.
 
-Without the Hub you take the engine alone. It is one folder: unpack [skald-0.3.18-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.3.18/skald-0.3.18-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
+Without the Hub you take the engine alone. It is one folder: unpack [skald-0.3.19-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.3.19/skald-0.3.19-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
 
-In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.3.18-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
+In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.3.19-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
 
 The program is not signed. Windows may therefore warn at the first start: choose "More info", then "Run anyway".
 
@@ -48,11 +48,11 @@ On Linux the programs have no `.exe` at the end.
 
 > Nobody has run Skald on Linux with a real graphics card yet. Every version is only tried there without one, and with a card that the processor imitates. [Tell us](graphics-cards.md#a-report-from-somebody-elses-computer) how it went on yours.
 
-Load [skald-0.3.18-linux-x86_64.tar.gz](https://github.com/skaldengine/skald/releases/download/v0.3.18/skald-0.3.18-linux-x86_64.tar.gz). It needs a system from 2022 or later on a processor from Intel or AMD. Open a terminal, unpack it into your home folder and give it a short name:
+Load [skald-0.3.19-linux-x86_64.tar.gz](https://github.com/skaldengine/skald/releases/download/v0.3.19/skald-0.3.19-linux-x86_64.tar.gz). It needs a system from 2022 or later on a processor from Intel or AMD. Open a terminal, unpack it into your home folder and give it a short name:
 
 ```sh
 cd ~
-tar -xzf ~/Downloads/skald-0.3.18-linux-x86_64.tar.gz
+tar -xzf ~/Downloads/skald-0.3.19-linux-x86_64.tar.gz
 mv skald-*-linux-x86_64 Skald
 ```
 
