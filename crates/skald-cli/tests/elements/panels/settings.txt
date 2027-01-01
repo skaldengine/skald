@@ -549,6 +549,10 @@ panel "Settings"
   button "Usual keys of Try it in the browser" hidden
   row "Explain the selection" = "F1" hidden
   button "Usual keys of Explain the selection" hidden
+  row "Place block freely" hidden
+  button "Usual keys of Place block freely" hidden
+  row "Put block back into its row" hidden
+  button "Usual keys of Put block back into its row" hidden
   row "Delete block" = "Menus: Delete" hidden
   button "Usual keys of Delete block" hidden
   row "Duplicate block" = "Menus: Ctrl+D" hidden
