@@ -1,4 +1,5 @@
 #pragma once
+#include "depth_behind.slang"
 #include "field_types.slang"
 #include "geometry_shared.slang"
 #include "portrait_types.slang"
@@ -85,6 +86,9 @@ uint append(uint q, uint n, uint per) {
 [ForceInline] uint page_entry(uint id) { return pc.f->pages->table[id]; }
 [ForceInline] uint2 pyramid_size() { return pc.w->hzb_size; }
 [ForceInline] uint pyramid_mips() { return pc.w->hzb_mips; }
+struct Pyramid: IFarthest {
+    float farthest(float2 uv, float mip) { return T2[pc.w->hzb].SampleLevel(S_MIN, uv, mip).x; }
+};
 [ForceInline] float farthest(float2 lo, float2 hi, float mip) {
     Texture2D<float4> h = T2[pc.w->hzb];
     return min(min(h.SampleLevel(S_MIN, lo, mip).x, h.SampleLevel(S_MIN, hi, mip).x),

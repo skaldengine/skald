@@ -22,6 +22,7 @@ static const uint2 T_MATERIALS_DRY = uint2(0, 1u << 3);
 static const uint2 T_GEOMETRY_LEAF = uint2(0, 1u << 4);
 static const uint2 T_MATERIALS_OWN = uint2(0, 1u << 6);
 static const uint2 T_GEOMETRY_ORDER = uint2(0, 1u << 5);
+static const uint2 T_GEOMETRY_HIDDEN = uint2(0, 1u << 12);
 static const uint2 T_LIGHT_LEAVES = uint2(0, 1u << 7);
 static const uint2 T_MATERIALS_SLIM = uint2(0, 1u << 8);
 static const uint T_GLASS_HALF = 1u << 20;

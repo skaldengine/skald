@@ -57,7 +57,7 @@ void cull_clusters(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
         float r = c.sphere.w * i.scale + slack(i, m) + h;
         if (!in_frustum(at, r)) return;
         if ((i.flags & (I_TERRAIN | I_WIND | I_MOVED)) == 0 && turned_away(i, c, at, r)) return;
-        if (second() ? occluded(at, r, false) : was_hidden(i, c.sphere, r)) {
+        if (second() ? cluster_hidden(at, r, false) : cluster_was_hidden(i, c.sphere, r)) {
             if (!second()) {
                 uint n = append(Q_RETRY, 1, 64);
                 if (n < cluster_room()) put_retry(n, v);
@@ -78,5 +78,5 @@ void cull_again(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     Cluster c = slab(here(), m, v.y).c;
     float3 at = obj_center(i, c.sphere);
     float h = relief_at(i, c, at), r = c.sphere.w * i.scale + slack(i, m) + h;
-    if (!occluded(at, r, false)) emit(i, c, v, h > 0);
+    if (!cluster_hidden(at, r, false)) emit(i, c, v, h > 0);
 }
