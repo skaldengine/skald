@@ -122,6 +122,9 @@ impl Glass {
     pub fn rare(&self) -> [Pipe; 2] {
         [self.shade, self.beams.trace]
     }
+    pub fn small(&self) -> impl Iterator<Item = Pipe> + use<> {
+        self.small.pipes()
+    }
     pub fn shift(&mut self) {
         self.beams.forget();
     }

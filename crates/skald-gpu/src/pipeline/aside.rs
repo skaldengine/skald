@@ -67,6 +67,9 @@ impl Pipelines {
             }
         }
     }
+    pub fn is_asleep(&self, p: Pipe) -> bool {
+        self.asleep.contains(&p.0)
+    }
     pub fn is_begun(&self, p: Pipe) -> bool {
         self.aside.has(p.0)
     }

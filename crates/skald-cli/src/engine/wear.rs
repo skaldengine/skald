@@ -1,4 +1,4 @@
-use super::Engine;
+use super::{Engine, soon::Soon};
 use anyhow::Result;
 use skald_core::assets::Assets;
 use skald_render::{Dressed, Worn};
@@ -8,9 +8,10 @@ use std::thread::JoinHandle;
 pub(super) struct Wearing {
     job: Option<JoinHandle<Result<Dressed>>>,
     begun: bool,
+    pub soon: Soon,
 }
 
-fn told(r: Result<Worn>) -> Option<Worn> {
+pub(super) fn told(r: Result<Worn>) -> Option<Worn> {
     r.inspect_err(|e| log::debug!("the shaders of the scene are not known: {e:#}")).ok()
 }
 pub(super) fn first_worn(a: &Assets, first: &str, flat: bool) -> Option<Worn> {
@@ -63,6 +64,10 @@ impl Engine {
     }
     pub(super) fn dress(&mut self, wait: bool) -> Result<bool> {
         let known = self.take_worn(wait)?;
-        Ok(known && (self.game.world.borrow().is_flat() || self.r.is_dressed(wait)?))
+        let shows = {
+            let w = self.game.world.borrow();
+            (!w.is_flat()).then(|| w.shows())
+        };
+        Ok(known && shows.map_or(Ok(true), |s| self.r.is_dressed(s, wait))?)
     }
 }

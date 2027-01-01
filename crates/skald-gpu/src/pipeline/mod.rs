@@ -22,7 +22,7 @@ pub(crate) mod tables;
 #[cfg(test)]
 mod tests;
 
-pub use crew::Crew;
+pub use crew::{Crew, humble};
 pub use desc::{Blend, Kind, PipeDesc};
 pub use make::keep_pipelines;
 pub use note::{is_making, remember_death};

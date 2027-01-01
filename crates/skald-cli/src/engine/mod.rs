@@ -13,6 +13,7 @@ mod prefs;
 mod ripen;
 mod side;
 mod slots;
+mod soon;
 pub mod steady;
 mod stock;
 mod stop;
@@ -184,6 +185,7 @@ impl Engine {
             part!("scene");
             self.obey(false);
             self.follow_scene()?;
+            self.follow_soon();
         }
         part!("sound");
         let mut w = self.game.world.borrow_mut();

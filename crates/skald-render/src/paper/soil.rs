@@ -6,7 +6,7 @@ use super::{
     state::state,
     worn::until,
 };
-use crate::{AIR_WEATHER, Dressed, GroundLook, LandLook, MaterialDesc, On, ShaderFile, Worn};
+use crate::{AIR_WEATHER, Dressed, GroundLook, LandLook, MaterialDesc, On, Plan, ShaderFile, Shows, Worn};
 use anyhow::{Context, Result, ensure};
 use skald_gpu::ShaderPaths;
 use std::sync::Arc;
@@ -58,16 +58,16 @@ fn another_land_brings_its_own_program_and_the_large_one_draws_until_then() -> R
     ensure!(first != WHOLE, "its own program is enough for the first picture");
     s.r.live = true;
     dress(&mut s, "shale")?;
-    ensure!(!s.r.is_dressed(false)?, "neither its own program nor the large one is made");
+    ensure!(!s.r.is_dressed(Shows::default(), false)?, "neither its own program nor the large one is made");
     ensure!(shown(&mut s)? == first, "the land before is still there");
-    until(&mut s, "the program of the second land never came", |s| s.r.is_dressed(false))?;
+    until(&mut s, "the program of the second land never came", |s| s.r.is_dressed(Shows::default(), false))?;
     lie(&mut s, "shale");
     ensure!(shown(&mut s)? != first);
     until(&mut s, "the large program was never prepared", |s| shown(s).map(|_| !s.r.pipelines.has_beside()))?;
     let second = shown(&mut s)?;
     ensure!(second != WHOLE && second != first, "{second}");
     dress(&mut s, "turf")?;
-    ensure!(s.r.is_dressed(false)?, "the large one is there");
+    ensure!(s.r.is_dressed(Shows::default(), false)?, "the large one is there");
     lie(&mut s, "turf");
     ensure!(shown(&mut s)? == WHOLE && s.r.pipelines.has_beside());
     until(&mut s, "the program of the third land never came", |s| Ok(shown(s)? != WHOLE))?;
@@ -109,10 +109,34 @@ fn a_measured_picture_waits_for_the_program_of_its_land() -> Result<()> {
     let mut s = set_out(paths, None)?;
     ensure!(shown(&mut s)? == WHOLE, "nobody knows yet what the scene wears");
     dress(&mut s, "loam")?;
-    ensure!(s.r.is_dressed(true)?);
+    ensure!(s.r.is_dressed(Shows::default(), true)?);
     let small = shown(&mut s)?;
     let m = s.r.making();
     ensure!(small != WHOLE && m.draws.contains(&format!("{small} [{STEP}]")), "{m:?}");
     ensure!(m.begun.is_empty() && m.in_line.is_empty() && !s.r.draws_with_more(), "{m:?}");
+    s.right()
+}
+#[test]
+fn a_land_with_a_plan_or_snow_is_ready_before_its_first_picture() -> Result<()> {
+    let Some(paths) = real_shaders() else { return Ok(()) };
+    let mut s = set_out(paths, Some(worn("loam")))?;
+    s.r.gentle = true;
+    shown(&mut s)?;
+    s.r.live = true;
+    let before: Vec<_> = s.r.pipelines.late().collect();
+    let land = Shows { land: true, ..Shows::default() };
+    ensure!(s.r.is_dressed(land, false)?);
+    for shows in [Shows { plan: true, ..land }, Shows { snow: true, ..land }] {
+        ensure!(!s.r.is_dressed(shows, false)?, "its picture would wait: {shows:?}");
+        until(&mut s, "the programs of the land never came", |s| s.r.is_dressed(shows, false))?;
+    }
+    s.view().plan = Some(Plan { per_m: 1.0, w: 2, h: 2, grid: Arc::new(vec![0; 4]), ..Default::default() });
+    shown(&mut s)?;
+    s.view().plan = None;
+    (s.view().air.gpu.on, s.view().air.gpu.snow_depth, s.view().cut) = (AIR_WEATHER, 0.2, true);
+    shown(&mut s)?;
+    ensure!(s.does("resolve_land_own_snow") == 1, "it is white at once");
+    let waited: Vec<_> = s.r.pipelines.late().filter(|n| !before.contains(n)).collect();
+    ensure!(waited.is_empty(), "a picture waited for {waited:?}");
     s.right()
 }

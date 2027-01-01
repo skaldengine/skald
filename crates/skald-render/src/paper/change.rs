@@ -173,3 +173,14 @@ fn a_running_game_draws_panes_while_their_program_is_made() -> Result<()> {
     }
     anyhow::bail!("the small program never came")
 }
+#[test]
+fn the_first_picture_of_a_scene_does_not_wait_for_the_small_programs_of_panes() -> Result<()> {
+    let mut s = glazed()?;
+    (s.r.gentle, s.r.live) = (true, false);
+    s.put("pane", Vec3::new(0.0, 1.0, 2.0), Vec3::splat(0.6))?;
+    s.frames(1)?;
+    assert_eq!([s.does("shade_panes"), s.does("shade_glass")], [0, 1]);
+    let late: Vec<_> = s.r.pipelines.late().filter(|n| ["shade_panes", "shade_mirrors"].contains(n)).collect();
+    assert!(late.is_empty(), "the picture waited for {late:?}");
+    Ok(())
+}

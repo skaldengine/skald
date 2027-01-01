@@ -180,7 +180,7 @@ impl Renderer {
         }
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), panes, cur, stuck);
         let (glazed, how) =
-            (self.t.as_ref().and_then(|t| t.glass.as_ref()), [self.live, data.off() & GLASS_PLAIN == 0]);
+            (self.t.as_ref().and_then(|t| t.glass.as_ref()), [self.live || self.gentle, data.off() & GLASS_PLAIN == 0]);
         self.passes.glass.choose(&self.gpu, &mut self.pipelines, glazed, how)?;
 
         let far = self.portraits.far(cmd, self.fields.near.sight());

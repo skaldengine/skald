@@ -2,7 +2,7 @@ use super::things::CHAR;
 use super::{Char, Entity, World};
 use crate::fx::Scenery;
 use glam::Vec3;
-use skald_render::{Camera, EffectGust, Instance, Room, Tread, View};
+use skald_render::{Camera, EffectGust, Instance, Room, Shows, Tread, View};
 use skald_work::part;
 use std::{collections::HashMap, iter::once};
 
@@ -12,6 +12,11 @@ impl World {
     }
     pub fn view_known(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>, moves: u64) -> View {
         self.seen(mesh, slot, Some(moves))
+    }
+    pub fn shows(&self) -> Shows {
+        let (env, air) = self.air();
+        let plan = self.sim.as_ref().and_then(|l| l.ground_plan());
+        Shows::of(&env, &air, plan.is_some(), self.scape.is_some())
     }
     fn seen(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>, moves: Option<u64>) -> View {
         if crate::FLAT {

@@ -47,6 +47,9 @@ impl Small {
         let mirrors = pl.later(PipeDesc::compute("glass_mirrors.slang", "shade_mirrors"));
         Self { panes, mirrors, notes: None, out: pl.died(panes) || pl.died(mirrors), on: false }
     }
+    pub fn pipes(&self) -> impl Iterator<Item = Pipe> + use<> {
+        [self.panes, self.mirrors].into_iter().take(if self.out { 0 } else { 2 })
+    }
     pub fn choose(&mut self, gpu: &Gpu, pl: &mut Pipelines, lists: Option<&Lists>, live: bool) -> Result<()> {
         self.on = false;
         let Some(lists) = lists.filter(|_| !self.out) else { return Ok(()) };

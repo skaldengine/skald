@@ -4,7 +4,7 @@ use super::{
     stage::{Stage, materials, paint},
     worn::{steps, until},
 };
-use crate::{MaterialDesc, On, ShaderFile, frame::MATERIALS_OWN};
+use crate::{MaterialDesc, On, ShaderFile, Shows, frame::MATERIALS_OWN};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use std::{collections::BTreeMap, sync::Arc};
@@ -55,15 +55,18 @@ fn paint_beside_a_shader_that_moves_points_keeps_its_clear_coat() -> Result<()> 
     put(&mut s, "rubber", ["tyre", "stone"])?;
     ensure!(large(&mut s)? == 0, "nothing here needs the large step for shaders");
     let whole = steps(&s)?.set.whole.pair[1];
-    ensure!(!s.r.pipelines.made(whole) && s.r.is_dressed(false)?, "so nobody makes a program for it");
+    ensure!(!s.r.pipelines.made(whole) && s.r.is_dressed(Shows::default(), false)?, "so nobody makes a program for it");
 
     (s.r.gentle, s.r.live) = (true, true);
     s.frames(1)?;
     let before: Vec<_> = s.r.pipelines.late().collect();
     put(&mut s, "wheel", ["tyre", "lacquer"])?;
-    ensure!(!s.r.is_dressed(false)?, "a scene with such a model waits for the program before it begins");
+    ensure!(
+        !s.r.is_dressed(Shows::default(), false)?,
+        "a scene with such a model waits for the program before it begins"
+    );
     until(&mut s, "paint beside a moving shader never came", |s| Ok(large(s)? == 1))?;
-    ensure!(s.r.is_dressed(false)? && !s.r.draws_with_more());
+    ensure!(s.r.is_dressed(Shows::default(), false)? && !s.r.draws_with_more());
     let late: Vec<_> = s.r.pipelines.late().filter(|n| !before.contains(n)).collect();
     ensure!(late.is_empty(), "the picture waited for {late:?}");
 
