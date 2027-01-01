@@ -1,6 +1,10 @@
 mod support;
 
-use skald_core::{assets::Assets, input::Input, script::Game};
+use skald_core::{
+    assets::Assets,
+    input::{Input, wheel::Goal},
+    script::Game,
+};
 use support::{frame, game, run};
 
 const GREEN: [f32; 4] = [0.0, 1.0, 0.0, 1.0];
@@ -70,6 +74,9 @@ impl Play {
         assert_eq!(self.up(), screen);
     }
 }
+const PICK: &str = "[screen]\nevent = \"pick\"\nmodal = true\n\n[[block]]\nname = \"pick\"\nkind = \"row\"\n\n\
+    [[block]]\nname = \"pick/a\"\nkind = \"button\"\ntext = \"A\"\non = \"close\"\n\n\
+    [[block]]\nname = \"pick/b\"\nkind = \"button\"\ntext = \"B\"\non = \"close\"\n";
 const SETTINGS: &str = "require('skald/menu').is_open()";
 
 #[test]
@@ -111,6 +118,46 @@ fn a_whole_game_is_played_with_the_mouse_and_without_a_script_for_its_menus() {
     p.is("store.coins, world.scene", "nil s");
     p.click("menu/quit");
     assert!(p.g.world.borrow().quit);
+}
+#[test]
+fn a_menu_follows_the_buttons_of_a_steering_wheel_but_not_its_turning() {
+    let mut p = Play::new("menus_wheel", &[("screens/pick.toml", PICK)]);
+    p.click("menu/new");
+    p.g.eval("emit('pick')").unwrap();
+    p.wait(40);
+    p.sees("pick");
+    let now = "require('skald/ui/focus').now().key";
+    let turned =
+        |x: f32| Input { mv: [x, 0.0].into(), steer: Some(x), steer_turn: Some([x * 270.0, 900.0]), ..frame() };
+    p.is(now, "pick/pick/a");
+    p.send(turned(0.9));
+    p.is(now, "pick/pick/a");
+    let down = p.a.desk.settings.actions.bit("menu_right").unwrap();
+    p.send(Input { down, ..turned(-0.9) });
+    p.is(now, "pick/pick/b");
+    p.send(turned(-0.9));
+    p.is(now, "pick/pick/b");
+    p.send(Input { mv: [-0.9, 0.0].into(), ..frame() });
+    p.is(now, "pick/pick/a");
+}
+#[test]
+fn a_quarter_turn_that_was_none_is_asked_for_again() {
+    let mut p = Play::new("menus_quarter", &[]);
+    p.g.world.borrow_mut().desk.wheel = "Wheel".into();
+    p.g.eval("require('skald/menu/calibrate').open()").unwrap();
+    p.wait(40);
+    let goal = |p: &Play| p.g.world.borrow().desk.learn;
+    p.press("menu_ok");
+    p.press("menu_ok");
+    assert_eq!(goal(&p), Goal::of("quarter"));
+    for (missed, next) in [(true, "quarter"), (true, "quarter"), (false, "force")] {
+        {
+            let d = &mut p.g.world.borrow_mut().desk;
+            (d.learn, d.learned, d.missed) = (None, Goal::of("quarter"), missed);
+        }
+        p.wait(3);
+        assert_eq!(goal(&p), Goal::of(next));
+    }
 }
 #[test]
 fn only_a_mouse_that_moves_takes_the_choice_from_the_keys() {

@@ -1,3 +1,5 @@
+mod deaf;
+mod measured;
 mod names;
 mod pads;
 mod seats;
@@ -5,6 +7,7 @@ mod wheel;
 
 pub use names::{keyboard_names, learn};
 
+use deaf::Deaf;
 use glam::Vec2;
 use pads::Pads;
 use skald_core::{
@@ -45,6 +48,7 @@ pub struct Keys {
     latched: Bits,
     before: Bits,
     listen: Option<Device>,
+    deaf: Deaf,
     apart: bool,
     pub heard: Option<String>,
 }
@@ -117,29 +121,27 @@ impl Keys {
         self.pads.poll(|v, p| steering.claims(v, p));
         let turned = self.steering.rig.fresh().map(String::from);
         self.pad |= self.pads.used || turned.is_some();
-        let mut deaf = false;
+        let mut heard = None;
         if self.listen == Some(Device::Wheel)
             && let Some(n) = turned
         {
-            (self.listen, self.heard, deaf) = (None, Some(n), true);
+            heard = Some((Device::Wheel, n));
         }
         if self.listen == Some(Device::Pad)
             && let Some(b) = self.pads.seen.pop()
         {
-            (self.listen, self.heard) = (None, Some(b));
-            self.pads.held.clear();
+            heard = Some((Device::Pad, b));
+        }
+        if let Some((_, n)) = &heard {
+            (self.listen, self.heard) = (None, Some(n.clone()));
         }
         let mut i = Input { dt, wheel: std::mem::take(&mut self.wheel), ..Default::default() };
         let taps = std::mem::take(&mut self.taps);
+        self.deafen(&taps, heard);
         let [left, right] = s.sticks();
         i.seats = self.apart.then(|| self.seats(&taps, s, dt));
-        for b in &self.map.binds {
-            let on = match b.device {
-                Device::Keys => (self.held.contains(&b.key) || taps.contains(&b.key)) as u32 as f32,
-                Device::Pad => self.pads.value(&b.key),
-                Device::Wheel if deaf => 0.0,
-                Device::Wheel => self.steering.rig.value(&b.key),
-            };
+        for b in self.binds() {
+            let on = self.pulled(&taps, b.device, &b.key);
             if on > 0.5 {
                 i.down |= b.bit;
             }
@@ -148,7 +150,7 @@ impl Keys {
             }
         }
         let keys = |bit: Bits| {
-            let mut l = self.map.binds.iter().filter(|b| b.bit == bit);
+            let mut l = self.binds().filter(|b| b.bit == bit);
             l.any(|b| match b.device {
                 Device::Keys => self.held.contains(&b.key),
                 Device::Pad => self.map.cross && self.pads.held.contains(&b.key),
@@ -158,7 +160,7 @@ impl Keys {
         let [l, r, f, b] = self.map.walk.map(keys);
         i.mv = Vec2::new(r - l, f - b).clamp_length_max(1.0);
         i.look = std::mem::take(&mut self.mouse) * self.map.mouse;
-        let (mut walk, mut look) = self.pads.sticks();
+        let [mut walk, mut look] = self.pads.sticks(&self.deaf);
         if s.get("controls.swap_sticks").on() {
             (walk, look) = (look, walk);
         }

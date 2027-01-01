@@ -77,8 +77,7 @@ impl Tune {
     pub fn steer(&self, turn: f32) -> f32 {
         let v = (turn * self.range.max(1.0) / self.lock.min(self.range).max(1.0)).clamp(-1.0, 1.0);
         let far = (v.abs() - self.dead).max(0.0) / (1.0 - self.dead).max(0.01);
-        let v = far.min(1.0).powf(1.0 + self.curve.max(0.0)).copysign(v);
-        if self.invert { -v } else { v }
+        far.min(1.0).powf(1.0 + self.curve.max(0.0)).copysign(v)
     }
 }
 
@@ -133,9 +132,9 @@ mod tests {
     fn steering_reaches_the_end_at_the_chosen_angle() {
         let t = Tune::default();
         assert!((t.steer(0.3) - 0.5).abs() < 1e-5 && t.steer(0.6) == 1.0 && t.steer(-1.0) == -1.0);
-        let t = Tune { dead: 0.1, curve: 1.0, range: 900.0, lock: 900.0, invert: true, ..t };
-        assert_eq!((t.steer(0.05).abs(), t.steer(1.0)), (0.0, -1.0));
-        assert!((t.steer(-0.55) - 0.25).abs() < 1e-5);
+        let t = Tune { dead: 0.1, curve: 1.0, range: 900.0, lock: 900.0, ..t };
+        assert_eq!((t.steer(0.05).abs(), t.steer(-1.0)), (0.0, -1.0));
+        assert!((t.steer(0.55) - 0.25).abs() < 1e-5);
     }
     #[test]
     fn a_pedal_that_wakes_up_at_its_other_end_is_not_pressed() {

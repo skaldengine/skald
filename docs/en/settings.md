@@ -159,8 +159,8 @@ These are the names for `settings:get`, `[defaults]`, `use`, `hide`, `skald sett
 | `controls.glyphs` | `auto`, `xbox`, `playstation` | `auto` | Symbols of the buttons |
 | `steering.force` | 0 to 100 % | 40 | This and the following only with a [steering wheel](#steering-wheels), kept for each one |
 | `steering.force_flip` | auto, normal, reversed | auto | Which way the device counts a force. `auto` finds it out, see [Force](#force) |
-| `steering.invert` | true, false | false | The steering the other way round |
-| `steering.range` | 180 to 1440 degrees | 900 | How far the wheel turns from stop to stop |
+| `steering.invert` | true, false | false | The steering the other way round. Measuring left and right switches it off, because then the wheel is known to be right |
+| `steering.range` | 180 to 2520 degrees | 900 | How far the wheel turns from stop to stop |
 | `steering.lock` | 90 to 1440 degrees | 540 | From stop to stop, for full steering in a game that does not count degrees |
 | `steering.dead`, `steering.curve` | 0 to 20 %, 0 to 100 % | 0 | Dead zone, and calmer around the middle |
 | `controls.hold_<action>` | `hold`, `toggle` | `hold` | One for every action with `hold = true`, such as `controls.hold_sprint` |
@@ -427,7 +427,7 @@ wheel = ["Button7", "044f_b66e:Button2"]
 | `input.steer_range` | Its degrees from stop to stop. nil like `steer` |
 | `input.steers` | Is a wheel in use? Stays true in a menu |
 | `input:value("throttle")`, `input:value("brake")` | Each pedal by itself, 0 to 1, if the action is `analog` |
-| `input.x` | The same as `steer` while a wheel steers, so a script that only knows `input.x` can be steered as well |
+| `input.x` | The same as `steer` while a wheel steers, so a script that only knows `input.x` can be steered as well. The menus of the engine do not follow it: there only buttons, the hat and sticks choose. A menu of your own asks `U.focus.stick()` instead, which gives `x` and `y` without the wheel |
 | `input:force({ torque = 0.3, damper = 0, shake = 0, shake_hz = 0 })` | Lets the wheel pull for this frame, `torque` −1 to 1, right is positive. [Cars](cars.md#a-steering-wheel-that-pushes-back) do it by themselves |
 | `input.wheel_force` | What the wheel was asked for in this frame, for a bot or a display |
 | `settings.wheel` | Name of the wheel that is connected, or nil |
@@ -447,7 +447,7 @@ No device tells how many degrees it turns. 900 is the default, because most whee
 
 Which axis is which pedal is told by some devices. For the others the usual order counts: throttle on Y, brake on Rz and clutch on the slider, and brake and throttle exchanged for Thrustmaster. If a pedal does the wrong thing, calibrating puts it right. A pedal that has not been moved yet counts as not pressed. Everything that is measured and set is kept per device in the settings of the player, under `[devices.<maker>_<model>]`.
 
-`settings:calibrate("left")` begins one step for a menu of your own: `left`, `right`, `quarter`, `force`, `throttle`, `brake`, `clutch` or `handbrake`. `settings:calibrated()` is true once when it is over. Its second value says whether something was found out, only `force` can end without.
+`settings:calibrate("left")` begins one step for a menu of your own: `left`, `right`, `quarter`, `force`, `throttle`, `brake`, `clutch` or `handbrake`. `settings:calibrated()` is true once when it is over. Its second value says whether something was found out. `force` can end without, and so can `quarter` when the wheel was turned to the left or the result is not between 180 and 2520 degrees. Then everything stays as it was, and you can begin the step again.
 
 ### Force
 
@@ -490,7 +490,7 @@ An entry of `settings:list(page)` has `key`, `group`, `kind` (`"slider"`, `"choi
 | `settings:bind(action, device, slot, key)`, `settings:unbind(action, device, slot)`, `settings:reset_keys(action, device)` | `device` is `"keys"`, `"pad"` or `"wheel"`, `slot` counts from 1 |
 | `settings:clashes(action, device, key)` | Who uses this key already, a list of `{ action, slot }`. Actions that share a key by default, or whose group is `alone`, do not count |
 | `settings:key_name(key, device)` | What is printed on the key |
-| `settings:listen(device)`, `settings:heard()` | Wait for the next key and fetch its name. `listen(nil)` stops waiting. |
+| `settings:listen(device)`, `settings:heard()` | Wait for the next key and fetch its name. `listen(nil)` stops waiting. The button or pedal that was heard does nothing else until it is let go, so it does not press *Select* in your menu as well |
 | `settings:stats()` | `gpu_ms`, `fps`, `memory`, `memory_total` (MB), `render`, `output`, `card`, `measuring` |
 | `settings:detect()` | Measure the graphics card again, in a scene in 2D as soon as the next one in 3D is there |
 

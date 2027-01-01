@@ -28,9 +28,9 @@ impl Keys {
         self.half(taps, s, &mut all[1]);
         let [left, right] = s.sticks();
         for (k, seat) in all[2..].iter_mut().enumerate() {
-            let Some((value, [mut walk, mut look])) = self.pads.one(k) else { continue };
+            let Some((value, [mut walk, mut look])) = self.pads.one(k, &self.deaf) else { continue };
             seat.here = true;
-            for b in self.map.binds.iter().filter(|b| b.device == Device::Pad) {
+            for b in self.binds().filter(|b| b.device == Device::Pad) {
                 seat.press(b.bit, b.pull, value(&b.key));
             }
             if s.get("controls.swap_sticks").on() {
@@ -39,7 +39,7 @@ impl Keys {
             seat.mv = left.apply(walk);
             if seat.mv == Vec2::ZERO && self.map.cross {
                 let on = |bit: Bits| {
-                    let mut l = self.map.binds.iter().filter(|b| b.device == Device::Pad && b.bit == bit);
+                    let mut l = self.binds().filter(|b| b.device == Device::Pad && b.bit == bit);
                     l.any(|b| value(&b.key) > 0.5)
                 };
                 seat.mv = way(self.map.walk.map(on));
@@ -47,7 +47,7 @@ impl Keys {
             seat.look = right.curve(right.apply(look)) * s.look_speed().1 * Vec2::new(1.0, -1.0) * dt;
         }
         if let Some(k) = self.pads.kept {
-            let binds = self.map.binds.iter().filter(|b| b.device == Device::Wheel);
+            let binds = self.binds().filter(|b| b.device == Device::Wheel);
             all[2 + k] = steer::seat(&self.steering.rig, binds.map(|b| (&b.key[..], b.bit, b.pull)));
         }
         Arc::new(all)

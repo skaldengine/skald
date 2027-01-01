@@ -1,10 +1,11 @@
+use super::measured::keep;
 use skald_core::{
     input::{
         Force, Input,
         steer::steering,
         wheel::{Goal, Learn, Order, Part, Rig, Wheels, Word},
     },
-    settings::{Desk, Pulls, Settings, Val},
+    settings::{Desk, Pulls, Settings},
 };
 use std::{sync::Arc, time::Instant};
 
@@ -98,13 +99,7 @@ impl Wheel {
         }
         let Some(l) = self.learn.as_mut().and_then(|l| l.step(&self.rig, now)) else { return };
         let name = self.rig.parts().iter().find(|p| p.found.id == l.id).map(|p| p.found.name.clone());
-        let own = d.settings.saved.devices.entry(l.id.clone()).or_default();
-        own.name = name.unwrap_or_default();
-        if let Some(range) = l.apply(&mut own.profile)
-            && let Err(e) = d.settings.set("steering.range", Val::Num(range as f64))
-        {
-            log::warn!("The turning range of the steering wheel was not kept: {e}");
-        }
+        keep(d, &l, name.unwrap_or_default());
         (d.learn, d.learned, self.goal, self.learn) = (None, self.goal, None, None);
     }
     fn push(&mut self, d: &mut Desk) {

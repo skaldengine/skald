@@ -1,3 +1,4 @@
+use super::deaf::Deaf;
 use gilrs::{
     Axis, Button, EventType, Gamepad, GamepadId, Gilrs,
     ff::{BaseEffect, BaseEffectType, Effect, EffectBuilder, Replay, Ticks},
@@ -122,13 +123,13 @@ impl Pads {
             _ => on,
         }
     }
-    pub fn sticks(&self) -> (Vec2, Vec2) {
+    pub fn sticks(&self, deaf: &Deaf) -> [Vec2; 2] {
         let far = |x, y| {
             let all = self.own();
             let v = all.map(|(_, p)| Vec2::new(p.value(x), p.value(y)));
             v.fold(Vec2::ZERO, |a, b| if b.length() > a.length() { b } else { a })
         };
-        (far(Axis::LeftStickX, Axis::LeftStickY), far(Axis::RightStickX, Axis::RightStickY))
+        SIDES.map(|(side, x, y)| if deaf.stick(&format!("{side}Stick")) { Vec2::ZERO } else { far(x, y) })
     }
     pub fn rumble(&mut self, r: &Rumble, k: f32) {
         let Some(g) = &mut self.all else { return };
@@ -162,13 +163,16 @@ impl Pads {
         self.kept.into_iter().for_each(|k| all[k] = wheel.clone());
         all
     }
-    pub fn one(&self, k: usize) -> Option<(impl Fn(&str) -> f32 + '_, [Vec2; 2])> {
+    pub fn one(&self, k: usize, deaf: &Deaf) -> Option<(impl Fn(&str) -> f32 + '_, [Vec2; 2])> {
         let (id, g) = (self.seats[k]?, self.all.as_ref()?);
         let p = g.gamepad(id);
         if !p.is_connected() {
             return None;
         }
-        let sticks = SIDES.map(|(_, x, y)| Vec2::new(p.value(x), p.value(y)));
+        let stick = |(side, x, y): (&str, Axis, Axis)| {
+            if deaf.stick(&format!("{side}Stick")) { Vec2::ZERO } else { Vec2::new(p.value(x), p.value(y)) }
+        };
+        let sticks = SIDES.map(stick);
         let value = move |name: &str| {
             for (i, side) in ["LeftStick", "RightStick"].iter().enumerate() {
                 if let Some(way) = name.strip_prefix(side) {

@@ -98,7 +98,8 @@ on_tick(function()
     turn += v3(input.look_x, input.look_y, 0) * 0.05
     local far = vector.magnitude(turn)
     if far > 1 then turn /= far end
-    local s = v3(input.x, -input.y, 0)
+    local x, y = U.focus.stick()
+    local s = v3(x, -y, 0)
     if vector.magnitude(s) > 0.5 then turn = vector.normalize(s) end
     if vector.magnitude(turn) > 0.35 then
         local a = math.deg(math.atan2(turn.x, -turn.y)) % 360
