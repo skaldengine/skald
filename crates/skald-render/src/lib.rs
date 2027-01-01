@@ -6,6 +6,7 @@ mod frame;
 #[cfg(test)]
 mod gpu_layout;
 mod gpu_types;
+mod idle;
 mod lamps;
 mod land;
 mod larger;

@@ -3,7 +3,7 @@ use crate::{
     dev::Dev,
     engine::{
         Engine, Eye,
-        measure::{Times, measure, r2},
+        measure::{Times, idle, measure, r2},
     },
     session::Session,
 };
@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use skald_render::{SAVINGS, Saving, all_savings};
 
 const SETTLE: u32 = 40;
+const NO_PASS: &str = "none of its passes runs in this picture";
 
 pub fn bits(names: &[String]) -> Result<u64> {
     let known = || SAVINGS.iter().map(|s| s.name).collect::<Vec<_>>().join(", ");
@@ -60,7 +61,10 @@ pub fn savings(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Va
     ensure!(!asked.is_empty(), "No saving starts with '{of}'. Available: {}", groups.join(", "));
     let e = &mut s.e;
     let base = once(e, &eye, frames, 0)?;
-    let (here, idle): (Vec<_>, Vec<_>) = asked.into_iter().partition(|x| share(&base, group(x)).is_some());
+    let (mut here, out): (Vec<_>, Vec<_>) = asked.into_iter().partition(|x| share(&base, group(x)).is_some());
+    let quiet = idle(e, &eye, &here.iter().map(|x| x.name).collect::<Vec<_>>())?;
+    here.retain(|x| quiet.iter().all(|q| q.0 != x.name));
+    let quiet: Vec<_> = out.iter().map(|x| (x.name, NO_PASS.to_string())).chain(quiet).collect();
     let mut rows = vec![];
     for x in &here {
         let t = once(e, &eye, frames, x.bit)?;
@@ -77,7 +81,7 @@ pub fn savings(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Va
         "frame_ms": r2(base.total), "frame_ms_again": r2(again.total), "frame_ms_without_all": r2(none.total),
         "group_columns": ["passes", "ms", "ms_again", "ms_without_all"], "groups": groups,
         "columns": ["without", "ms", "saves_ms", "saves_frame_ms", "what it does"], "savings": rows,
-        "not_running": idle.iter().map(|x| x.name).collect::<Vec<_>>(),
+        "not_running_columns": ["name", "why"], "not_running": quiet,
         "hint": "Differences smaller than between ms and ms_again are chance. The picture without one of them: \
                  skald look --without NAME",
     }))

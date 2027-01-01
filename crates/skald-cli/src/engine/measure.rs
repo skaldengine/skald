@@ -3,6 +3,8 @@ use anyhow::Result;
 use skald_gpu::PartTime;
 use skald_render::Counted;
 
+const LOOKS: u32 = 8;
+
 pub struct Times {
     pub passes: Vec<(String, f32)>,
     pub total: f32,
@@ -49,6 +51,12 @@ pub fn measure_apart(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Times> {
     let t = measure(e, eye, frames);
     e.gpu.take_apart(false);
     t
+}
+pub fn idle(e: &mut Engine, eye: &Eye, savings: &[&'static str]) -> Result<Vec<(&'static str, String)>> {
+    let ran = measure_apart(e, eye, LOOKS)?.parts;
+    let mut v = e.sees(eye);
+    eye.turn(&mut v.cam);
+    Ok(savings.iter().filter_map(|n| Some((*n, e.r.idle(n, &v, &ran)?))).collect())
 }
 pub fn count(e: &mut Engine, eye: &Eye) -> Result<Option<Counted>> {
     e.r.counting = true;

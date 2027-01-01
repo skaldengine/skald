@@ -33,6 +33,8 @@ mod parts;
 mod rays;
 mod reach;
 #[cfg(test)]
+mod savings;
+#[cfg(test)]
 mod scenes;
 #[cfg(test)]
 mod shapes;
