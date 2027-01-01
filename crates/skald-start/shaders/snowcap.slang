@@ -4,7 +4,7 @@
 //     [roof]
 //     a = { set = "rock", size = 2 }
 //     shader = "snowcap"
-//     values = { amount = 0.5, color = [0.12, 0.2, 0.04], rough = 0.95 }     # this is moss
+//     values = { amount = 0.5, color = [0.12, 0.2, 0.04], rough = 0.95, cover = "" }     # this is moss
 // For snow in the whole scene the engine has `snow_cover` in [env], and `moss` for materials.
 struct Values {
     float amount = .5; // 0 is nothing, 1 also covers steep faces

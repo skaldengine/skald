@@ -6,6 +6,7 @@ mod effects;
 mod folders;
 mod ground;
 mod hooks;
+mod images;
 mod lands;
 mod length;
 mod marks;
@@ -105,6 +106,7 @@ pub fn hints(root: &Workspace, game: &str) -> Result<Vec<String>> {
     v.extend(cutouts::hints(&a));
     v.extend(marks::hints(&a));
     v.extend(effects::hints(&a));
+    v.extend(images::hints(&a));
     v.extend(modules::hints(&a, &Sounds::find(&a)));
     let smoke = a.volumes()?.into_iter().map(|n| format!("volumes/{n}.vol"));
     v.extend(
