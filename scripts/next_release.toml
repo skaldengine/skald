@@ -1,6 +1,6 @@
-version = "0.3.20"
-what = "release 0.3.20"
-old = '(?<![\d.])0\.(?:2\.2|3\.(?:[0-9]|1[0-9]))\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
+version = "0.3.21"
+what = "release 0.3.21"
+old = '(?<![\d.])0\.(?:2\.2|3\.(?:[0-9]|1[0-9]|20))\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
 
 [[stays]]
 file = "docs/en/your-own-server.md"
@@ -113,3 +113,7 @@ has = "`light_sure`, broke this until 0.3.17"
 [[stays]]
 file = "docs/en/internals/frame.md"
 has = "Until 0.3.18 a picture had the large step"
+
+[[stays]]
+file = "docs/en/internals/frame.md"
+has = "4 % of its radius until 0.3.20"
