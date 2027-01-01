@@ -5,6 +5,7 @@ mod larger;
 mod parts;
 mod record;
 pub mod savings;
+mod trees;
 
 use super::{
     Command,

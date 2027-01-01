@@ -50,6 +50,8 @@ mod strict;
 mod submit;
 mod table;
 #[cfg(test)]
+mod trees;
+#[cfg(test)]
 mod waits;
 #[cfg(test)]
 mod weak;

@@ -2,10 +2,12 @@ mod bake;
 mod budget;
 mod draw;
 pub(super) mod drawn;
+mod refused;
 mod wish;
 
 pub use draw::Pipes;
 pub use drawn::Drawer;
+pub use refused::Unpictured;
 
 use super::{T_FAR, eye::Eye};
 use crate::{

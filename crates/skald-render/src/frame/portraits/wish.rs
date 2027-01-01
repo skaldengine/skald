@@ -19,13 +19,11 @@ const PATIENCE: u64 = 240;
 const LINGER: u64 = 600;
 const SOON: f32 = 0.7;
 
-fn suits(res: &Resources, m: &GpuMesh, light: bool) -> bool {
-    m.model.is_some()
-        && (light || !m.rays.is_empty())
-        && m.gpu.sphere[3] >= LEAST
-        && m.skin == 0
-        && m.clear.kinds == 0
-        && !res.owned(m.material_names.iter()).any
+pub(super) fn suits(m: &GpuMesh, light: bool) -> bool {
+    m.model.is_some() && (light || !m.rays.is_empty()) && m.gpu.sphere[3] >= LEAST && m.skin == 0 && m.clear.kinds == 0
+}
+pub(super) fn turns(res: &Resources, m: &GpuMesh, light: bool) -> bool {
+    suits(m, light) && !res.owned(m.material_names.iter()).any
 }
 fn turning(eye: &Eye, radius: f32, px: f32) -> f32 {
     2.0 * radius * eye.lod_px * eye.lod / px
@@ -49,16 +47,27 @@ fn dearest(all: BTreeMap<u32, f32>, most: usize) -> Vec<u32> {
 
 impl Portraits {
     fn search(&self, res: &Resources, v: &View, eye: &Eye) -> Vec<(u32, u64)> {
+        let all = self.around(res, v, (eye, self.light), &|m| turns(res, m, self.light));
+        let all = dearest(all, most(res.gpu.limits.vram, self.light));
+        all.into_iter().map(|i| (i, res.meshes[i as usize].key)).collect()
+    }
+    pub(super) fn around(
+        &self,
+        res: &Resources,
+        v: &View,
+        (eye, light): (&Eye, bool),
+        fits: &dyn Fn(&GpuMesh) -> bool,
+    ) -> BTreeMap<u32, f32> {
         let mut all: BTreeMap<u32, f32> = BTreeMap::new();
         let from = |i: u32| SOON * turning(eye, res.meshes[i as usize].gpu.sphere[3], self.budget.px());
         let fit = |name: &String| {
             let i = *res.mesh_ids.get(name)?;
-            suits(res, &res.meshes[i as usize], self.light).then_some(i)
+            fits(&res.meshes[i as usize]).then_some(i)
         };
         for f in v.fields.iter().filter(|f| f.looks.wind) {
             let far = |i: &u32| {
                 let from = from(*i);
-                self.light && f.looks.rt || (f.looks.far <= 0.0 || f.looks.far > from) && is_beyond(f, eye.pos, from)
+                light && f.looks.rt || (f.looks.far <= 0.0 || f.looks.far > from) && is_beyond(f, eye.pos, from)
             };
             let each = f.seeds.len() as f32 / f.looks.models.len().max(1) as f32;
             f.looks.models.iter().filter_map(fit).filter(far).for_each(|i| *all.entry(i).or_default() += each);
@@ -66,7 +75,7 @@ impl Portraits {
         if let Some(g) = &v.growth {
             let there = g.soil().standing(g.sorts.len());
             for (s, n) in g.sorts.iter().zip(there).filter(|(s, n)| *n > 0 && s.wind && !s.grass) {
-                if let Some(i) = fit(&s.model).filter(|i| self.light && s.rt || s.far * g.limit[1] > from(*i)) {
+                if let Some(i) = fit(&s.model).filter(|i| light && s.rt || s.far * g.limit[1] > from(*i)) {
                     *all.entry(i).or_default() += n as f32;
                 }
             }
@@ -75,8 +84,7 @@ impl Portraits {
             let (m, kept) = (&res.meshes[*i as usize], self.sheets.iter().any(|s| s.mesh == *i));
             *n *= m.gpu.sphere[3].powi(2) * if kept { KEPT } else { 1.0 };
         }
-        let all = dearest(all, most(res.gpu.limits.vram, self.light));
-        all.into_iter().map(|i| (i, res.meshes[i as usize].key)).collect()
+        all
     }
     pub fn wish(&mut self, res: &mut Resources, v: &View, eye: &Eye, now: u64, exact: bool) -> Result<()> {
         self.jobs.clear();
