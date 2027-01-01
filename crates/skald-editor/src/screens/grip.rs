@@ -1,5 +1,6 @@
 use super::{
     deeds,
+    free::{self, Spot},
     shot::{Shown, path, place},
 };
 use crate::editor::Cx;
@@ -23,6 +24,7 @@ pub struct Grip {
 pub enum Aim {
     Screen([f32; 2]),
     Free { up: String, at: [f32; 2] },
+    Spot(Spot),
     Line { up: String, beside: Option<(String, bool)>, mark: [Pos2; 2] },
     Size([Option<f32>; 2]),
 }
@@ -48,6 +50,9 @@ impl Grip {
         if own.up.is_none() {
             let of = |key: &str| number(s.screen.get(key)).unwrap_or(0.0);
             return Some(Aim::Screen([(of("x") + by.x).round(), (of("y") + by.y).round()]));
+        }
+        if free::is_free(own) {
+            return Some(Aim::Spot(Spot::nearest(ghost, &s.frame.size, free::is_ltr(own)).whole()));
         }
         let (up, area) = holder(s, &self.block, now)?;
         if up.kind == Kind::Stack {
@@ -103,7 +108,7 @@ fn whole(v: f32) -> Value {
 fn line(s: &Shown, up: &Block, area: Rect, own: &str, at: Pos2) -> Aim {
     let index = s.screen.find(&up.name);
     let mut all: Vec<(String, Rect)> = vec![];
-    for b in s.screen.children(index).map(|i| &s.screen.blocks[i]).filter(|b| b.name != own) {
+    for b in s.screen.children(index).map(|i| &s.screen.blocks[i]).filter(|b| b.name != own && !free::is_free(b)) {
         let rect = s.frame.blocks.iter().find(|p| path(&p.id) == b.name).and_then(|p| p.rect);
         all.extend(rect.map(|r| (b.name.clone(), place(r))));
     }
@@ -135,7 +140,8 @@ pub fn stays(s: &Screen, own: &str, up: &str, beside: &Option<(String, bool)>) -
     if own.rsplit_once('/').map(|n| n.0) != Some(up) {
         return false;
     }
-    let all: Vec<&str> = s.children(s.blocks[at].up).map(|i| s.blocks[i].name.as_str()).collect();
+    let all = s.children(s.blocks[at].up).filter(|i| *i == at || !free::is_free(&s.blocks[*i]));
+    let all: Vec<&str> = all.map(|i| s.blocks[i].name.as_str()).collect();
     let nr = all.iter().position(|n| *n == own).unwrap_or(0);
     match beside {
         Some((next, false)) => all.get(nr + 1) == Some(&next.as_str()),
@@ -153,8 +159,15 @@ pub fn drop_it(cx: &mut Cx, s: &Shown, grip: &Grip, now: Pos2) {
         }
         Aim::Size(size) => {
             let all = ["w", "h"].into_iter().zip(size).filter_map(|(key, v)| Some((key.to_string(), whole(v?))));
-            let with = Value::Object(all.collect());
+            let mut with = Value::Object(all.collect());
+            if let Some(b) = s.screen.find(what).map(|i| &s.screen.blocks[i]).filter(|b| free::is_free(b)) {
+                let spot = Spot::nearest(grip.ghost(now), &s.frame.size, free::is_ltr(b)).whole().values();
+                ["anchor", "x", "y"].into_iter().for_each(|key| with[key] = spot[key].clone());
+            }
             deeds::act(cx, "object.set", json!({ "what": what, "with": with }));
+        }
+        Aim::Spot(spot) => {
+            deeds::act(cx, "object.set", json!({ "what": what, "with": spot.values() }));
         }
         Aim::Free { up, at } => free(cx, what, &up, at),
         Aim::Line { up, beside, .. } => shift(cx, &s.screen, what, &up, beside),
@@ -198,7 +211,8 @@ mod tests {
 
     const TEXT: &str = "[screen]\nx = 5\n\n[[block]]\nname = \"a\"\nkind = \"column\"\n\n[[block]]\nname = \"a/b\"\n\
                         kind = \"space\"\n\n[[block]]\nname = \"a/c\"\nkind = \"space\"\n\n[[block]]\nname = \"a/free\"\n\
-                        kind = \"stack\"\npad = [4, 10]\n\n[[block]]\nname = \"a/free/d\"\nkind = \"space\"\n";
+                        kind = \"stack\"\npad = [4, 10]\n\n[[block]]\nname = \"a/free/d\"\nkind = \"space\"\n\n\
+                        [[block]]\nname = \"a/away\"\nkind = \"space\"\nanchor = \"top\"\n";
     fn shown() -> Shown {
         let rects = [
             ("a", [0.0, 0.0, 100.0, 300.0]),
@@ -206,6 +220,7 @@ mod tests {
             ("a/c", [0.0, 50.0, 100.0, 50.0]),
             ("a/free", [0.0, 100.0, 100.0, 200.0]),
             ("a/free/d", [10.0, 104.0, 20.0, 20.0]),
+            ("a/away", [900.0, 10.0, 120.0, 40.0]),
         ];
         let one = |(id, rect): (&str, [f64; 4])| Placed { id: id.into(), rect: Some(rect), ..Default::default() };
         let blocks = rects.into_iter().map(one).collect();
@@ -229,6 +244,8 @@ mod tests {
         );
         let free = Aim::Free { up: "a/free".into(), at: [30.0, 86.0] };
         assert_eq!(aim("a/free/d", Hold::Body, [50.0, 200.0]), Some(free));
+        let spot = Spot { anchor: "top left".into(), at: [20.0, 130.0] };
+        assert_eq!(aim("a/away", Hold::Body, [80.0, 150.0]), Some(Aim::Spot(spot)));
         let size = Aim::Size([Some(30.0), None]);
         assert_eq!(aim("a/free/d", Hold::Side { wide: true, high: false }, [30.0, 200.0]), Some(size));
     }

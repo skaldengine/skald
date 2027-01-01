@@ -1,7 +1,7 @@
 use super::{
     deeds,
     field::field,
-    head,
+    free, head,
     samples::{self, PREVIEW},
 };
 use crate::{
@@ -22,7 +22,11 @@ const GROUPS: &[(&str, &str, &[&str])] = &[
         &["text", "key", "style", "icon", "image", "uv", "action", "value", "each", "flow", "cols", "draw", "make"],
     ),
     ("Behaviour", icons::CURSOR_CLICK, &["on", "first", "disabled", "when", "hidden", "more", "other"]),
-    ("Size and place", icons::FRAME_CORNERS, &["w", "h", "at", "valign", "left", "top", "min_w", "max_w"]),
+    (
+        "Size and place",
+        icons::FRAME_CORNERS,
+        &["w", "h", "at", "valign", "left", "top", "anchor", "x", "y", "room", "min_w", "max_w"],
+    ),
     ("Children", icons::ROWS, &["pad", "gap", "align", "justify", "clip", "quiet", "follow"]),
     ("Look", icons::PAINT_BRUSH, &["box", "fill", "color", "line", "edge", "radius", "back", "slice", "tint", "alpha"]),
 ];
@@ -94,6 +98,7 @@ fn of_block(ui: &mut Ui, cx: &mut Cx, b: &Block) {
         }
         false
     });
+    free::buttons(ui, cx);
     let mut find = std::mem::take(&mut cx.ed.screens.find);
     widgets::search(ui, &mut find, "Search the keys");
     ui.add_space(4.0);

@@ -1,4 +1,5 @@
 use super::{
+    free::{self, Spot},
     grip::{self, Aim, Grip, Hold},
     shot::{Shown, path, place},
     tree, trial,
@@ -49,6 +50,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Shown) {
     }
     chosen(ui, &g, cx, s, &v);
     dragged(ui, &g, cx, s, &v);
+    free::hint(ui, cx, s, &v, area);
     r.context_menu(|ui| tree::menu(ui, cx));
     notes(ui, cx, s, below);
 }
@@ -149,6 +151,9 @@ fn hands(ui: &Ui, cx: &mut Cx, s: &Shown, r: &Response, v: &Glass, over: Option<
             _ => CursorIcon::ResizeNwSe,
         });
     }
+    if r.clicked() || r.secondary_clicked() || r.drag_started() {
+        cx.ed.screens.hint = None;
+    }
     if r.clicked() || r.secondary_clicked() {
         cx.ed.screens.go(over.map(String::from));
     }
@@ -171,12 +176,15 @@ fn hands(ui: &Ui, cx: &mut Cx, s: &Shown, r: &Response, v: &Glass, over: Option<
         }
     }
     if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-        cx.ed.screens.grip = None;
+        (cx.ed.screens.grip, cx.ed.screens.hint) = (None, None);
     }
     if r.drag_stopped_by(PointerButton::Primary)
         && let (Some(grip), Some(now)) = (cx.ed.screens.grip.take(), r.interact_pointer_pos())
     {
-        grip::drop_it(cx, s, &grip, v.back(now));
+        let now = v.back(now);
+        let stuck = grip.hold == Hold::Body && matches!(grip.aim(s, now), None | Some(Aim::Line { .. }));
+        grip::drop_it(cx, s, &grip, now);
+        cx.ed.screens.hint = cx.ed.screens.pick.clone().filter(|_| stuck);
     }
 }
 fn dragged(ui: &Ui, g: &Painter, cx: &Cx, s: &Shown, v: &Glass) {
@@ -194,6 +202,7 @@ fn dragged(ui: &Ui, g: &Painter, cx: &Cx, s: &Shown, v: &Glass) {
             outline(g, s, v, &up, Stroke::new(1.0, theme::GOOD));
             format!("left {}  top {}", at[0], at[1])
         }
+        Some(Aim::Spot(Spot { anchor, at: [x, y] })) => format!("{anchor}  x {x}  y {y}"),
         Some(Aim::Screen([x, y])) => format!("x {x}  y {y}"),
         Some(Aim::Size([w, h])) => {
             let of = |v: Option<f32>, name: &str| v.map(|v| format!("{name} {v}")).unwrap_or_default();

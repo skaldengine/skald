@@ -52,6 +52,8 @@ const LOOKS: &[Kind] =
 const WORDS: &[Kind] = &[Text, Hint];
 const SAYS: &[Kind] = &[Text, Hint, Button];
 const PLACE: &[&str] = &["start", "center", "end"];
+const ANCHORS: &[&str] =
+    &["center", "top", "bottom", "left", "right", "top left", "top right", "bottom left", "bottom right"];
 const ENTER: &[Key] = &[
     k(ANY, "x", Is::Number, "0", "Comes from so far to the right"),
     k(ANY, "y", Is::Number, "0", "Comes from so far below"),
@@ -112,6 +114,10 @@ const KEYS: &[Key] = &[
     k(ANY, "valign", Is::Word(PLACE), "", "In a stack: its place from top to bottom"),
     k(ANY, "left", Is::Number, "", "In a stack: distance from the left"),
     k(ANY, "top", Is::Number, "", "In a stack: distance from the top"),
+    k(ANY, "anchor", Is::Word(ANCHORS), "", "Stands free, at this corner, side or the middle of the screen"),
+    k(ANY, "x", Is::Number, "0", "With anchor: so far to the right of it"),
+    k(ANY, "y", Is::Number, "0", "With anchor: so far below it"),
+    k(ANY, "room", Is::Numbers(&[2]), "", "With anchor: the room [w, h] it still takes among its neighbours"),
     k(ANY, "ltr", Is::Flag, "false", "Not mirrored in languages that run from right to left"),
     k(WORDS, "font", Is::Name(What::Font), "", "Instead of the font of the style"),
     k(WORDS, "size", Is::Number, "", "Instead of the size of the style"),
@@ -159,8 +165,6 @@ const KEYS: &[Key] = &[
     k(ANY, "disabled", Is::Flag, "false", "Cannot be chosen"),
     k(ANY, "focus", Is::Table(FOCUS), "", "Its look while it is chosen"),
 ];
-const ANCHORS: &[&str] =
-    &["center", "top", "bottom", "left", "right", "top left", "top right", "bottom left", "bottom right"];
 pub const SCREEN: &[Key] = &[
     k(ANY, "start", Is::Flag, "false", "There from the start of every scene without a script, values from store"),
     k(ANY, "begin", Is::Flag, "false", "The first menu: there when the game begins, not after restart"),

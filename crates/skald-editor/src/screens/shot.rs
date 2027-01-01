@@ -110,6 +110,9 @@ impl Shot {
         }
         self.laid.clone().unwrap()
     }
+    pub fn shown(&self) -> Option<&Arc<Shown>> {
+        self.laid.as_ref()?.as_ref().ok()
+    }
     pub fn again(&mut self) {
         self.asked = None;
     }

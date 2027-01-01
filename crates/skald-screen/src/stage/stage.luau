@@ -70,6 +70,7 @@ end
 local function walk(out, name, node, up, clip)
     local at = origins[name]
     local b = { layer = name, id = node.id or "", kind = node.kind, up = up, clip = clip }
+    b.free = up ~= nil and node.anchor ~= nil
     b.disabled = not not node.disabled
     b.hidden = node._x == nil
     b.chosen = F.now() ~= nil and F.now().node == node

@@ -11,7 +11,7 @@ use crate::{
 };
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
-use skald_screen::{Change, Kind, Screen};
+use skald_screen::{Block, Change, Kind, Screen};
 use std::collections::BTreeSet;
 
 pub(super) struct Names(BTreeSet<String>);
@@ -76,6 +76,7 @@ pub(super) fn first(kind: Kind) -> &'static [(&'static str, &'static str)] {
 pub(super) fn read(text: &str) -> Option<toml::Value> {
     format!("v = {text}").parse::<toml::Table>().ok()?.remove("v")
 }
+const ASIDE: f64 = 24.0;
 const ENTRIES: &str = "[{ title = \"First\" }, { title = \"Second\" }, { title = \"Third\" }]";
 
 pub(super) fn add(p: &mut Project, s: &Screen, args: &Args) -> Result<Answer> {
@@ -150,6 +151,18 @@ pub(super) fn shift(p: &mut Project, s: &Screen, args: &Args) -> Result<Answer> 
     p.change_screen(&s.file, &label, &changes)?;
     Ok(Answer { warnings, ..Answer::with("paths", json!(paths)) })
 }
+fn beside(b: &Block, new: &str, by: f64) -> Vec<Change> {
+    if !b.values.contains_key("anchor") {
+        return vec![];
+    }
+    let set = |key: &str, value| Change::Set { block: new.into(), key: key.into(), value };
+    let moved = |key: &str| {
+        let v = b.get(key)?;
+        let v = v.as_float().or_else(|| v.as_integer().map(|n| n as f64))? + by;
+        Some(set(key, Some(if v == v.trunc() { (v as i64).into() } else { v.into() })))
+    };
+    ["x", "y"].into_iter().filter_map(moved).chain([set("room", None)]).collect()
+}
 pub(super) fn copy(p: &mut Project, s: &Screen, args: &Args) -> Result<Answer> {
     let all = tops(s, some(s, &what(args))?);
     let to = args.text("to").map(|to| one(s, to)).transpose()?.map(|i| s.blocks[i].name.clone());
@@ -163,9 +176,10 @@ pub(super) fn copy(p: &mut Project, s: &Screen, args: &Args) -> Result<Answer> {
         let b = &s.blocks[*i];
         let up = to.clone().or_else(|| b.up.map(|up| s.blocks[up].name.clone()));
         let mut last = b.name.clone();
-        for _ in 0..count {
+        for nr in 1..=count {
             let new = names.free(up.as_deref(), b.last());
             changes.push(Change::Copy { block: last.clone(), to: new.clone() });
+            changes.extend(beside(b, &new, nr as f64 * ASIDE));
             paths.push(new.clone());
             last = new;
         }

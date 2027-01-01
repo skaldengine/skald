@@ -70,7 +70,7 @@ U.show("stall", U.screen("stall", {
 | `[[block]]` | One block. The first one is the outermost, all others stand in it |
 | `[preview]` | Sample values, for the editor and for tests. The game never shows them |
 
-`name` is the path of a block: `stall/buy` stands in `stall`, and `stall` has to stand above it in the file. The order in the file is the order on the screen. There is exactly one outermost block, for several corners of the screen take a `stack` with `w = "grow"` and `h = "grow"`. The path is also the `id`, so the choice survives when blocks come and go: `U.focus.set("stall/buy")`.
+`name` is the path of a block: `stall/buy` stands in `stall`, and `stall` has to stand above it in the file. The order in the file is the order on the screen. There is exactly one outermost block. Whatever is to stand in another corner of the screen gets an [`anchor`](#blocks-that-stand-free), or the outermost block is a `stack` with `w = "grow"` and `h = "grow"`. The path is also the `id`, so the choice survives when blocks come and go: `U.focus.set("stall/buy")`.
 
 If there is a `[preview]`, every name in braces has to be in it. That finds misspelled names before the game runs.
 
@@ -177,6 +177,7 @@ Only `column`, `row`, `stack`, `grid`, `scroll`, `list`, `panel` and `button` ho
 | `min_w`, `min_h`, `max_w`, `max_h` | boxes, `max_w` also texts | Limits |
 | `pad`, `gap`, `align`, `justify`, `clip` | boxes | Space inside: a number, `[vertical, horizontal]` or `[left, top, right, bottom]`. Space between children, where they stand across and along, cut off what sticks out |
 | `at`, `valign`, `left`, `top` | all | The place of one block in its parent, as in [Interface](ui.md#blocks) |
+| `anchor`, `x`, `y`, `room` | all but the outermost | [Stands free](#blocks-that-stand-free) on the screen instead of in its parent |
 | `ltr` | all | True: not mirrored in languages that run from right to left |
 | `box` | all but texts, hints and bars | The look of a `[box.<name>]` of `ui.toml`: `box = "card"`. The keys of the block itself win |
 | `fill`, `line`, `edge`, `radius`, `soft`, `fade` | the same | Background, border, its width, corners, soft edge, runs out to the side |
@@ -195,6 +196,31 @@ Only `column`, `row`, `stack`, `grid`, `scroll`, `list`, `panel` and `button` ho
 | `thick`, `tall` | `rule` | Thickness, upright |
 | `size` | `icon` | 24 |
 | `uv` | `image` | The part that is shown, `[0, 0, 1, 1]` |
+
+### Blocks that stand free
+
+A block with an `anchor` leaves its row, column, grid or stack and stands anywhere on the screen:
+
+```toml
+[[block]]
+name = "pause/help"
+kind = "button"
+text = "Help"
+on = "help"
+anchor = "bottom right"
+x = -40
+y = -30
+```
+
+| Key | |
+|---|---|
+| `anchor` | The place on the screen it holds on to, the same words as in `[screen]`: `"center"`, `"top"`, `"bottom"`, `"left"`, `"right"`, `"top left"`, `"top right"`, `"bottom left"`, `"bottom right"` |
+| `x`, `y` | So far to the right of that place and below it. Negative from a right or a lower edge |
+| `room` | `[width, height]`: the gap it leaves among its neighbours. Without it they move together |
+
+On a wider or narrower screen the block keeps its distance from its anchor, with larger text the distance grows along. In languages that run from right to left the left and the right side are exchanged, unless it has `ltr`. Its path stays as it was, so scripts and translations still find it, and it is drawn in the order of the file. `anchor` of the outermost block belongs into `[screen]`. Inside a `scroll` or a block with `clip` it is cut off like everything else, and in a `list` every entry would stand at the same place.
+
+In the editor a click on [*Place freely*](editor.md#menus-and-displays) writes all four keys so that nothing moves, and the block can be dragged from then on.
 
 A color is four numbers, or the name of a `[color]` in `ui.toml`: `"accent"`, `"accent 0.5"` with half the opacity. Names are better: whoever changes `ui.toml` changes all screens.
 
@@ -326,11 +352,12 @@ skald object copy pause/go --in pause
 skald object group pause/title pause/go foot --kind row --in pause   # a new row around both
 skald object set / preview.things.0.title=Rope --in chest            # the first entry of a sample list
 skald object unset pause/go w --in pause
+skald object set pause/go anchor="bottom right" x=-40 y=-30 --in pause   # out of its row, into a corner
 skald object delete pause/go_2 --in pause
 skald edit undo                                          # while the editor or skald dev runs
 ```
 
-`list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy`, `group` and `delete` take `--in`. `kind` decides what `add` makes, it starts with values one can see. `group` puts blocks that stand in the same block into a new `column`, `row`, `stack`, `grid`, `scroll` or `panel`. It stands where the first of them stood and takes over its place and a width such as `"grow"`. `--dry` only says what would change. If a script names a block that is renamed or moved, `warnings` lists the lines: the script stays as it is. `skald screen new shop --like stall` copies a screen of the game, `--like menu`, `pause`, `won`, `lost`, `counter`, `health` and `dialogue` begin with a ready one. `skald screen script stall` prints the lines that open a screen, with a place for each of its functions.
+`list`, `get`, `add`, `set`, `unset`, `rename`, `move`, `copy`, `group` and `delete` take `--in`. `kind` decides what `add` makes, it starts with values one can see. `group` puts blocks that stand in the same block into a new `column`, `row`, `stack`, `grid`, `scroll` or `panel`. It stands where the first of them stood and takes over its place and a width such as `"grow"`. A copy of a block that stands free lies a little beside it. `--dry` only says what would change. If a script names a block that is renamed or moved, `warnings` lists the lines: the script stays as it is. `skald screen new shop --like stall` copies a screen of the game, `--like menu`, `pause`, `won`, `lost`, `counter`, `health` and `dialogue` begin with a ready one. `skald screen script stall` prints the lines that open a screen, with a place for each of its functions.
 
 The first sample value brings the others along: `[preview]` has to name them all, so each gets something of its kind. Agents have the same as the tools `object`, with `in`, and `screen`.
 
@@ -358,6 +385,7 @@ Every mistake is one sentence with file and line, and all mistakes of a file com
 |---|---|
 | `'a/b' belongs into 'a', and there is no block of this name above it` | Write the parent first, or correct the path |
 | `'c' stands beside 'a', and a screen has one outermost block, such as a stack` | Put both into one |
+| `'a' holds the whole screen, its anchor belongs into [screen]` | Write `anchor` below `[screen]`, or give it to a block inside |
 | `'a/b' is a text, and 'pad' belongs to …` | The key exists, but not for this kind |
 | `'a/b' takes 'coin' from values, and [preview] has only coins` | Correct the name, or add it to `[preview]` |
 | `screens/stall.toml calls 'buy', but U.screen("stall", …) has no function of this name` | Add it to the table in the script |

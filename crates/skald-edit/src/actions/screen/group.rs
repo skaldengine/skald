@@ -13,6 +13,7 @@ use skald_screen::{Block, Change, Kind, Screen};
 
 const BOXES: &[Kind] = &[Kind::Column, Kind::Row, Kind::Stack, Kind::Grid, Kind::Scroll, Kind::Panel];
 const PLACE: &[&str] = &["at", "valign", "left", "top"];
+const FREE: &[&str] = &["anchor", "x", "y", "room"];
 
 pub(super) fn group(p: &mut Project, s: &Screen, args: &Args) -> Result<Answer> {
     let mut all = tops(s, some(s, &what(args))?);
@@ -36,7 +37,8 @@ pub(super) fn group(p: &mut Project, s: &Screen, args: &Args) -> Result<Answer> 
     let room = |key: &str| !matches!(key, "w" | "h") || kind == Kind::Scroll;
     changes.extend(first(kind).iter().filter(|(k, _)| room(k)).map(|(k, text)| set(&new, k, read(text))));
     let blocks: Vec<&Block> = all.iter().map(|i| &s.blocks[*i]).collect();
-    for key in PLACE {
+    let free = blocks.iter().all(|b| b.values.contains_key("anchor"));
+    for key in PLACE.iter().chain(FREE.iter().filter(|_| free)) {
         let own: Vec<&&Block> = blocks.iter().filter(|b| b.values.contains_key(*key)).collect();
         changes.extend(own.first().map(|b| set(&new, key, b.values.get(*key).cloned())));
         changes.extend(own.iter().map(|b| set(&b.name, key, None)));

@@ -72,6 +72,8 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx) {
     }
     ui.separator();
     let all = [
+        (icons::ARROWS_OUT_CARDINAL, "Place freely", "screens.free"),
+        (icons::ARROW_U_UP_LEFT, "Back into the row", "screens.back"),
         (icons::SCISSORS, "Cut", "screens.cut"),
         (icons::COPY, "Copy", "screens.copy"),
         (icons::CLIPBOARD, "Paste", "screens.paste"),

@@ -102,6 +102,7 @@ A text needs a width to break its lines: `w = "grow"`, a number, or the width of
 | `align`, `justify` | Children across and along: `"start"`, `"center"`, `"end"`, `align` also `"stretch"`, `justify` also `"between"` |
 | `at` | On a child: its own place across, instead of `align` of the parent |
 | `at`, `valign`, `left`, `top` | On a child of a `stack`: where it stands, by name or as a distance from the upper left corner |
+| `anchor`, `x`, `y`, `room` | On a child: it leaves its parent and stands at this place of the screen, such as `"top right"`, moved by `x` and `y`. `room = { w, h }` is the gap it leaves among its neighbours |
 | `ltr` | True: not mirrored in languages that run from right to left |
 | `fill`, `line`, `edge`, `radius`, `soft` | Background, border and its width, corners, soft edge |
 | `fade` | The background runs out towards the end of the row |

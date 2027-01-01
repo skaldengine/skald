@@ -188,6 +188,14 @@ fn blocks_are_carried_in_the_list_and_the_entries_of_a_sample_are_fields() {
     game.run("basket.json", &[]);
 }
 #[test]
+fn a_block_leaves_its_row_with_one_click_and_comes_back() {
+    let game = Project::cellar("free");
+    std::fs::create_dir_all(game.0.join("screens")).unwrap();
+    let basket = std::fs::read_to_string(steps("basket.toml")).unwrap().replace("\r\n", "\n");
+    std::fs::write(game.0.join("screens/basket.toml"), basket.replace("[[preview", "# Samples\n[[preview")).unwrap();
+    game.run("free.json", &[]);
+}
+#[test]
 fn a_menu_is_tried_with_values_and_texts_of_its_own() {
     let game = Project::cellar("stall");
     std::fs::create_dir_all(game.0.join("screens")).unwrap();

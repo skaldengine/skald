@@ -140,6 +140,9 @@ impl Reader<'_> {
             }
             _ => {}
         }
+        if up.is_none() && t.contains_key("anchor") {
+            self.fault(lines["anchor"], format!("{of} holds the whole screen, its anchor belongs into [screen]"));
+        }
         for need in kind.needs().iter().filter(|n| !t.contains_key(**n)) {
             self.fault(line, format!("{of} is a {kind} and needs the key '{need}'"));
         }
