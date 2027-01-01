@@ -44,6 +44,7 @@
     const ratio = (a + 0.05) / (b + 0.05);
     if (ratio < least) found.add(`hard to read, ${ratio.toFixed(1)} to 1: ${name(e)} "${words.slice(0, 30)}"`);
   }
-  if (light(ground(document.body)) > 0.5 === dark) found.add(`not ${dark ? "dark" : "light"} although asked for`);
+  const offered = document.querySelector('meta[name="color-scheme"]')?.content ?? "";
+  if (offered.includes(dark ? "dark" : "light") && light(ground(document.body)) > 0.5 === dark) found.add(`not ${dark ? "dark" : "light"} although asked for`);
   return [...found];
 }

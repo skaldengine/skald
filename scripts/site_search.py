@@ -68,7 +68,7 @@ def about(name, body):
     return said
 
 
-def facts(text, url, repo):
+def facts(text, url, repo, version):
     return {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
@@ -81,6 +81,7 @@ def facts(text, url, repo):
         "applicationCategory": "DeveloperApplication",
         "applicationSubCategory": "Game engine",
         "operatingSystem": "Windows",
+        **({"softwareVersion": version} if version else {}),
         "downloadUrl": f"{repo}/releases/latest",
         "softwareHelp": f"{url}docs/getting-started.html",
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -95,7 +96,7 @@ def named(page):
     return title, re.search(r'<meta name="description" content="([^"]*)">', page)[1]
 
 
-def head(page, path, url, repo, media):
+def head(page, path, url, repo, media, version=""):
     title, text = named(page)
     address = url + path.removesuffix("index.html")
     w, h = picture_size(media / "site/hero.jpg")
@@ -116,7 +117,7 @@ def head(page, path, url, repo, media):
     if path == "index.html":
         if CONFIRM:
             lines.append(f'<meta name="google-site-verification" content="{esc(CONFIRM)}">')
-        data = json.dumps(facts(html.unescape(text), url, repo), ensure_ascii=False).replace("<", "\\u003c")
+        data = json.dumps(facts(html.unescape(text), url, repo, version), ensure_ascii=False).replace("<", "\\u003c")
         lines.append(f'<script type="application/ld+json">{data}</script>')
     return page.replace("<!-- search -->", "\n".join(lines))
 

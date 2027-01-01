@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ["docs/**", "site/**", "scripts/site*.py", README.md, .github/workflows/pages.yml]
+  release:
+    types: [released]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +18,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  again:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
   pages:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -27,11 +39,13 @@ jobs:
         with:
           python-version: "3.13"
       - run: |
-          gh release download v0.0.1 --pattern site-films.zip --output films.zip && unzip -q films.zip -d docs/media/films \
+          gh release download v0.0.1 --pattern site-films-2.zip --output films.zip && unzip -q films.zip -d docs/media/films \
             || echo "::warning::No films in the release, the page shows stills instead"
         env:
           GH_TOKEN: ${{ github.token }}
       - run: python scripts/site.py
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

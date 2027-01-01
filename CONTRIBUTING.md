@@ -221,7 +221,7 @@ The pictures of the landing page and of the guides are in `docs/media/site`. A g
 
 The pictures of the editor come from [`scripts/editor_pages.sh`](docs/en/internals/scripts.md). Take them again when the editor looks different, and never touch them up. What only the nightly build has is called so in the text.
 
-The films are too large for Git: they come from `site-films.zip` beside release v0.0.1 and belong into `docs/media/films`. Without them the page shows the pictures.
+The films are too large for Git: they come from `site-films-2.zip` beside release v0.0.1 and belong into `docs/media/films`. Without them the page shows the pictures. The list of downloads on the landing page, with versions, dates and sizes, comes from the newest releases while the page is built. Without a network the page links to the releases and names no numbers.
 
 The guides, *Your first 3D game* and its neighbours, are followed to the letter by `scripts/check_guides.py`. The first line of every block of code there says into which file it belongs. If you change one, run the script.
 

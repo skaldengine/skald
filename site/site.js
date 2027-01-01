@@ -1,7 +1,7 @@
 const $ = (s, e = document) => e.querySelector(s);
 
 const side = $(".side"), here = $(".side a[aria-current]");
-if (here && side.scrollHeight > side.clientHeight) side.scrollTop = here.offsetTop - side.clientHeight / 2;
+if (side && here && side.scrollHeight > side.clientHeight) side.scrollTop = here.offsetTop - side.clientHeight / 2;
 
 const toc = new Map([...document.querySelectorAll(".toc a")].map((a) => [a.hash.slice(1), a]));
 if (toc.size) {
@@ -25,11 +25,12 @@ if (toc.size) {
 const form = $("#search");
 if (form) {
   const q = $("#q"), list = $("#found");
+  const docs = form.dataset.docs ?? "";
   let index, at = -1;
   form.hidden = false;
   const load = () =>
     (index ??= new Promise((done) => {
-      const file = Object.assign(document.createElement("script"), { src: "search.js" });
+      const file = Object.assign(document.createElement("script"), { src: docs + "search.js" });
       file.onload = () => done(window.skaldSearch);
       document.head.append(file);
     }));
@@ -75,7 +76,7 @@ if (form) {
     for (const [i, [, url, page, head, text]] of hits.slice(0, 12).entries()) {
       const li = document.createElement("li"), a = document.createElement("a");
       li.role = "none";
-      Object.assign(a, { href: url, id: "hit" + i, role: "option", tabIndex: -1 });
+      Object.assign(a, { href: docs + url, id: "hit" + i, role: "option", tabIndex: -1 });
       const b = document.createElement("strong"), s = document.createElement("span"), w = document.createElement("small");
       mark(b, head || page, words);
       w.textContent = head ? page : "";

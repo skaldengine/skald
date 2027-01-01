@@ -86,7 +86,7 @@ The simplifier is good at closed surfaces and bad at everything else. Each of th
 - **A landscape with other plants keeps its ground.** `Assets::land` has one key for the shape and one for the biomes. If only the second differs, the heights, caves and models stay and only the plants are sown again. `land/open.rs`
 - **Asking for all drives must not touch them.** A missing network drive answers after seconds. `crates/skald-files/src/personal.rs`
 - **A model may be there before its materials.** *Object › Figure to play* puts the figure into the scene as soon as its files are written, a moment before the materials are read again. An error there ended the whole editor. Now the model waits and is asked for again with every new list of materials. Whoever opens a scene still gets the error at once. `crates/skald-cli/src/engine/lacking.rs`
-- **The films of the website are not in Git.** They are too large for it and lie next to the release `v0.0.1`. Without them the page shows stills. `.github/workflows/pages.yml`
+- **The films of the website are not in Git.** They are too large for it and lie next to the release `v0.0.1`, in `site-films-2.zip`. `site-films.zip` beside it has those of the page before January 2027. Without them the page shows stills. `.github/workflows/pages.yml`
 
 ## Examples of packages
 
