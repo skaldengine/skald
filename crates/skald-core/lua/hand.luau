@@ -1,5 +1,6 @@
 local motion = require("skald/motion")
 local pointer = require("skald/pointer")
+local focus = require("skald/ui/focus")
 local M = {}
 local Hand = {}
 Hand.__index = Hand
@@ -61,16 +62,16 @@ function Hand:where(list, card)
     return x, math.min(y, 1080) - self.o.h * 0.35
 end
 function Hand:tick(list, dt)
-    local p = v3(pointer.x, pointer.y)
+    local p, x = v3(pointer.x, pointer.y), focus.stick()
     self.pause -= dt
     if p ~= self.last or pointer.click then
         self.last, self.keys = p, false
-    elseif math.abs(input.x) < 0.5 then
+    elseif math.abs(x) < 0.5 then
         self.pause = 0
     elseif self.pause <= 0 then
         self.pause, self.keys = 0.2, true
         local at = self.aim and table.find(list, self.aim)
-        self.aim = list[if at then clamp(at + math.sign(input.x), 1, #list) else (#list + 1) // 2]
+        self.aim = list[if at then clamp(at + math.sign(x), 1, #list) else (#list + 1) // 2]
     end
     if not self.keys then
         self.aim = over(self, list)

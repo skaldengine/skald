@@ -427,7 +427,7 @@ wheel = ["Button7", "044f_b66e:Button2"]
 | `input.steer_range` | Its degrees from stop to stop. nil like `steer` |
 | `input.steers` | Is a wheel in use? Stays true in a menu |
 | `input:value("throttle")`, `input:value("brake")` | Each pedal by itself, 0 to 1, if the action is `analog` |
-| `input.x` | The same as `steer` while a wheel steers, so a script that only knows `input.x` can be steered as well |
+| `input.x` | The same as `steer` while a wheel steers, so a script that only knows `input.x` can be steered as well. The menus of the engine do not follow it: there only buttons, the hat and sticks choose. A menu of your own asks `U.focus.stick()` instead, which gives `x` and `y` without the wheel |
 | `input:force({ torque = 0.3, damper = 0, shake = 0, shake_hz = 0 })` | Lets the wheel pull for this frame, `torque` −1 to 1, right is positive. [Cars](cars.md#a-steering-wheel-that-pushes-back) do it by themselves |
 | `input.wheel_force` | What the wheel was asked for in this frame, for a bot or a display |
 | `settings.wheel` | Name of the wheel that is connected, or nil |

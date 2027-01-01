@@ -70,6 +70,9 @@ impl Play {
         assert_eq!(self.up(), screen);
     }
 }
+const PICK: &str = "[screen]\nevent = \"pick\"\nmodal = true\n\n[[block]]\nname = \"pick\"\nkind = \"row\"\n\n\
+    [[block]]\nname = \"pick/a\"\nkind = \"button\"\ntext = \"A\"\non = \"close\"\n\n\
+    [[block]]\nname = \"pick/b\"\nkind = \"button\"\ntext = \"B\"\non = \"close\"\n";
 const SETTINGS: &str = "require('skald/menu').is_open()";
 
 #[test]
@@ -111,6 +114,27 @@ fn a_whole_game_is_played_with_the_mouse_and_without_a_script_for_its_menus() {
     p.is("store.coins, world.scene", "nil s");
     p.click("menu/quit");
     assert!(p.g.world.borrow().quit);
+}
+#[test]
+fn a_menu_follows_the_buttons_of_a_steering_wheel_but_not_its_turning() {
+    let mut p = Play::new("menus_wheel", &[("screens/pick.toml", PICK)]);
+    p.click("menu/new");
+    p.g.eval("emit('pick')").unwrap();
+    p.wait(40);
+    p.sees("pick");
+    let now = "require('skald/ui/focus').now().key";
+    let turned =
+        |x: f32| Input { mv: [x, 0.0].into(), steer: Some(x), steer_turn: Some([x * 270.0, 900.0]), ..frame() };
+    p.is(now, "pick/pick/a");
+    p.send(turned(0.9));
+    p.is(now, "pick/pick/a");
+    let down = p.a.desk.settings.actions.bit("menu_right").unwrap();
+    p.send(Input { down, ..turned(-0.9) });
+    p.is(now, "pick/pick/b");
+    p.send(turned(-0.9));
+    p.is(now, "pick/pick/b");
+    p.send(Input { mv: [-0.9, 0.0].into(), ..frame() });
+    p.is(now, "pick/pick/a");
 }
 #[test]
 fn only_a_mouse_that_moves_takes_the_choice_from_the_keys() {

@@ -160,11 +160,16 @@ function F.move(name)
     end
 end
 
+function F.stick()
+    if not input.steers then return input.x, input.y end
+    local function on(n) return if input:down("menu_" .. n) then 1 else 0 end
+    return on("right") - on("left"), on("up") - on("down")
+end
 local function direction()
     for _, n in { "up", "down", "left", "right" } do
         if input:down("menu_" .. n) or input:down(n) then return n end
     end
-    local x, y = input.x, input.y
+    local x, y = F.stick()
     if math.max(math.abs(x), math.abs(y)) < 0.55 then return nil end
     if math.abs(x) > math.abs(y) then return if x < 0 then "left" else "right" end
     return if y > 0 then "up" else "down"
