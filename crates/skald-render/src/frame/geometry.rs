@@ -3,6 +3,7 @@ mod materials;
 use super::{
     Ctx, GEOMETRY_ORDER,
     land_steps::LandSteps,
+    own_set::part,
     own_steps::OwnSteps,
     pipes::{Soil, solid, stuck},
     portraits::{Far, Pipes},
@@ -140,6 +141,9 @@ impl Geometry {
         let own = self.land_own.map(|l| l.set.first());
         let ground = [Some(self.land[0]), own].into_iter().filter(move |_| land).flatten().flatten();
         ground.chain(rest.into_iter().flatten()).chain(self.far.pipes().into_iter().filter(move |_| r.far))
+    }
+    pub fn ground(&self, snow: bool, stuck: bool) -> impl Iterator<Item = Pipe> + use<> {
+        part(self.land[snow as usize], stuck)
     }
     pub fn want_stuck(&mut self, pl: &mut Pipelines) -> Result<()> {
         if self.stuck.is_none() {

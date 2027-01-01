@@ -2,6 +2,7 @@ use super::{
     real_shaders,
     worn::{dress, is_whole, set_out, until, worn},
 };
+use crate::Shows;
 use anyhow::{Result, ensure};
 
 const LEAN: &str = "[resolve_own_bare]";
@@ -34,7 +35,7 @@ fn a_measured_picture_waits_for_the_programs_of_a_scene_that_is_known_late() -> 
     s.frames(1)?;
     ensure!(is_whole(&s)? && s.does("resolve_own_bare") == 1, "nobody knows yet what the scene wears");
     dress(&mut s, &["bark"])?;
-    ensure!(s.r.is_dressed(true)?);
+    ensure!(s.r.is_dressed(Shows::default(), true)?);
     s.frames(1)?;
     let m = s.r.making();
     ensure!(!is_whole(&s)?, "the program with everything is not the right one: {m:?}");

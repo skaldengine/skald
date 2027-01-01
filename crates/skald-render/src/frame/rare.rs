@@ -59,7 +59,8 @@ impl Passes {
         let own = own.into_iter().flat_map(|o| o.spare(worn, large));
         let ground = self.rays.as_ref().and_then(|p| p.geometry.land_own);
         let own: Vec<Pipe> = own.chain(ground.into_iter().flat_map(|l| l.set.spare(worn, r.decals))).collect();
-        self.light(&low, r.decals || r.clear).chain(own)
+        let panes = self.glass.small().filter(move |_| r.clear);
+        panes.chain(self.light(&low, r.decals || r.clear)).chain(own)
     }
     pub(crate) fn rare(&self, r: Rare) -> impl Iterator<Item = Pipe> + use<> {
         let marked = r.decals || r.contact;

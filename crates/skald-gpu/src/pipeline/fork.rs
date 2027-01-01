@@ -1,4 +1,4 @@
-use super::{Crew, Pipelines, aside::Aside};
+use super::{Crew, Pipe, Pipelines, aside::Aside};
 use anyhow::{Result, ensure};
 use ash::vk;
 use std::{
@@ -24,6 +24,23 @@ impl Pipelines {
         self.refresh()?;
         ensure!(!self.crew.is_ended(), "nobody waits for these shaders any more");
         Ok(())
+    }
+    pub fn warm(&mut self, all: impl Iterator<Item = Pipe>) -> Result<usize> {
+        let mut new = 0;
+        for p in all {
+            ensure!(!self.crew.is_ended(), "nobody waits for these shaders any more");
+            let (mut files, d) = (HashMap::new(), &self.descs[p.0]);
+            let print = self.make.print(d, &mut files)?;
+            if self.raw[p.0].0 == print {
+                continue;
+            }
+            let built = self.make.find(d, &files)?;
+            self.make.free(built);
+            self.make.cache.keep();
+            self.raw[p.0].0 = print;
+            new += 1;
+        }
+        Ok(new)
     }
     pub fn absorb(&mut self, mut new: Self) -> Result<()> {
         let old = self.descs.len();

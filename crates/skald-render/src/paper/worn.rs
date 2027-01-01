@@ -3,7 +3,7 @@ use super::{
     stage::{Stage, materials, paint},
     state::state,
 };
-use crate::{Dressed, MaterialDesc, On, ShaderFile, Worn, frame::OwnSteps, view::I_OWN};
+use crate::{Dressed, MaterialDesc, On, Rare, ShaderFile, Shows, Worn, frame::OwnSteps, view::I_OWN};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use skald_gpu::ShaderPaths;
@@ -120,15 +120,15 @@ fn another_scene_changes_the_program_without_a_wait_in_the_picture() -> Result<(
     let Some((mut s, before)) = begun(worn(&["bark"], true))? else { return Ok(()) };
     let first = shown(&s)?;
     dress(&mut s, &["bark", "curb"])?;
-    ensure!(!s.r.is_dressed(false)?, "neither its own program nor the large one is made");
+    ensure!(!s.r.is_dressed(Shows::default(), false)?, "neither its own program nor the large one is made");
     s.frames(1)?;
     ensure!(shown(&s)? == first, "the one before knows the bark as well");
-    until(&mut s, "the program of the second scene never came", |s| s.r.is_dressed(false))?;
+    until(&mut s, "the program of the second scene never came", |s| s.r.is_dressed(Shows::default(), false))?;
     s.frames(1)?;
     let second = shown(&s)?;
     ensure!(second != first && !is_whole(&s)?, "{second}");
     dress(&mut s, &["bark"])?;
-    ensure!(s.r.is_dressed(false)?, "the way back is made already");
+    ensure!(s.r.is_dressed(Shows::default(), false)?, "the way back is made already");
     s.frames(1)?;
     ensure!(shown(&s)? == first);
 
@@ -139,7 +139,7 @@ fn another_scene_changes_the_program_without_a_wait_in_the_picture() -> Result<(
     })?;
     s.put("moss", Vec3::X * 3.0, Vec3::ONE)?;
     dress(&mut s, &["bark", "moss"])?;
-    ensure!(s.r.is_dressed(false)?, "the large one is there");
+    ensure!(s.r.is_dressed(Shows::default(), false)?, "the large one is there");
     s.frames(1)?;
     ensure!(is_whole(&s)? && s.r.pipelines.has_beside());
     until(&mut s, "the program of the third scene never came", |s| s.frames(1).and_then(|()| Ok(!is_whole(s)?)))?;
@@ -159,4 +159,34 @@ fn a_finished_game_takes_along_the_program_of_every_scene() -> Result<()> {
     ensure!(files.iter().chain(&["own_resolve.slang"]).all(|f| own.made.contains_key(*f)));
     ensure!(files.iter().all(|f| s.r.pipelines.knows(f)), "each is a program of its own");
     Ok(())
+}
+#[test]
+fn a_scene_with_soft_contacts_waits_for_its_large_program_before_it_begins() -> Result<()> {
+    let Some((mut s, before)) = begun(worn(&["bark"], true))? else { return Ok(()) };
+    ensure!(s.r.is_dressed(Shows::default(), false)?);
+    let shows = Shows { contact: true, ..Shows::default() };
+    ensure!(!s.r.is_dressed(shows, false)?, "its picture would wait for it");
+    until(&mut s, "the large program of the scene never came", |s| s.r.is_dressed(shows, false))?;
+    s.view().env.contact = Some(Default::default());
+    s.frames(1)?;
+    let late: Vec<_> = waited(&s, &before).into_iter().filter(|n| n.starts_with("resolve_own")).collect();
+    ensure!(late.is_empty() && s.does("resolve_own_large") == 1, "the picture waited for {late:?}");
+    s.right()
+}
+#[test]
+fn the_programs_of_other_scenes_are_made_once_and_touch_nothing_that_runs() -> Result<()> {
+    let Some((mut s, before)) = begun(worn(&["bark"], true))? else { return Ok(()) };
+    let (first, own) = (shown(&s)?, s.r.pipelines.own().clone());
+    let mut next = s.r.soon().context("there is nothing to prepare")?;
+    let (curb, rich) = (worn(&["curb"], true), Rare { own_rich: true, ..Rare::default() });
+    ensure!(next.warm(&curb, Rare::default())? == 2, "the usual one and the smallest");
+    ensure!(next.warm(&curb, Rare::default())? == 0, "a second scene with the same shaders");
+    ensure!(next.warm(&curb, rich)? == 1, "only the large one is new");
+    ensure!(next.warm(&worn(&[], true), rich)? == 0, "no shader of the game is there");
+    next.crew().end();
+    ensure!(next.warm(&worn(&["moss"], true), rich).is_err(), "the game has gone on into a scene");
+    ensure!(*s.r.pipelines.own() == own);
+    s.frames(1)?;
+    ensure!(shown(&s)? == first && waited(&s, &before).is_empty());
+    s.right()
 }

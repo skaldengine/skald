@@ -108,3 +108,30 @@ fn what_is_measured_without_a_window_is_what_a_player_would_see() {
     assert!(m.draws.iter().any(|n| n.starts_with(room)), "the right one is waited for: {m:?}");
     assert!(m.begun.is_empty() && m.in_line.is_empty(), "{m:?}");
 }
+#[test]
+fn the_menu_prepares_the_shaders_of_every_scene_until_one_begins() {
+    let _one = alone();
+    let Some(p) = game("worn-soon") else { return };
+    let mut e = p.begun(None, Some(Assets::open(&p.root(), "t").unwrap()));
+    e.gently();
+    e.play_for_someone();
+    frame(&mut e);
+    assert!(!e.wearing.soon.is_begun(), "only a finished game does it by itself");
+    let before = e.r.pipelines.own().clone();
+    e.foresee();
+    let begin = Instant::now();
+    let n = loop {
+        match e.wearing.soon.done() {
+            Some(n) => break n,
+            None => assert!(begin.elapsed() < PATIENCE, "the shaders of other scenes never came"),
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    assert!(n >= 2, "one for the room and one for the hall, not {n}");
+    assert_eq!(*e.r.pipelines.own(), before);
+    assert!(e.wearing.soon.is_begun());
+    leave(&mut e, "room");
+    assert!(!e.wearing.soon.is_begun(), "the scene needs the driver for itself");
+    arrive(&mut e, frame);
+    frame(&mut e);
+}

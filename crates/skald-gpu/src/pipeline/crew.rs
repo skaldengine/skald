@@ -78,7 +78,7 @@ impl Crew {
     }
 }
 
-pub(super) fn humble() {
+pub fn humble() {
     Thread::here().hurry(false);
 }
 
