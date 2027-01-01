@@ -8,18 +8,18 @@ Core loop: `skald dev --headless` once, then `skald look --at <entity>`, edit a 
 
 ## Documentation
 
-- [Working with an agent](https://skaldengine.github.io/skald/docs/agents.html): the feedback loop, MCP tools, example sessions
-- [Command line](https://skaldengine.github.io/skald/docs/cli.html): every command and option
-- [Getting started](https://skaldengine.github.io/skald/docs/getting-started.html): requirements, `skald new`, first change, model import, build from source, glossary of German words
-- [The demo games](https://skaldengine.github.io/skald/docs/demos.html): what they show and where they are
-- [Scene and data formats](https://skaldengine.github.io/skald/docs/scene-format.html): every key of game, scene, material and character files with defaults
-- [Scripting](https://skaldengine.github.io/skald/docs/scripting.html): every Luau function and the modules camera, combat, story, crowd, creature
-- [Animation](https://skaldengine.github.io/skald/docs/animation.html): clips as poses, easing, markers
-- [Cutscenes](https://skaldengine.github.io/skald/docs/cutscenes.html): shots and camera flights
-- [Testing](https://skaldengine.github.io/skald/docs/testing.html): check, bots, replay, picture comparison
-- [Performance](https://skaldengine.github.io/skald/docs/performance.html): what is automatic, how to read `skald perf`
-- [Architecture](https://skaldengine.github.io/skald/docs/architecture.html): crates, frame, geometry, light, asset formats
-- [Known limitations](https://skaldengine.github.io/skald/docs/limitations.html)
+- [Working with an agent](https://skaldengine.dev/docs/agents.html): the feedback loop, MCP tools, example sessions
+- [Command line](https://skaldengine.dev/docs/cli.html): every command and option
+- [Getting started](https://skaldengine.dev/docs/getting-started.html): requirements, `skald new`, first change, model import, build from source, glossary of German words
+- [The demo games](https://skaldengine.dev/docs/demos.html): what they show and where they are
+- [Scene and data formats](https://skaldengine.dev/docs/scene-format.html): every key of game, scene, material and character files with defaults
+- [Scripting](https://skaldengine.dev/docs/scripting.html): every Luau function and the modules camera, combat, story, crowd, creature
+- [Animation](https://skaldengine.dev/docs/animation.html): clips as poses, easing, markers
+- [Cutscenes](https://skaldengine.dev/docs/cutscenes.html): shots and camera flights
+- [Testing](https://skaldengine.dev/docs/testing.html): check, bots, replay, picture comparison
+- [Performance](https://skaldengine.dev/docs/performance.html): what is automatic, how to read `skald perf`
+- [Architecture](https://skaldengine.dev/docs/architecture.html): crates, frame, geometry, light, asset formats
+- [Known limitations](https://skaldengine.dev/docs/limitations.html)
 
 ## Source
 

@@ -3,18 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skald, a free game engine for 3D and 2D</title>
-<meta name="description" content="Skald is a free game engine for 3D and 2D. Work in the editor, in text files or with a coding agent, and see every change in the running game when you save.">
+<title>Skald Engine, a free game engine for 3D and 2D</title>
+<meta name="description" content="Skald is a free game engine for 3D and 2D. Work in the editor, in text files or with a coding agent. When you save, the running game changes.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
-<link rel="canonical" href="{{url}}">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Skald, a free game engine for 3D and 2D">
-<meta property="og:description" content="Work in the editor, in text files or with a coding agent, and see every change in the running game when you save.">
-<meta property="og:url" content="{{url}}">
-<meta property="og:image" content="{{url}}media/site/hero.jpg">
-<meta name="twitter:card" content="summary_large_image">
+<!-- search -->
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -86,23 +80,6 @@
   <p class="note">The third is <a href="https://skaldengine.github.io/play/lamps/">Lamps</a>: keep five lamps burning at once before the night is over. 5 MB</p>
   <p class="go"><a class="main" href="https://skaldengine.github.io/play/">All browser games</a><a class="other" href="docs/browser.html">Put your own on a page</a></p>
   <p class="note">A trial, for 2D games only. A phone shows a stick and buttons on the screen, but no real phone has tried it yet.</p>
-</section>
-
-<section class="change" id="change" aria-labelledby="t-change">
-  <div class="head">
-    <h2 id="t-change">Change a line, see it at once</h2>
-    <p>Scenes, scripts, materials and shaders reload while the game runs. Light is ray traced on every frame, so there is nothing to bake and nothing to wait for. <a href="docs/first-place.html">Build your first place</a></p>
-  </div>
-  <div class="pair">
-    <figure>{{picture valley-fair half "A green mountain valley with a lake and a log cabin in the morning sun"}}<figcaption>{{code lua
-world.weather:set("fair", 0)
-world.weather.snow_depth = 0
-}}</figcaption></figure>
-    <figure>{{picture valley-snow half "The same valley with the same cabin under deep snow"}}<figcaption>{{code lua
-world.weather:set("snow", 0)
-world.weather.snow_depth = 0.22
-}}</figcaption></figure>
-  </div>
 </section>
 
 <section class="beside" id="agents" aria-labelledby="t-agents">

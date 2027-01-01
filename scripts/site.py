@@ -8,10 +8,11 @@ from pathlib import Path
 
 from site_home import landing
 from site_markdown import esc, markdown, picture_size
+import site_search
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/skaldengine/skald"
-URL = "https://skaldengine.github.io/skald/"
+URL = "https://skaldengine.dev/"
 DOWNLOAD = "https://github.com/skaldengine/hub/releases/latest"
 DRAFTS = {"editor-commands"}
 NAV = [
@@ -117,26 +118,13 @@ def build(out, media):
             turn += f'<a rel="prev" href="{order[k - 1]}.html"><span>Previous</span> {esc(title[order[k - 1]])}</a>'
         if k + 1 < len(order):
             turn += f'<a rel="next" href="{order[k + 1]}.html"><span>Next</span> {esc(title[order[k + 1]])}</a>'
-        about = re.search(r"(?<!<blockquote>)<p>(.*?)</p>", body, re.S)
-        about = html.unescape(re.sub(r"<[^>]+>", "", about[1]))[:200]
-        (out / f"docs/{n}.html").write_text(
-            fill(
-                doc,
-                title=esc(title[n]),
-                about=esc(about),
-                nav=nav,
-                toc=toc,
-                body=body,
-                turn=turn,
-                name=n,
-                logo=logo,
-                repo=REPO,
-                url=URL,
-            ),
-            "utf8",
-        )
+        page = fill(doc, title=esc(title[n]), about=esc(site_search.about(n, body)), nav=nav, toc=toc, body=body,
+                    turn=turn, name=n, logo=logo, repo=REPO)
+        page = site_search.head(page, f"docs/{n}.html", URL, REPO, media)
+        (out / f"docs/{n}.html").write_text(page, "utf8")
     first = (
-        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Skald documentation</title>'
+        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Skald Engine documentation</title>'
+        f'<link rel="canonical" href="{URL}docs/{order[0]}.html">'
         f'<meta http-equiv="refresh" content="0; url={order[0]}.html">'
         f'<a href="{order[0]}.html">Documentation</a></html>'
     )
@@ -144,6 +132,8 @@ def build(out, media):
 
     page = landing((site / "index.html").read_text("utf8"), media)
     page = fill(page, logo=logo, download=DOWNLOAD, license=license, repo=REPO, url=URL)
+    page = site_search.head(page, "index.html", URL, REPO, media)
+    site_search.sitemap(out, order, URL)
     (out / "index.html").write_text(page, "utf8")
     for file in sorted(set(re.findall(r"media/[\w./-]+", page))):
         (out / file).parent.mkdir(parents=True, exist_ok=True)
@@ -159,7 +149,7 @@ def build(out, media):
 
 def check(out):
     """Every local link, picture and anchor has to exist. No page may load anything from another server."""
-    bad, ids, refs = [], {}, []
+    bad, ids, refs = site_search.check(out, URL), {}, []
     for p in out.rglob("*.html"):
         t = p.read_text("utf8")
         found = re.findall(r'\sid="([^"]+)"', t)

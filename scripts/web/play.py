@@ -19,7 +19,7 @@ MAKERS = {
     "lamps": ("Built by an AI with Skald", 'Built by an AI with <a href="{home}">Skald</a>, from the starter game '
               '<a href="../meadow/">Meadow</a>. It wrote the rules, pictures and sounds come with Skald.'),
 }
-HOME = "https://skaldengine.github.io/skald/"
+HOME = "https://skaldengine.dev/"
 STYLE = """  kbd { padding: .1em .45em; border: 1px solid #55556a; border-radius: 4px; background: #1c1c26 }
   small, small a { color: #a4a4b4 }
   [hidden]"""
