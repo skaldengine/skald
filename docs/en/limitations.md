@@ -116,7 +116,7 @@ Read this page before you plan a game, not after half a year. It says what does 
 - [Animals](beasts.md) walk, swim and fly, but do not climb, unless a [recording](beasts.md#an-animal-from-an-asset-pack) shows it. Recorded gaits do not place their feet on steps and stones. Flying creatures are bone chains [moved by a script](scripting.md#skaldcreature) or animals with [wings](beasts.md#wings). There is no ready behaviour for birds that take off and land by themselves.
 - [Riders](riding.md) show clips with key poses, no recordings. Strokes from the saddle are not computed ahead with a server.
 - Rays do not see single hairs, neither those of the model nor [grown ones](hair.md#limits): fur casts the shadow of the skin below, and mirrors show the skin.
-- [Films](ui.md#films) have to be converted first and are larger than an mp4, at most 1 GB each. They have no subtitles and no transparency, and a script can pause or stop one, but not jump in it. So far only tests without a graphics card have played one.
+- [Films](ui.md#films) have to be converted first and are larger than an mp4, at most 1 GB each. They have no subtitles and no transparency, and a script can pause or stop one, but not jump in it. One has been played on a graphics card, an Intel Arc A750, without a window. Whether it runs without stutter in real time, and whether sound and picture stay together, nobody has checked yet.
 
 ## Numbers
 
