@@ -5,6 +5,7 @@ mod finger;
 mod line;
 mod replay;
 mod seat;
+pub mod steer;
 mod touch;
 
 pub use actions::{Action, Actions, Device, Group, LookSpeed, PULLS};
@@ -12,7 +13,7 @@ pub use cells::{CellRead, Cells};
 pub use finger::Finger;
 pub use replay::Replay;
 pub use seat::{SEATS, Seat, Seats};
-pub use skald_wheel::{Force, PLAYERS};
+pub use skald_wheel::{self as wheel, Force, PLAYERS};
 pub use touch::Touch;
 
 use glam::Vec2;

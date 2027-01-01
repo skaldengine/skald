@@ -295,7 +295,7 @@ It only counts for a server that was told to keep its world, see [A world that s
 
 A player has `id` (1 to `players`), `name`, `figure`, `input`, `ping` in ms, `ago` (server: how many seconds in the past this player sees the others, at most `rewind`), `here` (false while the line is lost or the scene is loading), `bot`, `watcher`, `watching`, `sees_all`, `voice` (how loud this player talks right now, 0 to 1), `muted`, `rank` (`"player"`, `"helper"` or `"host"`), and `data`, a table for your own values that is not sent. The server also has `kept`, `last` and `key`, for [what stays of a player](worlds.md#what-stays). `e.net.owner` is the player who owns an entity, `nil` for most.
 
-`p.input` has `x`, `y`, `look_x`, `look_y`, `wheel`, `pad`, `pressed(name)`, `down(name)`, `value(name)` and `consume(name)` like the global `input`, and `yaw` (degrees) and `dir`, where the camera of that player looks. The server has it for everybody, a client only for itself.
+`p.input` has `x`, `y`, `look_x`, `look_y`, `wheel`, `pad`, `steer`, `steer_degrees`, `steer_range`, `pressed(name)`, `down(name)`, `value(name)` and `consume(name)` like the global `input`, and `yaw` (degrees) and `dir`, where the camera of that player looks. The server has it for everybody, a client only for itself.
 
 ### Two people at one computer
 

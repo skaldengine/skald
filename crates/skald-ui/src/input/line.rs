@@ -15,6 +15,7 @@ pub(super) fn write(f: &Input, acts: &Actions) -> String {
     for (k, p) in f.pull.iter().enumerate().filter(|p| *p.1 != 0.0) {
         s += &format!(" pull{k}={p}");
     }
+    s += &super::seat::steering(f.steer, f.steer_turn);
     s += &super::cells::write(&f.cells);
     for (_, a) in acts.list.iter().enumerate().filter(|(k, _)| f.down >> k & 1 != 0) {
         s += &format!(" {}", a.name);
@@ -43,6 +44,10 @@ pub(super) fn read(line: &str, acts: &Actions, at: &str) -> Result<(usize, Input
                 cells.push(super::cells::read(&k[super::cells::MARK.len()..], v, at)?);
             }
             Some(("wheel", v)) => a.wheel = num(Some(v))?,
+            Some(("steer", v)) => a.steer = Some(num(Some(v))?),
+            Some(("turn", v)) => {
+                a.steer_turn = Some(super::seat::turned(v).with_context(|| format!("{at}: expected two numbers"))?);
+            }
             Some((k, v)) => match k.strip_prefix("pull").and_then(|k| a.pull.get_mut(k.parse::<usize>().ok()?)) {
                 Some(p) => *p = num(Some(v))?,
                 None => bail!("{at}: '{k}' is unknown"),

@@ -129,9 +129,15 @@ local function mouse(x, y, h, a, part)
     return w
 end
 
+local STEERS = { Throttle = true, Brake = true, Clutch = true, Handbrake = true, SteerLeft = true, SteerRight = true }
+local function printed(name)
+    local wheel = STEERS[name] or name:find(":", 1, true) or name:match("^Button%d") or name:match("^Hat%u")
+    return settings:key_name(name, if wheel or name:match("^Axis%d") then "wheel" else "keys")
+end
+
 local function cap(name, x, y, h, a)
     local d = ARROW[name]
-    local text = settings:key_name(name, "keys")
+    local text = printed(name)
     local size = h * (if #text > 2 then 0.39 else 0.46)
     local w = if d then h else math.max(h, ui:measure(text, size) + h * 0.55)
     local r = h * 0.2
@@ -182,7 +188,7 @@ function G.width(name, h)
     if name == "Start" or name == "Select" or name == "Mode" then
         return math.max(h * 1.35, ui:measure(settings:key_name(name, "pad"), h * 0.36) + h * 0.7)
     end
-    local text = settings:key_name(name, "keys")
+    local text = printed(name)
     return math.max(h, ui:measure(text, h * (if #text > 2 then 0.39 else 0.46)) + h * 0.55)
 end
 
@@ -203,6 +209,7 @@ function G.of(action, device)
     if type(device) == "string" then return a[device][1] end
     if not device and input.touch then return a.touch and "@" .. a.touch end
     local from = device or input
+    if from.steers and a.wheel[1] then return a.wheel[1] end
     if from.pad then return a.pad[1] end
     if from.id == "keys2" then return a.keys2[1] end
     for _, k in a.keys do

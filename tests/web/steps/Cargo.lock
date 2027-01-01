@@ -2088,6 +2088,9 @@ dependencies = [
 [[package]]
 name = "skald-wheel"
 version = "0.3.19"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "skald-work"

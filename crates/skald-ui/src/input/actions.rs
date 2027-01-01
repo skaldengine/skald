@@ -1,4 +1,5 @@
 mod example;
+mod wheel;
 
 use super::Bits;
 use crate::{Folder, words::Words};
@@ -14,11 +15,12 @@ pub const PULLS: usize = 4;
 pub enum Device {
     Keys,
     Pad,
+    Wheel,
 }
 impl Device {
-    pub const ALL: [Self; 2] = [Self::Keys, Self::Pad];
+    pub const ALL: [Self; 3] = [Self::Keys, Self::Pad, Self::Wheel];
     pub fn name(self) -> &'static str {
-        ["keys", "pad"][self as usize]
+        ["keys", "pad", "wheel"][self as usize]
     }
     pub fn of(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|d| d.name() == name)
@@ -34,6 +36,7 @@ pub struct Action {
     pub keys: Vec<String>,
     pub keys2: Vec<String>,
     pub pad: Vec<String>,
+    pub wheel: Vec<String>,
     pub hold: bool,
     pub analog: bool,
     pub fixed: bool,
@@ -41,11 +44,17 @@ pub struct Action {
     pub touch: Option<Words>,
     #[serde(skip)]
     pub(super) rank: usize,
+    #[serde(skip)]
+    told: bool,
 }
 pub(super) const ALWAYS: [&str; 5] = ["left", "right", "up", "down", "pause"];
 impl Action {
     pub fn on(&self, d: Device) -> &[String] {
-        if d == Device::Keys { &self.keys } else { &self.pad }
+        match d {
+            Device::Keys => &self.keys,
+            Device::Pad => &self.pad,
+            Device::Wheel => &self.wheel,
+        }
     }
 }
 #[derive(Deserialize)]
@@ -57,6 +66,7 @@ struct Change {
     keys: Option<Vec<String>>,
     keys2: Option<Vec<String>>,
     pad: Option<Vec<String>>,
+    wheel: Option<Vec<String>>,
     hold: Option<bool>,
     analog: Option<bool>,
     fixed: Option<bool>,
@@ -173,7 +183,7 @@ impl Actions {
                 .take(builtin)
                 .filter(|a| !a.fixed && !ALWAYS.contains(&&a.name[..]) && !named(&a.name))
             {
-                (a.keys, a.pad, a.off) = (vec![], vec![], true);
+                (a.keys, a.pad, a.wheel, a.off) = (vec![], vec![], vec![], true);
             }
         }
         for c in f.action {
@@ -205,14 +215,23 @@ impl Actions {
         let a = &mut self.list[k];
         (a.rank, a.touch) = (last + 1, c.touch.or(a.touch.take()));
         let own = !a.fixed;
-        ensure!(own || c.keys.is_none() && c.pad.is_none(), "The keys of '{}' cannot be changed", c.name);
+        let same = c.keys.is_none() && c.pad.is_none() && c.wheel.is_none();
+        ensure!(own || same, "The keys of '{}' cannot be changed", c.name);
         (a.label, a.group) = (c.label.unwrap_or(a.label.clone()), c.group.unwrap_or(a.group.clone()));
         (a.keys, a.pad) = (c.keys.unwrap_or(a.keys.clone()), c.pad.unwrap_or(a.pad.clone()));
         a.keys2 = c.keys2.unwrap_or(a.keys2.clone());
+        a.told |= c.wheel.is_some();
+        match c.wheel {
+            Some(w) => a.wheel = w,
+            None if !a.told => a.wheel = wheel::usual(&a.name, &a.pad),
+            None => {}
+        }
         (a.hold, a.analog) = (c.hold.unwrap_or(a.hold), c.analog.unwrap_or(a.analog));
         a.fixed = c.fixed.unwrap_or(a.fixed);
         let keys = a.keys.iter().chain(&a.keys2);
-        for (d, n) in keys.map(|n| (Device::Keys, n)).chain(a.pad.iter().map(|n| (Device::Pad, n))) {
+        let more = [(Device::Pad, &a.pad), (Device::Wheel, &a.wheel)];
+        let more = more.into_iter().flat_map(|(d, all)| all.iter().map(move |n| (d, n)));
+        for (d, n) in keys.map(|n| (Device::Keys, n)).chain(more) {
             super::button::check(d, n).with_context(|| format!("Action '{}'", a.name))?;
         }
         Ok(())

@@ -110,11 +110,12 @@ fn one(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action) {
     ui.scope_builder(UiBuilder::new().max_rect(place), |ui| {
         ui.horizontal_centered(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            let half = ui.max_rect().left() + place.width() * 0.5;
-            for d in Device::ALL {
-                if d == Device::Pad {
-                    ui.add_space((half - ui.cursor().left()).max(8.0));
-                    ui.label(RichText::new(icons::GAME_CONTROLLER).size(13.0).color(theme::FAINT));
+            let left = ui.max_rect().left();
+            let (pad, wheel) = (icons::GAME_CONTROLLER, icons::STEERING_WHEEL);
+            for (d, at, icon) in [(Device::Keys, 0.0, ""), (Device::Pad, 0.4, pad), (Device::Wheel, 0.7, wheel)] {
+                if !icon.is_empty() {
+                    ui.add_space((left + place.width() * at - ui.cursor().left()).max(8.0));
+                    ui.label(RichText::new(icon).size(13.0).color(theme::FAINT));
                 }
                 for (slot, k) in a.on(d).iter().enumerate() {
                     cap(ui, cx, all, a, Listen { action: a.name.clone(), device: d, slot }, Some(k));

@@ -52,13 +52,14 @@ impl Hands {
             _ => None,
         };
         if let (Some(s), Some(k)) = (own, self.device) {
-            (i.mv, i.look, i.down, i.pull, i.pad) = (s.mv, s.look, s.down, s.pull, k > 1);
+            i.sit(&s);
+            i.pad = k > 1;
             if k > 0 {
                 i.wheel = 0.0;
             }
         }
         if w.desk.seized {
-            (i.mv, i.look, i.down) = Default::default();
+            (i.mv, i.look, i.down, i.steer, i.steer_turn) = Default::default();
         }
         press(&i, w.dt, w.eye_of(self.view))
     }

@@ -1,0 +1,58 @@
+local B = require("skald/menu/base")
+local G = require("skald/glyphs")
+local C = {}
+
+local STEPS = { "left", "right", "quarter", "throttle", "brake", "clutch", "handbrake" }
+local OPTIONAL = { clutch = true, handbrake = true }
+
+function C.open()
+    local p = { raw = true, full = true, at = 1, good = 0, t = 0 }
+    local function go(k)
+        p.at, p.t = k, 0
+        if k > #STEPS then
+            settings:calibrate(nil)
+            emit("setting", { key = "steering" })
+            B.pop(p)
+        else
+            settings:calibrate(STEPS[k])
+        end
+    end
+    function p.update(n, dt)
+        p.t += dt
+        p.good = math.max(0, p.good - dt)
+        if n.back or n.pause or not settings.wheel then
+            B.sound("back")
+            return go(#STEPS + 1)
+        end
+        if settings:calibrated() then
+            B.sound("ok")
+            p.good = 0.8
+            return go(p.at + 1)
+        end
+        if n.ok and p.t > 0.5 then
+            B.sound("move")
+            go(p.at + 1)
+        end
+    end
+    function p.leave() settings:calibrate(nil) end
+    function p.draw(k)
+        local step = STEPS[math.min(p.at, #STEPS)]
+        ui:rect(0, 0, ui.width, 1080, B.col("shade", 0.86 * k))
+        local x = ui.width / 2
+        B.text(x, 330, settings.wheel or "", 17, { align = 0.5, a = k, color = "dim" })
+        local count = string.format("%d / %d", math.min(p.at, #STEPS), #STEPS)
+        B.text(x, 400, count, 17, { align = 0.5, a = k, color = "accent" })
+        B.text(x, 470, B.say("turn_" .. step), 36, { align = 0.5, a = k, max = ui.width - 160 })
+        local how = if p.at < 4 then "turn_hold_wheel" else "turn_hold_pedal"
+        if OPTIONAL[step] then how = "turn_skip" end
+        B.text(x, 532, B.say(how), 20, { align = 0.5, a = 0.85 * k, color = "dim", max = ui.width - 160 })
+        if p.good > 0 then B.text(x, 612, B.say("measured"), 20, { align = 0.5, a = k * p.good, color = "good" }) end
+        local at = x - 190
+        at += G.hint("menu_ok", B.say("skip"), at, 740, 34, k) + 40
+        G.hint("menu_back", B.say("done"), at, 740, 34, k)
+    end
+    go(1)
+    B.push(p)
+end
+
+return C

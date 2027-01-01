@@ -1,0 +1,45 @@
+# Steering wheels
+
+`crates/skald-wheel/` knows wheels, `crates/skald-cli/src/keys/wheel.rs` connects one with the keys of the window, `crates/skald-ui/src/input/steer.rs` turns it into actions. For players and scripts: [Steering wheels](../settings.md#steering-wheels).
+
+Written without a device. Everything about hardware below was read from sources and documentation, nothing was measured.
+
+## Why DirectInput
+
+| | Reads | Force |
+|---|---|---|
+| gilrs 0.11 | `RawGameController` of Windows.Gaming.Input. A wheel arrives as a gamepad by the number of its axes: axis 0 is the left stick, 3 and 4 the triggers. Buttons from 15 on are `Unknown` | Only for real gamepads, `SetVibration` |
+| `RacingWheel` of Windows.Gaming.Input | Only what the maker entered into the registry of Windows | Yes, for those |
+| DirectInput 8 | Every game controller, old ones through the driver of the maker, new ones through HID | Yes, both |
+
+So DirectInput reads wheels, and gilrs keeps the gamepads, unchanged. The crate `windows` was part of the program before, through gilrs and cpal.
+
+- **Nothing is read twice.** What DirectInput has taken, `Pads` leaves out by maker and model. That is known as soon as it was read for the first time.
+- **A gamepad is never taken.** `claim` refuses what calls itself a gamepad, by kind, by usage or by name, unless maker and model are in the list of wheels. Joysticks are left alone as well. `kind.rs`
+- The list of wheels is the one of SDL.
+
+## Axes
+
+DirectInput puts the usages of the automobile page at fixed places: steering X, accelerator Y, brake Rz. If an axis says which one it is, that counts. Otherwise the order of the table in `kind.rs`. For Thrustmaster it is from the descriptor of the T300 in the driver `hid-tmff2` for Linux, where brake and throttle are exchanged. For the others no official table was found.
+
+Pedals rest at one end, some at 0 and some at the other. `Rest` takes the end at which an axis was seen first. Some devices say 0 or the middle until they move for the first time: a jump from there to the far end means that the pedal rests there.
+
+## Force
+
+- DirectInput names the direction a force comes *from*. To push right, its number is negative. Wine says so in its source, no page of Microsoft was found that does. Hence `steering.force_flip`.
+- Everything that protects hands is in `guard.rs`, which knows no device, and is tested with the made-up wheel. What a game asks for goes through it in any case.
+- There are three watches, each for the one before it: an order older than 0.1 s no longer counts, so a hanging game lets go. Effects end after 0.2 s, so a hanging thread lets go. The device is opened for the window in front, so Windows takes it away from a window that is not.
+- Each effect is started again every 50 ms. In between only its strength is changed, because some drivers interrupt the force for a moment at each start.
+- The spring of the driver is switched off with the first force, not before. Whoever plays without force keeps the wheel as it was.
+
+## The thread
+
+Looking for devices can take a tenth of a second, so it happens in a thread of its own, every 3 seconds. It reads every 4 ms. Buttons that went down between two frames are kept for the next one.
+
+## Who steers
+
+`Rig::see` decides with the numbers in [the reference](../settings.md#what-a-script-sees). Only a pedal that *goes* down counts, not one that is held: otherwise the wheel would take over at the end of each key that steers. The force stops with the hand-over, otherwise it would turn the wheel and the wheel would take over by itself.
+
+## Network
+
+`Press` of `skald-net` carries `steer` in 32,000 steps and the degrees in tenths. That raised the number of the protocol to 10. Without a wheel a step is as long as before, and 2 bits longer when a trigger moves. A script sets `car.steer` to the value of the wheel, and a car compares the two to know that it is steered directly. While the server repeats a step of a player, the wheel of that player counts, not its own: `steered` in `script/net/player.rs`.

@@ -1,15 +1,20 @@
 local B = require("skald/menu/base")
 local G = require("skald/glyphs")
 local D = require("skald/menu/dialog")
+local C = require("skald/menu/calibrate")
 local K = {}
 
 local ALL = { { "keys", 1 }, { "keys", 2 }, { "pad", 1 }, { "pad", 2 } }
+local WHEEL = { { "wheel", 1 }, { "wheel", 2 } }
 local CELLS = ALL
+local PRESS = { keys = "press_key", pad = "press_pad", wheel = "press_wheel" }
+local NAME = { keys = "keyboard", pad = "controller", wheel = "steering_wheel" }
 local PATIENCE = 6
 
 function K.rows(t)
     G.forget()
-    CELLS = if settings.pads then ALL else { ALL[1], ALL[2] }
+    CELLS = if settings.pads then table.clone(ALL) else { ALL[1], ALL[2] }
+    if settings.wheel then table.move(WHEEL, 1, 2, #CELLS + 1, CELLS) end
     local rows, group = {}, nil
     local list = {}
     for i, a in settings:actions() do
@@ -30,6 +35,7 @@ function K.rows(t)
         end
         table.insert(rows, { action = e.a })
     end
+    if settings.wheel then table.insert(rows, { calibrate = true }) end
     table.insert(rows, { all = true })
     t.cell = t.cell or (if (B.device() or (if input.pad then "pad" else "keys")) == "pad" then 3 else 1)
     t.cell = math.min(t.cell, #CELLS)
@@ -44,6 +50,7 @@ function K.reset()
     for _, a in settings:actions() do
         settings:reset_keys(a.name, "keys")
         settings:reset_keys(a.name, "pad")
+        settings:reset_keys(a.name, "wheel")
     end
     emit("setting", { key = "keys" })
 end
@@ -103,7 +110,7 @@ local function capture(a, device, slot)
     function p.draw(k)
         ui:rect(0, 0, ui.width, 1080, B.col("shade", 0.80 * k))
         local x = ui.width / 2
-        B.text(x, 470, B.say(if device == "pad" then "press_pad" else "press_key"), 38, { align = 0.5, a = k })
+        B.text(x, 470, B.say(PRESS[device]), 38, { align = 0.5, a = k })
         B.text(x, 532, string.format(B.say("for_action"), a.label), 20, { align = 0.5, a = k, color = "accent" })
         local left = math.ceil(PATIENCE - p.t)
         B.text(x, 660, string.format(B.say("cancel_hint"), left), 15, { align = 0.5, a = 0.8 * k, color = "dim" })
@@ -118,6 +125,8 @@ local function ok(t, page)
     B.sound("ok")
     if r.all then
         page:reset_page()
+    elseif r.calibrate then
+        C.open()
     elseif r.action then
         capture(r.action, CELLS[t.cell][1], CELLS[t.cell][2])
     end
@@ -199,8 +208,9 @@ function K.draw(t, x, w, rx, rw, a, window, foot)
             ui:gradient(x, y - row / 2 + 2, w, row - 4, c, faint, false)
         end
         local style = { a = ra, color = if on then "text" else "dim", max = w * 0.36 }
-        B.text(x + 22, y, if r.all then B.say("reset_all") else r.action.label, 17 * z, style)
-        if r.all then
+        local own = if r.all then "reset_all" elseif r.calibrate then "calibrate" else nil
+        B.text(x + 22, y, if own then B.say(own) else r.action.label, 17 * z, style)
+        if own then
             B.spot(x, y - row / 2, w, row, {
                 over = function() t.at, t.free = i, true end,
                 click = function() ok(t, page) end,
@@ -215,7 +225,7 @@ function K.draw(t, x, w, rx, rw, a, window, foot)
         table.insert(foot, 1, { "menu_reset", B.say("reset") })
         table.insert(foot, 1, { "menu_more", B.say("clear") })
     end
-    table.insert(foot, 1, { "menu_ok", B.say(if t.rows[t.at].all then "select" else "change") })
+    table.insert(foot, 1, { "menu_ok", B.say(if t.rows[t.at].action then "change" else "select") })
 end
 
 function K.side(r, device, x, w, a)
@@ -223,9 +233,11 @@ function K.side(r, device, x, w, a)
     B.text(x, 240, r.action.label, 23, { a = a, max = w })
     ui:rect(x, 267, 46, 2, B.col("accent", 0.9 * a), 1)
     local y = 320
-    for _, d in if settings.pads then { "keys", "pad" } else { "keys" } do
+    local shown = if settings.pads then { "keys", "pad" } else { "keys" }
+    if settings.wheel then table.insert(shown, "wheel") end
+    for _, d in shown do
         local k = if d == device then 1 else 0.45
-        B.text(x, y, B.say(if d == "keys" then "keyboard" else "controller"), 15, { a = a * k, color = "dim" })
+        B.text(x, y, B.say(NAME[d]), 15, { a = a * k, color = "dim" })
         y += 54
         local at = x
         for _, key in r.action[d] do

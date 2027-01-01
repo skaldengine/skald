@@ -41,6 +41,7 @@ pub const STD: &[(&str, &str)] = &[
     ("skald/menu/row", include_str!("../../lua/menu/row.luau")),
     ("skald/menu/detail", include_str!("../../lua/menu/detail.luau")),
     ("skald/menu/page", include_str!("../../lua/menu/page.luau")),
+    ("skald/menu/calibrate", include_str!("../../lua/menu/calibrate.luau")),
     ("skald/menu/keys", include_str!("../../lua/menu/keys.luau")),
     ("skald/logic", include_str!("../../lua/logic.luau")),
     ("skald/dialogue/box", include_str!("../../lua/dialogue/box.luau")),

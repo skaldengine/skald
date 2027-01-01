@@ -32,6 +32,7 @@ impl World {
         self.input = i;
         self.steps.hear(&self.input.cells);
         self.desk.seized = false;
+        self.desk.force = Default::default();
         self.muted = 0;
         let real = dt.clamp(0.0, 0.05);
         let k = if self.hitstop > 0.0 {

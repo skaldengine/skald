@@ -1,5 +1,5 @@
 use super::{
-    super::{access::attempt, error::bad},
+    super::{access::attempt, error::bad, net::steered},
     CarRef, change, info, see,
 };
 use crate::input::PLAYERS;
@@ -9,9 +9,10 @@ use std::collections::BTreeMap;
 pub(super) fn fields<F: UserDataFields<CarRef>>(f: &mut F) {
     info(f, "steer", |v| v.car.pedals.steer);
     f.add_field_method_set("steer", |lua, t, x: f32| {
+        let held = steered(lua);
         attempt(lua, |w| {
-            let wheel = w.input.steer.filter(|_| !w.desk.seized);
-            let turn = w.input.steer_turn;
+            let own = (w.input.steer.filter(|_| !w.desk.seized), w.input.steer_turn);
+            let (wheel, turn) = held.unwrap_or(own);
             let Some(v) = w.car_mut(t.0) else { return bad("the car no longer exists") };
             v.steer(x, wheel, turn);
             Ok(())

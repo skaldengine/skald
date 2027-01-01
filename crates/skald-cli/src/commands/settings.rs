@@ -31,7 +31,7 @@ fn run(_: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let device = key.split_once('.').and_then(|(d, action)| Some((Device::of(d)?, action)));
     ensure!(
         group || device.is_some() || c.get(key).is_some(),
-        "There is no option '{key}'. Groups: {}, keys, pad. 'skald settings <group>' lists its options",
+        "There is no option '{key}'. Groups: {}, keys, pad, wheel. 'skald settings <group>' lists its options",
         c.groups.iter().map(|g| &g.name[..]).collect::<Vec<_>>().join(", ")
     );
     if a.yes("reset") {

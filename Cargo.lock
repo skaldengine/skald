@@ -4379,6 +4379,7 @@ dependencies = [
  "skald-start",
  "skald-tones",
  "skald-upgrade",
+ "skald-wheel",
  "skald-work",
  "toml",
  "winit",
@@ -4831,6 +4832,11 @@ dependencies = [
 [[package]]
 name = "skald-wheel"
 version = "0.3.19"
+dependencies = [
+ "log",
+ "serde",
+ "windows",
+]
 
 [[package]]
 name = "skald-work"

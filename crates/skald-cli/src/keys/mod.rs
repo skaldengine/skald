@@ -1,6 +1,7 @@
 mod names;
 mod pads;
 mod seats;
+mod wheel;
 
 pub use names::{keyboard_names, learn};
 
@@ -11,6 +12,7 @@ use skald_core::{
     settings::{Desk, Saved, Settings},
 };
 use std::collections::HashSet;
+use wheel::Wheel;
 use winit::{event::MouseButton, keyboard::KeyCode};
 
 struct Bind {
@@ -37,6 +39,7 @@ pub struct Keys {
     wheel: f32,
     at: Vec2,
     pads: Pads,
+    steering: Wheel,
     pad: bool,
     map: Map,
     latched: Bits,
@@ -88,6 +91,7 @@ impl Keys {
     pub fn clear(&mut self) {
         (self.held, self.taps) = Default::default();
         (self.mouse, self.wheel, self.latched) = (Vec2::ZERO, 0.0, 0);
+        self.steering.let_go();
     }
     pub fn playstation(&self) -> bool {
         self.pads.playstation
@@ -96,8 +100,9 @@ impl Keys {
         let k = d.settings.get("controls.vibration").num() / 100.0;
         self.apart = d.apart;
         if self.apart {
-            d.pads = self.pads.names();
+            d.pads = self.pads.names(self.steering.name());
         }
+        self.steering.serve(d);
         d.rumble.drain(..).filter(|r| self.pad || r.pad.is_some()).for_each(|r| self.pads.rumble(&r, k));
         if self.listen != d.listen {
             self.listen = d.listen;
@@ -106,9 +111,17 @@ impl Keys {
     }
     pub fn take(&mut self, dt: f32, s: &Settings, cursor: bool) -> Input {
         self.map.follow(s);
-        self.pads.poll();
-        if self.pads.used {
-            self.pad = true;
+        self.steering.poll(s, self.apart);
+        let steering = &self.steering;
+        self.pads.keep(self.apart && steering.rig.main().is_some());
+        self.pads.poll(|v, p| steering.claims(v, p));
+        let turned = self.steering.rig.fresh().map(String::from);
+        self.pad |= self.pads.used || turned.is_some();
+        let mut deaf = false;
+        if self.listen == Some(Device::Wheel)
+            && let Some(n) = turned
+        {
+            (self.listen, self.heard, deaf) = (None, Some(n), true);
         }
         if self.listen == Some(Device::Pad)
             && let Some(b) = self.pads.seen.pop()
@@ -124,6 +137,8 @@ impl Keys {
             let on = match b.device {
                 Device::Keys => (self.held.contains(&b.key) || taps.contains(&b.key)) as u32 as f32,
                 Device::Pad => self.pads.value(&b.key),
+                Device::Wheel if deaf => 0.0,
+                Device::Wheel => self.steering.rig.value(&b.key),
             };
             if on > 0.5 {
                 i.down |= b.bit;
@@ -137,6 +152,7 @@ impl Keys {
             l.any(|b| match b.device {
                 Device::Keys => self.held.contains(&b.key),
                 Device::Pad => self.map.cross && self.pads.held.contains(&b.key),
+                Device::Wheel => false,
             }) as i32 as f32
         };
         let [l, r, f, b] = self.map.walk.map(keys);
@@ -157,6 +173,7 @@ impl Keys {
         if i.seats.is_some() {
             self.second(&taps, s, &mut i);
         }
+        self.steering.steer(&mut i);
         self.latch(&mut i);
         i
     }
@@ -200,6 +217,8 @@ impl Map {
     }
 }
 
+#[cfg(test)]
+mod steering_tests;
 #[cfg(test)]
 mod tests {
     use super::*;

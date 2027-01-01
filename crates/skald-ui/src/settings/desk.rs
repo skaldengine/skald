@@ -1,6 +1,6 @@
 use super::{Machine, Settings};
 use crate::{
-    input::{Device, Force, PLAYERS},
+    input::{Device, Force, PLAYERS, wheel::Goal},
     texts::Texts,
 };
 use std::sync::Arc;
@@ -33,6 +33,9 @@ pub struct Desk {
     pub pads: [String; 4],
     pub rumble: Vec<Rumble>,
     pub force: [Option<Force>; PLAYERS],
+    pub wheel: String,
+    pub learn: Option<Goal>,
+    pub learned: Option<Goal>,
     pub listen: Option<Device>,
     pub heard: Option<String>,
     pub fewer: [f32; 2],
@@ -53,6 +56,7 @@ impl Desk {
         (self.stats, self.detect, self.fewer, self.crowd) = (old.stats, old.detect, old.fewer, old.crowd);
         self.flows = old.flows;
         (self.player, self.apart, self.pads) = (old.player, old.apart, old.pads.clone());
+        self.wheel = old.wheel.clone();
     }
     pub fn fresh(&self) -> bool {
         self.player && !self.settings.saved.welcomed

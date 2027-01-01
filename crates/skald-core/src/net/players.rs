@@ -74,7 +74,7 @@ pub fn press(i: &Input, dt: f32, cam: &Camera) -> Press {
     let yaw = f32::atan2(-d.x, -d.z).to_degrees().rem_euclid(360.0);
     let part = |v: f32| (v.clamp(-1.0, 1.0) * 127.0).round() as i8;
     let cents = |v: f32| (v * 100.0).round().clamp(-32000.0, 32000.0) as i16;
-    Press {
+    let mut p = Press {
         dt: Press::units(dt),
         mv: [part(i.mv.x), part(i.mv.y)],
         look: [cents(i.look.x), cents(i.look.y)],
@@ -85,7 +85,9 @@ pub fn press(i: &Input, dt: f32, cam: &Camera) -> Press {
         wheel: (i.wheel * 8.0).round().clamp(-127.0, 127.0) as i8,
         pad: i.pad,
         ..Default::default()
-    }
+    };
+    p.hold(i.steer, i.steer_turn);
+    p
 }
 
 impl Net {

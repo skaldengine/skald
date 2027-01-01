@@ -8,12 +8,13 @@ use skald_render::PRESETS;
 use std::collections::BTreeMap;
 
 const DEFAULT: u8 = 1 << PRESETS.len();
-const PARTS: [&str; 3] = ["", "3d", "desktop"];
-const BUILTIN: [&str; 6] = [
+const PARTS: [&str; 4] = ["", "3d", "desktop", "wheel"];
+const BUILTIN: [&str; 7] = [
     include_str!("options/graphics.toml"),
     include_str!("options/picture.toml"),
     include_str!("options/display.toml"),
     include_str!("options/controls.toml"),
+    include_str!("options/steering.toml"),
     include_str!("options/sound.toml"),
     include_str!("options/access.toml"),
 ];
@@ -100,7 +101,7 @@ impl Opt {
         let k = &self.key;
         let shape = k.split_once('.').is_some_and(|(a, b)| !a.is_empty() && !b.is_empty());
         ensure!(shape, "Option '{k}': the key has the form group.name");
-        ensure!(PARTS.contains(&&self.part[..]), "Option '{k}': part is 3d or desktop, not '{}'", self.part);
+        ensure!(PARTS.contains(&&self.part[..]), "Option '{k}': part is 3d, desktop or wheel, not '{}'", self.part);
         if let Some([a, b]) = self.range {
             ensure!(a <= b, "Option '{k}': range = [{a}, {b}] starts with the smaller number");
         }

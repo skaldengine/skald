@@ -5,6 +5,8 @@ use std::{path::Path, sync::OnceLock};
 use toml::{Table, Value};
 
 const WELCOMED: &str = "game.welcomed";
+const WHEEL: &str = "steering.device";
+const DEVICES: &str = "devices";
 const HEAD: &str = "# Settings of this game. Delete a line to get its default back, delete the file to start over.\n";
 
 impl Settings {
@@ -38,12 +40,17 @@ impl Settings {
         }
         for (group, part) in &t {
             let Some(part) = part.as_table() else { continue };
+            if group == DEVICES {
+                bad.extend(part.iter().filter_map(|(id, v)| self.take_device(id, v)).collect::<Vec<_>>());
+                continue;
+            }
             let device = Device::of(group);
             for (name, v) in part {
                 let key = format!("{group}.{name}");
                 match (device, Val::of(v)) {
                     _ if key == super::PRESET => {}
                     (None, Some(Val::Bool(on))) if key == WELCOMED => self.saved.welcomed = on,
+                    (None, Some(Val::Text(id))) if key == WHEEL => self.saved.wheel = id,
                     (Some(d), _) => bad.extend(self.take_bind(d, name, v)),
                     _ if self.catalog.get(&key).is_none() => bad.push(format!("Unknown option '{key}'")),
                     (_, Some(v)) => bad.extend(self.set(&key, v).err()),
@@ -83,9 +90,15 @@ impl Settings {
         if self.saved.welcomed {
             put(WELCOMED, true.into());
         }
+        if !self.saved.wheel.is_empty() {
+            put(WHEEL, self.saved.wheel.clone().into());
+        }
         let named = self.saved.named.iter().filter(|(k, _)| self.differs(k));
         self.saved.values.iter().chain(named).for_each(|(k, v)| put(k, v.toml()));
         self.saved.binds.iter().for_each(|(k, v)| put(k, v.clone().into()));
+        if !self.saved.devices.is_empty() {
+            t.insert(DEVICES.into(), Value::try_from(&self.saved.devices)?);
+        }
         Ok(format!("{HEAD}\n{}", toml::to_string(&t)?))
     }
 }

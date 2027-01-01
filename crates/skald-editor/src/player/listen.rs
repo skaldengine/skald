@@ -51,8 +51,10 @@ fn name(k: Key) -> Option<String> {
     button::check(Device::Keys, &n).ok().map(|_| n)
 }
 pub fn all(d: Device) -> Vec<String> {
-    if d == Device::Pad {
-        return button::pad();
+    match d {
+        Device::Pad => return button::pad(),
+        Device::Wheel => return button::wheel(),
+        Device::Keys => {}
     }
     let mut v: Vec<String> =
         ["MouseLeft", "MouseRight", "MouseMiddle", "MouseBack", "MouseForward", "WheelUp", "WheelDown"]

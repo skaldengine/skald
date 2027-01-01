@@ -97,6 +97,7 @@ end
 | `-- net: players=4 loss=5 delay=80` | Run the bot once per client, all connected to a server over a simulated line, see [Playing together](networking.md#commands) |
 | `-- sound: true` | Compute the sound too, so that the bot can [measure it](sound.md#tests) |
 | Result | `x`, `y`, `look_x`, `look_y` and every action as `true`, or as a number from 0 to 1 if it is `analog`. For menus `pointer_x`, `pointer_y` and `wheel`. The bot counts as a gamepad, `pad = false` makes it a keyboard. nil = no input |
+| `steering` | A [steering wheel](settings.md#steering-wheels) for the bot: `{ turn = -90, throttle = 1, brake = 0, clutch = 0, handbrake = 0, buttons = { 5 }, hat = 90 }`. `turn` and `hat` in degrees, pedals 0 to 1. It goes the way of a real one, through the `wheel` keys of the actions, and turns 900 degrees. `input.wheel_force` is the force it gets |
 | Several players | One table for each device beside or instead of it: `{ keys = { x = 1 }, pad2 = { jump = true } }`, names as in [`input:device`](building-blocks.md#skaldplayers) |
 | `pass(text)`, `fail(text)` | End the test. The first verdict counts: a `pass` after a `fail` in the same frame changes nothing. |
 

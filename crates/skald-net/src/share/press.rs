@@ -2,6 +2,7 @@ use crate::bits::{Bad, Got, Reader, Writer};
 use std::collections::VecDeque;
 
 const UNIT: f32 = 16384.0;
+const FULL: f32 = 32000.0;
 pub(super) const MANY: usize = 60;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -16,6 +17,8 @@ pub struct Press {
     pub pull: [u8; 4],
     pub wheel: i8,
     pub pad: bool,
+    pub steer: Option<i16>,
+    pub turn: Option<[i16; 2]>,
     pub seen: u32,
 }
 impl Press {
@@ -24,6 +27,16 @@ impl Press {
     }
     pub fn units(secs: f32) -> u16 {
         (secs * UNIT).round().clamp(1.0, 0.1 * UNIT) as u16
+    }
+    pub fn hold(&mut self, steer: Option<f32>, turn: Option<[f32; 2]>) {
+        let part = |v: f32, k: f32| (v * k).round().clamp(-FULL, FULL) as i16;
+        (self.steer, self.turn) = (steer.map(|s| part(s, FULL)), turn.map(|t| t.map(|v| part(v, 10.0))));
+    }
+    pub fn held(&self) -> (Option<f32>, Option<[f32; 2]>) {
+        (self.steer.map(|s| s as f32 / FULL), self.turn.map(|t| t.map(|v| v as f32 / 10.0)))
+    }
+    fn keys(&self) -> ([u8; 4], i8, bool) {
+        (self.pull, self.wheel, self.pad)
     }
     pub(crate) fn write(&self, w: &mut Writer, old: &Self) {
         let on = |w: &mut Writer, b: bool| {
@@ -48,10 +61,19 @@ impl Press {
             w.small(d.count_ones());
             (0..128).filter(|k| d >> k & 1 == 1).for_each(|k| w.put(k, 7));
         }
-        if on(w, (self.pull, self.wheel, self.pad) != (old.pull, old.wheel, old.pad)) {
-            self.pull.iter().for_each(|p| w.put(*p as u32, 8));
-            w.put(self.wheel as u32, 8);
-            w.bit(self.pad);
+        let (keys, held) = (self.keys() != old.keys(), (self.steer, self.turn) != (old.steer, old.turn));
+        if on(w, keys || held) {
+            if on(w, keys) {
+                self.pull.iter().for_each(|p| w.put(*p as u32, 8));
+                w.put(self.wheel as u32, 8);
+                w.bit(self.pad);
+            }
+            if on(w, held) {
+                w.bit(self.steer.is_some());
+                self.steer.iter().for_each(|s| w.put(*s as u16 as u32, 16));
+                w.bit(self.turn.is_some());
+                self.turn.iter().flatten().for_each(|t| w.put(*t as u16 as u32, 16));
+            }
         }
         w.signed(self.seen.wrapping_sub(old.seen) as i32);
     }
@@ -82,14 +104,21 @@ impl Press {
             }
         }
         if r.bit()? {
-            for b in &mut p.pull {
-                *b = r.get(8)? as u8;
+            if r.bit()? {
+                for b in &mut p.pull {
+                    *b = r.get(8)? as u8;
+                }
+                (p.wheel, p.pad) = (r.get(8)? as i8, r.bit()?);
             }
-            (p.wheel, p.pad) = (r.get(8)? as i8, r.bit()?);
+            if r.bit()? {
+                p.steer = if r.bit()? { Some(r.get(16)? as u16 as i16) } else { None };
+                p.turn = if r.bit()? { Some([r.get(16)? as u16 as i16, r.get(16)? as u16 as i16]) } else { None };
+            }
         }
         p.seen = old.seen.wrapping_add(r.signed()? as u32);
         let far = p.pitch.unsigned_abs() > 9000;
-        if p.dt == 0 || p.dt as f32 > 0.1 * UNIT + 1.0 || p.mv.contains(&i8::MIN) || far {
+        let wild = p.steer.into_iter().chain(p.turn.into_iter().flatten()).any(|v| v.unsigned_abs() > FULL as u16);
+        if wild || p.dt == 0 || p.dt as f32 > 0.1 * UNIT + 1.0 || p.mv.contains(&i8::MIN) || far {
             return Err(Bad("input"));
         }
         Ok(p)
@@ -179,6 +208,22 @@ impl Queue {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_steering_wheel_arrives_as_it_was_held() {
+        let mut list = VecDeque::new();
+        let held = [(None, None), (Some(0.25), Some([112.5, 900.0])), (Some(-1.0), None), (None, None)];
+        for (k, (steer, turn)) in held.into_iter().enumerate() {
+            let mut p = Press { n: k as u32 + 1, dt: 100, pull: [k as u8 / 2; 4], ..Default::default() };
+            p.hold(steer, turn);
+            list.push_back(p);
+        }
+        let mut w = Writer::new();
+        write_presses(&mut w, &list);
+        let b = w.done();
+        let got = read_presses(&mut Reader::new(&b)).unwrap();
+        assert_eq!(got, list.into_iter().collect::<Vec<_>>());
+        assert_eq!(got.iter().map(Press::held).collect::<Vec<_>>(), held);
+    }
     #[test]
     fn nobody_looks_further_than_straight_up() {
         let one = |pitch: i16| {

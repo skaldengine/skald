@@ -160,6 +160,13 @@ impl UserData for PlayerU {
         });
     }
 }
+type Held = (Option<f32>, Option<[f32; 2]>);
+pub(in crate::script) fn steered(lua: &Lua) -> Option<Held> {
+    let n = lua.app_data_ref::<super::SharedNet>()?.clone();
+    let n = n.borrow();
+    let k = n.player_of(n.moving?)?;
+    Some(n.players[k].as_ref()?.now.held())
+}
 pub(in crate::script) struct InputOf(PlayerU);
 impl InputOf {
     fn bit(lua: &Lua, n: &str) -> R<Bits> {
@@ -177,6 +184,9 @@ impl UserData for InputOf {
         f.add_field_method_get("n", |lua, i| i.0.read(lua, |p| p.now.n));
         f.add_field_method_get("wheel", |lua, i| i.0.read(lua, |p| p.now.wheel as f32 / 8.0));
         f.add_field_method_get("pad", |lua, i| i.0.read(lua, |p| p.now.pad));
+        f.add_field_method_get("steer", |lua, i| i.0.read(lua, |p| p.now.held().0));
+        f.add_field_method_get("steer_degrees", |lua, i| i.0.read(lua, |p| p.now.held().1.map(|t| t[0])));
+        f.add_field_method_get("steer_range", |lua, i| i.0.read(lua, |p| p.now.held().1.map(|t| t[1])));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("pressed", |lua, i, n: String| {

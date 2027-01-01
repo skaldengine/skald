@@ -101,7 +101,9 @@ mod tests {
         let actions = Arc::new(Actions::builtin());
         let b =
             Input { at: Some(Vec2::new(3.5, 900.0)), wheel: -1.0, down: actions.bit("menu_ok").unwrap(), ..a.clone() };
-        let c = Input { pull: [0.0, 0.25, 0.0, 0.0], dt: 0.1, pad: true, ..Default::default() };
+        let (steer, steer_turn) = (Some(0.5), Some([225.5, 900.0]));
+        let pull = [0.0, 0.25, 0.0, 0.0];
+        let c = Input { pull, dt: 0.1, pad: true, steer, steer_turn, ..Default::default() };
         let cell = CellRead { step: "ripples".into(), cell: 7, value: [0.5, 0.0, -1.0, 1e-7] };
         let d = Input { dt: 0.1, touch: true, cells: Some([cell].into()), ..Default::default() };
         let evals =

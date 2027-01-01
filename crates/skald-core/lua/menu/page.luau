@@ -38,7 +38,7 @@ end
 function S.open(o)
     o = o or {}
     local p = setmetatable({ full = true, blur = 1, live = o.live, by = o.by, tab = 1, x = 0, tabs = {} }, S)
-    p.on_close, p.title = o.closed, o.title
+    p.on_close, p.title, p.wanted, p.wheel = o.closed, o.title, o.tabs, settings.wheel
     if o.only then p.tabs = { { name = "only", only = o.only, at = 1, top = 0 } } end
     if not o.only then
         p.tabs = S.tabs(o.tabs)
@@ -56,6 +56,20 @@ function S.open(o)
         if p.on_close then p.on_close() end
     end
     return B.push(p)
+end
+
+function S:renew()
+    local now = self.tabs[self.tab].name
+    local tabs, old = S.tabs(self.wanted), {}
+    for _, t in self.tabs do
+        old[t.name] = t
+    end
+    if #tabs == 0 then tabs = S.tabs() end
+    self.tabs, self.tab = tabs, 1
+    for i, t in tabs do
+        tabs[i] = old[t.name] or t
+        if t.name == now then self.tab = i end
+    end
 end
 
 function S:load()
@@ -113,6 +127,11 @@ function S:reset_page()
 end
 
 function S:step(n, dt)
+    if self.wheel ~= settings.wheel then
+        self.wheel = settings.wheel
+        if not self.tabs[1].only then self:renew() end
+        self.stale = true
+    end
     if self.stale then self:load() end
     self.slide = damp(self.slide or 0, 0, 12, dt)
     local t = self.tabs[self.tab]

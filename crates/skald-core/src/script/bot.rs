@@ -1,7 +1,10 @@
 use super::{R, Script, code, error::clean};
 use crate::{
     assets::Assets,
-    input::{Actions, Bits, Input, SEATS, Seat, Seats},
+    input::{
+        Actions, Bits, Input, SEATS, Seat, Seats, steer,
+        wheel::{Hold, Rig},
+    },
 };
 use anyhow::{Context, Result};
 use glam::Vec2;
@@ -31,7 +34,7 @@ impl Script {
         let mut i = Input { dt, pad: true, ..Default::default() };
         if let Some(t) = t {
             let all = seat(&t, acts)?;
-            (i.mv, i.look, i.down, i.pull) = (all.mv, all.look, all.down, all.pull);
+            i.sit(&all);
             i.pad = t.get::<Option<bool>>("pad")? != Some(false);
             i.touch = t.get::<Option<bool>>("touch")? == Some(true);
             i.wheel = t.get::<Option<f32>>("wheel")?.unwrap_or(0.0);
@@ -59,7 +62,17 @@ fn seat(t: &Table, acts: &Actions) -> R<Seat> {
             s.pull[p] = on.clamp(0.0, 1.0);
         }
     }
+    if let Value::Table(t) = t.get("steering")? {
+        s.join(&steer::seat(&Rig::holding(&hold(&t)?), steer::binds(acts)));
+    }
     Ok(s)
+}
+fn hold(t: &Table) -> R<Hold> {
+    let f = |k: &str| t.get::<Option<f32>>(k).map(|v| v.unwrap_or(0.0));
+    let pedals = [f("throttle")?, f("brake")?, f("clutch")?, f("handbrake")?];
+    let buttons: Vec<u32> = t.get::<Option<_>>("buttons")?.unwrap_or_default();
+    let buttons = buttons.into_iter().filter(|k| (1..=128).contains(k)).fold(0, |all, k| all | 1 << (k - 1));
+    Ok(Hold { degrees: f("turn")?, pedals, buttons, hat: t.get("hat")? })
 }
 fn seats(t: &Table, acts: &Actions) -> R<Seats> {
     let mut all = [Seat::default(); SEATS.len()];

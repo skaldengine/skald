@@ -543,6 +543,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `input.pointer_x`, `input.pointer_y`, `input.wheel` | Mouse pointer in the units of [`ui`](#ui), `nil` while it is hidden, and wheel steps |
 | `input:cursor(on)` | Show the mouse pointer. The mouse then no longer turns the camera. |
 | `input:value(action)` | 0…1 for an action that is `analog`, otherwise 0 or 1 |
+| `input.steer`, `input.steer_degrees`, `input.steer_range`, `input.steers`, `input:force{ … }`, `input.wheel_force` | A [steering wheel](settings.md#steering-wheels): how far it steers, nil while something else does, and the force it pulls with |
 | `input:rumble(strong, weak, secs)` | Vibration, 0…1 for both motors. Without `weak` both are equal, without `secs` it lasts 0.15 s, at most 5 |
 | `input:apart(on)`, `input:device(name)`, `input.connected`, `input.name`, `input.id` | [Several players](building-blocks.md#skaldplayers) at one computer |
 | `input:seize()` | For menus: nobody else sees input for the rest of this frame. `input:consume()` without a name does the same |

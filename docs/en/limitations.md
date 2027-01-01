@@ -47,7 +47,7 @@ Read this page before you plan a game, not after half a year. It says what does 
 - Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on) and on loose bodies [from 25 kg on](physics.md), but not on each other. Ladders, ledges, ropes and water need the module [`skald/traverse`](traversal.md).
 - A [simulation](simulation.md) draws what is in view up to the limit above. People in it walk on streets and in straight lines beside them, they do not use the navigation mesh, and entities do not collide with them.
 - [Traffic](traffic.md) keeps its lane between two junctions and drives round what stands there, but does not overtake a slower car. Drivers see cars and characters, not crates, fallen trees or walls on the road. A saved game does not remember them.
-- [Racing games](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md) have no force feedback for steering wheels: controllers only rumble. Fuel burns but weighs nothing. The line that dries first in the rain is on tracks only, not on the roads of a landscape and not in network games, and a saved game does not remember it.
+- [Racing games](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/racing_game.md) burn fuel that weighs nothing. The line that dries first in the rain is on tracks only, not on the roads of a landscape and not in network games, and a saved game does not remember it.
 - At most 32,768 entities with a model at once. What `far` hides does not count. The tiles of a [landscape](land.md) do and always have their place. The farthest entities are left out, and `skald perf` says how many are missing in the picture. Copies from [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide` do not count.
 - [`relief`](scene-format.md#materials) is not visible to rays: it casts no shadow of its own and does not appear in reflections. Characters stand on the mesh below it.
 - [Glass and veils](transparency.md) are traced by rays: no more than 4,096 things with them at once, and only 16 surfaces along one look. Glass in reflections of rough surfaces only colours what is behind it, without bending it. Ghosts and glass do not throw patterns of light from more than 16 bodies near the camera, and copies from [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide` throw none.
@@ -152,3 +152,11 @@ These pages have a section of their own about what does not work:
 ## Something is missing here
 
 If you find a limit that is not on this page, it belongs here. How to report it is in [CONTRIBUTING](../../CONTRIBUTING.md). A [report](graphics-cards.md#a-report-from-somebody-elses-computer) from a card that is not an Arc A750 is worth the most at the moment, also if everything worked.
+
+## Steering wheels
+
+- [Steering wheels](settings.md#steering-wheels) are read with force on Windows only. On Linux a wheel arrives the way it did before, as a gamepad whose buttons may be in the wrong place, and without force. In a browser there are none.
+- Nobody has tried it on a real device yet. What is proven is the way from a made-up wheel to the car and back. Not proven are: which devices are found, the order of the pedals, the direction of the force, whether 40 % feels right, and what happens when the program of the maker holds the device at the same time.
+- One wheel at a time gets the force. With a split screen it takes the place of a gamepad.
+- Force needs the wheel for the game alone. If another program holds it, the wheel steers but does not pull.
+- Gears of an H shifter are buttons, no gear is chosen from them by itself. Displays and lights on a wheel stay dark.

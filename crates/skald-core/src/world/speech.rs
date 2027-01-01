@@ -5,7 +5,7 @@ use anyhow::Result;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Heard {
     saved: Saved,
-    pad: bool,
+    pad: Device,
     keys: usize,
 }
 impl World {
@@ -31,7 +31,7 @@ impl World {
         Ok(())
     }
     pub(crate) fn listen(&mut self) {
-        let (d, pad) = (&self.desk, self.input.pad);
+        let (d, pad) = (&self.desk, self.hands());
         let keys = std::sync::Arc::as_ptr(&d.machine) as usize;
         if self.heard.as_ref().is_some_and(|h| (h.pad, h.keys) == (pad, keys) && h.saved == d.settings.saved) {
             return;
@@ -47,9 +47,16 @@ impl World {
             self.events.push(Event::Language { now });
         }
     }
+    fn hands(&self) -> Device {
+        match self.input.pad {
+            _ if self.input.steer.is_some() => Device::Wheel,
+            true => Device::Pad,
+            false => Device::Keys,
+        }
+    }
     fn name_keys(&self, lang: &str) {
         let (d, s) = (&self.desk, &self.desk.settings);
-        let device = if self.input.pad { Device::Pad } else { Device::Keys };
+        let device = self.hands();
         let label = |k: &String| d.machine.key_name(device, k, d.playstation(), lang);
         let all = s.actions.list.iter().filter_map(|a| Some((a.name.clone(), label(s.bound(a, device).first()?))));
         self.ui.kit.name_keys(all.collect());

@@ -1,7 +1,7 @@
 use super::Keys;
 use glam::Vec2;
 use skald_core::{
-    input::{Bits, Device, Input, SEATS, Seat},
+    input::{Bits, Device, Input, SEATS, Seat, steer},
     settings::Settings,
 };
 use std::{collections::HashSet, sync::Arc};
@@ -45,6 +45,10 @@ impl Keys {
                 seat.mv = way(self.map.walk.map(on));
             }
             seat.look = right.curve(right.apply(look)) * s.look_speed().1 * Vec2::new(1.0, -1.0) * dt;
+        }
+        if let Some(k) = self.pads.kept {
+            let binds = self.map.binds.iter().filter(|b| b.device == Device::Wheel);
+            all[2 + k] = steer::seat(&self.steering.rig, binds.map(|b| (&b.key[..], b.bit, b.pull)));
         }
         Arc::new(all)
     }

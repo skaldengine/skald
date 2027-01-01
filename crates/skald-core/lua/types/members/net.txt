@@ -68,6 +68,9 @@ PlayerInput.yaw: number -- Where this player looks, in degrees
 PlayerInput.dir: vector -- Where this player looks, as a direction
 PlayerInput.n: number -- The number of the step
 PlayerInput.wheel: number -- How far the mouse wheel was turned
+PlayerInput.steer: number? -- How far this player steers with a steering wheel, -1 to 1. nil while it is something else
+PlayerInput.steer_degrees: number? -- How far the steering wheel of this player is turned, in degrees
+PlayerInput.steer_range: number? -- How many degrees the steering wheel of this player has from stop to stop
 PlayerInput.pad: boolean -- Does this player use a gamepad?
 PlayerInput.pressed(button: string): boolean -- Was this button pressed in this step?
 PlayerInput.down(button: string): boolean -- Is this button held?

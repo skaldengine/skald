@@ -1,5 +1,5 @@
 use gilrs::{
-    Axis, Button, EventType, GamepadId, Gilrs,
+    Axis, Button, EventType, Gamepad, GamepadId, Gilrs,
     ff::{BaseEffect, BaseEffectType, Effect, EffectBuilder, Replay, Ticks},
 };
 use glam::Vec2;
@@ -20,6 +20,8 @@ pub struct Pads {
     pub used: bool,
     pub playstation: bool,
     seats: [Option<GamepadId>; 4],
+    pub kept: Option<usize>,
+    others: HashSet<GamepadId>,
     fresh: Vec<(GamepadId, String)>,
     running: Vec<(Effect, Instant)>,
 }
@@ -34,6 +36,8 @@ impl Default for Pads {
             used: false,
             playstation: false,
             seats: [None; 4],
+            kept: None,
+            others: HashSet::new(),
             fresh: vec![],
             running: vec![],
         }
@@ -43,13 +47,23 @@ fn open() -> Option<Gilrs> {
     Gilrs::new().map_err(|e| log::warn!("Gamepads are not available: {e}")).ok()
 }
 impl Pads {
-    pub fn poll(&mut self) {
+    pub fn keep(&mut self, on: bool) {
+        let free = || self.seats.iter().position(Option::is_none);
+        self.kept = if on { self.kept.or_else(free) } else { None };
+    }
+    pub fn poll(&mut self, claimed: impl Fn(Option<u16>, Option<u16>) -> bool) {
         self.used = false;
         self.taps.clear();
         self.fresh.clear();
         let Some(g) = &mut self.all else { return };
+        let taken = g.gamepads().filter(|(_, p)| claimed(p.vendor_id(), p.product_id()));
+        self.others = taken.map(|(id, _)| id).collect();
+        self.seats.iter_mut().filter(|s| s.is_some_and(|s| self.others.contains(&s))).for_each(|s| *s = None);
         while let Some(e) = g.next_event() {
             let EventType::ButtonPressed(b, _) = e.event else { continue };
+            if self.others.contains(&e.id) {
+                continue;
+            }
             self.used = true;
             let p = g.gamepad(e.id);
             let name = p.name().to_lowercase();
@@ -61,15 +75,16 @@ impl Pads {
             }
         }
         for (id, _) in g.gamepads() {
-            if self.seats.contains(&Some(id)) {
+            if self.seats.contains(&Some(id)) || self.others.contains(&id) {
                 continue;
             }
-            if let Some(s) = self.seats.iter_mut().find(|s| s.is_none_or(|s| !g.gamepad(s).is_connected())) {
+            let free = |s: &Option<GamepadId>| s.is_none_or(|s| !g.gamepad(s).is_connected());
+            if let Some((_, s)) = self.seats.iter_mut().enumerate().find(|(k, s)| self.kept != Some(*k) && free(s)) {
                 *s = Some(id);
             }
         }
         let before = std::mem::take(&mut self.held);
-        for (_, p) in g.gamepads() {
+        for (_, p) in g.gamepads().filter(|(id, _)| !self.others.contains(id)) {
             for b in BUTTONS.iter().filter(|b| p.is_pressed(**b)) {
                 self.held.insert(format!("{b:?}"));
             }
@@ -87,6 +102,10 @@ impl Pads {
         self.seen.drain(..n);
         self.running.retain(|r| r.1 > Instant::now());
     }
+    fn own(&self) -> impl Iterator<Item = (GamepadId, Gamepad<'_>)> {
+        let all = self.all.iter().flat_map(|g| g.gamepads());
+        all.filter(|(id, _)| !self.others.contains(id))
+    }
     pub fn value(&self, name: &str) -> f32 {
         let trigger = match name {
             "LeftTrigger2" => Some(Button::LeftTrigger2),
@@ -94,7 +113,7 @@ impl Pads {
             _ => None,
         };
         let pulled = |b| {
-            let all = self.all.iter().flat_map(|g| g.gamepads());
+            let all = self.own();
             all.filter_map(|(_, p)| Some(p.button_data(b)?.value())).fold(0.0, f32::max)
         };
         let on = (self.held.contains(name) || self.taps.contains(name)) as u32 as f32;
@@ -105,7 +124,7 @@ impl Pads {
     }
     pub fn sticks(&self) -> (Vec2, Vec2) {
         let far = |x, y| {
-            let all = self.all.iter().flat_map(|g| g.gamepads());
+            let all = self.own();
             let v = all.map(|(_, p)| Vec2::new(p.value(x), p.value(y)));
             v.fold(Vec2::ZERO, |a, b| if b.length() > a.length() { b } else { a })
         };
@@ -114,7 +133,7 @@ impl Pads {
     pub fn rumble(&mut self, r: &Rumble, k: f32) {
         let Some(g) = &mut self.all else { return };
         let one = r.pad.map(|k| self.seats[k as usize % 4]);
-        let mine = |id: GamepadId| one.is_none_or(|o| o == Some(id));
+        let mine = |id: GamepadId| one.is_none_or(|o| o == Some(id)) && !self.others.contains(&id);
         let ids: Vec<_> = g.gamepads().filter(|(id, p)| mine(*id) && p.is_ff_supported()).map(|(id, _)| id).collect();
         if ids.is_empty() || k * r.strong.max(r.weak) < 0.01 {
             return;
@@ -137,9 +156,11 @@ impl Pads {
     }
 }
 impl Pads {
-    pub fn names(&self) -> [String; 4] {
+    pub fn names(&self, wheel: String) -> [String; 4] {
         let name = |id| self.all.as_ref().map(|g| g.gamepad(id).name().to_string());
-        self.seats.map(|s| s.and_then(name).unwrap_or_default())
+        let mut all = self.seats.map(|s| s.and_then(name).unwrap_or_default());
+        self.kept.into_iter().for_each(|k| all[k] = wheel.clone());
+        all
     }
     pub fn one(&self, k: usize) -> Option<(impl Fn(&str) -> f32 + '_, [Vec2; 2])> {
         let (id, g) = (self.seats[k]?, self.all.as_ref()?);

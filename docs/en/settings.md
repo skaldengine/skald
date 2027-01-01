@@ -157,6 +157,11 @@ These are the names for `settings:get`, `[defaults]`, `use`, `hide`, `skald sett
 | `controls.deadzone_left`, `controls.deadzone_right` | 0 to 50 % | 16 | |
 | `controls.vibration` | 0 to 100 % | 100 | |
 | `controls.glyphs` | `auto`, `xbox`, `playstation` | `auto` | Symbols of the buttons |
+| `steering.force` | 0 to 100 % | 40 | This and the following only with a [steering wheel](#steering-wheels), kept for each one |
+| `steering.force_flip`, `steering.invert` | true, false | false | The force the other way round, the steering the other way round |
+| `steering.range` | 180 to 1440 degrees | 900 | How far the wheel turns from stop to stop |
+| `steering.lock` | 90 to 1440 degrees | 540 | From stop to stop, for full steering in a game that does not count degrees |
+| `steering.dead`, `steering.curve` | 0 to 20 %, 0 to 100 % | 0 | Dead zone, and calmer around the middle |
 | `controls.hold_<action>` | `hold`, `toggle` | `hold` | One for every action with `hold = true`, such as `controls.hold_sprint` |
 | `sound.master`, `sound.interface` | 0 to 100 % | 80 | |
 | `sound.music`, `sound.effects`, `sound.ambience` | 0 to 100 % | 100 | |
@@ -347,6 +352,7 @@ keys = ["KeyC"]
 | `name` | Letters, digits and `_`, not a digit first, and not `x`, `y`, `look_x`, `look_y`, `pad`, `touch` or `wheel`. Used in `input:pressed("name")` and by bots. |
 | `label`, `group` | Text in the menu, and its heading there: `move`, `combat`, `world` (the default), `scene` or a `[[group]]` of the file |
 | `keys`, `pad` | Any number. The menu shows and changes the first two. |
+| `wheel` | Buttons and pedals of a [steering wheel](#steering-wheels), any number. Without the line they follow from `name` and `pad` |
 | `keys2` | Keys of a [second person](building-blocks.md#skaldplayers) at the same keyboard |
 | `hold` | The action is held. The player may choose a toggle instead, and the script notices nothing of it. |
 | `analog` | Also has a strength. Up to four actions. |
@@ -384,6 +390,74 @@ There can be 128 actions in total. Keys are named after their place on a US keyb
 
 The left stick always walks. The D-pad walks too, as long as no action of the game uses one of its four buttons.
 
+## Steering wheels
+
+On Windows a game reads steering wheels, pedals, handbrakes and shifters, also several at once and from different makers. They may be plugged in and out while it runs. Nothing of it was tried on a real device so far, see [Limitations](limitations.md#steering-wheels).
+
+A game that can be driven with a gamepad can be driven with a wheel, nothing has to be added. Actions named `throttle`, `accelerate` or `gas`, `brake`, `clutch` and `handbrake` get the pedals. All others follow from `pad`:
+
+| `pad` | `wheel` |
+|---|---|
+| `RightTrigger2`, `LeftTrigger2` | `Throttle`, `Brake` |
+| `South`, `East`, `West`, `North` | `Button1` to `Button4` |
+| `RightTrigger`, `LeftTrigger` | `Button5`, `Button6` |
+| `Select`, `Start` | `Button9`, `Button10` |
+| `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight` | `HatUp`, `HatDown`, `HatLeft`, `HatRight` |
+
+With `wheel` an action says it by itself:
+
+```toml
+[[action]]
+name = "horn"
+group = "move"
+keys = ["KeyH"]
+pad = ["West"]
+wheel = ["Button7", "044f_b66e:Button2"]
+```
+
+`Throttle`, `Brake`, `Clutch` and `Handbrake` are pedals and levers, whichever device they are on. `SteerLeft` and `SteerRight` are the wheel itself, `Button1` to `Button128`, `Axis1` to `Axis8` and the four directions of the hat belong to the wheel. In front of a colon stands another device, by the numbers of its maker and model. They stay the same at another USB port. The page for keys writes them by itself when the player presses a button there.
+
+### What a script sees
+
+| | |
+|---|---|
+| `input.steer` | −1 to 1, right is positive, with dead zone, curve and `steering.lock`. nil while the player steers with something else |
+| `input.steer_degrees` | How far the wheel in the hands is turned from its middle, without dead zone and curve. nil like `steer` |
+| `input.steer_range` | Its degrees from stop to stop. nil like `steer` |
+| `input.steers` | Is a wheel in use? Stays true in a menu |
+| `input:value("throttle")`, `input:value("brake")` | Each pedal by itself, 0 to 1, if the action is `analog` |
+| `input.x` | The same as `steer` while a wheel steers, so a script that only knows `input.x` can be steered as well |
+| `input:force({ torque = 0.3, damper = 0, shake = 0, shake_hz = 0 })` | Lets the wheel pull for this frame, `torque` −1 to 1, right is positive. [Cars](cars.md#a-steering-wheel-that-pushes-back) do it by themselves |
+| `input.wheel_force` | What the wheel was asked for in this frame, for a bot or a display |
+| `settings.wheel` | Name of the wheel that is connected, or nil |
+
+Wheel, gamepad and keyboard work side by side, and one of them steers:
+
+- The wheel takes over when it is turned by more than 5 degrees from where it was left, or when one of its buttons or pedals goes down. A wheel that only lies there changes nothing.
+- Keyboard or stick take over when they steer by more than 0.3. `input.steer` is nil in the same frame, and the force stops.
+- After that the wheel has to rest for half a second before it can take over again. A key that is held always wins. So the two never alternate.
+
+In a [network game](networking.md) `p.input` has `steer`, `steer_degrees` and `steer_range` too, on the server as well. Recordings keep them.
+
+### Where the values come from
+
+No device tells how many degrees it turns. 900 is the default, because most wheels are delivered like that. The page for keys has *Calibrate steering wheel and pedals* as soon as a wheel is connected: fully left, fully right, then a quarter turn from the middle, from which the range is computed, then each pedal. Whoever skips it can set the range by hand, as it stands in the driver of the wheel.
+
+Which axis is which pedal is told by some devices. For the others the usual order counts: throttle on Y, brake on Rz and clutch on the slider, and brake and throttle exchanged for Thrustmaster. If a pedal does the wrong thing, calibrating puts it right. A pedal that has not been moved yet counts as not pressed. Everything that is measured and set is kept per device in the settings of the player, under `[devices.<maker>_<model>]`.
+
+`settings:calibrate("left")` begins one step for a menu of your own: `left`, `right`, `quarter`, `throttle`, `brake`, `clutch` or `handbrake`. `settings:calibrated()` is true once when it is done.
+
+### Force
+
+`steering.force` is the share of what the device can do, 40 % at first, and 0 switches it off. Whatever a game asks for and whatever the player chooses:
+
+- More than 70 % of the force of the device is never used.
+- It begins softly over half a second, each time, and no blow arrives at once.
+- It stops in menus, while loading, without focus, when the wheel is unplugged, when something else steers, and at the end.
+- Every effect runs for 0.2 seconds and is renewed while the game runs. A game that hangs or crashes lets go of the wheel.
+
+If the wheel pulls away from the middle while driving instead of back to it, `steering.force_flip` turns it round.
+
 When a player gives an action a key that another one uses, the menu asks: swap, use for both, or cancel. Actions that share a key by default do not disturb each other.
 
 ## `settings` in scripts
@@ -403,7 +477,7 @@ An entry of `settings:list(page)` has `key`, `group`, `kind` (`"slider"`, `"choi
 |---|---|
 | `settings:save_point()`, `settings:restore(point)` | Remember all settings and bring them back |
 | `settings:actions()` | Actions as `{ name, label, group, group_label, hold, fixed, keys, keys2, pad, touch }` |
-| `settings:bind(action, device, slot, key)`, `settings:unbind(action, device, slot)`, `settings:reset_keys(action, device)` | `device` is `"keys"` or `"pad"`, `slot` counts from 1 |
+| `settings:bind(action, device, slot, key)`, `settings:unbind(action, device, slot)`, `settings:reset_keys(action, device)` | `device` is `"keys"`, `"pad"` or `"wheel"`, `slot` counts from 1 |
 | `settings:clashes(action, device, key)` | Who uses this key already, a list of `{ action, slot }`. Actions that share a key by default, or whose group is `alone`, do not count |
 | `settings:key_name(key, device)` | What is printed on the key |
 | `settings:listen(device)`, `settings:heard()` | Wait for the next key and fetch its name. `listen(nil)` stops waiting. |

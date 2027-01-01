@@ -7,7 +7,11 @@ use super::{
 use crate::{dev::Dev, engine::idle, session::Session};
 use anyhow::Result;
 use serde_json::Value;
-use skald_core::input::Input;
+use skald_core::input::{
+    Input,
+    steer::steering,
+    wheel::{Hold, Rig},
+};
 
 pub const PRESS: Command = Command::new(
     "press",
@@ -24,6 +28,7 @@ pub const PRESS: Command = Command::new(
         may("turn", Text, "Camera turn per frame in degrees x;y"),
         may("pointer", Text, "Mouse pointer x;y, in pixels of a picture with 1080 lines"),
         may("wheel", Num, "Notches of the mouse wheel, up is positive"),
+        may("steering", Num, "Turn of a steering wheel from its middle in degrees, right is positive"),
         may("frames", Num, "How long the keys are held, default 6"),
         may("after", Num, "Frames without input afterwards, default 0"),
     ],
@@ -38,6 +43,11 @@ fn press(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         wheel: a.num("wheel").unwrap_or(0.0),
         ..idle()
     };
+    if let Some(degrees) = a.num("steering") {
+        let wheel = Rig::holding(&Hold { degrees, ..Default::default() });
+        (i.steer, i.steer_turn) = steering(&wheel);
+        i.mv.x = i.steer.unwrap_or(i.mv.x);
+    }
     let names: Vec<String> = a.list("keys").into_iter().filter(|k| !k.is_empty()).collect();
     let acts = s.e.settings().actions.clone();
     for name in &names {

@@ -1,0 +1,68 @@
+[[group]]
+name = "steering"
+label = { en = "Steering wheel", de = "Lenkrad" }
+
+[[option]]
+key = "steering.force"
+part = "wheel"
+label = { en = "Force", de = "Kraft" }
+help = { en = "How strongly the steering wheel pulls. Begin low. Take your hands off the spokes before you raise it.", de = "Wie stark das Lenkrad zieht. Niedrig anfangen. Hände aus den Speichen, bevor du sie erhöhst." }
+range = [0, 100]
+step = 5
+unit = "%"
+zero = { en = "Off", de = "Aus" }
+default = 40
+
+[[option]]
+key = "steering.force_flip"
+part = "wheel"
+label = { en = "Reverse force", de = "Kraft umkehren" }
+help = { en = "Switch it on if the wheel pulls away from the middle while driving instead of back to it.", de = "Einschalten, wenn das Lenkrad beim Fahren von der Mitte weg zieht statt zu ihr hin." }
+default = false
+
+[[option]]
+key = "steering.range"
+part = "wheel"
+label = { en = "Turning range of the wheel", de = "Drehbereich des Lenkrads" }
+help = { en = "Degrees from stop to stop, as set in the driver of the wheel. The wheel does not tell this by itself. Calibrating measures it.", de = "Grad von Anschlag zu Anschlag, wie im Treiber des Lenkrads eingestellt. Von selbst verrät das Lenkrad das nicht. Beim Kalibrieren wird es gemessen." }
+range = [180, 1440]
+step = 10
+unit = "°"
+default = 900
+
+[[option]]
+key = "steering.lock"
+part = "wheel"
+label = { en = "Full steering at", de = "Voller Einschlag bei" }
+help = { en = "Degrees from stop to stop at which a game steers as far as it can. Cars that know the degrees of their own steering wheel do not use this.", de = "Grad von Anschlag zu Anschlag, bei denen ein Spiel ganz einlenkt. Autos, die die Grade ihres eigenen Lenkrads kennen, nutzen das nicht." }
+range = [90, 1440]
+step = 10
+unit = "°"
+default = 540
+
+[[option]]
+key = "steering.dead"
+part = "wheel"
+label = { en = "Dead zone, steering wheel", de = "Totzone des Lenkrads" }
+help = { en = "How far the wheel turns before anything happens. Only for a worn wheel.", de = "Wie weit sich das Lenkrad dreht, bevor etwas geschieht. Nur für ein ausgeleiertes Lenkrad." }
+range = [0, 20]
+step = 1
+unit = "%"
+default = 0
+
+[[option]]
+key = "steering.curve"
+part = "wheel"
+label = { en = "Calm around the middle", de = "Ruhig um die Mitte" }
+help = { en = "Small turns steer less, large ones as far as before.", de = "Kleine Drehungen lenken weniger, große so weit wie zuvor." }
+range = [0, 100]
+step = 10
+unit = "%"
+default = 0
+
+[[option]]
+key = "steering.invert"
+part = "wheel"
+label = { en = "Invert steering wheel", de = "Lenkrad umkehren" }
+help = { en = "Turning right steers left.", de = "Nach rechts drehen lenkt nach links." }
+default = false

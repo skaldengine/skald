@@ -4,7 +4,7 @@ use super::{
     error::bad,
 };
 use crate::{
-    input::Device,
+    input::{Device, wheel::Goal},
     settings::{Desk, Opt, Pick, Section, Val},
     world::Event,
 };
@@ -24,12 +24,22 @@ impl UserData for SettingsU {
         f.add_field_method_get("fresh", |lua, _| with(lua, |w| w.desk.fresh()));
         f.add_field_method_set("fresh", |lua, _, on: bool| with(lua, |w| w.desk.settings.saved.welcomed = !on));
         f.add_field_method_get("pads", |lua, _| with(lua, |w| !w.desk.machine.browser));
+        f.add_field_method_get("wheel", |lua, _| with(lua, |w| Some(w.desk.wheel.clone()).filter(|n| !n.is_empty())));
         f.add_field_method_get("playstation", |lua, _| with(lua, |w| w.desk.playstation()));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         values(m);
         lists(m);
         keys(m);
+        m.add_method("calibrate", |lua, _, what: Option<String>| {
+            let goal = |n: String| {
+                let all = Goal::ALL.map(|g| g.0).join(", ");
+                Goal::of(&n).map_or_else(|| bad(format!("settings:calibrate: '{n}' is unknown. Allowed: {all}")), Ok)
+            };
+            let goal = what.map(goal).transpose()?;
+            with(lua, |w| (w.desk.learn, w.desk.learned) = (goal, None))
+        });
+        m.add_method("calibrated", |lua, _, ()| with(lua, |w| w.desk.learned.take().is_some()));
         m.add_method("detect", |lua, _, ()| with(lua, |w| w.desk.detect = true));
         m.add_method("stats", |lua, _, ()| {
             let (s, card, busy) = with(lua, |w| (w.desk.stats, w.desk.machine.card.clone(), w.desk.detect))?;
@@ -161,7 +171,7 @@ fn pick(lua: &Lua, p: &Pick, lang: &str) -> R<Table> {
     Ok(t)
 }
 fn device(n: &str) -> R<Device> {
-    Device::of(n).map_or_else(|| bad(format!("Unknown device '{n}'. Allowed: keys, pad")), Ok)
+    Device::of(n).map_or_else(|| bad(format!("Unknown device '{n}'. Allowed: keys, pad, wheel")), Ok)
 }
 fn keys<M: UserDataMethods<SettingsU>>(m: &mut M) {
     m.add_method("actions", |lua, _, ()| {

@@ -1,5 +1,6 @@
 mod binds;
 mod desk;
+mod devices;
 mod effect;
 mod file;
 mod machine;
@@ -11,6 +12,7 @@ mod value;
 
 pub use binds::Clash;
 pub use desk::{Desk, Rumble, Stats};
+pub use devices::OfDevice;
 pub use effect::{Deadzone, Volumes};
 pub use file::system_language;
 pub use machine::{Machine, Pick};
@@ -40,6 +42,10 @@ pub struct Saved {
     pub named: BTreeMap<String, Val>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub binds: BTreeMap<String, Vec<String>>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub wheel: String,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub devices: BTreeMap<String, OfDevice>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub welcomed: bool,
 }
@@ -120,14 +126,14 @@ impl Settings {
         if key == PRESET {
             return if self.custom() { "custom" } else { self.base() }.into();
         }
-        let own = self.saved.values.get(key).or_else(|| self.saved.named.get(key));
+        let own = self.saved.value(key).or_else(|| self.saved.named.get(key));
         own.cloned().unwrap_or_else(|| self.default_value(key))
     }
     pub fn chosen(&self, key: &str) -> bool {
         if key == PRESET {
             return !self.is_open();
         }
-        self.saved.values.contains_key(key) || self.saved.named.contains_key(key)
+        self.saved.value(key).is_some() || self.saved.named.contains_key(key)
     }
     pub fn is_open(&self) -> bool {
         self.saved.guess || self.saved.preset.is_empty()
@@ -147,9 +153,9 @@ impl Settings {
         }
         self.saved.named.remove(key);
         if o.presets.is_empty() && v == self.default_of(o) {
-            self.saved.values.remove(key);
+            self.saved.place(key).remove(key);
         } else {
-            self.saved.values.insert(key.into(), v);
+            self.saved.place(key).insert(key.into(), v);
         }
         Ok(())
     }
@@ -174,15 +180,22 @@ impl Settings {
         let stays = |k: &String, _: &mut Val| c.get(k).is_some_and(|o| !which(o));
         self.saved.values.retain(stays);
         self.saved.named.retain(stays);
+        if let Some(d) = self.saved.devices.get_mut(&self.saved.wheel) {
+            d.values.retain(stays);
+        }
     }
     pub fn reset(&mut self, what: &str) {
         self.drop_values(|o| what.is_empty() || o.key == what || o.section() == what);
         if what.is_empty() || what == "controls" {
             self.saved.binds.clear();
         }
+        if what.is_empty() || what == devices::OWN {
+            self.saved.devices.clear();
+        }
     }
     pub fn blocked(&self, o: &Opt, m: &Machine) -> Option<&'static str> {
         let lost = (o.part == "3d" && self.flat) || (o.part == "desktop" && m.browser);
+        let lost = lost || o.part == "wheel" && !m.can.contains("wheel");
         if lost || self.catalog.hidden.contains(&o.key) {
             return Some("hidden");
         }

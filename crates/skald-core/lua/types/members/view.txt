@@ -27,6 +27,11 @@ Input.touch: boolean -- Does the player use the stick and the buttons on the scr
 Input.pointer_x: number? -- The mouse pointer in the units of ui, nil while it is hidden
 Input.pointer_y: number? -- The mouse pointer in the units of ui, nil while it is hidden
 Input.wheel: number -- How far the mouse wheel was turned in this frame
+Input.steers: boolean -- Does the player steer with a steering wheel right now, also while a menu is open?
+Input.steer: number? -- How far a steering wheel steers, -1 to 1, right is positive. nil while the player steers with something else
+Input.steer_degrees: number? -- How far the steering wheel itself is turned from its middle, in degrees, without dead zone and curve. nil like steer
+Input.steer_range: number? -- How many degrees the steering wheel has from stop to stop. nil like steer
+Input.wheel_force: { [string]: number }? -- What the steering wheel is asked to do in this frame: { torque, damper, shake, shake_hz }, or nil
 Input.id: string -- The device input:device was asked for
 Input.name: string -- The name of the device
 Input.connected: boolean -- Is the device there?
@@ -39,6 +44,7 @@ Input.seize(): () -- For menus: nobody else sees any input for the rest of this 
 Input.device(name: string): Input -- One device alone: keys, keys2, pad1 to pad4
 Input.apart(on: boolean?): () -- From now on every device can be asked for itself, for several players at one computer
 Input.cursor(on: boolean): () -- Shows the mouse pointer. The mouse then no longer turns the camera
+Input.force(force: { torque: number?, damper: number?, shake: number?, shake_hz: number? }?): () -- Lets the steering wheel pull for this frame: torque -1 to 1, right is positive. Cars do this by themselves
 Input.rumble(strong: number, weak: number?, seconds: number?): () -- Lets the gamepad shake, 0 to 1
 Time.now: number -- Seconds since the scene began
 Time.dt: number -- Seconds of this step
@@ -56,6 +62,7 @@ Tape.pose(object: Object, ago: number): any -- Where an object was so many secon
 Tape.into(f: () -> ()): () -- Effects made inside f belong to the old scene, not to the present
 Settings.language: string -- The language of the player, such as "en"
 Settings.pads: boolean -- Can gamepads be used here? False in a browser
+Settings.wheel: string? -- The name of the steering wheel that is connected
 Settings.playstation: boolean -- Should buttons look like those of a PlayStation gamepad?
 Settings.fresh: boolean -- True until the player has seen the settings for the first time
 Settings.get(key: string): any -- The value of an option
@@ -66,9 +73,11 @@ Settings.list(page: string?): { any } -- The options of a page, with label, help
 Settings.save_point(): string -- Remembers all options, for settings:restore
 Settings.restore(point: string): () -- Brings the options of settings:save_point back
 Settings.stats(): any -- What the picture costs: gpu_ms, fps, memory, render, output, card
+Settings.calibrate(what: string?): () -- Measures a part of the steering wheel: left, right, quarter, throttle, brake, clutch or handbrake. nil stops it
+Settings.calibrated(): boolean -- Has the part that settings:calibrate asked for been measured?
 Settings.detect(): () -- Measures the graphics card again
 Settings.actions(): { any } -- The actions of the player and their keys, for a menu of your own
-Settings.bind(action: string, device: string, slot: number, key: string): () -- Puts an action on a key. device is "keys" or "pad", slot counts from 1
+Settings.bind(action: string, device: string, slot: number, key: string): () -- Puts an action on a key. device is "keys", "pad" or "wheel", slot counts from 1
 Settings.unbind(action: string, device: string, slot: number): () -- Takes a key away from an action
 Settings.reset_keys(action: string, device: string): () -- Gives an action its first keys back
 Settings.clashes(action: string, device: string, key: string): { any } -- Which actions use this key already

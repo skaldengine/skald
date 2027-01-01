@@ -1128,6 +1128,7 @@ skald press attack --frames 6 --after 40      # one blow, and what comes of it
 skald press --move "0;1" --frames 60          # one second forward
 skald press sprint,jump --move "0;1" --frames 20
 skald press menu_down --frames 2 --after 10   # in a menu
+skald press --steering -90 --frames 60        # a steering wheel, a quarter turn to the left
 ```
 
 `press`, `step`, `pause`, `resume`, `bot`, `rewind`, `restart` and `replay` answer with `scene`, `time`, `frames` and `paused`. `--pointer` counts in a picture that is 1080 lines high, whatever the size of the window.

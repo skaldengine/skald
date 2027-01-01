@@ -97,6 +97,9 @@ const PAD: [(&str, &str, &str); 25] = [
 ];
 
 pub fn label(d: Device, n: &str, playstation: bool, lang: &str) -> Option<String> {
+    if d == Device::Wheel {
+        return skald_wheel::check_name(n).then(|| skald_wheel::name_label(n, lang == "de"));
+    }
     if d == Device::Pad {
         return PAD.iter().find(|p| p.0 == n).map(|p| if playstation { p.2 } else { p.1 }.into());
     }
@@ -119,6 +122,11 @@ pub fn check(d: Device, n: &str) -> Result<()> {
     }
     match d {
         Device::Pad => bail!("Unknown button '{n}'. Allowed: {}", PAD.map(|p| p.0).join(", ")),
+        Device::Wheel => bail!(
+            "Unknown part of a steering wheel '{n}'. Allowed: {}, Button1 to Button128, Axis1 to Axis8, \
+             and with the number of another device in front, such as 044f_b66e:Button3",
+            skald_wheel::names().collect::<Vec<_>>().join(", ")
+        ),
         Device::Keys => bail!(
             "Unknown key '{n}'. Allowed: KeyA to KeyZ, Digit0 to Digit9, Numpad0 to Numpad9, F1 to F24, {}",
             KEYS.map(|k| k.0).join(", ")
@@ -127,6 +135,9 @@ pub fn check(d: Device, n: &str) -> Result<()> {
 }
 pub fn pad() -> Vec<String> {
     PAD.iter().map(|p| p.0.into()).collect()
+}
+pub fn wheel() -> Vec<String> {
+    skald_wheel::names().map(String::from).chain((1..=32).map(|k| format!("Button{k}"))).collect()
 }
 pub fn keyboard() -> Vec<String> {
     let mut v: Vec<String> = ('A'..='Z').map(|c| format!("Key{c}")).collect();
