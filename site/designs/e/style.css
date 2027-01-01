@@ -62,13 +62,16 @@ p a:hover { text-decoration-color: currentColor; }
 
 main { max-width: 93rem; margin: auto; padding: 0 var(--gap) 6rem; }
 main > section { margin-top: clamp(6rem, 11vw, 10rem); }
-main > .hero { margin-top: clamp(2rem, 4vw, 3.75rem); }
-.say { display: grid; grid-template-columns: minmax(0, 1fr) 27rem; gap: 1.5rem 4rem; align-items: end; margin-bottom: clamp(1.75rem, 3vw, 2.75rem); }
-h1 { max-width: 10em; font-size: clamp(2.7rem, 6.4vw, 5.75rem); line-height: 1; letter-spacing: -.028em; }
+main > .hero { position: relative; margin-top: clamp(2rem, 3.2vw, 3.25rem); padding-bottom: 3rem; }
+h1 { font-size: clamp(2.7rem, 5.4vw, 5.25rem); line-height: 1; letter-spacing: -.028em; }
 h2 { font-size: clamp(2.3rem, 4.6vw, 4rem); line-height: 1.05; letter-spacing: -.022em; }
 h3 { font-size: clamp(1.5rem, 2.2vw, 2rem); line-height: 1.15; letter-spacing: -.012em; }
-.say p { font-size: 1.25rem; line-height: 1.42; }
-.go { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.5rem 0 .8rem; }
+.say p { margin-top: 1rem; font-size: 1.25rem; line-height: 1.42; text-wrap: balance; }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1.5rem 0 clamp(1.75rem, 2.8vw, 2.75rem); }
+.go small { margin-left: .75rem; }
+.middle .say { text-align: center; }
+
+.middle .go { justify-content: center; }
 small { color: var(--soft); font-size: 1rem; }
 
 .screen { position: relative; border-radius: var(--round); }
@@ -83,6 +86,12 @@ small { color: var(--soft); font-size: 1rem; }
 .names .on > [role=tab]::after { transform: scaleX(var(--done, 0)); }
 .js .names li p { display: none; position: absolute; right: 0; top: .3rem; white-space: nowrap; color: var(--soft); }
 .js .names li.on p { display: block; }
+
+.hero .names { position: static; }
+.js .hero .names li p { top: calc(100% - 2rem); }
+.js .hero:not(.middle) .names li p { left: 0; right: auto; }
+.middle .names { justify-content: center; }
+.js .middle .names li p { left: 0; right: 0; text-align: center; }
 
 .head { display: grid; gap: .75rem; margin-bottom: clamp(1.75rem, 3vw, 2.5rem); }
 .head p { color: var(--soft); font-size: clamp(1.2rem, 1.7vw, 1.5rem); line-height: 1.4; }
@@ -111,18 +120,18 @@ small { color: var(--soft); font-size: 1rem; }
 .js .desk .names li p { color: #4b4b53; }
 .window { border-radius: 14px; box-shadow: 0 10px 30px rgb(0 0 0 / .16); background: #0b0f16; }
 
-@media (max-width: 66rem) {
-  .say { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 86rem) {
-  .js .names { min-height: 5rem; }
-  .js .names li p { left: 0; right: auto; top: 3.1rem; }
+  .js .desk .names { min-height: 5rem; }
+  .js .desk .names li p { left: 0; right: auto; top: 3.1rem; }
 }
 @media (max-width: 48rem) {
   .hero { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .hero .names { order: 1; margin: 1.1rem 0 0; }
-  .names, .js .names { overflow-x: auto; scrollbar-width: none; min-height: 7.25rem; margin-right: calc(-1 * var(--gap)); padding-right: var(--gap); }
+  main > .hero { padding-bottom: 4rem; }
+  .hero .names { order: 1; justify-content: start; margin-top: 1.1rem; margin-bottom: 0; }
+  .js .hero .names li p { top: calc(100% - 3.4rem); text-align: left; }
+  .names { overflow-x: auto; scrollbar-width: none; margin-right: calc(-1 * var(--gap)); padding-right: var(--gap); }
   .js .names li p { width: calc(100vw - 2.5 * var(--gap)); white-space: normal; }
+  .js .desk .names { min-height: 7.25rem; }
   .klamm, .winterwacht { grid-column: span 12; }
   .winterwacht a > img { aspect-ratio: 4 / 3; height: auto; }
   .demos .film { aspect-ratio: 4 / 3; }
@@ -134,6 +143,7 @@ small { color: var(--soft); font-size: 1rem; }
 @media (max-width: 40rem) {
   body { font-size: 1.0625rem; }
   .top > div { height: 3.6rem; gap: .25rem; }
+  .go small { flex-basis: 100%; margin: .15rem 0 0; }
   .button { height: 3.1rem; padding: 0 1.15rem; }
   .word svg { height: 2rem; }
 }

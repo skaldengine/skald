@@ -34,6 +34,13 @@ Second look:
 - Both, 1440 by 900: the names of the kinds of games were below the edge of the screen, so nobody saw that there is a choice. In `d` the film fits the window, in `e` the names are above it.
 - The change between two films went through grey. The new one now covers the old one.
 
+Fourth round, only `e`, after the words of the user that the block on the right of the heading sits in the wrong place:
+
+- Heading, sentence, buttons and version share one left edge with the kinds of games, the film and the sections below.
+- The sentence about the film is below the film.
+- The same in the middle: give `.hero` the class `middle`.
+- Klamm shows the temple instead of the dragon.
+
 ## Films and pictures
 
 The films are not in the repository. `river`, `castle`, `shoot-wide`, `flat-wide` and `town-wide` are new and not yet in `site-films.zip` of the release `v0.0.1`. The others are.
