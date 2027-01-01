@@ -9,13 +9,15 @@ pub enum Goal {
     Left,
     Right,
     Quarter,
+    Force,
     Pedal(Role),
 }
 impl Goal {
-    pub const ALL: [(&str, Self); 7] = [
+    pub const ALL: [(&str, Self); 8] = [
         ("left", Self::Left),
         ("right", Self::Right),
         ("quarter", Self::Quarter),
+        ("force", Self::Force),
         ("throttle", Self::Pedal(Role::Throttle)),
         ("brake", Self::Pedal(Role::Brake)),
         ("clutch", Self::Pedal(Role::Clutch)),
@@ -48,6 +50,7 @@ impl Learned {
                 let part = (self.to - t.centre) / (t.right - t.centre);
                 return Some(((180.0 / part) / 10.0).round() * 10.0).filter(|d| (180.0..=2520.0).contains(d));
             }
+            Goal::Force => {}
             Goal::Pedal(r) => {
                 p.fits.insert(r, Fit { axis: self.axis, rest: self.from, full: self.to });
             }
@@ -80,6 +83,7 @@ impl Learn {
                 && match goal {
                     Goal::Left => Some(&p.found.id) == main,
                     Goal::Right | Goal::Quarter => Some(&p.found.id) == main && steer(p).is_none_or(|a| a == k),
+                    Goal::Force => false,
                     Goal::Pedal(_) => Some(&p.found.id) != main || steer(p).unwrap_or(0) != k,
                 }
         };
@@ -112,6 +116,7 @@ impl Learn {
         let done = match self.goal {
             Goal::Left | Goal::Right => way > FAR && held && now_at > way - 2.0 * SHAKY,
             Goal::Quarter => way > 0.03 && held && (0.03..0.45).contains(&(t.at - centre()).abs()),
+            Goal::Force => false,
             Goal::Pedal(_) => way > FAR && now_at < way * 0.25,
         };
         let to = if self.goal == Goal::Quarter { t.at } else { t.to };

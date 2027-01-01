@@ -11,7 +11,7 @@ mod tests;
 mod value;
 
 pub use binds::Clash;
-pub use desk::{Desk, Rumble, Stats};
+pub use desk::{Desk, Pulls, Rumble, Stats};
 pub use devices::OfDevice;
 pub use effect::{Deadzone, Volumes};
 pub use file::system_language;

@@ -114,6 +114,9 @@ function P.draw(page, o, x, y, w, a)
     if o.blocked == "needs" or o.blocked == "when" then
         y += B.para(x, y, B.say(o.blocked), 15 * z, w, { a = a, color = "warn" }) + 14
     end
+    if settings.wheel_pulls == "unknown" and (o.key == "steering.force" or o.key == "steering.force_flip") then
+        y += B.para(x, y, B.say("turn_unknown"), 15 * z, w, { a = a, color = "warn" }) + 14
+    end
     if o.preview and P[o.preview] then y += P[o.preview](x, y, w, a, page) + 30 end
     y += times(o, x, y, w, a)
     y += cost(x, y, w, "cost_gpu", o.gpu, a)

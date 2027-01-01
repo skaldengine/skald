@@ -2,13 +2,13 @@ local B = require("skald/menu/base")
 local G = require("skald/glyphs")
 local C = {}
 
-local STEPS = { "left", "right", "quarter", "throttle", "brake", "clutch", "handbrake" }
+local STEPS = { "left", "right", "quarter", "force", "throttle", "brake", "clutch", "handbrake" }
 local OPTIONAL = { clutch = true, handbrake = true }
 
 function C.open()
     local p = { raw = true, full = true, at = 1, good = 0, t = 0 }
     local function go(k)
-        p.at, p.t = k, 0
+        p.at, p.t, p.missed = k, 0, nil
         if k > #STEPS then
             settings:calibrate(nil)
             emit("setting", { key = "steering" })
@@ -24,7 +24,11 @@ function C.open()
             B.sound("back")
             return go(#STEPS + 1)
         end
-        if settings:calibrated() then
+        local done, found = settings:calibrated()
+        if done and not found then
+            B.sound("back")
+            p.missed, p.t = if settings.wheel_pulls == "unknown" then "turn_missed_weak" else "turn_missed_kept", 0
+        elseif done then
             B.sound("ok")
             p.good = 0.8
             return go(p.at + 1)
@@ -42,13 +46,16 @@ function C.open()
         B.text(x, 330, settings.wheel or "", 17, { align = 0.5, a = k, color = "dim" })
         local count = string.format("%d / %d", math.min(p.at, #STEPS), #STEPS)
         B.text(x, 400, count, 17, { align = 0.5, a = k, color = "accent" })
-        B.text(x, 470, B.say("turn_" .. step), 36, { align = 0.5, a = k, max = ui.width - 160 })
+        local what = if p.missed then "turn_missed" else "turn_" .. step
+        B.text(x, 470, B.say(what), 36, { align = 0.5, a = k, max = ui.width - 160 })
         local how = if p.at < 4 then "turn_hold_wheel" else "turn_hold_pedal"
+        if step == "force" then how = "turn_hold_free" end
         if OPTIONAL[step] then how = "turn_skip" end
+        how = p.missed or how
         B.text(x, 532, B.say(how), 20, { align = 0.5, a = 0.85 * k, color = "dim", max = ui.width - 160 })
         if p.good > 0 then B.text(x, 612, B.say("measured"), 20, { align = 0.5, a = k * p.good, color = "good" }) end
         local at = x - 190
-        at += G.hint("menu_ok", B.say("skip"), at, 740, 34, k) + 40
+        at += G.hint("menu_ok", B.say(if p.missed then "turn_next" else "skip"), at, 740, 34, k) + 40
         G.hint("menu_back", B.say("done"), at, 740, 34, k)
     end
     go(1)

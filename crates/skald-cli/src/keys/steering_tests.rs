@@ -3,9 +3,9 @@ use glam::Vec2;
 use skald_core::{
     input::{
         Actions, Device, Force, Input,
-        wheel::{Fake, Found, Goal, Kind, Raw, Wheels},
+        wheel::{Fake, Found, Goal, Kind, Motor, Raw, WEAK, Wheels},
     },
-    settings::{Desk, Settings},
+    settings::{Desk, Pulls, Settings},
 };
 use std::{
     thread::sleep,
@@ -28,11 +28,14 @@ struct Seat {
 }
 impl Seat {
     fn new() -> Self {
+        Self::with(true)
+    }
+    fn with(force: bool) -> Self {
         let fake = Fake::default();
         let bus = fake.clone();
         let mut raw = Raw::default();
         [1, 5, 6].into_iter().for_each(|k| raw.axes[k] = 1.0);
-        fake.plug(Found::new(0x046d, 0xc24f, "Test wheel", Kind::Wheel).with(&[0, 1, 5, 6], 24, true), raw);
+        fake.plug(Found::new(0x046d, 0xc24f, "Test wheel", Kind::Wheel).with(&[0, 1, 5, 6], 24, force), raw);
         let keys = Keys { steering: Wheel::with(Wheels::start(move || Some(bus))), ..Default::default() };
         let settings = Settings { actions: Actions::with(GAME).unwrap().into(), ..Settings::builtin() };
         let desk = Desk { settings, ..Default::default() };
@@ -88,6 +91,7 @@ fn a_wheel_steers_and_another_device_takes_over() {
 #[test]
 fn a_force_arrives_and_stops_in_a_menu_and_without_focus() {
     let mut s = Seat::new();
+    s.desk.settings.saved.devices.entry(ID.into()).or_default().profile.flip = Some(false);
     s.calm();
     s.fake.axis(ID, 0, 0.6);
     let pull = |s: &mut Seat| {
@@ -141,4 +145,40 @@ fn a_button_is_heard_and_a_pedal_is_measured() {
     let fits = s.desk.settings.profile(ID).fits;
     let brake = fits.values().next().unwrap();
     assert!((brake.axis, brake.rest) == (6, 1.0) && (brake.full - 0.3).abs() < 1e-3, "{fits:?}");
+}
+#[test]
+fn calibrating_finds_the_way_of_the_force_and_keeps_it() {
+    let mut s = Seat::new();
+    s.calm();
+    s.desk.settings.set("steering.force_flip", "normal".to_string().into()).unwrap();
+    s.fake.motor(ID, Motor { pull: -6000.0, ..Default::default() });
+    (s.desk.seized, s.desk.learn) = (true, Goal::of("force"));
+    s.until("it is measured", |_, s| {
+        assert!(s.felt().torque.abs() <= WEAK + 1e-5);
+        s.desk.learned.is_some()
+    });
+    assert_eq!((s.desk.learn, s.desk.settings.profile(ID).flip, s.desk.settings.tune().flip), (None, Some(true), None));
+}
+#[test]
+fn a_wheel_that_stands_still_says_so_and_stays_weak() {
+    let mut s = Seat::new();
+    s.calm();
+    assert_eq!(s.desk.pulls, Some(Pulls::Unknown));
+    s.desk.learn = Goal::of("force");
+    s.until("it is given up", |_, s| s.desk.learned.is_some());
+    s.frame();
+    assert_eq!((s.desk.missed, s.desk.learn, s.desk.pulls), (true, None, Some(Pulls::Unknown)));
+    s.desk.settings.set("steering.force_flip", "reversed".into()).unwrap();
+    s.frame();
+    assert_eq!(s.desk.pulls, Some(Pulls::Reversed));
+}
+#[test]
+fn a_wheel_without_force_has_nothing_to_find_out() {
+    let mut s = Seat::with(false);
+    s.calm();
+    s.desk.learn = Goal::of("force");
+    s.frame();
+    assert_eq!((s.desk.learn, s.desk.learned), (None, Goal::of("force")));
+    assert_eq!((s.felt(), s.desk.settings.profile(ID).flip), (Force::NONE, None));
+    assert_eq!((s.desk.pulls, s.desk.missed), (None, false));
 }

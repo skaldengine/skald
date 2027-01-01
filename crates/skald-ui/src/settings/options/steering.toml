@@ -6,7 +6,7 @@ label = { en = "Steering wheel", de = "Lenkrad" }
 key = "steering.force"
 part = "wheel"
 label = { en = "Force", de = "Kraft" }
-help = { en = "How strongly the steering wheel pulls. Begin low. Take your hands off the spokes before you raise it.", de = "Wie stark das Lenkrad zieht. Niedrig anfangen. Hände aus den Speichen, bevor du sie erhöhst." }
+help = { en = "How strongly the steering wheel pulls. Begin low. Take your hands off the spokes before you raise it. Before the first drive the wheel moves briefly by itself, to find out which way it pulls.", de = "Wie stark das Lenkrad zieht. Niedrig anfangen. Hände aus den Speichen, bevor du sie erhöhst. Vor der ersten Fahrt bewegt sich das Lenkrad kurz von selbst, um herauszufinden, wohin es zieht." }
 range = [0, 100]
 step = 5
 unit = "%"
@@ -16,9 +16,11 @@ default = 40
 [[option]]
 key = "steering.force_flip"
 part = "wheel"
-label = { en = "Reverse force", de = "Kraft umkehren" }
-help = { en = "Switch it on if the wheel pulls away from the middle while driving instead of back to it.", de = "Einschalten, wenn das Lenkrad beim Fahren von der Mitte weg zieht statt zu ihr hin." }
-default = false
+label = { en = "Direction of the force", de = "Richtung der Kraft" }
+help = { en = "Automatic finds it out by a short push before the first drive and while calibrating. Choose by hand only if the wheel pulls away from the middle, or stays weak because it is too stiff to be pushed.", de = "Automatisch findet sie mit einem kurzen Schubs vor der ersten Fahrt und beim Kalibrieren heraus. Nur von Hand wählen, wenn das Lenkrad von der Mitte weg zieht oder schwach bleibt, weil es für den Schubs zu schwergängig ist." }
+values = ["auto", "normal", "reversed"]
+names = { auto = { en = "Automatic", de = "Automatisch" }, normal = { en = "Normal", de = "Normal" }, reversed = { en = "Reversed", de = "Umgekehrt" } }
+default = "auto"
 
 [[option]]
 key = "steering.range"

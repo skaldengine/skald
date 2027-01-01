@@ -1,7 +1,7 @@
 use crate::fit::Rest;
 use crate::kind::{places, shared};
 use crate::name::{Spot, hat, split, spot};
-use crate::{AXES, Fit, Found, Kind, Profile, Raw, Role, Tune, Turn};
+use crate::{AXES, Fit, Found, Helm, Kind, Profile, Raw, Role, Tune, Turn};
 use std::collections::BTreeSet;
 
 const TAKES: f32 = 5.0;
@@ -24,9 +24,16 @@ impl Part {
     fn place(&self, role: Role) -> Option<usize> {
         places(&self.found).iter().find(|p| p.0 == role).map(|p| p.1)
     }
-    pub fn turn(&self) -> Option<f32> {
+    fn lies(&self) -> Option<Turn> {
         let plain = || self.place(Role::Steer).map(Turn::plain);
-        let t = self.profile.steer.or_else(plain)?;
+        self.profile.steer.or_else(plain)
+    }
+    pub fn helm(&self) -> Option<Helm> {
+        let (t, own) = (self.lies()?, &self.tune);
+        Some(Helm { axis: t.axis, left: t.left, right: t.right, range: own.range, invert: own.invert })
+    }
+    pub fn turn(&self) -> Option<f32> {
+        let t = self.lies()?;
         Some(t.value(&self.raw) * if self.tune.invert { -1.0 } else { 1.0 })
     }
     fn fit(&self, role: Role) -> Option<Fit> {

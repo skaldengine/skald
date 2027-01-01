@@ -20,6 +20,20 @@ pub struct Stats {
     pub render: [u32; 2],
     pub output: [u32; 2],
 }
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Pulls {
+    Unknown,
+    Normal,
+    Reversed,
+}
+impl Pulls {
+    pub fn of(flip: Option<bool>) -> Self {
+        flip.map_or(Self::Unknown, |f| if f { Self::Reversed } else { Self::Normal })
+    }
+    pub fn name(self) -> &'static str {
+        ["unknown", "normal", "reversed"][self as usize]
+    }
+}
 #[derive(Clone, Debug, Default)]
 pub struct Desk {
     pub settings: Settings,
@@ -36,6 +50,8 @@ pub struct Desk {
     pub wheel: String,
     pub learn: Option<Goal>,
     pub learned: Option<Goal>,
+    pub missed: bool,
+    pub pulls: Option<Pulls>,
     pub listen: Option<Device>,
     pub heard: Option<String>,
     pub fewer: [f32; 2],
@@ -56,7 +72,7 @@ impl Desk {
         (self.stats, self.detect, self.fewer, self.crowd) = (old.stats, old.detect, old.fewer, old.crowd);
         self.flows = old.flows;
         (self.player, self.apart, self.pads) = (old.player, old.apart, old.pads.clone());
-        self.wheel = old.wheel.clone();
+        (self.wheel, self.pulls) = (old.wheel.clone(), old.pulls);
     }
     pub fn fresh(&self) -> bool {
         self.player && !self.settings.saved.welcomed
