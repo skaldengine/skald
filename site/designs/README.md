@@ -1,30 +1,52 @@
-# Draft of the landing page
+# Drafts of the landing page
 
-Second round. The first three drafts (cinema, the line, the wall) are in the history, commit 757d4268f. The draft is not part of the website: `scripts/site.py` does not build it.
+Third round: two directions, each only down to the editor. The draft of the second round is in `2/`, the first three are in the history, commit 757d4268f. None of them is part of the website: `scripts/site.py` does not build them.
 
 ```sh
 python scripts/site.py && python scripts/site_designs.py
 ```
 
-This writes `site/dist/designs/2/` and one page of the documentation in the same look, `site/dist/docs/draft-2.html`.
-The films are not in the repository: unpack `site-films.zip` of the release `v0.0.1` into `docs/media/films`.
+This writes `site/dist/designs/d/`, `e/` and `2/`.
 
-## What it takes from other tools
+## What they take from others
 
-| Page | What | Why |
+Only structure, sizes, spacing and motion. No text, picture, colour or brand.
+
+| Draft | Model | What |
 |---|---|---|
-| SQLite | One sentence that says what it is. Version and date beside the download. Blue, underlined links | You know in ten seconds whether it is for you and whether it is alive |
-| LÖVE | A list of the real files, by system. Two columns of text where there is only text. Links in the footer by topic | Who needs the other file finds it without a second page |
-| Godot, Krita | News with a date. The name of the game or the painter below its picture | A picture with a name is a fact, one without is decoration |
-| Blockbench | The whole window of the program, large | Nothing explains an editor better |
-| Aseprite | Titles of 24 to 28 pixels, text of 16, many small pictures with a name | More to see on one screen, and nothing has to shout |
+| `d`, dark | Linear | Headings on the left in two greys, where the second one is the sentence. The window of the program is cut by the edge of the screen. Hairlines instead of boxes |
+| | Framer | The window as wide as the page. Choosing a part changes the picture beside it |
+| `e`, light | Dia | The navigation is a bar that floats and gets its ground when you scroll. Large calm areas, heading of normal weight |
+| | Unreal Engine | One large film with round corners, the name of what runs beside it, a button to stop it in the picture |
 
-Not taken: rows of icons with a sentence each (Defold), darkened pictures with text on them (Godot, Blockbench).
-Bevy gave nothing that the others do not have, and Blender showed only its check for robots.
+## What looked like a template or like 2011, and what changed
 
-## Before it goes online
+First look beside the models:
 
-- Versions, dates and sizes in `2/index.html` are written by hand. A release has to change them, as `newest_setup()` does for the Hub.
-- The page of today still has the example with the weather. It goes when this draft takes its place.
+- `d`: the editor was a small picture in a column. It now runs off the right edge, and a part of it can be enlarged.
+- `e`: a heavy shadow below the editor, the logo not in line with the heading, captions of two lines.
+- Both, phone: the editor was too small to read. It is now cut instead of shrunk.
 
-The pictures of Klamm, Winterwacht and Weltenflug come from the repositories of these games, those of the starter games from `docs/media/kinds`.
+Second look:
+
+- Both had the same head for every section, a large word on the left and two lines on the right. `d` now says it in one sentence, `e` puts the sentence below.
+- `e`: letters too close, captions too small beside the headings, head of the editor not aligned.
+- Both, 1440 by 900: the names of the kinds of games were below the edge of the screen, so nobody saw that there is a choice. In `d` the film fits the window, in `e` the names are above it.
+- The change between two films went through grey. The new one now covers the old one.
+
+## Films and pictures
+
+The films are not in the repository. `river`, `castle`, `shoot-wide`, `flat-wide` and `town-wide` are new and not yet in `site-films.zip` of the release `v0.0.1`. The others are.
+
+Missing:
+
+- A recording of the editor. `d` shows a still at the top, and an old one: panels have other names today. Needed are 10 to 15 seconds of the editor of today with Klamm open, 2560 by 1440, without sound: select something, press Play, walk, stop.
+- A film of Winterwacht without titles in the picture.
+- The race in more than 1134 by 638, the fight in more than 1600 by 610.
+
+## Before one of them goes online
+
+- The version is written by hand. A release has to change it, as `newest_setup()` does for the Hub.
+- The rest of the page: starter games, download table, licence, and the sentence that agents write most of the code.
+
+The fonts are Hanken Grotesk and Host Grotesk, both under the SIL Open Font License, which lies beside them.

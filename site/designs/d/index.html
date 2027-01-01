@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skald, a free game engine for 3D and 2D</title>
+<meta name="description" content="Skald is a free game engine for 3D and 2D games with an editor. A game is a folder of text files.">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c0c0d">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
+<script src="page.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div>
+    <a class="word" href="./" aria-label="Skald, start page">{{logo}}</a>
+    <nav aria-label="Main"><a href="#games">Games</a><a href="#editor">Editor</a><a href="docs/getting-started.html">Documentation</a><a href="https://skaldengine.github.io/play/">Play in the browser</a><a href="{{repo}}">GitHub</a></nav>
+    <a class="button small" href="{{download}}">Download</a>
+    <details class="menu"><summary aria-label="Menu"></summary><nav aria-label="Menu"><a href="#games">Games</a><a href="#editor">Editor</a><a href="docs/getting-started.html">Documentation</a><a href="https://skaldengine.github.io/play/">Play in the browser</a><a href="{{repo}}">GitHub</a></nav></details>
+  </div>
+</header>
+<main id="main">
+  <section class="hero">
+    <h1>A free game engine for 3D and 2D. <span>Every game is a folder of text files.</span></h1>
+    <div class="go">
+      <a class="button" href="{{download}}">Download for Windows</a>
+      <a class="button quiet" href="docs/getting-started.html">Get started</a>
+      <p>Version 0.3.23, an early alpha</p>
+    </div>
+    <figure class="window">{{picture editor-klamm page "The Skald editor with the gorge of Klamm: objects on the left, the running scene in the middle, light and sky on the right, materials below" eager}}</figure>
+  </section>
+
+  <section id="games" aria-labelledby="t-games">
+    <div class="head">
+      <h2 id="t-games">Games. <span>Begin with one of 23 small starter games, or with an empty scene.</span></h2>
+      <p><a href="docs/kinds-of-games.html">See all starter games</a></p>
+    </div>
+    <div class="player" data-group>
+      <div class="screen">
+        <div role="tabpanel" id="k-river" aria-label="Adventure">{{film river page "A flight up a turquoise river between mossy cliffs, towards two waterfalls and a stone figure"}}</div>
+        <div role="tabpanel" id="k-fight" aria-label="Boss fights">{{film fight page "A fight in a temple hall. A golden giant appears beside the hero and strikes at a masked shaman with antlers"}}</div>
+        <div role="tabpanel" id="k-race" aria-label="Racing">{{film race page "A blue and a red sports car side by side before a bend"}}</div>
+        <div role="tabpanel" id="k-shoot-wide" aria-label="Shooters">{{film shoot-wide page "Two teams fight in an old factory hall"}}</div>
+        <div role="tabpanel" id="k-flat-wide" aria-label="2D">{{film flat-wide page "A small spirit rides a floating stone through a teal forest, then a hero walks through a garden in pixels"}}</div>
+        <div role="tabpanel" id="k-town-wide" aria-label="Towns">{{film town-wide page "A town of red roofs in the evening, seen from above. Smoke rises and lights go on"}}</div>
+      </div>
+      <div class="bar">
+      <ul role="tablist" aria-label="Kind of game">
+        <li><button type="button" role="tab" aria-controls="k-river">Adventure</button><p>The river in Klamm, a small action game you can take apart. <a href="https://github.com/skaldengine/klamm">Klamm on GitHub</a></p></li>
+        <li><button type="button" role="tab" aria-controls="k-fight">Boss fights</button><p>Moves, parries and a boss in two forms, all in text files. <a href="docs/bosses.html">Boss fights</a></p></li>
+        <li><button type="button" role="tab" aria-controls="k-race">Racing</button><p>Cars, tracks and drivers come as packages. <a href="docs/racing.html">Racing</a></p></li>
+        <li><button type="button" role="tab" aria-controls="k-shoot-wide">Shooters</button><p>Weapons, teams and matches, with bots or over a network. <a href="docs/matches.html">Matches</a></p></li>
+        <li><button type="button" role="tab" aria-controls="k-flat-wide">2D</button><p>Painted or in pixels, with light, bodies and tiles. <a href="docs/2d.html">2D</a></p></li>
+        <li><button type="button" role="tab" aria-controls="k-town-wide">Towns</button><p>Thousands of people who live and work by themselves. <a href="docs/simulation.html">Simulation</a></p></li>
+      </ul>
+      <button type="button" class="pause" data-pause hidden></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="editor" aria-labelledby="t-editor">
+    <div class="areas" data-group>
+      <div class="side">
+        <h2 id="t-editor">Editor</h2>
+        <p>What you see in the middle is the running game. Everything you change goes into text files you can also edit by hand. <a href="docs/editor.html">About the editor</a></p>
+        <ul role="tablist" aria-label="Part of the editor" aria-orientation="vertical">
+          <li><button type="button" role="tab" aria-controls="lens" data-look="50 50 1">Overview</button><p>A yard with a hut, a well and a cart. The cart is selected.</p></li>
+          <li><button type="button" role="tab" aria-controls="lens" data-look="27 27 1.85">Hierarchy</button><p>Barrel, crate and lantern belong to the cart and move with it.</p></li>
+          <li><button type="button" role="tab" aria-controls="lens" data-look="48 36 1.6">Scene</button><p>Move, turn and scale things with the handles, or type exact values.</p></li>
+          <li><button type="button" role="tab" aria-controls="lens" data-look="73 48 1.85">Inspector</button><p>The cart weighs 240 kg and is a box for the physics.</p></li>
+          <li><button type="button" role="tab" aria-controls="lens" data-look="44 73 1.85">Files</button><p>Everything the game is made of. Drag a barrel into the scene.</p></li>
+        </ul>
+      </div>
+      <figure class="window" id="lens" role="tabpanel" aria-label="The editor"><div data-lens>{{picture editor-objects page "A yard with a cart in the editor. The hierarchy is on the left, the inspector with the values of the cart on the right, the files below"}}</div></figure>
+    </div>
+  </section>
+</main>
+</body>
+</html>

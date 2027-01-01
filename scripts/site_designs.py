@@ -11,7 +11,7 @@ spec.loader.exec_module(web)
 ROOT, REPO, fill = web.ROOT, web.REPO, web.fill
 
 site_home.SIZES |= {
-    "page": "(min-width: 70rem) 67.5rem, 96vw",
+    "page": "(min-width: 90rem) 86rem, 96vw",
     "most": "(min-width: 70rem) 45rem, 96vw",
     "two": "(min-width: 70rem) 33rem, (min-width: 40rem) 48vw, 96vw",
     "third": "(min-width: 40rem) 21rem, 50vw",
@@ -44,9 +44,10 @@ def main():
             (out / file).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(media / file.removeprefix("media/"), out / file)
         page = re.sub(r'(?<=["\s])(media/(?:site|films)/|docs/[\w-]+\.html)', r"../../\1", page)
-        page = page.replace("docs/getting-started.html", f"docs/draft-{folder.name}.html")
+        if (folder / "docs.html").exists():
+            page = page.replace("docs/getting-started.html", f"docs/draft-{folder.name}.html")
+            guide(folder, out, values)
         (to / "index.html").write_text(page, "utf8")
-        guide(folder, out, values)
     return web.check(out)
 
 
