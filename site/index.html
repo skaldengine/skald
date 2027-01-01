@@ -38,7 +38,7 @@
   <div class="lead">
     <p>Work in the editor, in text files or with a coding agent. When you save, the running game changes.</p>
     <p class="go"><a class="main" href="{{download}}">Download the Skald Hub for Windows</a><a class="other" href="docs/getting-started.html">Get started</a></p>
-    <p class="note">Skald 0.3.23 is an early alpha. 3D needs a <a href="#needs">graphics card with ray tracing</a>.</p>
+    <p class="note">Skald 0.3.23 is an early alpha. <a href="#needs">What you need</a></p>
   </div>
   <figure>
     {{film hero wide "A flight up a turquoise river between mossy cliffs, towards two waterfalls and a stone figure" eager}}
@@ -77,7 +77,7 @@
 <section class="play" id="play" aria-labelledby="t-play">
   <div class="head">
     <h2 id="t-play">Play one in your browser</h2>
-    <p>Three small 2D games run on a web page, without a download. They need a browser with WebGPU, such as a current Chrome or Edge.</p>
+    <p>Three small 2D games run on a web page, without a download. They need a browser with WebGPU, such as a current Chrome or Edge. This is a trial: 3D games do not run in a browser yet.</p>
   </div>
   <div class="grid">
     <figure><a href="https://skaldengine.github.io/play/meadow/">{{picture play-meadow half "A hooded hero on a sandy path through a pixel forest, with five hearts in the corner"}}</a><figcaption><a href="https://skaldengine.github.io/play/meadow/">Meadow</a> <span>Bring three crystals to the stone circle. 5 MB</span></figcaption></figure>
@@ -85,7 +85,6 @@
   </div>
   <p class="note">The third is <a href="https://skaldengine.github.io/play/lamps/">Lamps</a>: keep five lamps burning at once before the night is over. 5 MB</p>
   <p class="go"><a class="main" href="https://skaldengine.github.io/play/">All browser games</a><a class="other" href="docs/browser.html">Put your own on a page</a></p>
-  <p class="note">A trial, for 2D games only. A phone shows a stick and buttons on the screen, but no real phone has tried it yet.</p>
 </section>
 
 <section class="change" id="change" aria-labelledby="t-change">
@@ -109,6 +108,7 @@ world.weather.snow_depth = 0.22
   <div class="words">
     <h2 id="t-agents">For you and for your agent</h2>
     <p>A coding agent can look at the game, play it, compare before and after, and go back when an idea was bad. It uses the same commands and the same files as you, in the terminal or over MCP. <a href="docs/agents.html">Set up your agent</a></p>
+    <p>Skald is made this way too: most of its code is written by coding agents, mainly Claude. A person decides what gets built, looks at the results and plays the games.</p>
 {{code console
 $ skald look --at boss --side front
 $ skald press attack --frames 6
@@ -120,49 +120,71 @@ $ skald test
   <figure>{{picture editor-review-part half "The panel Review beside the scene: Claude changed a lamp and a market stall, Codex moved a cart, each change has the old and the new value and buttons to accept or reject it"}}<figcaption>Two agents changed three things in this scene. You accept or reject each of them, or let them ask first. <a href="docs/editor.html#working-beside-others">Working beside others</a></figcaption></figure>
 </section>
 
-<section id="needs" aria-labelledby="t-needs">
+<section class="box" id="box" aria-labelledby="t-box">
   <div class="head">
-    <h2 id="t-needs">What it runs on</h2>
-    <p>We test Skald on one computer: an Intel Arc A750 with an <span class="whole">i5-12600K</span> and Windows 11. The editor and 2D games have also run on a laptop with Intel UHD Graphics. Reports from other computers <a href="docs/graphics-cards.html#a-report-from-somebody-elses-computer">help a lot</a>.</p>
+    <h2 id="t-box">What is in it</h2>
+    <p>All of this comes in one program. Every part has a guide with examples.</p>
   </div>
   <figure>{{picture village wide "A snowy village with log cabins, red banners and strings of lanterns below a mountain forest"}}<figcaption>The village of Weltenflug, an example game</figcaption></figure>
-  <div class="facts">
-    <h3>What you need</h3>
+  <ul>
+    <li><a href="docs/lights.html">Ray traced light</a> <span>Every lamp casts traced shadows and shows in reflections.</span></li>
+    <li><a href="docs/weather.html">Sky and weather</a> <span>One number for the time of day. Clouds, rain, snow and lightning.</span></li>
+    <li><a href="docs/land.html">Landscapes</a> <span>Mountains, rivers and roads from one text file, up to 16&nbsp;×&nbsp;16&nbsp;km.</span></li>
+    <li><a href="docs/physics.html">Physics</a> <span>Things fall, walls break where they are hit, cloth hangs in the wind.</span></li>
+    <li><a href="docs/animation.html">Animation</a> <span>Walking, landing and looking around need no clips.</span></li>
+    <li><a href="docs/ai.html">Characters that see and hear</a> <span>They find their way, notice things and decide what to do.</span></li>
+    <li><a href="docs/dialogue.html">Dialogue and quests</a> <span>Talks with answers to choose from, and a story that remembers.</span></li>
+    <li><a href="docs/cutscenes.html">Cutscenes</a> <span>A list of shots, with figures, lamps and sound beside it.</span></li>
+    <li><a href="docs/networking.html">Multiplayer</a> <span>One file says what is shared, the engine sends it.</span></li>
+    <li><a href="docs/sound.html">Sound in 3D</a> <span>Echoes and obstacles come from the shape of the place.</span></li>
+    <li><a href="docs/2d.html">2D with light and shadow</a> <span>Pictures, tiles and bodies, with the same scripts and menus as in 3D.</span></li>
+    <li><a href="docs/testing.html">Bots that test your game</a> <span>They play it with <code>skald test</code> and tell you what broke.</span></li>
+  </ul>
+</section>
+
+<section class="worth" id="worth" aria-labelledby="t-worth">
+  <div class="head">
+    <h2 id="t-worth">When is Skald worth a look?</h2>
+    <p>It is an early alpha: good for trying things out and for small projects. If you know another engine, these pages compare: <a href="docs/from-unity.html">Unity</a>, <a href="docs/from-unreal.html">Unreal</a>, <a href="docs/from-godot.html">Godot</a></p>
+  </div>
+  <div class="pair">
     <div>
-      <dl>
-        <dt>3D</dt><dd>A graphics card with mesh shaders and ray tracing: RTX 20, RX 6000, Arc A or newer. NVIDIA and AMD are untested. Older cards draw it in a simpler way that nobody has reported from a real one yet.</dd>
-        <dt>2D</dt><dd>A graphics card with Vulkan 1.3, no ray tracing. The chip in a laptop can be enough: 2D games ran on one with Intel UHD Graphics.</dd>
-        <dt>System</dt><dd>Windows. There is a <a href="docs/getting-started.html#on-linux">package for Linux</a> too, but nobody has run it there with a real graphics card.</dd>
-      </dl>
-      <p class="note"><a href="docs/limitations.html">Known limitations</a></p>
+      <h3>Yes, if you want to</h3>
+      <ul>
+        <li>see every change in the running game at once</li>
+        <li>keep your whole game as readable text in Git</li>
+        <li>work with a coding agent that can look at the game and test it</li>
+      </ul>
+    </div>
+    <div>
+      <h3>No, if you</h3>
+      <ul>
+        <li>have to finish a game soon, because formats still change</li>
+        <li>need a Mac, a console or an app for phones</li>
+        <li>want a big community and an asset store</li>
+      </ul>
     </div>
   </div>
 </section>
 
-<section class="box" id="box" aria-labelledby="t-box">
-  <h2 id="t-box">What is in it</h2>
-  <ul>
-    <li><a href="docs/lights.html">Ray traced light</a></li>
-    <li><a href="docs/weather.html">Sky and weather</a></li>
-    <li><a href="docs/land.html">Landscapes</a></li>
-    <li><a href="docs/physics.html">Physics</a></li>
-    <li><a href="docs/animation.html">Animation</a></li>
-    <li><a href="docs/ai.html">Characters that see and hear</a></li>
-    <li><a href="docs/dialogue.html">Dialogue and quests</a></li>
-    <li><a href="docs/cutscenes.html">Cutscenes</a></li>
-    <li><a href="docs/networking.html">Multiplayer</a></li>
-    <li><a href="docs/sound.html">Sound in 3D</a></li>
-    <li><a href="docs/2d.html">2D with light and shadow</a></li>
-    <li><a href="docs/testing.html">Bots that test your game</a></li>
-  </ul>
+<section class="facts" id="needs" aria-labelledby="t-needs">
+  <h2 id="t-needs">What you need</h2>
+  <div>
+    <dl>
+      <dt>3D</dt><dd>A graphics card with mesh shaders and ray tracing: RTX&nbsp;20, RX&nbsp;6000, Arc&nbsp;A or newer. Skald is developed on an Arc&nbsp;A750, <a href="https://github.com/skaldengine/skald/issues/35">tell us how it runs on yours</a>.</dd>
+      <dt>2D</dt><dd>A graphics card with Vulkan 1.3, no ray tracing. 2D games have run on a laptop with Intel UHD Graphics.</dd>
+      <dt>System</dt><dd>Windows. There is also an early <a href="docs/getting-started.html#on-linux">package for Linux</a>.</dd>
+    </dl>
+    <p class="note"><a href="docs/limitations.html">Known limitations</a></p>
+  </div>
 </section>
 
 <section class="end" id="download" aria-labelledby="t-end">
   <h2 id="t-end">Free, also when your game sells</h2>
   <div>
-    <p>No fee, no account, no share of your income. Skald is open source under the Apache License 2.0. It is still early: good for trying things out and small projects, and formats can change with every version.</p>
+    <p>No fee, no account, no share of your income. Skald is open source under the Apache License 2.0.</p>
     <p class="go"><a class="main" href="{{download}}">Download the Skald Hub for Windows</a><a class="other" href="docs/getting-started.html">Get started</a></p>
-    <p class="note">The Hub installs Skald and gets you newer versions when you want them. On the page that opens, take the file that ends in <code>setup.exe</code>. There is also <a href="{{repo}}/releases/latest">the engine alone as a ZIP</a>.</p>
+    <p class="note">The Hub installs Skald and gets you newer versions when you want them. It is not signed yet, so Windows may ask before it starts: choose <em>More info</em>, then <em>Run anyway</em>. There is also <a href="https://github.com/skaldengine/hub/releases/latest">the Hub for Linux</a> and <a href="{{repo}}/releases/latest">the engine alone</a>.</p>
   </div>
 </section>
 </main>

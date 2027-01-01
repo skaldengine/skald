@@ -7,12 +7,12 @@ import argparse, html, json, re, shutil, sys
 from pathlib import Path
 
 from site_home import landing
+from site_hub import newest_setup
 from site_markdown import esc, markdown, picture_size
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/skaldengine/skald"
 URL = "https://skaldengine.github.io/skald/"
-DOWNLOAD = "https://github.com/skaldengine/hub/releases/latest"
 DRAFTS = {"editor-commands"}
 NAV = [
     ("Begin", [
@@ -143,7 +143,7 @@ def build(out, media):
     (out / "docs/index.html").write_text(first, "utf8")
 
     page = landing((site / "index.html").read_text("utf8"), media)
-    page = fill(page, logo=logo, download=DOWNLOAD, license=license, repo=REPO, url=URL)
+    page = fill(page, logo=logo, download=newest_setup(), license=license, repo=REPO, url=URL)
     (out / "index.html").write_text(page, "utf8")
     for file in sorted(set(re.findall(r"media/[\w./-]+", page))):
         (out / file).parent.mkdir(parents=True, exist_ok=True)
