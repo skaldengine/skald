@@ -118,7 +118,8 @@ fn a_block_that_becomes_free_moves_nothing() {
             let after = laid(&with(&b.name, free), size);
             assert_eq!(before.blocks.len(), after.blocks.len());
             for (old, new) in before.blocks.iter().zip(&after.blocks) {
-                let far = old.rect.unwrap().iter().zip(new.rect.unwrap()).map(|(a, b)| (a - b).abs());
+                let (was, is) = (old.rect.unwrap(), new.rect.unwrap());
+                let far = was.iter().zip(is).map(|(a, b)| (a - b).abs());
                 let far = far.fold(0.0, f64::max);
                 assert!(far < 0.3, "{} free, {} moves: {:?} {:?} {size:?}", b.name, old.id, old.rect, new.rect);
             }
