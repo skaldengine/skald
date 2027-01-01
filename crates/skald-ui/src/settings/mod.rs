@@ -106,7 +106,7 @@ impl Settings {
         let at = self.level();
         self.scene.get(at, &o.key).or_else(|| o.presets.get(at)).unwrap_or(&o.default).clone()
     }
-    pub fn default(&self, key: &str) -> Val {
+    pub fn default_value(&self, key: &str) -> Val {
         self.catalog.get(key).map(|o| self.default_of(o)).unwrap_or_default()
     }
     fn custom(&self) -> bool {
@@ -114,14 +114,14 @@ impl Settings {
         self.catalog.list.iter().any(|o| !o.presets.is_empty() && own(o))
     }
     fn differs(&self, key: &str) -> bool {
-        self.saved.named.get(key).is_some_and(|v| *v != self.default(key))
+        self.saved.named.get(key).is_some_and(|v| *v != self.default_value(key))
     }
     pub fn get(&self, key: &str) -> Val {
         if key == PRESET {
             return if self.custom() { "custom" } else { self.base() }.into();
         }
         let own = self.saved.values.get(key).or_else(|| self.saved.named.get(key));
-        own.cloned().unwrap_or_else(|| self.default(key))
+        own.cloned().unwrap_or_else(|| self.default_value(key))
     }
     pub fn chosen(&self, key: &str) -> bool {
         if key == PRESET {

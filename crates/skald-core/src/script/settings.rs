@@ -117,7 +117,7 @@ fn option(lua: &Lua, d: &Desk, o: &Opt) -> R<Table> {
     let v = s.get(&o.key);
     set!(t, "key" => &o.key[..], "group" => o.section(), "kind" => o.kind());
     set!(t, "label" => o.label.get(l), "help" => o.help.get(l), "unit" => &o.unit[..]);
-    set!(t, "default" => lua_val(lua, s.default(&o.key))?, "value" => lua_val(lua, v.clone())?);
+    set!(t, "default" => lua_val(lua, s.default_value(&o.key))?, "value" => lua_val(lua, v.clone())?);
     set!(t, "chosen" => s.chosen(&o.key), "sign" => o.sign, "confirm" => o.apply == "confirm");
     set!(t, "from" => s.source(&o.key).name(), "default_from" => s.default_source(&o.key).name());
     set!(t, "gpu" => o.gpu, "memory" => o.memory);

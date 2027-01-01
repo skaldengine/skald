@@ -127,7 +127,7 @@ mod tests {
         assert_eq!(s.with_preset("low").get(WATER), "high".into());
         s.set(MIRROR, "ultra".into()).unwrap();
         is(&s, MIRROR, "ultra", Source::Player);
-        assert_eq!((s.default(MIRROR), s.default_source(MIRROR)), ("medium".into(), Source::Scene));
+        assert_eq!((s.default_value(MIRROR), s.default_source(MIRROR)), ("medium".into(), Source::Scene));
         s.reset(MIRROR);
         enter(&mut s, "");
         is(&s, MIRROR, "low", Source::Game);

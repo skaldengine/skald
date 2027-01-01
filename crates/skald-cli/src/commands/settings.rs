@@ -97,7 +97,7 @@ fn describe(d: &Desk, o: &Opt) -> Value {
     let mut v = json!({
         "key": o.key, "label": o.label.get("en"), "help": o.help.get("en"), "kind": o.kind(),
         "value": s.get(&o.key), "from": s.source(&o.key).name(),
-        "default": s.default(&o.key), "default_from": s.default_source(&o.key).name(),
+        "default": s.default_value(&o.key), "default_from": s.default_source(&o.key).name(),
     });
     if s.default_source(&o.key) == Source::Scene {
         v["scene"] = s.scene.name.as_str().into();
