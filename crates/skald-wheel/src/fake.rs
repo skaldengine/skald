@@ -1,6 +1,8 @@
 use crate::{Bus, Force, Found, RUNS, Raw};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+const STEP: f64 = 0.001;
+
 #[derive(Debug, Default)]
 struct State {
     all: Vec<(Found, Raw)>,
@@ -8,7 +10,7 @@ struct State {
     motor: Option<(String, Motor)>,
     speed: f32,
     hand: f32,
-    last: Option<(f64, f32)>,
+    last: Option<f64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -25,22 +27,25 @@ impl Default for Motor {
     }
 }
 impl State {
-    fn turn(&mut self, torque: f32, now: f64) {
-        let (last, old) = self.last.replace((now, torque)).unwrap_or((now, torque));
+    fn pass(&mut self, now: f64) {
+        let last = self.last.replace(now).unwrap_or(now);
         let Some((id, m)) = &self.motor else { return };
         let Some(d) = self.all.iter_mut().find(|d| d.0.id == *id) else { return };
-        let (half, step) = (m.range * 0.5, ((now - last).clamp(0.0, 0.05) * 0.25) as f32);
+        let (half, count) = (m.range * 0.5, ((now - last) / STEP).ceil().clamp(1.0, 5000.0));
+        let step = (now - last).max(0.0) / count;
         let mut at = (d.1.axes[0] - 0.5) * m.range;
-        for _ in 0..4 {
-            let drive = m.pull * old + self.hand - m.drag * self.speed;
+        for k in 0..count as usize {
+            let t = last + k as f64 * step;
+            let torque = self.felt.filter(|f| t - f.0 < RUNS).map_or(0.0, |f| f.1.torque);
+            let drive = m.pull * torque + self.hand - m.drag * self.speed;
             let held = drive.abs() <= m.rub;
             if self.speed == 0.0 && drive.abs() <= m.rub.max(m.stick) {
                 continue;
             }
             let way = if self.speed == 0.0 { drive } else { self.speed };
-            let next = self.speed + (drive - m.rub.copysign(way)) * step;
+            let next = self.speed + (drive - m.rub.copysign(way)) * step as f32;
             self.speed = if held && next * self.speed < 0.0 { 0.0 } else { next };
-            at += self.speed * step;
+            at += self.speed * step as f32;
             if at.abs() > half {
                 (at, self.speed) = (half.copysign(at), 0.0);
             }
@@ -76,6 +81,9 @@ impl Fake {
     pub fn motor(&self, id: &str, m: Motor) {
         self.state().motor = Some((id.into(), m));
     }
+    pub fn pass(&self, now: f64) {
+        self.state().pass(now);
+    }
     pub fn hand(&self, pull: f32) {
         self.state().hand = pull;
     }
@@ -99,8 +107,8 @@ impl Bus for Fake {
     fn push(&mut self, id: &str, force: Force, now: f64) {
         let mut s = self.state();
         if s.all.iter().any(|d| d.0.id == id && d.0.force) {
+            s.pass(now);
             s.felt = Some((now, force));
-            s.turn(force.torque, now);
         }
     }
     fn rest(&mut self) {

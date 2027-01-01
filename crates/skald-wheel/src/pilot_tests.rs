@@ -6,11 +6,34 @@ const TICK: f64 = 0.004;
 const SILENT: [Word; 0] = [];
 const WRONG: Motor = Motor { pull: -6000.0, rub: 100.0, stick: 0.0, drag: 2.0, range: 900.0 };
 
+#[derive(Clone, Copy, Debug)]
+enum Clock {
+    Even(f64),
+    Holes { every: f64, late: f64, dice: u32 },
+}
+impl Clock {
+    fn roll(dice: &mut u32) -> f64 {
+        *dice = dice.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (*dice >> 8) as f64 / (1u32 << 24) as f64
+    }
+    fn next(&mut self) -> (f64, f64) {
+        match self {
+            Self::Even(t) => (*t, 0.0),
+            Self::Holes { every, late, dice } => {
+                let (hole, slip) = (Self::roll(dice) < *every, Self::roll(dice) < *late);
+                let wait = if hole { 0.05 + 0.1 * Self::roll(dice) } else { 0.004 + 0.012 * Self::roll(dice) };
+                (wait, if slip { 0.1 * Self::roll(dice) } else { 0.0 })
+            }
+        }
+    }
+}
+
 struct Drive {
     fake: Fake,
     work: Work<Fake>,
     flip: Option<bool>,
     test: bool,
+    clock: Clock,
     now: f64,
     most: f32,
     far: f32,
@@ -33,7 +56,16 @@ impl Drive {
         let fake = Fake::default();
         fake.plug(Found::new(1, 2, "Wheel", Kind::Wheel).with(&[0, 1, 5], 10, force), Raw::default());
         fake.motor(ID, motor);
-        Self { work: Work::new(fake.clone()), fake, flip, test: false, now: 0.0, most: 0.0, far: 0.0 }
+        Self {
+            work: Work::new(fake.clone()),
+            fake,
+            flip,
+            test: false,
+            clock: Clock::Even(TICK),
+            now: 0.0,
+            most: 0.0,
+            far: 0.0,
+        }
     }
     fn put(&self, degrees: f32) {
         self.fake.axis(ID, 0, 0.5 + degrees / 900.0);
@@ -43,28 +75,37 @@ impl Drive {
     }
     fn run(&mut self, secs: f64, car: impl Fn(f64, f32) -> f32, hand: impl Fn(f64, f32, f32) -> f32) -> Vec<Word> {
         (self.most, self.far) = (0.0, 0.0);
-        for k in 0..(secs / TICK) as usize {
-            let (t, (at, speed)) = (k as f64 * TICK, self.fake.turned());
+        let begun = self.now;
+        while self.now - begun < secs - 1e-6 {
+            let (t, (at, speed)) = (self.now - begun, self.fake.turned());
             self.fake.hand(hand(t, at, speed));
             let force = Force { torque: car(t, at), ..Force::NONE };
             let helm = Helm { axis: 0, left: 0.0, right: 1.0, range: 900.0, invert: false };
             let o = Order { id: ID.into(), force, strength: 0.4, helm, flip: self.flip, test: self.test };
             self.work.read(self.now);
+            let (wait, slip) = self.clock.next();
+            self.now += slip;
+            self.fake.pass(self.now);
+            self.work.late = slip > LATE;
             self.work.press(self.now, Some((self.now, o)));
             self.most = self.most.max(self.fake.felt(self.now).torque.abs());
             self.far = self.far.max(at.abs());
-            self.now += TICK;
+            self.now += wait;
+            self.fake.pass(self.now);
         }
         self.work.words.drain(..).map(|w| w.1).collect()
     }
 }
 
 fn calibrate(motor: Motor) -> (Vec<Word>, f32, f32) {
+    calibrate_at(Clock::Even(TICK), motor)
+}
+fn calibrate_at(clock: Clock, motor: Motor) -> (Vec<Word>, f32, f32) {
     let mut d = Drive::new(None, motor, true);
     d.put(20.0);
-    d.test = true;
+    (d.test, d.clock) = (true, clock);
     let (mut most, mut far) = (0.0f32, 0.0f32);
-    for _ in 0..80 {
+    for _ in 0..1000 {
         let words = d.run(0.1, |_, _| 0.0, free);
         (most, far) = (most.max(d.most), far.max(d.far));
         if !words.is_empty() {
@@ -178,4 +219,64 @@ fn corners_drifts_and_spins_are_no_reason_to_turn_it_round() {
     let sway = |t: f64| (t * 2.0).sin() as f32;
     assert_eq!(d.run(20.0, |t, at| sway(t) + at / 300.0, hold(|t| 200.0 * sway(t))), SILENT);
     assert_eq!(d.run(20.0, |t, _| (t * 5.0).sin() as f32, free), SILENT);
+}
+fn wheels() -> impl Iterator<Item = Motor> {
+    [(4200.0, 200.0), (6000.0, 100.0), (12000.0, 60.0), (26000.0, 60.0)]
+        .into_iter()
+        .flat_map(|(pull, rub)| [Motor { pull, rub, ..WRONG }, Motor { pull: -pull, rub, ..WRONG }])
+}
+fn drives(clock: Clock) {
+    let name = format!("{clock:?}");
+    for at in [10.0, 450.0] {
+        let mut d = Drive { clock, ..Drive::new(Some(false), WRONG, true) };
+        d.put(at);
+        assert_eq!(d.run(12.0, |_, at| spring(at), free), [Word::Turned(true)], "{name} {at}");
+    }
+    let mut d = Drive { clock, ..Drive::new(Some(false), Motor::default(), true) };
+    let corner = |t: f64| 445.0 * (bend(t % 5.0 - 0.5, 0.8) - bend(t % 5.0 - 3.6, 0.8));
+    assert_eq!(d.run(20.0, |_, at| spring(at), hold(corner)), SILENT, "{name}");
+    let sway = |t: f64| (t * 2.0).sin() as f32;
+    assert_eq!(d.run(20.0, |t, at| sway(t) + at / 300.0, hold(|t| 200.0 * sway(t))), SILENT, "{name}");
+}
+#[test]
+fn a_game_that_hangs_while_calibrating_costs_no_three_seconds() {
+    let mut d = Drive::new(None, WRONG, true);
+    d.put(20.0);
+    d.test = true;
+    assert_eq!(d.run(0.5, |_, _| 0.0, free), SILENT);
+    assert!(d.work.pilot.busy());
+    d.work.pilot.let_go();
+    assert_eq!(d.run(2.4, |_, _| 0.0, free), [Word::Measured(true)]);
+}
+#[test]
+fn a_clock_of_sixteen_milliseconds_is_good_enough() {
+    for m in wheels() {
+        let (words, most, _) = calibrate_at(Clock::Even(0.016), m);
+        assert_eq!(words, [Word::Measured(m.pull < 0.0)], "{m:?}");
+        assert!(most <= 0.1 + 1e-5, "{m:?}: {most}");
+    }
+    let stiff = Motor { pull: -4200.0, rub: 700.0, ..WRONG };
+    assert_eq!(calibrate_at(Clock::Even(0.016), stiff).0, [Word::Measured(true)]);
+    drives(Clock::Even(0.016));
+}
+#[test]
+fn a_thread_that_hangs_now_and_then_measures_the_same() {
+    for dice in 0..12 {
+        let clock = Clock::Holes { every: 0.01, late: 0.01, dice };
+        for m in wheels() {
+            assert_eq!(calibrate_at(clock, m).0, [Word::Measured(m.pull < 0.0)], "{dice} {m:?}");
+        }
+        drives(clock);
+    }
+}
+#[test]
+fn not_even_a_thread_that_hangs_all_the_time_finds_the_wrong_way() {
+    for dice in 0..60 {
+        let clock = Clock::Holes { every: 0.15, late: 0.1, dice };
+        for m in wheels() {
+            let (words, most, _) = calibrate_at(clock, m);
+            assert!([Word::Measured(m.pull < 0.0), Word::Unsure].contains(&words[0]), "{dice} {m:?}: {words:?}");
+            assert!(most <= STRONG + 1e-5);
+        }
+    }
 }

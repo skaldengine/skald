@@ -73,11 +73,14 @@ fn the_thread_reads_and_lets_go_at_the_end() {
     let bus = f.clone();
     let w = Wheels::start(move || Some(bus)).unwrap();
     let begun = Instant::now();
-    while w.devices().is_empty() && begun.elapsed() < Duration::from_secs(5) {
+    while w.devices().is_empty() && begun.elapsed() < Duration::from_secs(30) {
         thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(w.devices().len(), 1);
     w.ask(order());
     drop(w);
+    while f.felt(0.0) != Force::NONE && begun.elapsed() < Duration::from_secs(60) {
+        thread::sleep(Duration::from_millis(5));
+    }
     assert_eq!(f.felt(0.0), Force::NONE);
 }

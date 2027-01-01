@@ -1,11 +1,12 @@
 use crate::pilot::Pilot;
-use crate::{Force, Found, Order, Raw, Word};
+use crate::{Fake, Force, Found, Order, Raw, Word};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 const LOOKS: f64 = 3.0;
+const LATE: f64 = 0.01;
 
 pub trait Bus {
     fn look(&mut self) -> Vec<Found>;
@@ -32,11 +33,12 @@ struct Work<B> {
     pilot: Pilot,
     words: Vec<(String, Word)>,
     busy: Option<String>,
+    late: bool,
 }
 impl<B: Bus> Work<B> {
     fn new(bus: B) -> Self {
         let (pilot, words, live) = Default::default();
-        Self { bus, found: vec![], looked: None, live, pilot, words, busy: None }
+        Self { bus, found: vec![], looked: None, live, pilot, words, busy: None, late: false }
     }
     fn still(&mut self) {
         self.pilot.let_go();
@@ -45,7 +47,7 @@ impl<B: Bus> Work<B> {
         }
     }
     fn read(&mut self, now: f64) -> Vec<(Found, Raw)> {
-        if self.looked.is_none_or(|t| now - t >= LOOKS) {
+        if self.looked.is_none_or(|t| now - t >= LOOKS) && !self.pilot.busy() {
             (self.found, self.looked) = (self.bus.look(), Some(now));
         }
         let bus = &mut self.bus;
@@ -59,7 +61,7 @@ impl<B: Bus> Work<B> {
         if self.busy.as_ref().is_some_and(|b| *b != o.id) {
             self.still();
         }
-        let (force, word) = self.pilot.force(now, at, &o, &self.live[k].1);
+        let (force, word) = self.pilot.force(now, at, &o, &self.live[k].1, self.late);
         self.words.extend(word.map(|w| (o.id.clone(), w)));
         if force == Force::NONE && now - at > 0.1 || o.strength <= 0.0 {
             return self.still();
@@ -69,13 +71,41 @@ impl<B: Bus> Work<B> {
     }
 }
 
+struct Hand {
+    work: Work<Fake>,
+    fake: Fake,
+    now: f64,
+}
 pub struct Wheels {
     shared: Arc<Mutex<Shared>>,
     begun: Instant,
     thread: Option<JoinHandle<()>>,
+    hand: Option<Mutex<Hand>>,
 }
-fn open(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
+fn open<T>(shared: &Mutex<T>) -> MutexGuard<'_, T> {
     shared.lock().unwrap_or_else(PoisonError::into_inner)
+}
+fn round<B: Bus>(w: &mut Work<B>, shared: &Mutex<Shared>, clock: impl Fn() -> f64) -> Option<bool> {
+    let now = clock();
+    let devices = w.read(now);
+    let idle = devices.is_empty();
+    let (ask, stop) = {
+        let mut s = open(shared);
+        for (f, r) in &devices {
+            *s.taps.entry(f.id.clone()).or_default() |= r.buttons;
+        }
+        s.devices = devices;
+        s.words.append(&mut w.words);
+        (s.ask.clone(), s.stop)
+    };
+    if stop {
+        w.still();
+        return None;
+    }
+    let after = clock();
+    w.late = after - now > LATE;
+    w.press(after, ask);
+    Some(idle)
 }
 impl Wheels {
     pub fn start<B: Bus + 'static>(bus: impl FnOnce() -> Option<B> + Send + 'static) -> Option<Self> {
@@ -84,28 +114,24 @@ impl Wheels {
         let run = move || {
             let Some(bus) = bus() else { return };
             let mut w = Work::new(bus);
-            loop {
-                let now = begun.elapsed().as_secs_f64();
-                let devices = w.read(now);
-                let idle = devices.is_empty();
-                let (ask, stop) = {
-                    let mut s = open(&mine);
-                    for (f, r) in &devices {
-                        *s.taps.entry(f.id.clone()).or_default() |= r.buttons;
-                    }
-                    s.devices = devices;
-                    s.words.append(&mut w.words);
-                    (s.ask.clone(), s.stop)
-                };
-                if stop {
-                    return w.still();
-                }
-                w.press(begun.elapsed().as_secs_f64(), ask);
+            while let Some(idle) = round(&mut w, &mine, || begun.elapsed().as_secs_f64()) {
                 thread::sleep(Duration::from_millis(if idle { 50 } else { 4 }));
             }
         };
         let thread = thread::Builder::new().name("wheels".into()).spawn(run).ok()?;
-        Some(Self { shared, begun, thread: Some(thread) })
+        Some(Self { shared, begun, thread: Some(thread), hand: None })
+    }
+    pub fn by_hand(fake: Fake) -> Self {
+        let hand = Hand { work: Work::new(fake.clone()), fake, now: 0.0 };
+        Self { shared: Default::default(), begun: Instant::now(), thread: None, hand: Some(Mutex::new(hand)) }
+    }
+    pub fn wait(&self, secs: f64) {
+        let Some(hand) = &self.hand else { return };
+        let h = &mut *open(hand);
+        h.now += secs;
+        let now = h.now;
+        h.fake.pass(now);
+        round(&mut h.work, &self.shared, || now);
     }
     #[cfg(all(windows, feature = "device"))]
     pub fn open() -> Option<Self> {
@@ -116,10 +142,13 @@ impl Wheels {
         None
     }
     pub fn now(&self) -> f64 {
-        self.begun.elapsed().as_secs_f64()
+        self.told().unwrap_or_else(|| self.begun.elapsed().as_secs_f64())
+    }
+    pub fn told(&self) -> Option<f64> {
+        self.hand.as_ref().map(|h| open(h).now)
     }
     pub fn alive(&self) -> bool {
-        self.thread.as_ref().is_some_and(|t| !t.is_finished())
+        self.hand.is_some() || self.thread.as_ref().is_some_and(|t| !t.is_finished())
     }
     pub fn devices(&self) -> Vec<(Found, Raw)> {
         if !self.alive() {

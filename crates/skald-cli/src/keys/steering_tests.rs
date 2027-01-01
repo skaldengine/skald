@@ -7,11 +7,8 @@ use skald_core::{
     },
     settings::{Desk, Pulls, Settings},
 };
-use std::{
-    thread::sleep,
-    time::{Duration, Instant},
-};
 
+const TICK: f64 = 0.004;
 const ID: &str = "046d_c24f";
 const GAME: &str = "[[action]]
 name = 'throttle'
@@ -24,7 +21,6 @@ struct Seat {
     fake: Fake,
     keys: Keys,
     desk: Desk,
-    begun: Instant,
 }
 impl Seat {
     fn new() -> Self {
@@ -32,35 +28,37 @@ impl Seat {
     }
     fn with(force: bool) -> Self {
         let fake = Fake::default();
-        let bus = fake.clone();
         let mut raw = Raw::default();
         [1, 5, 6].into_iter().for_each(|k| raw.axes[k] = 1.0);
         fake.plug(Found::new(0x046d, 0xc24f, "Test wheel", Kind::Wheel).with(&[0, 1, 5, 6], 24, force), raw);
-        let keys = Keys { steering: Wheel::with(Wheels::start(move || Some(bus))), ..Default::default() };
+        let keys = Keys { steering: Wheel::with(Some(Wheels::by_hand(fake.clone()))), ..Default::default() };
         let settings = Settings { actions: Actions::with(GAME).unwrap().into(), ..Settings::builtin() };
         let desk = Desk { settings, ..Default::default() };
-        Self { fake, keys, desk, begun: Instant::now() }
+        Self { fake, keys, desk }
+    }
+    fn clock(&self) -> f64 {
+        self.keys.steering.clock()
     }
     fn frame(&mut self) -> Input {
+        (0..4).for_each(|_| self.keys.steering.wait(TICK));
         self.keys.serve(&mut self.desk);
         let settings = self.desk.settings.clone();
         self.keys.take(0.016, &settings, false)
     }
     fn until(&mut self, what: &str, good: impl Fn(&Input, &Self) -> bool) -> Input {
-        let begun = Instant::now();
+        let begun = self.clock();
         loop {
             let i = self.frame();
             if good(&i, self) {
                 return i;
             }
-            assert!(begun.elapsed() < Duration::from_secs(20), "{what}: {i:?}");
-            sleep(Duration::from_millis(3));
+            assert!(self.clock() - begun < 20.0, "{what}: {i:?}");
         }
     }
     fn calm(&mut self) {
         self.until("the wheel is there", |_, s| !s.desk.wheel.is_empty());
-        let begun = Instant::now();
-        self.until("the first half second is over", |_, _| begun.elapsed() > Duration::from_millis(700));
+        let begun = self.clock();
+        self.until("the first half second is over", |_, s| s.clock() - begun > 0.7);
     }
     fn felt(&self) -> Force {
         self.fake.felt(self.keys.steering.clock())
@@ -95,22 +93,21 @@ fn a_force_arrives_and_stops_in_a_menu_and_without_focus() {
     s.calm();
     s.fake.axis(ID, 0, 0.6);
     let pull = |s: &mut Seat| {
-        let begun = Instant::now();
+        let begun = s.clock();
         loop {
             s.desk.force[0] = Some(Force { torque: 1.0, ..Force::NONE });
             s.frame();
             if s.felt().torque > 0.2 {
                 return;
             }
-            assert!(begun.elapsed() < Duration::from_secs(20), "no force");
-            sleep(Duration::from_millis(3));
+            assert!(s.clock() - begun < 20.0, "no force");
         }
     };
     let silent = |s: &mut Seat| {
-        let begun = Instant::now();
+        let begun = s.clock();
         while s.felt() != Force::NONE {
-            assert!(begun.elapsed() < Duration::from_secs(20), "the force stays");
-            sleep(Duration::from_millis(3));
+            assert!(s.clock() - begun < 20.0, "the force stays");
+            s.keys.steering.wait(TICK);
         }
     };
     pull(&mut s);
@@ -123,7 +120,6 @@ fn a_force_arrives_and_stops_in_a_menu_and_without_focus() {
     pull(&mut s);
     s.keys.clear();
     silent(&mut s);
-    assert!(s.begun.elapsed() > Duration::from_millis(700));
 }
 #[test]
 fn a_button_is_heard_and_a_pedal_is_measured() {
@@ -138,8 +134,8 @@ fn a_button_is_heard_and_a_pedal_is_measured() {
     s.desk.learn = Goal::of("brake");
     s.frame();
     s.fake.axis(ID, 6, 0.3);
-    let begun = Instant::now();
-    s.until("the pedal goes down", |_, _| begun.elapsed() > Duration::from_millis(100));
+    let begun = s.clock();
+    s.until("the pedal goes down", |_, s| s.clock() - begun > 0.1);
     s.fake.axis(ID, 6, 1.0);
     s.until("it is measured", |_, s| s.desk.learned.is_some());
     let fits = s.desk.settings.profile(ID).fits;

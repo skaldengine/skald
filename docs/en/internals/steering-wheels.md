@@ -46,6 +46,8 @@ Pedals rest at one end, some at 0 and some at the other. `Rest` takes the end at
 - A push without an answer makes the watch wait, 5 seconds, then 10, up to 60. Otherwise each slow corner would cost a third of a second of force.
 - The thresholds come from a simulation of wheels with 2 to 20 Nm, a delay of 4 to 40 ms and a coarse axis, not from a device. The cases of the tests in `pilot_tests.rs` are the same ones.
 - Left over: a strong wheel with a wrong direction chosen by hand and a delay of more than 20 ms runs to its stop, and the watch may not notice.
+- **A thread that hangs.** On a full machine the thread may stand still for 50 to 150 ms. In a simulation of that the direction was never wrong, but it was given up needlessly, for 37 of 240 wheels at nine holes a second, now for 5. So every position counts with its real time, one that was read more than 10 ms before it could be used is left out, and a push without an answer does not count if there was a hole of more than 40 ms in it. An even clock of 16 or 31 ms does no harm. No devices are looked for during a push.
+- The tests do not wait for a real clock. `Wheels::by_hand` is the same thread with a time that the test tells.
 
 ## The thread
 

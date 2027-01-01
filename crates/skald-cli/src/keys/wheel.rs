@@ -43,11 +43,16 @@ impl Wheel {
         Self { hub, ..Self::default() }
     }
     #[cfg(test)]
+    pub fn wait(&self, secs: f64) {
+        self.hub.iter().for_each(|h| h.wait(secs));
+    }
+    #[cfg(test)]
     pub fn clock(&self) -> f64 {
         self.hub.as_ref().map_or(0.0, Wheels::now)
     }
     fn now(&self) -> f64 {
-        self.begun.elapsed().as_secs_f64()
+        let told = self.hub.as_ref().and_then(Wheels::told);
+        told.unwrap_or_else(|| self.begun.elapsed().as_secs_f64())
     }
     pub fn claims(&self, vendor: Option<u16>, product: Option<u16>) -> bool {
         self.rig.parts().iter().any(|p| (Some(p.found.vendor), Some(p.found.product)) == (vendor, product))

@@ -32,17 +32,19 @@ pub(crate) struct Probe {
     speed: f32,
     moved: f32,
     follows: Option<bool>,
+    pub holed: bool,
 }
 impl Probe {
     pub fn new(push: f32, now: f64, t: &Track) -> Self {
         let (from, speed) = (t.at(), t.speed(now - SPAN, now));
-        Self { push, part: 0, long: LONG, begun: now, from, speed, moved: 0.0, follows: None }
+        Self { push, part: 0, long: LONG, begun: now, from, speed, moved: 0.0, follows: None, holed: false }
     }
     pub fn step(&mut self, now: f64, t: &Track) -> Step {
         let (d, way) = (now - self.begun, if self.part.is_multiple_of(2) { 1.0 } else { -1.0 });
         let off = (t.at() - self.from - self.speed * d as f32).abs();
+        self.holed |= t.holed(self.begun);
         let faster = (t.speed(now - RISE, now) - self.speed).abs();
-        if off >= WILD_FAR || d >= RISE && faster >= WILD_FAST {
+        if off >= WILD_FAR || d >= RISE && t.clean(now) && faster >= WILD_FAST {
             return Step::Wild;
         }
         self.moved = self.moved.max((t.at() - self.from).abs());
@@ -51,7 +53,7 @@ impl Probe {
             return Step::Push(self.push * way * (d / RISE).min(1.0) as f32);
         }
         if self.part == 0 {
-            self.long = d;
+            self.long = d.min(LONG);
         }
         let gain = (t.speed(now - SPAN.min(d * 0.5), now) - self.speed) * way * self.push.signum();
         let follows = gain > 0.0;
