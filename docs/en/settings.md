@@ -159,7 +159,7 @@ These are the names for `settings:get`, `[defaults]`, `use`, `hide`, `skald sett
 | `controls.glyphs` | `auto`, `xbox`, `playstation` | `auto` | Symbols of the buttons |
 | `steering.force` | 0 to 100 % | 40 | This and the following only with a [steering wheel](#steering-wheels), kept for each one |
 | `steering.force_flip` | auto, normal, reversed | auto | Which way the device counts a force. `auto` finds it out, see [Force](#force) |
-| `steering.invert` | true, false | false | The steering the other way round |
+| `steering.invert` | true, false | false | The steering the other way round. Measuring left and right switches it off, because then the wheel is known to be right |
 | `steering.range` | 180 to 1440 degrees | 900 | How far the wheel turns from stop to stop |
 | `steering.lock` | 90 to 1440 degrees | 540 | From stop to stop, for full steering in a game that does not count degrees |
 | `steering.dead`, `steering.curve` | 0 to 20 %, 0 to 100 % | 0 | Dead zone, and calmer around the middle |
