@@ -1,7 +1,7 @@
 use crate::fit::Rest;
 use crate::kind::{places, shared};
 use crate::name::{Spot, hat, split, spot};
-use crate::{AXES, Fit, Found, Helm, Kind, Profile, Raw, Role, Tune, Turn};
+use crate::{AXES, Fit, Found, Helm, Hold, Kind, Profile, Raw, Role, Tune, Turn};
 use std::collections::BTreeSet;
 
 const TAKES: f32 = 5.0;
@@ -83,14 +83,6 @@ impl Part {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Hold {
-    pub degrees: f32,
-    pub pedals: [f32; 4],
-    pub buttons: u128,
-    pub hat: Option<f32>,
-}
-
 #[derive(Clone, Debug, Default)]
 pub struct Rig {
     parts: Vec<Part>,
@@ -102,17 +94,10 @@ pub struct Rig {
 }
 impl Rig {
     pub fn holding(h: &Hold) -> Self {
-        let places = [1, 5, 6, 7];
-        let mut found = Found::new(0, 0, "Steering wheel of a bot", Kind::Wheel).with(&[0, 1, 5, 6, 7], 128, true);
-        found.says[7] = Some(Role::Handbrake);
-        let mut raw = Raw::default();
-        places.iter().for_each(|k| raw.axes[*k] = 1.0);
+        let (found, range) = (Hold::device("Steering wheel of a bot", true), Tune::default().range);
         let mut rig = Self::default();
-        rig.see(&[(found.clone(), raw.clone())], false, 0.0);
-        raw.axes[0] = (0.5 + h.degrees / Tune::default().range).clamp(0.0, 1.0);
-        places.iter().zip(h.pedals).for_each(|(k, p)| raw.axes[*k] = 1.0 - p.clamp(0.0, 1.0));
-        (raw.buttons, raw.hat) = (h.buttons, h.hat);
-        rig.see(&[(found, raw)], false, 1.0);
+        rig.see(&[(found.clone(), Hold::default().raw(range))], false, 0.0);
+        rig.see(&[(found, h.raw(range))], false, 1.0);
         rig.hand = true;
         rig
     }

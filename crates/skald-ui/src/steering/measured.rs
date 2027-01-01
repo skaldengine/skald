@@ -1,4 +1,4 @@
-use skald_core::{
+use crate::{
     input::wheel::{Goal, Learned},
     settings::{Desk, Settings, Val},
 };
@@ -53,7 +53,7 @@ mod tests {
             } else {
                 d.settings.set(INVERT, Val::Bool(true)).unwrap();
             }
-            measure(&mut d, Goal::Pedal(skald_core::input::wheel::Role::Brake), 1.0, 0.0);
+            measure(&mut d, Goal::Pedal(crate::input::wheel::Role::Brake), 1.0, 0.0);
             assert!(d.settings.tune().invert, "a pedal says nothing about the wheel");
             measure(&mut d, Goal::Left, 0.5, 0.9);
             measure(&mut d, Goal::Right, 0.9, 0.1);

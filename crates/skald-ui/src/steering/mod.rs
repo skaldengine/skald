@@ -1,36 +1,46 @@
-use super::measured::keep;
-use skald_core::{
+mod bot;
+mod measured;
+
+use crate::{
     input::{
         Force, Input,
         steer::steering,
-        wheel::{Goal, Learn, Order, Part, Rig, Wheels, Word},
+        wheel::{Goal, Learn, Order, Part, Reading, Rig, Wheels, Word},
     },
     settings::{Desk, Pulls, Settings},
 };
+pub use bot::{BotWheel, Invented, Model};
+
+use measured::keep;
 use std::{sync::Arc, time::Instant};
 
 const STEERS: f32 = 0.3;
 const STALE: f64 = 0.1;
+const TURNED: f32 = 5.0;
 const HERE: &str = "wheel";
 const FLIP: &str = "steering.force_flip";
 
-pub struct Wheel {
+pub struct Steering {
     hub: Option<Wheels>,
     asked: bool,
     begun: Instant,
     pub rig: Rig,
+    pub used: bool,
+    seen: f32,
     others: bool,
     goal: Option<Goal>,
     learn: Option<Learn>,
     force: Option<(Force, f64)>,
 }
-impl Default for Wheel {
+impl Default for Steering {
     fn default() -> Self {
         Self {
             hub: None,
-            asked: cfg!(test),
+            asked: false,
             begun: Instant::now(),
             rig: Rig::default(),
+            used: false,
+            seen: 0.0,
             others: false,
             goal: None,
             learn: None,
@@ -38,16 +48,21 @@ impl Default for Wheel {
         }
     }
 }
-impl Wheel {
-    #[cfg(test)]
-    pub fn with(hub: Option<Wheels>) -> Self {
-        Self { hub, ..Self::default() }
+impl Steering {
+    pub fn with(hub: Wheels) -> Self {
+        Self { hub: Some(hub), asked: true, ..Self::default() }
     }
-    #[cfg(test)]
+    pub fn open(&mut self) {
+        if !self.asked {
+            (self.asked, self.hub) = (true, Wheels::open());
+        }
+    }
     pub fn wait(&self, secs: f64) {
         self.hub.iter().for_each(|h| h.wait(secs));
     }
-    #[cfg(test)]
+    pub fn look(&self) {
+        self.hub.iter().for_each(Wheels::look);
+    }
     pub fn clock(&self) -> f64 {
         self.hub.as_ref().map_or(0.0, Wheels::now)
     }
@@ -70,9 +85,6 @@ impl Wheel {
         }
     }
     pub fn serve(&mut self, d: &mut Desk) {
-        if !self.asked {
-            (self.asked, self.hub) = (true, Wheels::open());
-        }
         let here = self.rig.main().is_some();
         if d.machine.can.contains(HERE) != here {
             let can = &mut Arc::make_mut(&mut d.machine).can;
@@ -88,6 +100,7 @@ impl Wheel {
         }
         self.study(d);
         self.push(d);
+        d.reading = self.reading();
         let pulls = |p: &Part| Pulls::of(d.settings.tune().flip.or(d.settings.profile(&p.found.id).flip));
         d.pulls = self.rig.main().filter(|p| p.found.force).map(pulls);
     }
@@ -102,10 +115,22 @@ impl Wheel {
         keep(d, &l, name.unwrap_or_default());
         (d.learn, d.learned, self.goal, self.learn) = (None, self.goal, None, None);
     }
+    fn reading(&self) -> Option<Reading> {
+        if self.goal != Some(Goal::Force) {
+            return self.learn.as_ref()?.reading(&self.rig, self.now());
+        }
+        let p = self.rig.main()?;
+        let h = p.helm()?;
+        let (id, value) = (p.found.id.clone(), *p.raw.axes.get(h.axis)?);
+        Some(Reading { id, axis: h.axis, from: (h.left + h.right) * 0.5, value, progress: None })
+    }
     fn push(&mut self, d: &mut Desk) {
         let now = self.now();
         if let Some(f) = std::mem::take(&mut d.force).into_iter().flatten().next() {
             self.force = Some((f, now));
+        }
+        if self.rig.main().is_none() {
+            d.no_force();
         }
         let Some(h) = &self.hub else { return };
         for (id, word) in h.words() {
@@ -137,13 +162,20 @@ impl Wheel {
         }
     }
     pub fn poll(&mut self, s: &Settings, apart: bool) {
+        self.used = false;
         let Some(h) = &self.hub else { return };
         let devices = h.devices();
         if devices.is_empty() && !self.rig.here() {
             return;
         }
-        let now = self.now();
+        let (now, held) = (self.now(), self.rig.in_hand());
         self.rig.see(&devices, self.others && !apart, now);
+        let (at, holds) = (self.rig.degrees().unwrap_or(0.0), self.rig.in_hand());
+        let turned = holds && (!held || (at - self.seen).abs() > TURNED) && self.goal != Some(Goal::Force);
+        self.used = turned || self.rig.fresh().is_some();
+        if self.used || !holds {
+            self.seen = at;
+        }
         self.rig.dress(|f| (s.profile(&f.id), s.tune()));
     }
     pub fn steer(&mut self, i: &mut Input) {

@@ -6,6 +6,7 @@ mod lent;
 mod save_info;
 mod scenes;
 pub mod settings;
+pub mod steering;
 pub mod story;
 pub mod text;
 pub mod texts;

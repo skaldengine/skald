@@ -1,4 +1,4 @@
-use super::{Keys, wheel::Wheel};
+use super::Keys;
 use glam::Vec2;
 use skald_core::{
     input::{
@@ -6,6 +6,7 @@ use skald_core::{
         wheel::{Fake, Found, Goal, Kind, Motor, Raw, WEAK, Wheels},
     },
     settings::{Desk, Pulls, Settings},
+    steering::Steering,
 };
 
 const TICK: f64 = 0.004;
@@ -31,7 +32,7 @@ impl Seat {
         let mut raw = Raw::default();
         [1, 5, 6].into_iter().for_each(|k| raw.axes[k] = 1.0);
         fake.plug(Found::new(0x046d, 0xc24f, "Test wheel", Kind::Wheel).with(&[0, 1, 5, 6], 24, force), raw);
-        let keys = Keys { steering: Wheel::with(Some(Wheels::by_hand(fake.clone()))), ..Default::default() };
+        let keys = Keys { steering: Steering::with(Wheels::by_hand(fake.clone())), ..Default::default() };
         let settings = Settings { actions: Actions::with(GAME).unwrap().into(), ..Settings::builtin() };
         let desk = Desk { settings, ..Default::default() };
         Self { fake, keys, desk }
@@ -75,11 +76,12 @@ fn a_wheel_steers_and_another_device_takes_over() {
     let i = s.until("it steers", |i, _| i.steer.is_some());
     assert!((i.steer.unwrap() - 0.5).abs() < 1e-3 && (i.mv.x - 0.5).abs() < 1e-3, "{i:?}");
     assert!((i.steer_turn.unwrap()[0] - 135.0).abs() < 0.1);
+    assert_eq!(i.last(), Device::Wheel);
     let i = s.until("it drives", |i, _| i.pull[0] > 0.4);
     assert!((i.pull[0] - 0.5).abs() < 1e-3);
     s.keys.press("KeyA".into(), true);
     let i = s.frame();
-    assert_eq!((i.steer, i.mv), (None, -Vec2::X));
+    assert_eq!((i.steer, i.mv, i.last()), (None, -Vec2::X, Device::Keys));
     s.keys.press("KeyA".into(), false);
     assert_eq!(s.frame().steer, None);
     s.fake.unplug(ID);

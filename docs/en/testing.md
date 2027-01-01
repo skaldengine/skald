@@ -96,12 +96,46 @@ end
 | `-- time:` | Limit in seconds of game time, default 120 |
 | `-- net: players=4 loss=5 delay=80` | Run the bot once per client, all connected to a server over a simulated line, see [Playing together](networking.md#commands) |
 | `-- sound: true` | Compute the sound too, so that the bot can [measure it](sound.md#tests) |
-| Result | `x`, `y`, `look_x`, `look_y` and every action as `true`, or as a number from 0 to 1 if it is `analog`. For menus `pointer_x`, `pointer_y` and `wheel`. The bot counts as a gamepad, `pad = false` makes it a keyboard. nil = no input |
+| Result | `x`, `y`, `look_x`, `look_y` and every action as `true`, or as a number from 0 to 1 if it is `analog`. For menus `pointer_x`, `pointer_y` and `wheel`. The bot counts as a gamepad, `pad = false` makes it a keyboard, `pad = "My gamepad"` gives it a name for `settings.pad`. nil = no input |
 | `steering` | A [steering wheel](settings.md#steering-wheels) for the bot: `{ turn = -90, throttle = 1, brake = 0, clutch = 0, handbrake = 0, buttons = { 5 }, hat = 90 }`. `turn` and `hat` in degrees, pedals 0 to 1. It goes the way of a real one, through the `wheel` keys of the actions, and turns 900 degrees. `input.wheel_force` is the force it gets |
+| `steering` with `name` | A wheel that is [plugged in](#a-steering-wheel-that-is-plugged-in) for as long as the bot returns it |
 | Several players | One table for each device beside or instead of it: `{ keys = { x = 1 }, pad2 = { jump = true } }`, names as in [`input:device`](building-blocks.md#skaldplayers) |
 | `pass(text)`, `fail(text)` | End the test. The first verdict counts: a `pass` after a `fail` in the same frame changes nothing. |
 
 Each bot begins with an empty `store`, in the first language of the game, and with saved games of its own that are gone afterwards. `language:set` in one bot leaves the others alone. Only the players of one bot with `-- net` share their language. `skald test` runs all bots side by side, as fast as the processor allows and without drawing. `skald test <bot>` runs one. Without a name, the files in `balance/` are [played](matches.md#balance) too. As many run at the same time as there are cores and free memory for, `--jobs 2` allows at most two: each one holds its scene in memory, 2 to 3 GB for a large one. The result shows what one step cost on average, and a game can [limit that](performance.md#limits-for-a-scene). With characters in the scene it also shows what walking and posing them takes per frame, in processor time of one core, so that other programs on the machine do not change the number. In the game the work is spread over several cores. A bot also fails if a script reports an error, if the time runs out, or after ten minutes of real time.
+
+### A steering wheel that is plugged in
+
+With a `name` the bot does not only steer, it has a device. `settings.wheel`, `settings:calibrate`, `settings:listen("wheel")` and the force then work as with a real one, and nothing is opened on the computer. So a page for calibrating can be played through:
+
+```lua
+-- bots/calibrate.luau
+local hands = { name = "Test wheel", range = 540, turn = 0 }
+local now, begun = 0, false
+return function(dt)
+    now += dt
+    if begun then
+        hands.turn = -270
+        local over, found = settings:calibrated()
+        if over and found then pass("left is measured") end
+    elseif now > 1 then
+        begun = true
+        settings:calibrate("left")
+    end
+    return { steering = hands }
+end
+```
+
+| Key | |
+|---|---|
+| `name` | Another name is another device. No `steering`, or none with a name, unplugs it |
+| `turn` | Degrees, held tight. Without it nobody holds the wheel, and it turns where the force pulls it. That is what the step `force` needs |
+| `range` | How far this device turns from stop to stop, 180 to 2520, default 900. The game does not know it until it is measured |
+| `force` | `false` = a wheel without force |
+| `reversed` | `true` = it counts a force the other way round |
+| `throttle`, `brake`, `clutch`, `handbrake`, `buttons`, `hat` | As above |
+
+It follows the [rules for taking over](settings.md#what-a-script-sees): half a second after plugging in, by more than 5 degrees or with a button. It stands beside the tables of several players, not in them, and it stays plugged in over a change of scene.
 
 ### Reading the result
 

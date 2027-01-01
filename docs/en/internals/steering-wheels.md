@@ -1,6 +1,6 @@
 # Steering wheels
 
-`crates/skald-wheel/` knows wheels, `crates/skald-cli/src/keys/wheel.rs` connects one with the keys of the window, `crates/skald-ui/src/input/steer.rs` turns it into actions. For players and scripts: [Steering wheels](../settings.md#steering-wheels).
+`crates/skald-wheel/` knows wheels, `crates/skald-ui/src/steering/` connects one with settings and input, `crates/skald-cli/src/keys/` adds it to the keys of the window, `crates/skald-ui/src/input/steer.rs` turns it into actions. For players and scripts: [Steering wheels](../settings.md#steering-wheels).
 
 Written without a device. Everything about hardware below was read from sources and documentation, nothing was measured.
 
@@ -60,9 +60,11 @@ Looking for devices can take a tenth of a second, so it happens in a thread of i
 ## Menus and calibrating
 
 - **`input.x` carries the wheel, menus must not.** A game that knows no wheel is steered through `input.x`, so the value stays there. Whatever chooses something asks `stick()` in `ui/focus.luau`, which takes the actions of the menu while a wheel steers.
-- **What was heard stays deaf until it is let go**, not for one frame: the next one saw the same button as a new press, and *Select* went off in the menu. On a gamepad the whole stick is deaf with one of its directions. `keys/deaf.rs`
+- **What was heard stays deaf until it is let go**, not for one frame: the next one saw the same button as a new press, and *Select* went off in the menu. On a gamepad the whole stick is deaf with one of its directions. `input/deaf.rs`
 - *Invert* is applied once, in `Part::turn`, which steering, degrees and `SteerLeft` all go through. It was applied a second time in `Tune::steer` and cancelled itself there, so only the degrees and the force were turned round.
-- Measuring left and right ends *invert*. A value that equals the default is not stored, so one that was saved for all devices would show through again: `keys/measured.rs` then writes it into the device.
+- Measuring left and right ends *invert*. A value that equals the default is not stored, so one that was saved for all devices would show through again: `steering/measured.rs` then writes it into the device.
+- **The wheel of a bot goes the same way**, from `Wheels::by_hand` with a made-up device through `Steering`, so a step that works for a bot works for a player. `steering/bot.rs`. A new device is seen once at rest before the bot presses anything, otherwise a pressed pedal would count as its resting end. `Desk::invented` keeps the real wheel of the window out as long as the bot has one: both would write into the same step of calibrating.
+- A bot and its wheel live in `Script`, which is new in every scene, so `Game::enter` hands the wheel over.
 
 ## Network
 

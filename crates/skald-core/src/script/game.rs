@@ -268,6 +268,7 @@ impl Game {
         self.rolled = Default::default();
         let (world, script, _) = run(a, w, self.net.clone(), None).with_context(|| format!("scene '{}'", g.scene))?;
         let old = std::mem::replace(&mut self.world, world);
+        script.wheel.swap(&self.script.wheel);
         self.script = script;
         self.changes += 1;
         discard(old);

@@ -2,18 +2,6 @@ use super::{Bind, Keys};
 use skald_core::input::Device;
 use std::collections::HashSet;
 
-const LET_GO: f32 = 0.25;
-
-#[derive(Clone, Debug, Default)]
-pub(super) struct Deaf(HashSet<(Device, String)>);
-impl Deaf {
-    pub fn has(&self, d: Device, key: &str) -> bool {
-        self.0.iter().any(|(on, k)| *on == d && k == key)
-    }
-    pub fn stick(&self, side: &str) -> bool {
-        self.0.iter().any(|(on, k)| *on == Device::Pad && k.starts_with(side))
-    }
-}
 impl Keys {
     pub(super) fn binds(&self) -> impl Iterator<Item = &Bind> {
         self.map.binds.iter().filter(|b| !self.deaf.has(b.device, &b.key))
@@ -27,12 +15,8 @@ impl Keys {
     }
     pub(super) fn deafen(&mut self, taps: &HashSet<String>, heard: Option<(Device, String)>) {
         let mut deaf = std::mem::take(&mut self.deaf);
-        deaf.0.retain(|(d, k)| self.pulled(taps, *d, k) > LET_GO);
-        if let Some((d, name)) = heard {
-            let held = self.map.binds.iter().filter(|b| b.device == d && self.pulled(taps, d, &b.key) > 0.5);
-            deaf.0.extend(held.map(|b| (d, b.key.clone())));
-            deaf.0.insert((d, name));
-        }
+        let binds = self.map.binds.iter().map(|b| (b.device, &b.key[..]));
+        deaf.hear(binds, heard, |d, k| self.pulled(taps, d, k));
         self.deaf = deaf;
     }
 }
@@ -90,10 +74,5 @@ mod tests {
         k.take(0.016, &s, false);
         k.pads.held.insert("DPadUp".into());
         assert_eq!(k.take(0.016, &s, false).mv.y, 1.0);
-    }
-    #[test]
-    fn a_stick_is_deaf_as_a_whole() {
-        let d = Deaf([(Device::Pad, "LeftStickUp".to_string())].into());
-        assert!(d.stick("LeftStick") && !d.stick("RightStick") && !d.has(Device::Wheel, "LeftStickUp"));
     }
 }

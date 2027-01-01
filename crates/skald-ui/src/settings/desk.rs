@@ -1,8 +1,12 @@
 use super::{Machine, Settings};
 use crate::{
-    input::{Device, Force, PLAYERS, wheel::Goal},
+    input::{
+        Device, Force, PLAYERS,
+        wheel::{Goal, Reading},
+    },
     texts::Texts,
 };
+use glam::Vec2;
 use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -44,13 +48,17 @@ pub struct Desk {
     pub seized: bool,
     pub backdrop: f32,
     pub apart: bool,
+    pub pad: String,
     pub pads: [String; 4],
+    pub sticks: [Vec2; 2],
     pub rumble: Vec<Rumble>,
     pub force: [Option<Force>; PLAYERS],
     pub wheel: String,
+    pub invented: bool,
     pub learn: Option<Goal>,
     pub learned: Option<Goal>,
     pub missed: bool,
+    pub reading: Option<Reading>,
     pub pulls: Option<Pulls>,
     pub listen: Option<Device>,
     pub heard: Option<String>,
@@ -72,7 +80,13 @@ impl Desk {
         (self.stats, self.detect, self.fewer, self.crowd) = (old.stats, old.detect, old.fewer, old.crowd);
         self.flows = old.flows;
         (self.player, self.apart, self.pads) = (old.player, old.apart, old.pads.clone());
-        (self.wheel, self.pulls) = (old.wheel.clone(), old.pulls);
+        (self.pad, self.sticks) = (old.pad.clone(), old.sticks);
+        (self.wheel, self.pulls, self.invented) = (old.wheel.clone(), old.pulls, old.invented);
+    }
+    pub fn no_force(&mut self) {
+        if self.learn == Some(Goal::Force) {
+            (self.learn, self.learned, self.missed) = (None, Some(Goal::Force), true);
+        }
     }
     pub fn fresh(&self) -> bool {
         self.player && !self.settings.saved.welcomed

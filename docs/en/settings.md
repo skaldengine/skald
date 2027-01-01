@@ -431,6 +431,8 @@ wheel = ["Button7", "044f_b66e:Button2"]
 | `input:force({ torque = 0.3, damper = 0, shake = 0, shake_hz = 0 })` | Lets the wheel pull for this frame, `torque` −1 to 1, right is positive. [Cars](cars.md#a-steering-wheel-that-pushes-back) do it by themselves |
 | `input.wheel_force` | What the wheel was asked for in this frame, for a bot or a display |
 | `settings.wheel` | Name of the wheel that is connected, or nil |
+| `settings.pad` | The same for a gamepad: the one that was used last, otherwise the first one. nil without any. It asks for nothing and separates nothing, other than [`input:device`](building-blocks.md#skaldplayers) |
+| `input.last` | What the player used last: `"keys"`, `"pad"` or `"wheel"`. A wheel counts when it takes over, turns by 5 degrees or has something pressed. `input.pad` is true for the last two |
 | `settings.wheel_pulls` | `"unknown"`, `"normal"` or `"reversed"`: is the [direction of its force](#force) known? nil without a wheel that can pull |
 
 Wheel, gamepad and keyboard work side by side, and one of them steers:
@@ -447,7 +449,16 @@ No device tells how many degrees it turns. 900 is the default, because most whee
 
 Which axis is which pedal is told by some devices. For the others the usual order counts: throttle on Y, brake on Rz and clutch on the slider, and brake and throttle exchanged for Thrustmaster. If a pedal does the wrong thing, calibrating puts it right. A pedal that has not been moved yet counts as not pressed. Everything that is measured and set is kept per device in the settings of the player, under `[devices.<maker>_<model>]`.
 
-`settings:calibrate("left")` begins one step for a menu of your own: `left`, `right`, `quarter`, `force`, `throttle`, `brake`, `clutch` or `handbrake`. `settings:calibrated()` is true once when it is over. Its second value says whether something was found out. `force` can end without, and so can `quarter` when the wheel was turned to the left or the result is not between 180 and 2520 degrees. Then everything stays as it was, and you can begin the step again.
+`settings:calibrate("left")` begins one step for a menu of your own: `left`, `right`, `quarter`, `force`, `throttle`, `brake`, `clutch` or `handbrake`. `settings:calibrated()` is true once when it is over. Its second value says whether something was found out. `force` can end without, and so can `quarter` when the wheel was turned to the left or the result is not between 180 and 2520 degrees. Then everything stays as it was, and you can begin the step again. Without a wheel `force` ends at once, and nothing was found out.
+
+For a display of your own:
+
+| | |
+|---|---|
+| `settings:measuring()` | The step that runs, nil if there is none: `what` (its name), `progress` 0 to 1, and as soon as something moves `device`, `axis` (counted like `Axis1`), `from` and `value`, both 0 to 1 as the device says them. Half of `progress` is the way, the other half holding still or letting go. `force` has no `progress` |
+| `settings:sticks()` | Both sticks as the gamepad says them, `{ left = { x, y }, right = { x, y } }`: before dead zone and curve, and before they are exchanged. Of all gamepads the one that is pushed furthest |
+
+Both are for looking at only. They are not in a recording, like everything about the device itself: a replay steers and presses, but measures nothing.
 
 ### Force
 

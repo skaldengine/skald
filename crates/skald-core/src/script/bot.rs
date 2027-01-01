@@ -1,10 +1,16 @@
-use super::{R, Script, code, error::clean};
+use super::{
+    R, Script,
+    access::with,
+    code,
+    error::{bad, clean},
+};
 use crate::{
     assets::Assets,
     input::{
         Actions, Bits, Input, SEATS, Seat, Seats, steer,
-        wheel::{Hold, Rig},
+        wheel::{Hold, Rig, Tune},
     },
+    steering::{BotWheel, Model},
 };
 use anyhow::{Context, Result};
 use glam::Vec2;
@@ -28,14 +34,27 @@ impl Script {
         self.bot_run(dt, acts).map_err(clean)
     }
     fn bot_run(&self, dt: f32, acts: &Actions) -> R<Option<Input>> {
-        let Some(b) = &self.bot else { return Ok(None) };
+        let Some(b) = &self.bot else {
+            if let Some(mut wheel) = self.wheel.take() {
+                with(&self.lua, |w| wheel.leave(&mut w.desk))?;
+            }
+            return Ok(None);
+        };
         let _call = self.watch.call();
         let t: Option<Table> = b.call(dt)?;
         let mut i = Input { dt, pad: true, ..Default::default() };
+        let (mut wheel, mut pad, mut stick) = (None, String::new(), Vec2::ZERO);
         if let Some(t) = t {
             let all = seat(&t, acts)?;
             i.sit(&all);
             i.pad = t.get::<Option<bool>>("pad")? != Some(false);
+            i.rim = i.pad && i.steer.is_some();
+            if let Value::String(name) = t.get("pad")? {
+                pad = name.to_string_lossy();
+            }
+            let f = |k: &str| t.get::<Option<f32>>(k).map(|v| v.unwrap_or(0.0));
+            stick = if i.pad { Vec2::new(f("x")?, f("y")?) } else { Vec2::ZERO };
+            wheel = named(&t)?;
             i.touch = t.get::<Option<bool>>("touch")? == Some(true);
             i.wheel = t.get::<Option<f32>>("wheel")?.unwrap_or(0.0);
             i.seats = seats(&t, acts)?;
@@ -43,6 +62,19 @@ impl Script {
                 i.at = Some(Vec2::new(x, y));
             }
         }
+        let mut invented = self.wheel.borrow_mut();
+        if wheel.is_some() {
+            invented.get_or_insert_default();
+        }
+        with(&self.lua, |w| {
+            let d = &mut w.desk;
+            (d.pad, d.sticks) = (pad, [stick, Vec2::ZERO]);
+            match &mut *invented {
+                Some(v) => v.frame(wheel.as_ref(), &mut i, d),
+                None if d.wheel.is_empty() => d.no_force(),
+                None => {}
+            }
+        })?;
         Ok(Some(i))
     }
 }
@@ -62,10 +94,24 @@ fn seat(t: &Table, acts: &Actions) -> R<Seat> {
             s.pull[p] = on.clamp(0.0, 1.0);
         }
     }
-    if let Value::Table(t) = t.get("steering")? {
-        s.join(&steer::seat(&Rig::holding(&hold(&t)?), steer::binds(acts)));
+    if let Value::Table(h) = t.get("steering")?
+        && named(t)?.is_none()
+    {
+        s.join(&steer::seat(&Rig::holding(&hold(&h)?), steer::binds(acts)));
     }
     Ok(s)
+}
+fn named(t: &Table) -> R<Option<BotWheel>> {
+    let Value::Table(t) = t.get("steering")? else { return Ok(None) };
+    let Some(name) = t.get::<Option<String>>("name")?.filter(|n| !n.is_empty()) else { return Ok(None) };
+    let range = t.get::<Option<f32>>("range")?.unwrap_or(Tune::default().range);
+    if !(180.0..=2520.0).contains(&range) {
+        return bad(format!("steering.range of a bot is {range}. Allowed are 180 to 2520 degrees"));
+    }
+    let on = |k: &str| t.get::<Option<bool>>(k);
+    let model = Model { name, range, force: on("force")? != Some(false), reversed: on("reversed")? == Some(true) };
+    let free = t.get::<Option<f32>>("turn")?.is_none();
+    Ok(Some(BotWheel { model, free, hold: hold(&t)? }))
 }
 fn hold(t: &Table) -> R<Hold> {
     let f = |k: &str| t.get::<Option<f32>>(k).map(|v| v.unwrap_or(0.0));
@@ -78,6 +124,9 @@ fn seats(t: &Table, acts: &Actions) -> R<Seats> {
     let mut all = [Seat::default(); SEATS.len()];
     for (s, n) in all.iter_mut().zip(SEATS) {
         if let Value::Table(t) = t.get(n)? {
+            if named(&t)?.is_some() {
+                return bad(format!("A steering wheel with a name stands beside '{n}', not in it: steering = {{ … }}"));
+            }
             *s = seat(&t, acts)?;
         }
     }

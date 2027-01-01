@@ -25,6 +25,7 @@ impl UserData for SettingsU {
         f.add_field_method_set("fresh", |lua, _, on: bool| with(lua, |w| w.desk.settings.saved.welcomed = !on));
         f.add_field_method_get("pads", |lua, _| with(lua, |w| !w.desk.machine.browser));
         f.add_field_method_get("wheel", |lua, _| with(lua, |w| Some(w.desk.wheel.clone()).filter(|n| !n.is_empty())));
+        f.add_field_method_get("pad", |lua, _| with(lua, |w| Some(w.desk.pad.clone()).filter(|n| !n.is_empty())));
         f.add_field_method_get("wheel_pulls", |lua, _| with(lua, |w| w.desk.pulls.map(|p| p.name())));
         f.add_field_method_get("playstation", |lua, _| with(lua, |w| w.desk.playstation()));
     }
@@ -45,6 +46,23 @@ impl UserData for SettingsU {
                 let done = w.desk.learned.take().is_some();
                 (done, done && !w.desk.missed)
             })
+        });
+        m.add_method("measuring", |lua, _, ()| {
+            let now = with(lua, |w| w.desk.learn.map(|g| (g.name(), w.desk.reading.clone())))?;
+            let Some((what, r)) = now else { return Ok(None) };
+            let t = lua.create_table()?;
+            set!(t, "what" => what, "progress" => r.as_ref().map_or(Some(0.0), |r| r.progress));
+            if let Some(r) = r {
+                set!(t, "device" => r.id, "axis" => r.axis + 1, "from" => r.from, "value" => r.value);
+            }
+            Ok(Some(t))
+        });
+        m.add_method("sticks", |lua, _, ()| {
+            let t = lua.create_table()?;
+            for (name, v) in ["left", "right"].into_iter().zip(with(lua, |w| w.desk.sticks)?) {
+                t.set(name, lua.create_table_from([("x", v.x), ("y", v.y)])?)?;
+            }
+            Ok(t)
         });
         m.add_method("detect", |lua, _, ()| with(lua, |w| w.desk.detect = true));
         m.add_method("stats", |lua, _, ()| {

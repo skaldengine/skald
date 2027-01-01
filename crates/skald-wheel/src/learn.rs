@@ -3,6 +3,9 @@ use crate::{AXES, Fit, Profile, Rig, Role, Turn};
 const STILL: f64 = 0.7;
 const SHAKY: f32 = 0.01;
 const FAR: f32 = 0.2;
+const BACK: f32 = 0.25;
+const SLIGHT: f32 = 0.03;
+const PART: std::ops::Range<f32> = SLIGHT..0.45;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Goal {
@@ -25,6 +28,9 @@ impl Goal {
     ];
     pub fn of(name: &str) -> Option<Self> {
         Self::ALL.iter().find(|g| g.0 == name).map(|g| g.1)
+    }
+    pub fn name(self) -> &'static str {
+        Self::ALL.iter().find(|g| g.1 == self).map_or("", |g| g.0)
     }
 }
 
@@ -57,6 +63,15 @@ impl Learned {
         }
         None
     }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Reading {
+    pub id: String,
+    pub axis: usize,
+    pub from: f32,
+    pub value: f32,
+    pub progress: Option<f32>,
 }
 
 #[derive(Clone, Debug)]
@@ -108,20 +123,42 @@ impl Learn {
                 t.to = v;
             }
         }
-        let far = |t: &&Track| (t.to - t.from).abs();
-        let t = self.all.iter().max_by(|a, b| far(a).total_cmp(&far(b)))?;
-        let (way, now_at) = (far(&t), (t.at - t.from).abs());
+        let t = self.most()?;
+        let (way, now_at) = (t.way(), (t.at - t.from).abs());
         let held = now - t.still >= STILL;
-        let centre = || rig.main().and_then(|p| p.profile.steer).map_or(0.5, |s| s.centre);
         let done = match self.goal {
             Goal::Left | Goal::Right => way > FAR && held && now_at > way - 2.0 * SHAKY,
-            Goal::Quarter => way > 0.03 && held && (0.03..0.45).contains(&(t.at - centre()).abs()),
+            Goal::Quarter => way > SLIGHT && held && PART.contains(&(t.at - centre(rig)).abs()),
             Goal::Force => false,
-            Goal::Pedal(_) => way > FAR && now_at < way * 0.25,
+            Goal::Pedal(_) => way > FAR && now_at < way * BACK,
         };
         let to = if self.goal == Goal::Quarter { t.at } else { t.to };
         done.then(|| Learned { id: t.id.clone(), goal: self.goal, axis: t.axis, from: t.from, to })
     }
+    fn most(&self) -> Option<&Track> {
+        self.all.iter().max_by(|a, b| a.way().total_cmp(&b.way()))
+    }
+    pub fn reading(&self, rig: &Rig, now: f64) -> Option<Reading> {
+        let t = self.most().filter(|t| t.way() > SHAKY)?;
+        let (way, now_at) = (t.way(), (t.at - t.from).abs());
+        let rests = ((now - t.still) / STILL) as f32;
+        let (need, then) = match self.goal {
+            Goal::Left | Goal::Right => (FAR, if now_at > way - 2.0 * SHAKY { rests } else { 0.0 }),
+            Goal::Quarter => (SLIGHT, if PART.contains(&(t.at - centre(rig)).abs()) { rests } else { 0.0 }),
+            Goal::Force | Goal::Pedal(_) => (FAR, (1.0 - now_at / way) / (1.0 - BACK)),
+        };
+        let then = if way > need { then.clamp(0.0, 1.0) } else { 0.0 };
+        let progress = Some(((way / need).min(1.0) + then) * 0.5);
+        Some(Reading { id: t.id.clone(), axis: t.axis, from: t.from, value: t.at, progress })
+    }
+}
+impl Track {
+    fn way(&self) -> f32 {
+        (self.to - self.from).abs()
+    }
+}
+fn centre(rig: &Rig) -> f32 {
+    rig.main().and_then(|p| p.profile.steer).map_or(0.5, |s| s.centre)
 }
 
 #[cfg(test)]
@@ -161,6 +198,25 @@ mod tests {
         let l = run(Goal::Pedal(Role::Brake), 2, &p, &[(0.0, 1.0), (1.0, 0.1), (3.0, 0.98)]).unwrap();
         l.apply(&mut p);
         assert_eq!(p.fits[&Role::Brake], Fit { axis: 2, rest: 1.0, full: 0.1 });
+    }
+    #[test]
+    fn a_display_sees_how_far_a_step_is() {
+        let p = Profile::default();
+        let shown = |goal: Goal, axis: usize, way: &[(f64, f32)]| {
+            let mut l = Learn::new(goal, &rig(axis, way[0].1, &p), way[0].0);
+            let mut see = |(now, v): &(f64, f32)| {
+                let g = rig(axis, *v, &p);
+                l.step(&g, *now);
+                l.reading(&g, *now).map(|r| (r.axis, r.from, r.value, (r.progress.unwrap() * 100.0).round()))
+            };
+            way.iter().map(&mut see).collect::<Vec<_>>()
+        };
+        let left = shown(Goal::Left, 0, &[(0.0, 0.5), (0.1, 0.4), (0.2, 0.1), (0.55, 0.1), (0.9, 0.1)]);
+        let at = |v: f32, k: f32| Some((0, 0.5, v, k));
+        assert_eq!(left, [None, at(0.4, 25.0), at(0.1, 50.0), at(0.1, 75.0), at(0.1, 100.0)]);
+        let brake = shown(Goal::Pedal(Role::Brake), 2, &[(0.0, 1.0), (0.1, 0.2), (0.2, 0.5), (0.3, 1.0)]);
+        let at = |v: f32, k: f32| Some((2, 1.0, v, k));
+        assert_eq!(brake, [None, at(0.2, 50.0), at(0.5, 75.0), at(1.0, 100.0)]);
     }
     #[test]
     fn nothing_is_learned_from_a_twitch() {

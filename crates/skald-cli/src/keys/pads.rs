@@ -1,10 +1,9 @@
-use super::deaf::Deaf;
 use gilrs::{
     Axis, Button, EventType, Gamepad, GamepadId, Gilrs,
     ff::{BaseEffect, BaseEffectType, Effect, EffectBuilder, Replay, Ticks},
 };
 use glam::Vec2;
-use skald_core::settings::Rumble;
+use skald_core::{input::Deaf, settings::Rumble};
 use std::{
     collections::HashSet,
     time::{Duration, Instant},
@@ -19,6 +18,7 @@ pub struct Pads {
     taps: HashSet<String>,
     pub seen: Vec<String>,
     pub used: bool,
+    latest: Option<GamepadId>,
     pub playstation: bool,
     seats: [Option<GamepadId>; 4],
     pub kept: Option<usize>,
@@ -35,6 +35,7 @@ impl Default for Pads {
             taps: HashSet::new(),
             seen: vec![],
             used: false,
+            latest: None,
             playstation: false,
             seats: [None; 4],
             kept: None,
@@ -65,7 +66,7 @@ impl Pads {
             if self.others.contains(&e.id) {
                 continue;
             }
-            self.used = true;
+            (self.used, self.latest) = (true, Some(e.id));
             let p = g.gamepad(e.id);
             let name = p.name().to_lowercase();
             let sony = ["dualsense", "dualshock", "playstation", "ps4", "ps5"].iter().any(|n| name.contains(n));
@@ -122,6 +123,13 @@ impl Pads {
             Some(v) if v > 0.02 => v.max(on * 0.51),
             _ => on,
         }
+    }
+    pub fn name(&self) -> String {
+        let used = self.own().find(|(id, _)| Some(*id) == self.latest);
+        used.or_else(|| self.own().next()).map(|(_, p)| p.name().to_string()).unwrap_or_default()
+    }
+    pub fn raw(&self) -> [Vec2; 2] {
+        self.sticks(&Deaf::default())
     }
     pub fn sticks(&self, deaf: &Deaf) -> [Vec2; 2] {
         let far = |x, y| {

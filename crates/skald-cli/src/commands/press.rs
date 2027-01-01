@@ -47,6 +47,7 @@ fn press(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         let wheel = Rig::holding(&Hold { degrees, ..Default::default() });
         (i.steer, i.steer_turn) = steering(&wheel);
         i.mv.x = i.steer.unwrap_or(i.mv.x);
+        (i.pad, i.rim) = (true, true);
     }
     let names: Vec<String> = a.list("keys").into_iter().filter(|k| !k.is_empty()).collect();
     let acts = s.e.settings().actions.clone();

@@ -133,6 +133,11 @@ impl Wheels {
         h.fake.pass(now);
         round(&mut h.work, &self.shared, || now);
     }
+    pub fn look(&self) {
+        if let Some(h) = &self.hand {
+            open(h).work.looked = None;
+        }
+    }
     #[cfg(all(windows, feature = "device"))]
     pub fn open() -> Option<Self> {
         Self::start(crate::direct::Direct::open)

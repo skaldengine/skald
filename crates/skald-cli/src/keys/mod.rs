@@ -1,21 +1,18 @@
 mod deaf;
-mod measured;
 mod names;
 mod pads;
 mod seats;
-mod wheel;
 
 pub use names::{keyboard_names, learn};
 
-use deaf::Deaf;
 use glam::Vec2;
 use pads::Pads;
 use skald_core::{
-    input::{Bits, Device, Input},
+    input::{Bits, Deaf, Device, Input},
     settings::{Desk, Saved, Settings},
+    steering::Steering,
 };
 use std::collections::HashSet;
-use wheel::Wheel;
 use winit::{event::MouseButton, keyboard::KeyCode};
 
 struct Bind {
@@ -42,8 +39,9 @@ pub struct Keys {
     wheel: f32,
     at: Vec2,
     pads: Pads,
-    steering: Wheel,
+    steering: Steering,
     pad: bool,
+    rim: bool,
     map: Map,
     latched: Bits,
     before: Bits,
@@ -106,7 +104,13 @@ impl Keys {
         if self.apart {
             d.pads = self.pads.names(self.steering.name());
         }
-        self.steering.serve(d);
+        (d.pad, d.sticks) = (self.pads.name(), self.pads.raw());
+        if !cfg!(test) {
+            self.steering.open();
+        }
+        if !d.invented {
+            self.steering.serve(d);
+        }
         d.rumble.drain(..).filter(|r| self.pad || r.pad.is_some()).for_each(|r| self.pads.rumble(&r, k));
         if self.listen != d.listen {
             self.listen = d.listen;
@@ -120,7 +124,10 @@ impl Keys {
         self.pads.keep(self.apart && steering.rig.main().is_some());
         self.pads.poll(|v, p| steering.claims(v, p));
         let turned = self.steering.rig.fresh().map(String::from);
-        self.pad |= self.pads.used || turned.is_some();
+        let wheel = self.steering.used;
+        if self.pads.used || wheel {
+            (self.pad, self.rim) = (true, wheel);
+        }
         let mut heard = None;
         if self.listen == Some(Device::Wheel)
             && let Some(n) = turned
@@ -168,10 +175,12 @@ impl Keys {
         if walk != Vec2::ZERO {
             i.mv = walk;
         }
-        self.pad |= walk != Vec2::ZERO || look != Vec2::ZERO;
+        if walk != Vec2::ZERO || look != Vec2::ZERO {
+            (self.pad, self.rim) = (true, wheel);
+        }
         i.look += right.curve(look) * s.look_speed().1 * Vec2::new(1.0, -1.0) * dt;
         i.at = (cursor && !self.pad).then_some(self.at);
-        i.pad = self.pad;
+        (i.pad, i.rim) = (self.pad, self.pad && self.rim);
         if i.seats.is_some() {
             self.second(&taps, s, &mut i);
         }

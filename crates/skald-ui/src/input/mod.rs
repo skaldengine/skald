@@ -1,6 +1,7 @@
 mod actions;
 pub mod button;
 mod cells;
+mod deaf;
 mod finger;
 mod line;
 mod replay;
@@ -10,6 +11,7 @@ mod touch;
 
 pub use actions::{Action, Actions, Device, Group, LookSpeed, PULLS};
 pub use cells::{CellRead, Cells};
+pub use deaf::Deaf;
 pub use finger::Finger;
 pub use replay::Replay;
 pub use seat::{SEATS, Seat, Seats};
@@ -32,6 +34,7 @@ pub struct Input {
     pub look: Vec2,
     pub down: Bits,
     pub pad: bool,
+    pub rim: bool,
     pub touch: bool,
     pub at: Option<Vec2>,
     pub wheel: f32,
@@ -44,6 +47,13 @@ pub struct Input {
 impl Input {
     pub fn action(name: &str) -> Option<Bits> {
         ACTIONS.iter().position(|a| *a == name).map(|i| 1 << i)
+    }
+    pub fn last(&self) -> Device {
+        match (self.pad, self.rim) {
+            (false, _) => Device::Keys,
+            (true, false) => Device::Pad,
+            (true, true) => Device::Wheel,
+        }
     }
     pub fn set(&mut self, name: &str) {
         self.down |= Self::action(name).unwrap_or(0);

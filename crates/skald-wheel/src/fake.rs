@@ -81,6 +81,11 @@ impl Fake {
     pub fn motor(&self, id: &str, m: Motor) {
         self.state().motor = Some((id.into(), m));
     }
+    pub fn hold(&self, id: &str, v: f32) {
+        self.axis(id, 0, v);
+        let mut s = self.state();
+        (s.motor, s.speed) = (None, 0.0);
+    }
     pub fn pass(&self, now: f64) {
         self.state().pass(now);
     }

@@ -23,6 +23,7 @@ Input.y: number -- Movement ahead, -1 to 1
 Input.look_x: number -- How far the camera is turned sideways in this frame, in degrees
 Input.look_y: number -- How far the camera is turned up or down in this frame, in degrees
 Input.pad: boolean -- Was a gamepad used last?
+Input.last: string -- What the player used last: "keys", "pad" or "wheel", the steering wheel
 Input.touch: boolean -- Does the player use the stick and the buttons on the screen of a phone?
 Input.pointer_x: number? -- The mouse pointer in the units of ui, nil while it is hidden
 Input.pointer_y: number? -- The mouse pointer in the units of ui, nil while it is hidden
@@ -63,6 +64,7 @@ Tape.into(f: () -> ()): () -- Effects made inside f belong to the old scene, not
 Settings.language: string -- The language of the player, such as "en"
 Settings.pads: boolean -- Can gamepads be used here? False in a browser
 Settings.wheel: string? -- The name of the steering wheel that is connected
+Settings.pad: string? -- The name of the gamepad that is connected, the one used last if there are several
 Settings.wheel_pulls: string? -- Which way the steering wheel counts a force: "unknown", "normal" or "reversed". nil without a wheel that can pull
 Settings.playstation: boolean -- Should buttons look like those of a PlayStation gamepad?
 Settings.fresh: boolean -- True until the player has seen the settings for the first time
@@ -76,6 +78,8 @@ Settings.restore(point: string): () -- Brings the options of settings:save_point
 Settings.stats(): any -- What the picture costs: gpu_ms, fps, memory, render, output, card
 Settings.calibrate(what: string?): () -- Measures a part of the steering wheel: left, right, quarter, force, throttle, brake, clutch or handbrake. nil stops it
 Settings.calibrated(): (boolean, boolean) -- Is the step of settings:calibrate over? True once. And was something found out?
+Settings.measuring(): { what: string, progress: number?, device: string?, axis: number?, from: number?, value: number? }? -- How far the step of settings:calibrate is, for a display. nil if none runs
+Settings.sticks(): { left: { x: number, y: number }, right: { x: number, y: number } } -- Both sticks as the gamepad says them, before the dead zone
 Settings.detect(): () -- Measures the graphics card again
 Settings.actions(): { any } -- The actions of the player and their keys, for a menu of your own
 Settings.bind(action: string, device: string, slot: number, key: string): () -- Puts an action on a key. device is "keys", "pad" or "wheel", slot counts from 1

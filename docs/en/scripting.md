@@ -539,6 +539,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `input.x`, `input.y` | Movement, −1…1, forward is `y = 1` |
 | `input.look_x`, `input.look_y` | Camera movement in degrees this frame |
 | `input.pad` | True if a gamepad was used |
+| `input.last` | What was used last: `"keys"`, `"pad"` or `"wheel"`, the [steering wheel](settings.md#steering-wheels) |
 | `input.touch` | True while the stick and the buttons [on the screen of a phone](browser.md#on-a-phone) are shown |
 | `input.pointer_x`, `input.pointer_y`, `input.wheel` | Mouse pointer in the units of [`ui`](#ui), `nil` while it is hidden, and wheel steps |
 | `input:cursor(on)` | Show the mouse pointer. The mouse then no longer turns the camera. |
@@ -587,7 +588,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:wrap(text, size, max)` | List of lines |
 | `ui:rect(x, y, w, h, color, radius, soft)` | |
 | `ui:gradient(x, y, w, h, a, b, down)` | Vertical by default |
-| `ui:ring(x, y, radius, thickness, fill, color)` | `fill` 0…1 |
+| `ui:ring(x, y, radius, thickness, fill, color, soft)` | `fill` 0…1. The edges are as sharp as the screen allows, `soft` is the width over which they fade, both inwards |
 | `ui:line(x, y, x2, y2, thickness, color)` | With round ends |
 | `ui:frame(x, y, w, h, thickness, color, radius)` | Outline, the thickness grows inwards |
 | `ui:backdrop(k)` | Blur the game behind the interface, 0…1 |
@@ -1001,7 +1002,7 @@ These come only while the module is in use. Listen to them with `on(name, f)` li
 
 ## Bots
 
-A bot is a script in `bots/` that returns a function. The engine calls it every frame and takes what it returns for the input: `x`, `y`, `look_x`, `look_y`, every action as `true` or a number, `wheel`, `pointer_x`, `pointer_y`, `pad`, `touch`, and one table each for `keys`, `keys2`, `pad1` to `pad4`. It sees the same world as the scripts of the game and ends the test with `pass(text)` or `fail(text)`.
+A bot is a script in `bots/` that returns a function. The engine calls it every frame and takes what it returns for the input: `x`, `y`, `look_x`, `look_y`, every action as `true` or a number, `steering`, `wheel`, `pointer_x`, `pointer_y`, `pad`, `touch`, and one table each for `keys`, `keys2`, `pad1` to `pad4`. It sees the same world as the scripts of the game and ends the test with `pass(text)` or `fail(text)`.
 
 ```lua
 -- bots/touch.luau

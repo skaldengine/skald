@@ -16,7 +16,7 @@ The code of the engine has no comments. What a reader could not find out from th
 | [The program for browsers](browser.md) | What keeps it small, what was tried. `skald-core` with `flat`, `tests/web` |
 | [Processor, window, tools](host.md) | Threads, frame pacing, Windows and Linux, crash reports, saving files |
 | [Stopping scripts](debugger.md) | A tick on a stack of its own, breakpoints and errors in Luau. `skald-core/src/script/debug` |
-| [Steering wheels](steering-wheels.md) | DirectInput beside gilrs, axes, force, who steers. `skald-wheel`, `skald-cli/src/keys/wheel.rs` |
+| [Steering wheels](steering-wheels.md) | DirectInput beside gilrs, axes, force, who steers. `skald-wheel`, `skald-ui/src/steering/` |
 | [Completion of scripts](completion.md) | Where the names and their help come from, what luau-lsp wants. `skald-core/src/script/types` |
 | [Components and Luau](components.md) | Calls that come back into Luau, handles, removing, types for the editor. `skald-core/src/script` |
 | [Scripts of the repository](scripts.md) | What each program in `scripts/` does and how to call it |

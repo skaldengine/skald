@@ -11,7 +11,7 @@ use super::{
     shown, store,
     watch::Watch,
 };
-use crate::{assets::Assets, scene::SceneDesc};
+use crate::{assets::Assets, scene::SceneDesc, steering::Invented};
 use anyhow::{Result, bail};
 use mlua::{Function, Lua, LuaSerdeExt, MultiValue};
 use std::{cell::RefCell, path::Path, rc::Rc};
@@ -27,6 +27,7 @@ pub struct Script {
     advance: Function,
     pub(super) paint: Function,
     pub(super) bot: Option<Function>,
+    pub(super) wheel: RefCell<Option<Box<Invented>>>,
     pub files: Read,
     pub(super) probe: Option<Rc<Probe>>,
     opening: RefCell<Option<Function>>,
@@ -93,6 +94,7 @@ impl Script {
             advance: own("_advance")?,
             paint: own("_paint")?,
             bot: None,
+            wheel: Default::default(),
             opening: RefCell::new(Some(guarded(&probe, code::load(&lua, file, &src)?)?)),
             asleep: false,
             from_start,
@@ -155,6 +157,7 @@ impl Script {
             advance: self.advance.clone(),
             paint: self.paint.clone(),
             bot: None,
+            wheel: Default::default(),
             files: self.files.clone(),
             probe: None,
             opening: Default::default(),

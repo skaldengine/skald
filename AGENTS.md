@@ -127,7 +127,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-screen/` | Menus and displays as files, `docs/en/screens.md`: reading, checking, changing, arranging without a window |
 | `crates/skald-edit/` | Editing scene and other TOML files without losing comments. `src/lib.rs` explains it |
 | `crates/skald-editor/` | The editor: panels, viewport, inspector. `docs/en/editor.md` explains how to add a panel |
-| `crates/skald-wheel/`, `crates/skald-cli/src/keys/wheel.rs` | Steering wheels: devices, calibration, force and its limits. Read `docs/en/internals/steering-wheels.md` first, the limits protect hands |
+| `crates/skald-wheel/`, `crates/skald-ui/src/steering/` | Steering wheels: devices, calibration, force and its limits, and the made-up one of a bot. Read `docs/en/internals/steering-wheels.md` first, the limits protect hands |
 | `crates/skald-net/`, `crates/skald-core/src/net/` | Connections, snapshots, rollback; what is shared, prediction. `net.toml` of a game, module `skald/net` |
 | `crates/skald-server/` | `skald host`, relay, list of open games, also as a program without window, sound and gamepad. Keep it that way: no `winit`, `cpal`, `gilrs` below it. `service/` is what a finished server for Linux brings along |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. `workspace.rs`: where the engine is and where the user works, never build such a path yourself |

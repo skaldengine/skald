@@ -5,7 +5,7 @@ use super::{
     presses,
 };
 use crate::{
-    input::{Bits, Force, SEATS, Seat},
+    input::{Bits, Device, Force, SEATS, Seat},
     settings::Rumble,
     world::World,
 };
@@ -45,6 +45,14 @@ impl UserData for InputU {
         f.add_field_method_get("look_x", |lua, t| with(lua, |w| open(w, t.seat(w).look.x)));
         f.add_field_method_get("look_y", |lua, t| with(lua, |w| open(w, t.seat(w).look.y)));
         f.add_field_method_get("pad", |lua, t| with(lua, |w| t.0.map_or(w.input.pad, |k| k > 1)));
+        f.add_field_method_get("last", |lua, t| {
+            with(lua, |w| match t.0 {
+                None => w.input.last().name(),
+                Some(k) if k < 2 => Device::Keys.name(),
+                Some(k) if !w.desk.wheel.is_empty() && w.desk.pads[k - 2] == w.desk.wheel => Device::Wheel.name(),
+                Some(_) => Device::Pad.name(),
+            })
+        });
         f.add_field_method_get("touch", |lua, t| with(lua, |w| t.0.is_none() && w.input.touch));
         f.add_field_method_get("pointer_x", |lua, t| with(lua, |w| pointer(w, t).map(|p| p.x)));
         f.add_field_method_get("pointer_y", |lua, t| with(lua, |w| pointer(w, t).map(|p| p.y)));

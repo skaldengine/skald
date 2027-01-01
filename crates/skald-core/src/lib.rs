@@ -32,4 +32,4 @@ pub(crate) const FLAT: bool = cfg!(feature = "flat");
 
 pub use skald_files as files;
 pub use skald_scene as scene;
-pub use skald_ui::{input, settings, story, text, texts, ui, words};
+pub use skald_ui::{input, settings, steering, story, text, texts, ui, words};
