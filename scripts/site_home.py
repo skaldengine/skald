@@ -4,7 +4,14 @@ from site_markdown import esc, highlight, picture_size
 
 AV1 = "video/mp4; codecs=&quot;av01.0.08M.08&quot;"
 PHONE = "(max-width: 40rem)"
-SIZES = {"wide": "(min-width: 84rem) 80rem, 92vw", "half": "(min-width: 84rem) 39rem, (min-width: 48rem) 45vw, 92vw"}
+SIZES = {
+    "page": "(min-width: 93rem) 88.5rem, 96vw",
+    "most": "(min-width: 93rem) 58rem, (min-width: 48rem) 62vw, 94vw",
+    "two": "(min-width: 48rem) 50rem, 94vw",
+    "half": "(min-width: 93rem) 50rem, (min-width: 66rem) 54vw, 92vw",
+    "third": "(min-width: 93rem) 28rem, (min-width: 48rem) 31vw, 94vw",
+    "tile": "(min-width: 93rem) 21rem, (min-width: 60rem) 23vw, 46vw",
+}
 
 
 def picture(media, name, alt, size, eager=False):

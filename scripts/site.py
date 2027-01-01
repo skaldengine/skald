@@ -8,12 +8,11 @@ from pathlib import Path
 
 from site_home import landing
 from site_markdown import esc, markdown, picture_size
-import site_search
+import site_release, site_search
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/skaldengine/skald"
 URL = "https://skaldengine.dev/"
-DOWNLOAD = "https://github.com/skaldengine/hub/releases/latest"
 DRAFTS = {"editor-commands"}
 NAV = [
     ("Begin", [
@@ -131,14 +130,15 @@ def build(out, media):
     (out / "docs/index.html").write_text(first, "utf8")
 
     page = landing((site / "index.html").read_text("utf8"), media)
-    page = fill(page, logo=logo, download=DOWNLOAD, license=license, repo=REPO, url=URL)
-    page = site_search.head(page, "index.html", URL, REPO, media)
+    release = site_release.words()
+    page = fill(page, logo=logo, license=license, repo=REPO, url=URL, **release)
+    page = site_search.head(page, "index.html", URL, REPO, media, release["version"])
     site_search.sitemap(out, order, URL)
     (out / "index.html").write_text(page, "utf8")
     for file in sorted(set(re.findall(r"media/[\w./-]+", page))):
         (out / file).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(media / file.removeprefix("media/"), out / file)
-    (out / "404.html").write_text(fill((site / "404.html").read_text("utf8"), logo=logo, url=URL), "utf8")
+    (out / "404.html").write_text(fill((site / "404.html").read_text("utf8"), logo=logo, repo=REPO), "utf8")
     (out / ".nojekyll").touch()
     n = [p for p in out.rglob("*") if p.is_file()]
     print(
@@ -164,8 +164,8 @@ def check(out):
     for p in out.rglob("*.css"):
         refs += [(p, u) for u in re.findall(r'url\("?([^")]+)"?\)', p.read_text("utf8"))]
     for p, u in refs:
-        if u.startswith(URL):
-            f, _, a = u[len(URL) :].partition("#")
+        if u.startswith((URL, "/")):
+            f, _, a = u.removeprefix(URL).lstrip("/").partition("#")
             to = out / f
         elif re.match(r"\w+:", u):
             continue

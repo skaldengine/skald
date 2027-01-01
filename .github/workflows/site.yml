@@ -39,7 +39,7 @@ jobs:
       - name: Build the website
         if: matrix.address == ''
         run: |
-          gh release download v0.0.1 --pattern site-films.zip --output films.zip
+          gh release download v0.0.1 --pattern site-films-2.zip --output films.zip
           unzip -q films.zip -d docs/media/films
           python scripts/site.py
         env:

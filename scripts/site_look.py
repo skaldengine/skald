@@ -105,9 +105,10 @@ def scroll(page):
         picture.scrollIntoView({ behavior: "instant" });
         await pause(40);
       }
-      const late = [...document.images].filter((i) => !i.complete);
+      const late = [...document.images].filter((i) => !i.complete && i.checkVisibility());
       await Promise.race([Promise.all(late.map((i) => new Promise((r) => (i.onload = i.onerror = r)))), pause(20000)]);
-      await Promise.race([Promise.allSettled([...document.images].map((i) => i.decode())), pause(10000)]);
+      const shown = [...document.images].filter((i) => i.complete);
+      await Promise.race([Promise.allSettled(shown.map((i) => i.decode())), pause(10000)]);
       scrollTo({ top: 0, behavior: "instant" });
     }""")
 
@@ -115,18 +116,35 @@ def scroll(page):
 def films(page, wrong):
     told = []
     for film in page.locator(".film video").all():
-        film.scroll_into_view_if_needed()
+        panel = film.evaluate("(v) => v.closest('[role=tabpanel]')?.id")
+        if panel:
+            page.locator(f'[aria-controls="{panel}"]').click()
+        film.evaluate("(v) => v.scrollIntoView({ block: 'center', behavior: 'instant' })")
         moved = film.evaluate(PLAYS)
         file = film.evaluate("(v) => v.currentSrc").rsplit("/", 1)[-1]
         told.append(f"{file or 'no file'} {'plays' if moved else 'stands still'}")
         if not moved:
             wrong.append(f"film stands still: {file}")
     if told:
-        page.locator(".film ~ figcaption button").first.click()
+        page.locator("[data-pause]").first.click()
         page.wait_for_timeout(300)
         if page.evaluate("[...document.querySelectorAll('.film video')].some((v) => !v.paused)"):
             wrong.append("the button does not stop the films")
     return told
+
+
+def choices(page):
+    wrong = []
+    for tab in page.locator("[role=tab]").all():
+        tab.click()
+        page.wait_for_timeout(600)
+        panel = page.locator(f"#{tab.get_attribute('aria-controls')}")
+        if not panel.is_visible() or tab.get_attribute("aria-selected") != "true":
+            wrong.append(f"choosing {tab.inner_text()} shows nothing")
+        elif not panel.locator("img").evaluate("(i) => i.decode().then(() => i.naturalWidth > 0, () => false)"):
+            wrong.append(f"the picture of {tab.inner_text()} does not load")
+    wrong += page.evaluate(MEASURE)
+    return wrong
 
 
 def search(page, home, wrong):
@@ -188,6 +206,8 @@ def look(name, scheme, size, pages, home, out):
                 tall = min(TALLEST, page.evaluate("document.documentElement.scrollHeight"))
                 part = {"x": 0, "y": 0, "width": view["width"], "height": tall}
                 page.screenshot(path=shot, full_page=True, clip=part, type="jpeg", quality=70)
+            if path == "index":
+                wrong += choices(page)
             if path == "index" and scheme == "light":
                 seen = ", ".join(films(page, wrong)) or "no films"
                 told.append(f"{name} {browser.version}, {size}: {seen}")
