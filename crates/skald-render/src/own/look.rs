@@ -61,7 +61,7 @@ impl Shelf {
         }
         let s = self.get(shader)?.1;
         ensure!(hook.has(s.does), "{} needs a function `{}` to be used here", s.label, hook.wants());
-        s.check(values)
+        values.iter().try_for_each(|(name, g)| s.fits(name, g))
     }
 }
 impl Resources {

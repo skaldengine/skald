@@ -1,5 +1,5 @@
 use super::{BurnDesc, DecalDesc, FabricDesc, GlassDesc, GroomDesc, PaintDesc, SkinDesc, StackDesc, VeilDesc};
-use crate::own::{Shade, Shelf, names};
+use crate::own::{Shade, Shelf, laid};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
@@ -170,11 +170,13 @@ impl MaterialDesc {
         std::iter::once(&self.a).chain(more).any(|l| l.set.is_empty())
     }
     pub fn has_names(&self) -> bool {
-        names(&self.values).next().is_some()
+        laid(&self.values).next().is_some()
     }
     pub fn every_set<'a>(&'a self, shelf: &'a Shelf) -> impl Iterator<Item = &'a String> {
-        let own = self.shader.as_deref().map_or(vec![], |s| shelf.sets(s, &self.values));
-        self.every_layer().map(|l| &l.set).chain(own)
+        self.every_layer().map(|l| &l.set).chain(self.own_sets(shelf).into_iter().map(|s| s.0))
+    }
+    pub fn own_sets<'a>(&'a self, shelf: &'a Shelf) -> Vec<(&'a String, Option<f32>)> {
+        self.shader.as_deref().map_or(vec![], |s| shelf.laid(s, &self.values))
     }
 }
 

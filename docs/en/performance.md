@@ -282,13 +282,14 @@ A function of a script becomes machine code when it uses more than about 0.15 ms
 ## Memory
 
 ```sh
-skald perf memory              # main and graphics memory by kind
+skald perf memory              # main and graphics memory by kind, and the largest texture sets
+skald perf memory --of cliff   # only texture sets with this in their name
 skald perf --memory            # GPU time, and the largest allocations of graphics memory
 ```
 
 `ram_mb.private` is what belongs only to this program. Windows counts graphics memory in it as well, so subtract `vram_mb` to see what the game itself holds. When all programs together have used up what the computer has, some of them crash, so this is the number to watch. The shape of a model that others collide with (`collider` with `mesh`) and that plants grow on is held once, however often the model stands in the scene and in whatever size.
 
-A texture set at 4096 × 4096 takes about 64 MB of graphics memory, at 2048 × 2048 about 16 MB. Only the part that can be seen is loaded: a set that appears no closer than 20 m away takes a few MB. The engine uses at most 84 percent of the memory and releases what no scene needs from 60 percent on. Repeated models cost memory only once.
+A texture set at 4096 × 4096 takes about 64 MB of graphics memory, at 2048 × 2048 about 16 MB. Only the part that can be seen is loaded: a set that appears no closer than 20 m away takes a few MB. `texture_sets` lists the 30 largest: `loaded` and `file` are the longer edge in pixels, as it is in graphics memory now and as the file has it, `wanted` is what the engine would load for the place of the camera if there were room enough. With `textures_eased` below 1, memory is short and all of them are loaded coarser by about this factor. If a picture that your own shader lays over something large stays coarse, [tell the engine its size](shaders.md#values). The engine uses at most 84 percent of the memory and releases what no scene needs from 60 percent on. Repeated models cost memory only once.
 
 ### When graphics memory is short
 

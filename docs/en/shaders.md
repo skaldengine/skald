@@ -133,6 +133,16 @@ void surface(inout Surface s, Point p, Values v) {
 
 All but the first parameter can be left out. An image that is not set is white and flat. [`skald check`](testing.md) gives a hint for each one that `values` does not name, with the file and the material, the `[[ground]]` or water of a [landscape](land.md#ground), the `[[emitter]]`, `[[water]]`, `[[compute]]` or `[[screen]]`. `cracks = ""` says that it is meant to be white, or that `shade` or a script sets it later.
 
+**How fine an image is loaded.** The engine keeps only as much of a texture set in graphics memory as the screen can show, and for that it has to know how large the picture lies in the world. Only your shader knows that. A name alone counts as one metre, which fits patterns such as cracks or grain. An image that covers more, a panorama around a whole landscape for example, would stay blurred. So say how many metres its longer edge covers:
+
+```toml
+values = { view = { set = "panorama", size = 3000 } }
+```
+
+`size` changes nothing in what the shader draws, only how fine the picture is loaded. The distance that counts is the one to the nearest part of the thing. On a ground of a [landscape](land.md#ground) that is the height of the camera above the ground, not the distance to the mountains, so with a large `size` the picture is there as a whole. That takes graphics memory for as long as the scene needs the set: about 64 MB for 8192 × 2048 or 4096 × 4096 pixels, 16 MB for half the width and height. When [memory is short](performance.md#when-graphics-memory-is-short), such a set gets coarser like all others. `skald perf memory --of panorama` shows how fine it is loaded now. A finished game contains no more than [`textures`](shipping.md#a-smaller-game) in `[build]` allows.
+
+The size belongs into the `values` of a material or of a ground. In `shade`, in scripts, effects, water, `[[compute]]` and `[[screen]]` only the name can stand, and an image that no material uses is loaded with up to 1024 pixels.
+
 ### Variants of one shader
 
 A wall that is clean here, mossy there and shot through elsewhere can be one file. A line for each variant names it and the words that it switches on. `shaders/walls.slang`:

@@ -70,7 +70,7 @@ fn values_from_a_file_have_to_fit() {
     f.check(&shade(r#"{"rim": [1, 0, 0], "melt": 2, "wet": false, "cracks": "ice"}"#)).unwrap();
     assert!(f.check(&shade(r#"{"rim": [1, 0]}"#)).unwrap_err().to_string().contains("3 numbers"));
     assert!(f.check(&shade(r#"{"rime": 1}"#)).unwrap_err().to_string().contains("rim, melt"));
-    assert_eq!(f.sets(&shade(r#"{"cracks": "ice"}"#)).count(), 1);
+    assert_eq!(f.laid(&shade(r#"{"cracks": "ice"}"#)).count(), 1);
 }
 #[test]
 fn a_picture_of_a_step_is_no_texture_set_of_a_material() {

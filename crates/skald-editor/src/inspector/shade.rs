@@ -102,7 +102,7 @@ pub fn rows(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, all: &[(OwnValu
                 changed = true;
                 continue;
             }
-            let shown = now.get(&o.name).cloned().unwrap_or_else(|| json!(base));
+            let (shown, size) = apart(now.get(&o.name).cloned().unwrap_or_else(|| json!(base)));
             let f = Field {
                 path: format!("={}", o.name),
                 title: o.name.clone(),
@@ -119,11 +119,23 @@ pub fn rows(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, all: &[(OwnValu
                 Some(Change::Each(v)) if !v.is_empty() => v[0].clone(),
                 _ => continue,
             };
-            now.insert(o.name.clone(), new);
+            now.insert(o.name.clone(), together(new, size));
             changed = true;
         }
     });
     changed.then_some(Change::All(Value::Object(now)))
+}
+fn apart(v: Value) -> (Value, Option<Value>) {
+    match v.get("set") {
+        Some(set) => (set.clone(), v.get("size").cloned()),
+        None => (v, None),
+    }
+}
+fn together(set: Value, size: Option<Value>) -> Value {
+    match size {
+        Some(size) if set.as_str().is_some_and(|s| !s.is_empty()) => json!({ "set": set, "size": size }),
+        _ => set,
+    }
 }
 fn hint(o: &OwnValue) -> Hint {
     match (o.kind, o.range()) {
@@ -139,6 +151,15 @@ fn hint(o: &OwnValue) -> Hint {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn another_texture_keeps_the_metres_it_covers() {
+        let far = json!({ "set": "peaks", "size": 3000 });
+        assert_eq!(apart(far), (json!("peaks"), Some(json!(3000))));
+        assert_eq!(together(json!("hills"), Some(json!(3000))), json!({ "set": "hills", "size": 3000 }));
+        assert_eq!(together(json!(""), Some(json!(3000))), json!(""));
+        assert_eq!(together(json!(0.5), None), json!(0.5));
+        assert_eq!(apart(json!([1, 0, 0])), (json!([1, 0, 0]), None));
+    }
     #[test]
     fn a_colour_gets_the_field_of_a_colour() {
         let v = |name: &str, kind, note: &str| {

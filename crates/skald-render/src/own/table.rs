@@ -130,6 +130,7 @@ impl Resources {
             for g in given {
                 row = g.numbers(v).ok().map(|n| match g {
                     Given::Name(n) => self.picture(n),
+                    Given::Laid(l) => self.picture(&l.set),
                     _ => n,
                 });
                 if row.is_some() {
