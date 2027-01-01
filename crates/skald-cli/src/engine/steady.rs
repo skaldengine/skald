@@ -58,7 +58,10 @@ pub fn range(all: &[f32]) -> [f32; 2] {
 }
 pub fn alike(all: &[f32]) -> bool {
     let [least, most] = range(all);
-    most - least <= (least * 0.03).max(0.05)
+    most - least <= slack(least)
+}
+pub fn slack(ms: f32) -> f32 {
+    (ms * 0.03).max(0.05)
 }
 fn is_calm(all: &[f32]) -> bool {
     all.len() >= LAST && alike(&all[all.len() - LAST..])

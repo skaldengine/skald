@@ -1,4 +1,7 @@
-use super::super::{args::Args, view::view};
+use super::{
+    super::{args::Args, view::view},
+    take::{Take, settled},
+};
 use crate::{
     dev::Dev,
     engine::{
@@ -67,12 +70,21 @@ pub fn savings(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Va
     let quiet = idle(e, &eye, &here.iter().map(|x| x.name).collect::<Vec<_>>())?;
     here.retain(|x| quiet.iter().all(|q| q.0 != x.name));
     let quiet: Vec<_> = out.iter().map(|x| (x.name, NO_PASS.to_string())).chain(quiet).collect();
-    let mut rows = vec![];
+    let (mut rows, mut unsure) = (vec![], vec![]);
     for two in here.chunks(2) {
         let without = two.iter().map(|x| once(e, &eye, frames, x.bit)).collect::<Result<Vec<_>>>()?;
         bases.push(once(e, &eye, frames / 2, 0)?);
-        let around = &bases[bases.len() - 2..];
-        rows.extend(two.iter().zip(&without).map(|(x, t)| row(x, t, around)));
+        let takes: Vec<_> = two.iter().zip(&without).map(|(x, t)| take(x, t, &bases[bases.len() - 2..])).collect();
+        for (x, first) in two.iter().zip(takes) {
+            let base = bases[bases.len() - 1].total;
+            let s = settled(first, base, || {
+                let t = once(e, &eye, frames, x.bit)?;
+                bases.push(once(e, &eye, frames / 2, 0)?);
+                Ok(take(x, &t, &bases[bases.len() - 2..]))
+            })?;
+            rows.push(row(x, &s.take));
+            unsure.extend(s.unsure.map(|all| json!([x.name, all.into_iter().map(r2).collect::<Vec<_>>()])));
+        }
     }
     let none = once(e, &eye, frames, here.iter().fold(0, |all, x| all | x.bit))?;
     bases.push(once(e, &eye, frames / 2, 0)?);
@@ -89,8 +101,10 @@ pub fn savings(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Va
         "group_columns": ["passes", "ms", "chance_ms", "ms_without_all"], "groups": groups,
         "columns": ["without", "ms", "saves_ms", "chance_ms", "saves_frame_ms", "chance_frame_ms", "what it does"],
         "savings": rows,
+        "unsure_columns": ["name", "saves_frame_ms of each measurement"], "unsure": unsure,
         "not_running_columns": ["name", "why"], "not_running": quiet,
-        "hint": "What is not clearly more than the chance_ms beside it is chance. The picture without one of them: \
+        "hint": "What is not clearly more than the chance_ms beside it is chance. What stands in 'unsure' came out \
+                 differently each time: measure it again with --of NAME. The picture without one of them: \
                  skald look --without NAME",
     });
     if let Some(why) = restless(&warm, &totals) {
@@ -102,11 +116,14 @@ fn apart(all: impl Iterator<Item = f32>) -> f32 {
     let [least, most] = range(&all.collect::<Vec<_>>());
     most - least
 }
-fn row(x: &Saving, t: &Times, around: &[Times]) -> Value {
+fn take(x: &Saving, t: &Times, around: &[Times]) -> Take {
     let of = |t: &Times| share(t, group(x)).unwrap_or(0.0);
     let (own, all) = (around.iter().map(of), around.iter().map(|b| b.total));
     let [saves, frame] = [of(t) - middle(own.clone().collect()), t.total - middle(all.clone().collect())];
-    json!([x.name, r2(of(t)), r2(saves), r2(apart(own)), r2(frame), r2(apart(all)), x.text])
+    Take { ms: of(t), own: saves, frame, chance: [apart(own), apart(all)] }
+}
+fn row(x: &Saving, t: &Take) -> Value {
+    json!([x.name, r2(t.ms), r2(t.own), r2(t.chance[0]), r2(t.frame), r2(t.chance[1]), x.text])
 }
 fn restless(w: &Warm, bases: &[f32]) -> Option<String> {
     let between = |[a, b]: [f32; 2]| format!("between {:.2} and {:.2} ms", a, b);
@@ -143,7 +160,7 @@ mod tests {
     #[test]
     fn a_saving_is_compared_with_what_was_measured_around_it() {
         let x = SAVINGS.iter().find(|s| s.name.starts_with("glass")).unwrap();
-        let v = row(x, &shown(16.5, 3.0), &[shown(16.0, 2.0), shown(15.0, 1.5)]);
+        let v = row(x, &take(x, &shown(16.5, 3.0), &[shown(16.0, 2.0), shown(15.0, 1.5)]));
         assert_eq!(v, json!([x.name, 3.0, 1.25, 0.5, 1.0, 1.0, x.text]));
     }
     #[test]
