@@ -25,7 +25,7 @@ impl Phys {
         let limit = solid.as_ref().map_or(max, |b| b.dist);
         h.and_then(|h| hit_ground(from, d, limit, h)).or(solid)
     }
-    pub fn strike(&self, from: Vec3, dir: Vec3, max: f32, h: Option<&Height>) -> Option<Hit> {
+    pub fn ray_or_plane(&self, from: Vec3, dir: Vec3, max: f32, h: Option<&Height>) -> Option<Hit> {
         let hit = self.ray(from, dir, max, h);
         if h.is_some() {
             return hit;
@@ -99,22 +99,22 @@ mod tests {
         assert!((down.dist - 1.0).abs() < 1e-2);
     }
     #[test]
-    fn without_a_map_a_strike_meets_the_plane_unless_something_is_built_below() {
+    fn without_a_map_a_ray_meets_the_plane_unless_something_is_built_below() {
         let mut p = Phys::default();
         let d = ColliderDesc { shape: "box".into(), size: vec![2.0, 0.5, 2.0], ..Default::default() };
         p.fixed(7, &d, "", Vec3::new(20.0, -3.5, 0.0), Quat::IDENTITY, Vec3::ONE).unwrap();
         p.step(0.016, |_, _, _| {});
         let down =
-            |x: f32, y: f32| p.strike(Vec3::new(x, y, 0.0), Vec3::NEG_Y, 50.0, None).map(|h| (h.entity, h.pos.y));
+            |x: f32, y: f32| p.ray_or_plane(Vec3::new(x, y, 0.0), Vec3::NEG_Y, 50.0, None).map(|h| (h.entity, h.pos.y));
         assert_eq!(down(0.0, 2.0), Some((0, 0.0)));
         let (who, floor) = down(20.0, 2.0).unwrap();
         assert!(who == 7 && (floor + 3.0).abs() < 1e-3, "{who} {floor}");
         assert_eq!(down(0.0, -1.0), None);
-        assert!(p.strike(Vec3::new(0.0, -1.0, 0.0), Vec3::Y, 50.0, None).is_none());
-        assert!(p.strike(Vec3::Y, Vec3::NEG_Y, 0.5, None).is_none());
-        assert!(p.strike(Vec3::Y, Vec3::NEG_Y, 50.0, Some(&Height::none())).is_none());
+        assert!(p.ray_or_plane(Vec3::new(0.0, -1.0, 0.0), Vec3::Y, 50.0, None).is_none());
+        assert!(p.ray_or_plane(Vec3::Y, Vec3::NEG_Y, 0.5, None).is_none());
+        assert!(p.ray_or_plane(Vec3::Y, Vec3::NEG_Y, 50.0, Some(&Height::none())).is_none());
         let slant = Vec3::new(20.0, 2.0, 0.0);
-        let into = p.strike(slant - Vec3::X * 1.0, Vec3::new(0.2, -1.0, 0.0), 50.0, None).unwrap();
+        let into = p.ray_or_plane(slant - Vec3::X * 1.0, Vec3::new(0.2, -1.0, 0.0), 50.0, None).unwrap();
         assert_eq!(into.entity, 7);
     }
     #[test]

@@ -69,7 +69,7 @@ impl World {
         let Self { fx, phys, height, models, yard, .. } = self;
         let feel = |p: Vec3, dir: Vec3, max: f32| {
             let h = height.as_deref();
-            let hit = if flat { phys.ray(p, dir, max, h) } else { phys.strike(p, dir, max, h) };
+            let hit = if flat { phys.ray(p, dir, max, h) } else { phys.ray_or_plane(p, dir, max, h) };
             hit.map(|h| (h.pos, h.normal))
         };
         fx.pieces.step(dt, &|p| yard.air(wind, p), &feel, &|n: &str| models.get(n).map(|m| (m.min, m.max)));
