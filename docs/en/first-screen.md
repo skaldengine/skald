@@ -103,5 +103,6 @@ skald test
 | a list of things, a picture, values for small screens | [Screens as files](screens.md) |
 | colors, letters and boxes of your own for all screens | [Interface](ui.md#text), `ui.toml` |
 | the screen in several languages | [Texts and languages](texts.md) |
+| a block anywhere on the screen, outside of its row | [Blocks that stand free](screens.md#blocks-that-stand-free) |
 | all the handles of the window | [Editor](editor.md#menus-and-displays) |
 | blocks that a script computes | [Interface](ui.md) |
