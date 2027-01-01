@@ -14,6 +14,7 @@ struct Push {
     uint portraits;
     uint meshes;
     uint materials;
+    uint pad;
 };
 [[vk::push_constant]] Push pc;
 
