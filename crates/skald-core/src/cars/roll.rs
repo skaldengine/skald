@@ -1,10 +1,10 @@
 use super::{
     Garage, Track, Vehicle,
     damp::Drier,
-    floor::Floor,
+    floor::{self, Floor},
     soil::{self, Beds, Names},
 };
-use crate::{phys::spin_between, tally, world::World};
+use crate::{assets::Height, phys::spin_between, tally, world::World};
 use glam::{Quat, Vec3};
 use skald_drive::{Air, Pedals, Surfaces};
 use std::{
@@ -25,14 +25,17 @@ pub(super) struct Way {
     beds: RefCell<Beds>,
     asked: RefCell<BTreeSet<u32>>,
     damp: Option<Box<Drier>>,
+    deep: bool,
 }
 impl Way {
     pub fn new(g: &mut Garage, w: &World) -> Self {
         let surfaces = g.surfaces.clone();
+        let track = g.track.clone().filter(|t| !t.road.desc.on_land());
         let soil = surfaces.find(soil::for_cars(&w.scene.sound.ground)).unwrap_or(0);
         Self {
             wind: w.wind(),
-            track: g.track.clone().filter(|t| !t.road.desc.on_land()),
+            deep: w.height.is_none() && track.as_ref().is_some_and(|t| floor::is_deep(&t.road)),
+            track,
             soil,
             snow: soil::snow(w),
             white: surfaces.find("snow").unwrap_or(soil),
@@ -56,7 +59,9 @@ impl Way {
             road: self.track.as_ref().map(|t| &t.road),
             last: Cell::new(f32::NAN),
             phys: &w.phys,
-            height: w.height.as_deref(),
+            height: w.height.as_deref().unwrap_or(Height::flat()),
+            plain: w.height.is_none(),
+            deep: self.deep,
             known,
             land: w.scape.as_ref().map(|s| &*s.country),
             beds: &self.beds,

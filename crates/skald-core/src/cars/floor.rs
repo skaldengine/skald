@@ -14,11 +14,15 @@ use std::{
     collections::BTreeSet,
 };
 
+const LAID: f32 = 0.002;
+
 pub struct Floor<'a> {
     pub road: Option<&'a Road>,
     pub last: Cell<f32>,
     pub phys: &'a Phys,
-    pub height: Option<&'a Height>,
+    pub height: &'a Height,
+    pub plain: bool,
+    pub deep: bool,
     pub known: &'a std::collections::BTreeMap<u32, u8>,
     pub land: Option<&'a Country>,
     pub beds: &'a RefCell<Beds>,
@@ -30,6 +34,9 @@ pub struct Floor<'a> {
     pub wet: f32,
     pub puddles: f32,
     pub damp: Option<&'a Damp>,
+}
+pub fn is_deep(r: &Road) -> bool {
+    r.list.iter().any(|s| s.p.y - s.half * s.bank.abs() < -LAID)
 }
 impl Floor<'_> {
     fn wetness(&self, p: Vec3) -> f32 {
@@ -47,9 +54,27 @@ impl Floor<'_> {
         let at = r.at(s);
         d.at(s, (p - at.p).xz().dot(at.right()))
     }
+    fn over_road(&self, p: Vec3) -> bool {
+        let last = Cell::new(self.last.get());
+        self.road.is_some_and(|r| r.cast_near(p, Vec3::NEG_Y, f32::MAX, &last).is_some())
+    }
+    fn reach(&self, dir: Vec3, max: f32, road: bool, best: Option<&Spot>) -> f32 {
+        match best {
+            Some(b) if self.plain && !road => (b.dist + LAID / dir.y.abs()).min(max),
+            Some(b) => b.dist,
+            None => max,
+        }
+    }
+    fn over_verge(&self, from: Vec3, dir: Vec3, road: &Spot) -> Option<Spot> {
+        if !self.plain || self.deep {
+            return None;
+        }
+        let soil = self.terrain(from, dir, road.dist - 2.0 * LAID / dir.y.abs())?;
+        Some(Spot { surface: road.surface, ..soil })
+    }
     fn terrain(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Spot> {
-        let h = self.height?;
-        if dir.y > -0.05 || from.y < h.at(from.x, from.z) {
+        let h = self.height;
+        if dir.y > -0.05 || from.y < h.at(from.x, from.z) || self.deep && self.over_road(from) {
             return None;
         }
         let (dist, normal) = meet(h, from, dir, max)?;
@@ -67,7 +92,7 @@ impl Floor<'_> {
     }
     fn cover(&self, b: &mut Spot, p: Vec3, road: bool) {
         if let Some(c) = self.land.filter(|_| !road) {
-            let bed = self.beds.borrow_mut().at(c, self.height.and_then(|h| h.dug()), &self.names, p.xz());
+            let bed = self.beds.borrow_mut().at(c, self.height.dug(), &self.names, p.xz());
             (b.surface, b.grip, b.even) = (bed.surface, bed.grip, bed.even);
         }
         let snow = self.snow[!road as usize];
@@ -81,9 +106,12 @@ impl Floor<'_> {
 impl Ground for Floor<'_> {
     fn cast(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Spot> {
         let road = self.road.and_then(|r| r.cast_near(from, dir, max, &self.last));
-        let mut best = road.or_else(|| self.terrain(from, dir, max));
+        let over = road.as_ref().and_then(|r| self.over_verge(from, dir, r));
+        let on_road = road.is_some() && over.is_none();
+        let mut best = over.or(road).or_else(|| self.terrain(from, dir, max));
         if self.solid
-            && let Some((dist, normal, who)) = self.phys.wheel_ray(from, dir, best.map_or(max, |b| b.dist))
+            && let Some((dist, normal, who)) =
+                self.phys.wheel_ray(from, dir, self.reach(dir, max, on_road, best.as_ref()))
         {
             let surface = self.known.get(&who).copied().unwrap_or_else(|| {
                 self.asked.borrow_mut().insert(who);

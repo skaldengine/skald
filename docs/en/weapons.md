@@ -284,7 +284,7 @@ Knows weapons, not characters. The state of a weapon in somebody's hand is one f
 local hits = world:shoot{ from = eye, dir = d, range = 90, by = me.e, pierce = 0.1 }
 ```
 
-A ray against everything solid, the terrain and the bodies of characters as they stand at this moment.
+A ray against everything solid, the terrain and the bodies of characters as they stand at this moment. With [`height = ""`](scene-format.md#gametoml) the ground at height 0 counts as terrain, except over colliders that lie below it. A game of ships in the air, in space or under water that go below 0 takes `height = "none"`.
 
 | Key | Default | |
 |---|---|---|

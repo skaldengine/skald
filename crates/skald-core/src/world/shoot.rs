@@ -1,11 +1,13 @@
 use super::{CHAR, Char, Entity, World};
 use crate::{
-    phys::{Bore, hit_ground, ray_capsule},
+    phys::{Bore, Hit, hit_ground, ray_capsule},
     tally,
 };
 use glam::Vec3;
 use skald_render::{GlassDesc, MaterialDesc};
 use std::collections::BTreeSet;
+
+const DEEP: f32 = -1.0;
 
 #[derive(Clone, Debug)]
 pub struct Shot {
@@ -88,6 +90,23 @@ impl World {
         let glass = |m: &String| self.clear_materials.contains(e.paint.as_ref().and_then(|p| p.get(m)).unwrap_or(m));
         !all.is_empty() && all.iter().all(glass)
     }
+    pub fn struck_ground(&self, from: Vec3, d: Vec3, max: f32) -> Option<Hit> {
+        if let Some(h) = self.height.as_deref() {
+            return hit_ground(from, d, max, h);
+        }
+        if self.scene.is_flat() {
+            return None;
+        }
+        let hit = self.phys.plane(from, d, max)?;
+        let aimed = |e: &Entity| {
+            let Some(c) = e.char.as_ref().filter(|_| e.visible && e.pos.y < DEEP) else { return false };
+            let tall = c.desc.height * e.scale.y;
+            let mid = e.pos + Vec3::Y * tall * 0.5;
+            let along = (mid - from).dot(d).clamp(hit.dist, max.max(hit.dist));
+            (from + d * along).distance(mid) < tall
+        };
+        (!self.entities.of(CHAR).any(aimed)).then_some(hit)
+    }
     pub fn shoot(&self, s: &Shot) -> Vec<Struck> {
         let mut out: Vec<Struck> = vec![];
         if s.range.is_nan() || s.range < 0.0 {
@@ -95,7 +114,7 @@ impl World {
         }
         let (mut force, mut at) = (s.pierce.max(0.0), 0.0);
         let mut left = 1.0;
-        let ground = self.height.as_deref().and_then(|h| hit_ground(s.from, s.dir.normalize_or_zero(), s.range, h));
+        let ground = self.struck_ground(s.from, s.dir.normalize_or_zero(), s.range);
         let limit = ground.as_ref().map_or(s.range, |g| g.dist);
         let mut bodies = self.bodies_on(s, limit).into_iter().peekable();
         let mut through = 0;

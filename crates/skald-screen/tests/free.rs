@@ -155,6 +155,26 @@ fn without_room_the_neighbours_close_the_gap() {
     assert_eq!(free.rect("a/left/go").unwrap()[1], free.rect("a/left").unwrap()[1]);
 }
 #[test]
+fn a_gap_that_closes_on_small_screens_leaves_the_neighbour_one_line() {
+    let guide = include_str!("../../../docs/en/screens.md").replace("\r\n", "\n");
+    let start = guide.find("[[block]]\nname = \"foot/start\"").unwrap();
+    let own = guide[start..].split("```").next().unwrap();
+    let row = "[[block]]\nname = \"foot\"\nkind = \"row\"\nw = 440\ngap = 14\n\n\
+               [[block]]\nname = \"foot/back\"\nkind = \"button\"\nw = \"grow\"\ntext = \"Back to the garage\"\n\n";
+    let narrow = own.lines().find(|l| l.starts_with("narrow")).unwrap();
+    let rects = |own: &str, size: Size| {
+        let f = laid(&read("screens/a.toml", &format!("{row}{own}")).unwrap(), size);
+        ["foot/back", "foot/start"].map(|name| f.rect(name).unwrap())
+    };
+    let (wide, phone) = (Size::new(1920, 1080), Size::new(1080, 2400));
+    let [back, start] = rects(own, phone);
+    let [tight, _] = rects(&own.replace(narrow, ""), phone);
+    assert!(back[2] > 420.0 && tight[2] < 220.0, "{back:?} {tight:?}");
+    assert!(back[3] < tight[3] - 20.0, "{back:?} {tight:?}");
+    assert!((start[2] - 213.0).abs() < 0.1 && start[3] < tight[3] - 20.0, "{start:?}");
+    assert_eq!(rects(own, wide), rects(&own.replace(narrow, ""), wide));
+}
+#[test]
 fn the_outermost_block_is_placed_by_the_screen() {
     let error = read("screens/a.toml", &TEXT.replacen("kind = \"row\"", "kind = \"row\"\nanchor = \"top\"", 1));
     assert!(error.unwrap_err().to_string().contains("its anchor belongs into [screen]"));
