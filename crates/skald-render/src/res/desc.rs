@@ -167,7 +167,7 @@ impl MaterialDesc {
     }
     pub(super) fn any_smooth(&self) -> bool {
         let more = self.b.iter().chain(&self.c).chain(self.layers.iter().map(|l| &l.a));
-        std::iter::once(&self.a).chain(more).any(|l| l.set.is_empty())
+        self.shader.is_some() && self.bare() || std::iter::once(&self.a).chain(more).any(|l| l.set.is_empty())
     }
     pub fn has_names(&self) -> bool {
         laid(&self.values).next().is_some()

@@ -1,11 +1,11 @@
-use super::{PipeDesc, ShaderPaths, at_work::AtWork, build::Built, care::Care, cold, once::Once};
+use super::{PipeDesc, ShaderPaths, at_work::AtWork, build::Built, care::Care, cold, once::Once, stored::programs};
 use crate::Gpu;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ash::vk;
 use parking_lot::{Mutex, RwLock};
 use std::{
     collections::HashMap,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         Arc, Weak,
         atomic::{AtomicBool, Ordering::Relaxed},
@@ -31,6 +31,7 @@ pub(super) struct Cache {
     stored: Mutex<(usize, Instant)>,
     pub busy: RwLock<()>,
     pub answers: AtomicBool,
+    told: AtomicBool,
     pub now: Once<(PipeDesc, u64)>,
 }
 impl Drop for Cache {
@@ -41,7 +42,8 @@ impl Drop for Cache {
 impl Cache {
     fn with(gpu: &Arc<Gpu>, raw: vk::PipelineCache, file: PathBuf, size: usize) -> Self {
         let (stored, busy) = (Mutex::new((size, Instant::now())), RwLock::new(()));
-        Self { gpu: gpu.clone(), raw, file, stored, busy, answers: AtomicBool::new(size == 0), now: Once::default() }
+        let (answers, told) = (AtomicBool::new(size == 0), AtomicBool::new(false));
+        Self { gpu: gpu.clone(), raw, file, stored, busy, answers, told, now: Once::default() }
     }
     pub fn none(gpu: &Arc<Gpu>) -> Self {
         Self::with(gpu, vk::PipelineCache::null(), PathBuf::new(), 0)
@@ -91,15 +93,23 @@ impl Cache {
         if cold::measuring() || size == stored.0 {
             return;
         }
-        let Ok(b) = (unsafe { self.gpu.dev.get_pipeline_cache_data(self.raw) }) else { return };
-        *stored = (b.len(), Instant::now());
-        let p = &self.file;
-        p.parent().map(std::fs::create_dir_all);
-        let tmp = p.with_extension(format!("{}.tmp", std::process::id()));
-        if std::fs::write(&tmp, b).and_then(|_| std::fs::rename(&tmp, p)).is_err() {
-            std::fs::remove_file(&tmp).ok();
+        let all = programs(&self.gpu.dev, self.raw);
+        *stored = (if all.is_ok() { size } else { stored.0 }, Instant::now());
+        if let Err(e) = put(&self.file, all)
+            && !self.told.swap(true, Relaxed)
+        {
+            log::warn!("What the graphics driver made is not kept for the next start, it makes it again then: {e:#}");
         }
     }
+}
+fn put(file: &Path, all: Result<Vec<u8>, vk::Result>) -> Result<()> {
+    let all = all.context("it does not hand it over completely")?;
+    file.parent().map(std::fs::create_dir_all);
+    let tmp = file.with_extension(format!("{}.tmp", std::process::id()));
+    std::fs::write(&tmp, all).and_then(|()| std::fs::rename(&tmp, file)).inspect_err(|_| {
+        std::fs::remove_file(&tmp).ok();
+    })?;
+    Ok(())
 }
 fn is_due(took: Duration, since: Duration) -> bool {
     took.max(since) >= SHORT
@@ -135,6 +145,17 @@ impl Maker {
     }
 }
 
+#[test]
+fn half_of_the_programs_never_replaces_what_is_kept() {
+    let dir = std::env::temp_dir().join(format!("skald_put_{}", std::process::id()));
+    let file = dir.join("pipelines.bin");
+    put(&file, Ok(vec![1, 2, 3])).unwrap();
+    let why = put(&file, Err(vk::Result::INCOMPLETE)).unwrap_err();
+    assert!(format!("{why:#}").starts_with("it does not hand it over completely"), "{why:#}");
+    assert_eq!(std::fs::read(&file).unwrap(), [1, 2, 3]);
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "nothing else lies beside it");
+    std::fs::remove_dir_all(&dir).ok();
+}
 #[test]
 fn a_long_program_is_stored_at_once_and_short_ones_together() {
     let ms = Duration::from_millis;

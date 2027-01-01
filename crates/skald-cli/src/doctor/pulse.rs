@@ -6,6 +6,8 @@ use std::{
 
 const PULSE: &str = "at_work.txt";
 const PATIENCE: Duration = Duration::from_secs(300);
+const STOOD: &str = "This is where it stood. A shader that is only being added or stored was made without trouble and need \
+                     not be to blame, its turn came by chance";
 
 fn written(w: &Work) -> String {
     let now = w.now.iter().map(|(what, s)| format!("{s:.0}\t{what}\n"));
@@ -62,7 +64,7 @@ fn doing(text: &str) -> Option<String> {
 }
 fn stuck(text: &str, after: Duration) -> String {
     let why = match doing(text) {
-        Some(w) => format!("The graphics driver was still {w}"),
+        Some(w) => format!("The graphics driver was still {w}. {STOOD}"),
         None => "No shader was being made, so the graphics card or the game itself did not go on".into(),
     };
     format!("stopped, because nothing new happened for {} minutes. {why}", after.as_secs() / 60)
@@ -79,8 +81,11 @@ mod tests {
         assert_eq!(text, "199\n301\tmaking a.slang [light]\n3\tstoring b\n");
         let say = stuck(&text, PATIENCE);
         assert!(say.contains("for 5 minutes. The graphics driver was still making a.slang [light] (301 s), storing b"));
+        assert!(say.ends_with("its turn came by chance"), "{say}");
         for empty in ["", "200\n"] {
-            assert!(stuck(empty, PATIENCE).contains("No shader was being made"));
+            assert!(
+                stuck(empty, PATIENCE).contains("No shader was being made") && !stuck(empty, PATIENCE).contains(STOOD)
+            );
         }
     }
     #[test]

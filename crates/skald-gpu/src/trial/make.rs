@@ -2,7 +2,11 @@ use super::{
     numbers::without_chains,
     ways::{Store, Way},
 };
-use crate::{Gpu, pipeline::order::types_first, vk};
+use crate::{
+    Gpu,
+    pipeline::{order::types_first, programs},
+    vk,
+};
 use anyhow::{Result, ensure};
 use std::ffi::CString;
 
@@ -36,7 +40,7 @@ impl<'a> Bench<'a> {
         Ok(Self { gpu, dev, layout, store, way })
     }
     pub fn stored(&self) -> Result<usize> {
-        Ok(unsafe { self.dev.get_pipeline_cache_data(self.store)? }.len())
+        Ok(programs(&self.dev, self.store)?.len())
     }
     fn code(&self, p: &Part) -> Vec<u32> {
         let mut code = p.code.clone();

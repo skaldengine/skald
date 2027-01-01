@@ -242,7 +242,7 @@ name = "meadow"
 material = { set = "grass", size = 2.2, shader = "clover", values = { amount = 0.4 } }
 ```
 
-`p.uv` and `p.local` are metres across the world there, and `p.normal` is the slope. Tracks, wetness and snow come on top. The ground takes only `surface`: feet, wheels and plants stand on its shape. From afar thick grass hides it, unless its [`paints`](land.md#plants-and-houses) is lower. From a script its material is called `land_<land>_<ground>`: `world:shade("land_alps_meadow", { amount = 1 })`.
+Without `set` the shader begins with the plain `tint` and `rough`. `p.uv` and `p.local` are metres across the world there, and `p.normal` is the slope. Tracks, wetness and snow come on top. The ground takes only `surface`: feet, wheels and plants stand on its shape. From afar thick grass hides it, unless its [`paints`](land.md#plants-and-houses) is lower. From a script its material is called `land_<land>_<ground>`: `world:shade("land_alps_meadow", { amount = 1 })`.
 
 ### On a race track
 
