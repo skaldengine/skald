@@ -55,6 +55,13 @@ Looking for devices can take a tenth of a second, so it happens in a thread of i
 
 `Rig::see` decides with the numbers in [the reference](../settings.md#what-a-script-sees). Only a pedal that *goes* down counts, not one that is held: otherwise the wheel would take over at the end of each key that steers. The force stops with the hand-over, otherwise it would turn the wheel and the wheel would take over by itself.
 
+## Menus and calibrating
+
+- **`input.x` carries the wheel, menus must not.** A game that knows no wheel is steered through `input.x`, so the value stays there. Whatever chooses something asks `stick()` in `ui/focus.luau`, which takes the actions of the menu while a wheel steers.
+- **What was heard stays deaf until it is let go**, not for one frame: the next one saw the same button as a new press, and *Select* went off in the menu. On a gamepad the whole stick is deaf with one of its directions. `keys/deaf.rs`
+- *Invert* is applied once, in `Part::turn`, which steering, degrees and `SteerLeft` all go through. It was applied a second time in `Tune::steer` and cancelled itself there, so only the degrees and the force were turned round.
+- Measuring left and right ends *invert*. A value that equals the default is not stored, so one that was saved for all devices would show through again: `keys/measured.rs` then writes it into the device.
+
 ## Network
 
 `Press` of `skald-net` carries `steer` in 32,000 steps and the degrees in tenths. That raised the number of the protocol to 10. Without a wheel a step is as long as before, and 2 bits longer when a trigger moves. A script sets `car.steer` to the value of the wheel, and a car compares the two to know that it is steered directly. While the server repeats a step of a player, the wheel of that player counts, not its own: `steered` in `script/net/player.rs`.

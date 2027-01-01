@@ -127,7 +127,7 @@ return {
         turn_missed = "Die Richtung der Kraft wurde nicht erkannt",
         turn_missed_weak = "Die Kraft bleibt schwach. Wähle die Richtung selbst unter Lenkrad.",
         turn_missed_kept = "Sie bleibt, wie sie vorher war.",
-        turn_missed_quarter = "Das war keine Vierteldrehung nach rechts. Geh zurück zur Mitte und versuche es noch einmal.",
+        turn_missed_quarter = "Das war keine Vierteldrehung nach rechts. Von der Mitte aus noch einmal.",
         turn_next = "Weiter",
         turn_unknown = "Richtung noch unbekannt, die Kraft bleibt schwach. Kalibriere es unter Tasten.",
         measured = "Gemessen",

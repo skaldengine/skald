@@ -27,7 +27,7 @@ key = "steering.range"
 part = "wheel"
 label = { en = "Turning range of the wheel", de = "Drehbereich des Lenkrads" }
 help = { en = "Degrees from stop to stop, as set in the driver of the wheel. The wheel does not tell this by itself. Calibrating measures it.", de = "Grad von Anschlag zu Anschlag, wie im Treiber des Lenkrads eingestellt. Von selbst verrät das Lenkrad das nicht. Beim Kalibrieren wird es gemessen." }
-range = [180, 1440]
+range = [180, 2520]
 step = 10
 unit = "°"
 default = 900

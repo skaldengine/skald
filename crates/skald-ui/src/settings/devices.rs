@@ -109,6 +109,6 @@ mod tests {
         let bad = s.take("[devices.046d_c24f]\nvalues = 3\n[devices.1111_2222.values]\n\"steering.range\" = 99999");
         assert_eq!(bad.len(), 1);
         assert!(bad[0].contains("046d_c24f"), "{bad:?}");
-        assert_eq!(s.saved.devices["1111_2222"].values["steering.range"], Val::Num(1440.0));
+        assert_eq!(s.saved.devices["1111_2222"].values["steering.range"], Val::Num(2520.0));
     }
 }
