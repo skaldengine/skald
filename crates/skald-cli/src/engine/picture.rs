@@ -75,6 +75,7 @@ impl Engine {
         let mut cam = {
             let mut w = self.game.world.borrow_mut();
             w.reel_in();
+            w.films.show(!self.gentle);
             w.cam
         };
         eye.turn(&mut cam);

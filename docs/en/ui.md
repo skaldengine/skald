@@ -383,6 +383,7 @@ end
 | `ui.language`, `ui.rtl` | The language of the texts, such as `"de"`, and whether it runs from right to left. Rows and lists turn around by themselves, what you draw by hand does not |
 | `ui:image(name, x, y, w, h, o)` | From `ui/*.png` or `.jpg`. `color`, `radius`, `slice` (a number or `{ left, top, right, bottom }`), `uv = { u, v, u2, v2 }`. The picture of a save is `save.picture(slot)` |
 | `ui:picture(name)` | Its width and height |
+| `ui:video(name, x, y, w, h, o)` | [Plays a film](#films) from `videos/` |
 | `ui:icon(name, x, y, size, color, shadow, outline)` | `outline` is a dark edge as a share of the size, at most 0.12 |
 | `ui:key(action)` | The word `<key:action>` shows, for signs of your own |
 | `ui:plain(text)` | The text without markup |
@@ -395,6 +396,55 @@ end
 | `ui:panel(pos, o)` … `ui:pop()` | A panel in the world with its middle at `pos`: `size` (metres for 100 points), `yaw`, `pitch`, `fixed = true` (same size at every distance), `hide` (how visible it is behind things, 0.15). Without `yaw` it faces the camera. `turn = car.turn` turns it along with a thing, `yaw` and `pitch` then count from its axes. `view = 2` shows it only in the second picture of a [split screen](building-blocks.md#skaldplayers) |
 
 Letters and icons are distance fields: they stay sharp at every size.
+
+## Films
+
+An intro, a scene that was rendered elsewhere, a picture that moves on a wall of the menu: `ui:video` plays a file from `videos/` of the game, with its sound. Convert the film once, for this step only you need [ffmpeg](https://ffmpeg.org):
+
+```sh
+skald video intro.mp4        # writes videos/intro.avi and videos/intro.ogg
+```
+
+Then draw it in every frame, like a picture. The first call starts it:
+
+```lua
+function draw()
+    local film = ui:video("intro", 0, 0, ui.width, 1080)
+    ui:label(ui.width - 60, 980, "<key:skip> Skip", { size = 26, align = 1 })
+    if input:pressed("skip") then film:stop(0.6) end
+    if film.ended then world:load("menu") end
+end
+```
+
+What you draw after it lies on top. `skald recipe video` is this scene.
+
+| `o` | |
+|---|---|
+| `vol` | 1. The sound also follows the volume in the settings |
+| `bus` | `"master"`. With `"music"` it follows the slider for music too, see [buses](sound.md) |
+| `paused` | `true` holds picture and sound where they are |
+| `fill` | The film keeps its shape and lies in the middle of the rectangle. With `true` it fills it, and what sticks out is cut off |
+| `color`, `radius` | As with `ui:image` |
+
+| `film` | |
+|---|---|
+| `film.ended` | Its last picture has been on the screen. Also `true` after `stop` and for a film that cannot be played |
+| `film.playing`, `film.paused` | |
+| `film.time`, `film.length` | Seconds |
+| `film.failed` | Why it cannot be played, otherwise `nil` |
+| `film:stop(fade)` | Ends it. The picture and its memory go at once, the sound fades over these seconds, 0.1 without a number, also into the next scene |
+
+- A film that is missing or broken is no error: a warning is in the log, nothing is drawn, and `film.ended` is `true` at once, so the scene above goes straight to the menu. `skald check` finds such a file, and names in `ui:video("…")` without one.
+- A film that is not drawn for a frame is let go. The next call starts it from the beginning.
+- It is read from the disk while it runs, and at most 20 pictures are kept in memory. They are decoded on a thread of their own, so the next scene can [load beside it](scripting.md#world). If a picture comes too late it is left out, the sound goes on and the picture follows it.
+- `skald film`, bots and everything without a window show exactly the picture that belongs to the time of the game. `film.ended` counts that time as well, so a recording stays valid.
+- Without `skald video`: a film is an AVI file with Motion JPEG, and its sound is a file of the same name next to it, in any format of [`sounds/`](sound.md). A film without one is silent. This is the whole line for ffmpeg, the filter keeps the colours right:
+
+```sh
+ffmpeg -i intro.mp4 -map 0:v:0 -vf "scale=in_color_matrix=bt709:out_color_matrix=bt601:out_range=pc,format=yuvj420p" -c:v mjpeg -q:v 3 videos/intro.avi -map 0:a:0 -c:a libvorbis -q:a 5 videos/intro.ogg
+```
+
+Such a file is larger than an mp4: count with 5 MB per second for 1920 × 1080 at 60 pictures, half of it at 30. `--quality 5`, `--height 720` and `--fps 30` make it smaller. [Why this format](internals/host.md#films).
 
 ## Checking
 

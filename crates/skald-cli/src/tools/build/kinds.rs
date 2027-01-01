@@ -41,6 +41,7 @@ fn of(path: &str) -> &'static str {
         "skt" => "textures",
         "skm" => "models",
         "ogg" | "wav" | "opus" | "mp3" | "flac" => "sounds",
+        "avi" => "videos",
         "spv" | "slang" => "shaders",
         "skmo" | "skmm" => "movements",
         "vol" => "fire and smoke",

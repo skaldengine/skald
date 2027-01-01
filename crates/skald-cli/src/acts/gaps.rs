@@ -58,6 +58,7 @@ const NOT_IN_THE_EDITOR: &[(&str, &str)] = &[
     ),
     ("it is for the terminal of a human", "blender, edit, example, merge-file, package clean, play, types, upgrade"),
     ("it is for the terminal of a human", "vscode"),
+    ("it needs ffmpeg and writes a file once, which the game then plays", "video"),
     ("it is for other programs", "directory, host, mcp, net, net find, net relay, net sim, net stats, net token"),
 ];
 

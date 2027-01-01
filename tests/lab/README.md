@@ -20,6 +20,8 @@ The pictures of the 2D scenes (`flat_…`) come from `python scripts/flat_art/ca
 Everything in `models` comes out of `skald model new`: `python art/lab/models/stock.py` writes the models, their prefabs and the pictures of their materials. The ground is made by `art/lab/surfaces/lacquer.py`.
 The vans, lorries, bicycles and traffic lights of `vehicle_traffic` and `vehicle_two` come from `python art/lab/vehicle/traffic.py`, in half a minute and with numpy alone.
 
+The film of `video` is drawn and converted by `python art/lab/video/film.py target/release/skald`, with Pillow and ffmpeg.
+
 The light lab makes its own hall, lamps and projector pictures: run `things.py`, `hall.py` and `pictures.py` in `art/lab/light/`.
 
 The scene `patchwork` is a large world of 120 zones on a land with a very long description. `python art/lab/terrain/patchwork.py` writes both in a second, `--rows 900000` makes the description as long as that of a hand painted country of several kilometres (22 MB). Without it the scene is an empty landscape.

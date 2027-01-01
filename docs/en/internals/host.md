@@ -68,6 +68,16 @@
 - Peaks are taken back from 1.5 ms before they come. `skald-tones`
 - The filters for headphones come from the SADIE II database (Apache-2.0), computed by `art/hrtf.py`.
 
+## Films
+
+- A film is Motion JPEG in an AVI file, `skald-video/src/avi.rs`. AV1 was tried first, because it is small and nobody has to pay for it. `rav1d` 1.1 without assembler manages a trailer in 1920 × 1080 with 17 to 25 pictures per second on one thread and 40 to 61 on all of a GitHub runner, with single gaps of 0.15 to 0.47 s. That is too slow for 60. Its assembler needs `nasm`, which neither every computer nor the Linux runner has. `rav1d-safe` is under the AGPL. H.264 can cost its seller money.
+- `zune-jpeg`, which reads the pictures of a game anyway, manages 190 to 316 pictures of the same trailer per second on one thread, so the program hardly grows. Every picture stands alone: leaving some out or going back costs nothing. The price is the size, about 85 KB for a picture of that size.
+- The decoder gives red, green and blue at once, so a film is a picture of the interface like any other (`Sheet::swap`) and needs no shader. It works in every way the interface is drawn. JPEG always means the matrix BT.601 with the full range, whatever the film had: `skald video` has to ask for it, otherwise ffmpeg keeps BT.709 and red turns orange.
+- Only `Sheet::edition` tells the way that paints the interface on the processor that a film went on: places and order of the drawing stay the same. `skald-render/src/frame/ui/painted.rs`
+- The time of a film is the time of the game, never that of the sound, or a recording would end it in another tick. In a window the picture is shifted by what the sound is ahead or behind. A frame longer than 0.05 s counts as 0.05 s in the game, so after a hitch `ended` comes that much later than the end of the sound.
+- `ended` waits one tick after the time is over, so that the last picture was on the screen.
+- Pictures in `ui/` are no way to play a film: all of them are unpacked at the start and stay, with their smaller levels, in memory and on the card. In 1920 × 1080 that is 11 MB each, 4.2 GB for 380. `skald-ui/src/text/mod.rs`
+
 ## Editing files
 
 - Before saving, the editor looks whether somebody else changed the file, and takes those changes in. If one file cannot be written, the others still arrive. `skald-edit/src/project/disk.rs`

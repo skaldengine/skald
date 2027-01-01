@@ -33,6 +33,7 @@ pub mod track;
 mod truth;
 pub mod types;
 pub mod upgrade;
+pub mod video;
 pub mod vscode;
 
 pub use build::{Opts as BuildOpts, build, may_build, play};

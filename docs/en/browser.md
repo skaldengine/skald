@@ -135,6 +135,7 @@ What was tried, and what was not:
 | Shaders of the game | What wears one is a plain picture. The command names them |
 | Playing together | A game with a `net.toml` is played alone |
 | Gamepads | The page does not read them yet |
+| Large [films](ui.md#films) | Everything runs on one thread there, so unpacking a film takes time from the game. Nobody has tried one in a browser yet: keep it small, such as 640 × 360 at 30 pictures per second |
 | Shaking a phone | `input:rumble` does nothing |
 
 ## Messages

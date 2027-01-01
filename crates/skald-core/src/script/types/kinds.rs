@@ -1,7 +1,7 @@
 use super::{
     super::{
         Ent, camera, car, effects, env, flat, flat_map, input, land, nav, net, physics, settings, sim, sound, story,
-        tape, time, traffic, ui, water, weather, world,
+        tape, time, traffic, ui, video, water, weather, world,
     },
     members::Members,
 };
@@ -22,6 +22,7 @@ all! {
     "TimeU" "Time" time::TimeU,
     "FxU" "Effects" effects::FxU,
     "UiU" "Ui" ui::UiU,
+    "VideoU" "Video" video::VideoU,
     "AudioU" "Audio" sound::AudioU,
     "MusicU" "Music" sound::MusicU,
     "CanvasU" "Canvas" flat::CanvasU,

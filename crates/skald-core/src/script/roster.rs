@@ -1,6 +1,6 @@
 use super::{
     camera, car, effects, entity, env, flat, flat_map, input, land, nav, net, physics, settings, sim, sound, story,
-    tape, time, traffic, ui, water, weather, world,
+    tape, time, traffic, ui, video, water, weather, world,
 };
 use mlua::{
     AnyUserData, FromLua, FromLuaMulti, IntoLua, IntoLuaMulti, Lua, Result, UserData, UserDataFields, UserDataMethods,
@@ -27,6 +27,7 @@ pub(super) const KINDS: &[Kind] = &[
     kind::<sound::AudioU>("Audio"),
     kind::<sound::MusicU>("Music"),
     kind::<ui::UiU>("Ui"),
+    kind::<video::VideoU>("Video"),
     kind::<effects::FxU>("Effects"),
     kind::<nav::NavU>("Nav"),
     kind::<settings::SettingsU>("Settings"),

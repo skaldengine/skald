@@ -11,6 +11,7 @@ mod edit;
 mod effects;
 mod entity;
 mod event;
+pub(crate) mod films;
 mod fires;
 mod flesh;
 mod furnish;
@@ -70,6 +71,7 @@ pub use edit::{Figure, Follow, Followed, Puppet};
 pub use entity::{AttachTo, Body, Entity};
 pub(crate) use entity::{ends_with, last};
 pub use event::{AudioCmd, Event, Ring, Tune};
+pub use films::{Film, Films, How};
 pub use fires::{Blaze, Fires};
 pub use glide::{Moment, Shown};
 pub use keep::{Base, Kept};
@@ -190,6 +192,7 @@ pub struct World {
     pub game_version: String,
     pub snap: Option<String>,
     pub charts: crate::chart::Charts,
+    pub films: Films,
     pub muted: Bits,
     pub time_scale: f32,
     pub hitstop: f32,

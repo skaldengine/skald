@@ -180,6 +180,7 @@ impl Audio {
         let late = i.clock > 0.05 || i.looped;
         let (placed, fade) = (!matches!(i.place, Place::Flat), if late { 0.03 } else { 0.0 });
         let v = Voice::new(self.next, i.bus, feed, placed, p, i.wait, fade, echo);
+        let v = if let Some(t) = &i.told { v.told(t.clone(), i.clock) } else { v };
         (i.voice, i.sent, i.shaped) = (Some(self.next), p, i.values);
         self.board.send(Msg::Start(Box::new(v)));
     }

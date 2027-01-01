@@ -207,6 +207,7 @@ impl Audio {
             followed: [1.0; 2],
             loud: 0.0,
             turn: self.next,
+            told: None,
             rule,
         }
     }

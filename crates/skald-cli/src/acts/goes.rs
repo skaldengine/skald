@@ -19,7 +19,7 @@ use Goes::*;
 pub const ALL: &[(Goes, &str)] = &[
     (Writes, "assets add, effect new, import, land sketch, material new, model new, sim bake, sim plan, sound new"),
     (Writes, "scene add, scene copy, scene delete, scene format, scene move, scene prefab, scene set, scene split"),
-    (Writes, "scene unpack, text export, text ids, text import, track heights, upgrade, voice"),
+    (Writes, "scene unpack, text export, text ids, text import, track heights, upgrade, video, voice"),
     (WritesWith("accept"), "compare"),
     (WritesWith("apply"), "package clean, place"),
     (WritesWith("save"), "recipe"),
@@ -228,6 +228,7 @@ mod tests {
             ("model new box --like crate", true),
             ("model new --help", false),
             ("model list", false),
+            ("video intro.mp4", true),
             ("upgrade --dry", false),
             ("scene set lamp light.power 12", true),
             ("recipe hologram", false),

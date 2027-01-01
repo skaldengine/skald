@@ -52,6 +52,7 @@ impl UserData for UiU {
         ui_kit::methods(m);
         super::ui_lines::methods(m);
         super::ui_shader::methods(m);
+        super::video::methods(m);
         m.add_method("project", |lua, _, (p, n): (V3, Option<usize>)| {
             attempt(lua, |w| {
                 let v = view_number(w, n)?;

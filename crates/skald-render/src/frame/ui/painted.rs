@@ -47,7 +47,7 @@ impl Painted {
             *board = Some(Board { img, px: vec![0; (size[0] * size[1] * 4) as usize], seen: 0 });
         }
         let Some(b) = board.as_mut() else { return Ok(()) };
-        let now = print(&vertices, &runs);
+        let now = print(&vertices, &runs, v);
         if b.seen != now {
             paint(&mut b.px, size, (&vertices, &runs), &v.sheets, font.px);
             cmd.patch_image(&b.img, [0, 0, size[0], size[1]], &b.px);
@@ -63,9 +63,10 @@ impl Painted {
         Ok(())
     }
 }
-fn print(vertices: &[Vertex], runs: &[Run]) -> u64 {
+fn print(vertices: &[Vertex], runs: &[Run], v: &View) -> u64 {
     let mut h = DefaultHasher::new();
     bytemuck::cast_slice::<_, u8>(vertices).hash(&mut h);
     runs.iter().for_each(|r| (r.fill as u8, r.from, r.count).hash(&mut h));
+    v.sheets.iter().for_each(|s| s.edition().hash(&mut h));
     h.finish().max(1)
 }

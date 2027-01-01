@@ -125,6 +125,9 @@ impl Game {
             let mut w = self.world.borrow_mut();
             w.begin(input);
             w.ui.begin(out);
+            w.films.begin();
+            let dt = w.input.dt;
+            w.films.step(dt);
             w.pane_lines();
         }
         let net = self.net.clone().filter(|n| self.awake(n));

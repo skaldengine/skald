@@ -25,6 +25,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-drive` | The physics of cars and tracks as plain mathematics: tyres, suspension, engine, helpers, road, fastest line, drivers, laps. Tested against numbers of real cars without the engine |
 | `skald-wheel` | Steering wheels: the force that a car asks for, and everything between it and the device: recognising, pedals and calibration, limits of the force, a made-up wheel for tests. The feature `device` reads real ones through DirectInput, only `skald-cli` switches it on. [Why it is like that](internals/steering-wheels.md) |
 | `skald-sound` | The mixer: voices, buses, reverberation, head filters, computed sounds, music, reading and writing sound files. Knows nothing about games. |
+| `skald-video` | [Films](ui.md#films): reads AVI files with Motion JPEG and keeps the next pictures ready on a thread of its own. Knows nothing about games. |
 | `skald-net` | Playing together: connections over UDP, encryption, channels, compressed snapshots, rollback, a simulated bad line. Knows nothing about games and reads no clock, time comes from outside. |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
 | `skald-server` | A server without a window, the relay and the list of open games, as a library for `skald host` and as [a program of its own](your-own-server.md). Knows neither a window nor a sound device nor a gamepad |
