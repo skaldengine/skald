@@ -48,7 +48,8 @@ Pedals rest at one end, some at 0 and some at the other. `Rest` takes the end at
 - Left over: a strong wheel with a wrong direction chosen by hand and a delay of more than 20 ms runs to its stop, and the watch may not notice.
 - **A full machine.** Measured on Windows with a real clock, a computer with four cores: with one busy thread for each core the wheel is read every 12 ms, at most 35 ms. With three for each core it is every 77 ms, always, not now and then. So nothing may wait for an even clock. Every position counts with its real time, a speed goes back to the last position before its window, and one that was read more than 10 ms before it could be used is left out.
 - A push with a hole of more than 40 ms in it does not count as a try, unless the wheel stood still. The answer of such pushes only counts when it comes twice in a row. In a simulation with holes and late positions a single one confirmed the wrong direction once in 750 drives, twice in a row never.
-- The thread gets the second highest priority of Windows while a wheel with force is there, but not while it looks for devices. It only reads and writes a few numbers and then sleeps.
+- The thread gets a priority one step above normal while a wheel with force is there, but not while it looks for devices. It only reads and writes a few numbers and then sleeps. With that it is read every 4 ms also with three busy threads for each core, and two steps are no better.
+- A Skald that was started with a low priority keeps it for this thread too. Windows lifts a starved thread for a moment, and setting its priority takes that away: with twelve busy programs on four cores the thread then never got a turn.
 - Calibrating ends after 30 seconds in any case. A wheel that is never let go would otherwise keep it waiting.
 - The tests do not wait for a real clock. `Wheels::by_hand` is the same thread with a time that the test tells.
 

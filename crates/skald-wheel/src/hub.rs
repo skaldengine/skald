@@ -44,8 +44,7 @@ impl<B: Bus> Work<B> {
     }
     fn rush(&mut self, on: bool) {
         if self.quick.is_some_and(|q| q != on) {
-            self.quick = Some(on);
-            rush(on);
+            self.quick = Some(rush(on));
         }
     }
     fn still(&mut self) {
