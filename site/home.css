@@ -39,9 +39,8 @@ figcaption button.stopped::before { background: currentColor; clip-path: polygon
 .hero figure { grid-column: 1 / -1; }
 
 .head { display: grid; gap: 1.1rem clamp(2rem, 5vw, 5rem); margin-bottom: clamp(2rem, 4vw, 3.25rem); }
-.grid, .pair { display: grid; gap: 2.25rem 2rem; }
+.grid { display: grid; gap: 2.25rem 2rem; }
 .grid figcaption { font-weight: 600; color: var(--fg); }
-.pair figcaption pre { padding: .9rem 1.1rem; }
 
 .parts { margin-top: 2.5rem; }
 :is(.parts, .play) figcaption span { display: block; font-weight: 400; color: var(--soft); }
@@ -83,7 +82,7 @@ footer details p { max-width: 60rem; margin-top: .9rem; }
   .facts h3 { padding-top: .7rem; }
 }
 @media (min-width: 48rem) {
-  .grid, .pair { grid-template-columns: 1fr 1fr; }
+  .grid { grid-template-columns: 1fr 1fr; }
   .grid .full { grid-column: 1 / -1; }
 }
 @media (max-width: 40rem) {

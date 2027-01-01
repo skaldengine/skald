@@ -82,23 +82,6 @@
   <p class="note">A trial, for 2D games only. A phone shows a stick and buttons on the screen, but no real phone has tried it yet.</p>
 </section>
 
-<section class="change" id="change" aria-labelledby="t-change">
-  <div class="head">
-    <h2 id="t-change">Change a line, see it at once</h2>
-    <p>Scenes, scripts, materials and shaders reload while the game runs. Light is ray traced on every frame, so there is nothing to bake and nothing to wait for. <a href="docs/first-place.html">Build your first place</a></p>
-  </div>
-  <div class="pair">
-    <figure>{{picture valley-fair half "A green mountain valley with a lake and a log cabin in the morning sun"}}<figcaption>{{code lua
-world.weather:set("fair", 0)
-world.weather.snow_depth = 0
-}}</figcaption></figure>
-    <figure>{{picture valley-snow half "The same valley with the same cabin under deep snow"}}<figcaption>{{code lua
-world.weather:set("snow", 0)
-world.weather.snow_depth = 0.22
-}}</figcaption></figure>
-  </div>
-</section>
-
 <section class="beside" id="agents" aria-labelledby="t-agents">
   <div class="words">
     <h2 id="t-agents">For you and for your agent</h2>
