@@ -1,6 +1,6 @@
-version = "0.3.17"
-what = "release 0.3.17"
-old = '(?<![\d.])0\.(?:2\.2|3\.(?:[0-9]|1[0-6]))\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
+version = "0.3.18"
+what = "release 0.3.18"
+old = '(?<![\d.])0\.(?:2\.2|3\.(?:[0-9]|1[0-7]))\b|next version|newest nightly|nightly builds?\b|not released yet|not yet released|no released version'
 
 [[stays]]
 file = "docs/en/your-own-server.md"
@@ -105,3 +105,7 @@ has = "0.3.12 took about 0.1 ms longer for materials"
 [[stays]]
 file = "docs/en/internals/frame.md"
 has = "In 0.3.13 every place measured the stretch for itself"
+
+[[stays]]
+file = "docs/en/internals/frame.md"
+has = "`light_sure`, broke this until 0.3.17"
