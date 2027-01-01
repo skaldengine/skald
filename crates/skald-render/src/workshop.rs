@@ -43,6 +43,9 @@ impl Workshop {
     pub fn open(gpu: &Arc<Gpu>, pl: &Pipelines, side: &Side) -> Result<Self> {
         let crew = Arc::new(Crew::calm(rayon::current_num_threads()));
         let (gpu, mut pl, side) = (gpu.clone(), pl.fork(&crew), side.clone());
+        if gpu.draws_with_rays() {
+            pl.begin_rays();
+        }
         let work = move || {
             drop(GATE.lock().unwrap_or_else(PoisonError::into_inner));
             let made = make(&gpu, &mut pl, &side)?;
@@ -59,6 +62,9 @@ impl Renderer {
     pub fn is_coming(&self) -> bool {
         self.workshop.is_some()
     }
+    pub fn has_programs(&self) -> bool {
+        self.workshop.as_ref().is_none_or(|w| w.job.is_finished())
+    }
     pub fn hurry(&self) {
         self.workshop.iter().for_each(|w| w.crew.hurry());
     }
@@ -68,7 +74,7 @@ impl Renderer {
     }
     pub fn receive(&mut self, limit: Duration) -> Result<bool> {
         let end = Instant::now().checked_add(limit);
-        while self.workshop.as_ref().is_some_and(|w| !w.job.is_finished()) {
+        while self.workshop.is_some() && (!self.has_programs() || self.gpu.is_warming()) {
             if end.is_some_and(|e| Instant::now() >= e) {
                 return Ok(false);
             }

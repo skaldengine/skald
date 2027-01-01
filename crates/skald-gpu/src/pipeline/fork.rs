@@ -1,4 +1,5 @@
 use super::{Crew, Pipe, Pipelines, aside::Aside};
+use crate::Gpu;
 use anyhow::{Result, ensure};
 use ash::vk;
 use std::{
@@ -19,6 +20,12 @@ impl Pipelines {
             crew: crew.clone(),
             ready: vec![],
         }
+    }
+    pub(crate) fn gpu(&self) -> &Arc<Gpu> {
+        &self.make.gpu
+    }
+    pub(crate) fn crew(&self) -> &Arc<Crew> {
+        &self.crew
     }
     pub fn whole(&mut self) -> Result<()> {
         self.refresh()?;

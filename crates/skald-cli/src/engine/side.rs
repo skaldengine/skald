@@ -22,7 +22,7 @@ impl Engine {
         Ok(false)
     }
     pub fn prepares(&self) -> bool {
-        self.waiting.is_some() && !self.is_flat() && self.r.is_coming()
+        self.waiting.is_some() && !self.is_flat() && (self.r.is_coming() || self.gpu.is_warming())
     }
     pub(super) fn receive_side(&mut self, limit: Duration) -> Result<bool> {
         if !self.r.is_coming() {

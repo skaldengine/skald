@@ -7,7 +7,7 @@ use crate::{
 };
 use anyhow::Result;
 use glam::Mat4;
-use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance, slow};
+use skald_gpu::{Accel, Buffer, Cmd, Gpu, Pipelines, TlasInstance};
 use std::sync::Arc;
 
 struct Room {
@@ -16,7 +16,7 @@ struct Room {
     table: Buffer,
 }
 pub struct Decals {
-    cube: Option<Accel>,
+    rays: bool,
     room: Option<Room>,
     plain: Option<Plain>,
     held: Option<(Arc<Vec<Decal>>, u32)>,
@@ -37,9 +37,11 @@ impl Room {
     }
 }
 impl Decals {
-    pub fn new(gpu: &Gpu, rays: bool) -> Result<Self> {
-        let cube = if rays { Some(slow("The first structure for ray tracing", || gpu.box_blas())?) } else { None };
-        Ok(Self { cube, room: None, plain: None, held: None, n: 0 })
+    pub fn new(pl: &Pipelines, rays: bool) -> Self {
+        if rays {
+            pl.begin_rays();
+        }
+        Self { rays, room: None, plain: None, held: None, n: 0 }
     }
     pub fn record(&mut self, cmd: &Cmd, res: &Resources, all: &Arc<Vec<Decal>>) -> Result<()> {
         if self.held.as_ref().is_some_and(|(h, e)| Arc::ptr_eq(h, all) && *e == res.looks()) {
@@ -52,11 +54,12 @@ impl Decals {
         if known.is_empty() {
             return Ok(());
         }
-        let Some(cube) = &self.cube else {
+        if !self.rays {
             let places: Vec<Mat4> = known.iter().map(|k| k.0.at).collect();
             let table: Vec<_> = known.iter().map(|k| k.1).collect();
             return self.lay_plain(cmd, bytemuck::cast_slice(&table), bytemuck::cast_slice(&cells::table(&places)));
-        };
+        }
+        let cube = cmd.gpu.unit_box()?;
         if self.room.is_none() {
             self.room = Some(Room::new(&cmd.gpu)?);
         }

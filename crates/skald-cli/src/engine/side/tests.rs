@@ -4,12 +4,15 @@ mod first;
 mod measured;
 mod programs;
 mod quality;
+mod structure;
 mod worn;
 
 use super::super::{Ahead, Engine, Eye, ahead::wanted, idle};
 use skald_core::{assets::Assets, files::Workspace};
+use skald_gpu::Gpu;
 use std::{
     path::{Path, PathBuf},
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -58,7 +61,10 @@ impl Place {
         self.with(Ahead::new(&self.root(), "t", scene, opened).unwrap())
     }
     fn with(&self, ahead: Ahead) -> Engine {
-        let (root, gpu) = (self.root(), skald_render::paper(false).unwrap());
+        self.on(skald_render::paper(false).unwrap(), ahead)
+    }
+    fn on(&self, gpu: Arc<Gpu>, ahead: Ahead) -> Engine {
+        let root = self.root();
         let l = Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX).unwrap();
         Engine::new(gpu, l, SIZE, Default::default()).unwrap()
     }

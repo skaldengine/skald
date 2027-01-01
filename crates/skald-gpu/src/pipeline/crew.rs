@@ -15,11 +15,11 @@ pub struct Crew {
     state: Mutex<State>,
     news: Condvar,
 }
-pub(super) struct Turn<'a>(&'a Crew, u32);
+pub(crate) struct Turn<'a>(&'a Crew, u32, usize);
 impl Drop for Turn<'_> {
     fn drop(&mut self) {
         let mut s = self.0.state.lock();
-        s.working -= 1;
+        s.working -= self.2;
         s.threads.retain(|t| t.id != self.1);
         Thread::here().hurry(true);
         self.0.news.notify_one();
@@ -69,12 +69,19 @@ impl Crew {
         if s.ended {
             return None;
         }
-        s.working += 1;
+        Some(self.enter(&mut s, 1))
+    }
+    pub(crate) fn join_in(&self) -> Option<Turn<'_>> {
+        let mut s = self.state.lock();
+        (!s.ended).then(|| self.enter(&mut s, 0))
+    }
+    fn enter(&self, s: &mut State, counts: usize) -> Turn<'_> {
+        s.working += counts;
         let t = Thread::here();
         t.hurry(s.calm.is_none());
         let id = t.id;
         s.threads.push(t);
-        Some(Turn(self, id))
+        Turn(self, id, counts)
     }
 }
 

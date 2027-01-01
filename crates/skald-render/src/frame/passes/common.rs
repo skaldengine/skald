@@ -48,7 +48,7 @@ impl Common {
             post: post::Post::new(gpu, pl)?,
             water: water::Water::new(pl),
             glass: glass::Glass::new(pl),
-            decals: decals::Decals::new(gpu, rays)?,
+            decals: decals::Decals::new(pl, rays),
             framegen: framegen::FrameGen::new(pl),
             weather: weather::Weather::new(pl),
             rubber: Default::default(),

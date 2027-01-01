@@ -4,7 +4,7 @@ use anyhow::Result;
 use ash::vk;
 
 impl Gpu {
-    pub fn box_blas(&self) -> Result<Accel> {
+    pub(super) fn box_blas(&self) -> Result<Accel> {
         let Some(rt) = &self.accel else { return Ok(Accel::none(&self.garbage)) };
         let (ty, flags) =
             (vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL, vk::BuildAccelerationStructureFlagsKHR::PREFER_FAST_TRACE);

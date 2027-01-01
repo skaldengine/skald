@@ -131,7 +131,7 @@ impl Drop for Making {
 }
 
 pub fn is_making() -> bool {
-    crate::LOAD.is_busy() || running().next().is_some()
+    crate::LOAD.is_busy() || crate::rt::is_under_way() || running().next().is_some()
 }
 fn running() -> impl Iterator<Item = &'static Note> {
     RUNNING.iter().filter_map(|r| unsafe { r.load(SeqCst).as_ref() })

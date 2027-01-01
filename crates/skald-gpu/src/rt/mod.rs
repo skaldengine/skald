@@ -1,8 +1,10 @@
 mod boxes;
 mod dynamic;
+mod first;
 mod fixed;
 mod world;
 
+pub(crate) use first::{First, is_under_way};
 pub use world::TlasInstance;
 
 use crate::{

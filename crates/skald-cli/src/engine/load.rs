@@ -20,7 +20,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const USUAL: Duration = Duration::from_secs(3);
+pub(super) const USUAL: Duration = Duration::from_secs(3);
 
 pub struct Loaded {
     pub(super) a: Assets,
@@ -39,14 +39,14 @@ impl Loaded {
 impl Engine {
     pub fn load(gpu: &Arc<Gpu>, root: &Workspace, ahead: Ahead, size: [u32; 2], limit: Duration) -> Result<Loaded> {
         skald_work::begin(Clock::Wall);
-        let (mut r, mut pipes) = {
+        let (mut r, mut pipes, flat) = {
             part!("renderer");
             let (mut r, mut pipes) = Renderer::bare(gpu, boot::shaders_on(gpu, root))?;
-            match ahead.side() {
-                Some(side) => r.begin(&mut pipes, &side, ahead.lenient)?,
-                None => return ahead.found().and_then(|_| bail!("the first scene could not be read")),
-            }
-            (r, pipes)
+            let Some(side) = ahead.side() else {
+                return ahead.found().and_then(|_| bail!("the first scene could not be read"));
+            };
+            r.begin(&mut pipes, &side, ahead.lenient)?;
+            (r, pipes, side.flat)
         };
         let shaders = aside("shaders", move || {
             let t = Instant::now();
@@ -54,7 +54,7 @@ impl Engine {
             log::info!("{} shaders ready after {:.1} s", pipes.count(), t.elapsed().as_secs_f32());
             Ok(pipes)
         })?;
-        let rest = Self::stock_up(gpu, &mut r, ahead, size, limit, &|| !shaders.is_finished());
+        let rest = Self::stock_up((gpu, &mut r), ahead, flat, size, limit, &|| !shaders.is_finished());
         LOAD.begin(4, 1);
         r.pipelines = {
             part!("shaders");
@@ -79,9 +79,9 @@ impl Engine {
         Ok(Loaded { a, r, world, stock, base })
     }
     fn stock_up(
-        gpu: &Arc<Gpu>,
-        r: &mut Renderer,
+        (gpu, r): (&Arc<Gpu>, &mut Renderer),
         ahead: Ahead,
+        flat: bool,
         size: [u32; 2],
         limit: Duration,
         busy: &dyn Fn() -> bool,
@@ -106,7 +106,7 @@ impl Engine {
         stock.share = r.quality.memory;
         {
             part!("models");
-            stock.load_first(r)?;
+            stock.load_first(r, flat)?;
         }
         let world = {
             part!("world");

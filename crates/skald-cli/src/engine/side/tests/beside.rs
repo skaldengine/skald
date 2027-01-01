@@ -11,10 +11,13 @@ pub(super) fn closed() -> MutexGuard<'static, ()> {
     GATE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 fn begun(p: &Place) -> Engine {
+    begun_on(p, skald_render::paper(false).unwrap())
+}
+pub(super) fn begun_on(p: &Place, gpu: Arc<Gpu>) -> Engine {
     let a = Assets::open(&p.root(), "t").unwrap();
     let mut ahead = Ahead::new(&p.root(), "t", None, Some(a)).unwrap();
     ahead.beside = true;
-    let mut e = p.with(ahead);
+    let mut e = p.on(gpu, ahead);
     e.gently();
     e.play_for_someone();
     e

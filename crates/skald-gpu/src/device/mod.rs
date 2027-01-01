@@ -116,6 +116,7 @@ pub struct Gpu {
     pub(crate) lose: Option<lose::Lose>,
     pub(crate) nothing: Option<Nothing>,
     pub(crate) world: Mutex<Option<Arc<crate::Accel>>>,
+    pub(crate) first: crate::rt::First,
     pub(crate) meshes_built: AtomicU64,
     pub(crate) world_at: AtomicU64,
 }
@@ -175,6 +176,7 @@ impl Gpu {
         let mut gpu = Self {
             timeline: timeline(&dev)?,
             world: Mutex::new(None),
+            first: Default::default(),
             meshes_built: AtomicU64::new(0),
             world_at: AtomicU64::new(0),
             imm_pool: Mutex::new(immediate_pool(&dev, card.family)?),

@@ -1,3 +1,4 @@
+mod first;
 #[cfg(test)]
 mod tests;
 
@@ -44,6 +45,7 @@ pub struct Stock {
     more: Vec<(String, MaterialDesc)>,
     lacking: Lacking,
     pub short: bool,
+    late: bool,
 }
 
 impl Stock {
@@ -64,6 +66,7 @@ impl Stock {
             more: vec![],
             lacking: Lacking::default(),
             short: true,
+            late: false,
         })
     }
     pub fn hurry(&self, limit: Duration) {
@@ -94,13 +97,20 @@ impl Stock {
         self.clean = None;
     }
     pub fn lacks(&self, r: &Renderer) -> bool {
-        !self.meshes(r, &self.need).is_empty() || !self.sets(r, &self.need).is_empty()
+        let comes_later = self.late || r.gpu.is_warming();
+        !comes_later && !self.meshes(r, &self.need).is_empty() || !self.sets(r, &self.need).is_empty()
     }
 
     pub fn fill(&mut self, r: &mut Renderer, w: &World, g: &Gaze, limit: Duration) -> Result<bool> {
         let t = Instant::now();
         loop {
+            let warming = r.gpu.is_warming();
+            let behind = w.is_flat() && (warming || self.late && limit < Duration::MAX);
             let mut jobs = self.meshes(r, &self.need);
+            let missing = !jobs.is_empty();
+            if warming || behind {
+                jobs.clear();
+            }
             if jobs.is_empty() {
                 self.look(r, w, g, 1);
                 jobs = self.sets(r, &self.need);
@@ -108,14 +118,14 @@ impl Stock {
                 let px = |n: &str| r.res.sets.get(n).map_or(0, |s| s.px);
                 jobs.extend(if limit < Duration::MAX { self.ripen.quick(finer, FIRST, px) } else { finer });
             }
-            if jobs.is_empty() && self.supply.idle() {
+            if jobs.is_empty() && self.supply.idle() && (behind || !warming) {
                 self.lacking.forbid(&self.need, r.res.edition())?;
-                self.short = false;
+                (self.short, self.late) = (missing, self.late && missing);
                 return Ok(true);
             }
             self.supply.wish(jobs, r.res.names());
             let Some(rest) = limit.checked_sub(t.elapsed()) else { return Ok(false) };
-            self.receive(r, rest.min(Duration::from_millis(200)), 64)?;
+            self.receive(r, rest.min(Duration::from_millis(if warming { 20 } else { 200 })), 64)?;
         }
     }
     pub fn fill_missing(&mut self, r: &mut Renderer) -> Result<()> {
@@ -139,39 +149,6 @@ impl Stock {
         let open = self.sets(r, &self.need).len() + self.meshes(r, &self.need).len();
         1.0 - open as f32 / all.max(1) as f32
     }
-    pub fn load_ahead(&self) {
-        let sets = self.need.sets.iter().map(|n| Job::Set(n.clone(), FIRST)).collect();
-        self.supply.wish(sets, Default::default());
-    }
-    pub fn load_first(&mut self, r: &mut Renderer) -> Result<()> {
-        let mut jobs = self.meshes(r, &self.need);
-        let sets = self.sets(r, &self.need).into_iter();
-        jobs.extend(sets.map(|j| if let Job::Set(n, _) = j { Job::Set(n, FIRST) } else { j }));
-        LOAD.begin(2, jobs.len());
-        self.supply.wish(jobs, r.res.names());
-        while !self.supply.idle() {
-            self.receive(r, Duration::from_millis(200), 64)?;
-        }
-        self.lacking.forbid(&self.need, r.res.edition())
-    }
-    pub fn load_sets(
-        &mut self,
-        r: &mut Renderer,
-        w: &World,
-        g: &Gaze,
-        limit: Duration,
-        busy: &dyn Fn() -> bool,
-    ) -> Result<()> {
-        self.supply.aside();
-        self.look(r, w, g, 1);
-        LOAD.begin(3, self.sets(r, &self.need).len() + self.finer(r).len());
-        while busy() {
-            if self.fill(r, w, g, Duration::from_millis(40))? {
-                return Ok(());
-            }
-        }
-        self.fill(r, w, g, limit).map(drop)
-    }
 
     pub fn frame(&mut self, r: &mut Renderer, w: &World, g: &Gaze) -> Result<()> {
         {
@@ -186,11 +163,13 @@ impl Stock {
         if done {
             part!("wishes");
             let mut jobs = self.sets(r, &self.need);
-            jobs.extend(self.meshes(r, &self.need));
-            self.short = !jobs.is_empty();
+            let models = self.meshes(r, &self.need);
+            (self.short, self.late) = (!jobs.is_empty() || !models.is_empty(), self.late && !models.is_empty());
+            let open = !r.gpu.is_warming();
+            jobs.extend(models.into_iter().filter(|_| open));
             jobs.extend(self.finer(r));
             jobs.extend(self.sets(r, &self.next));
-            jobs.extend(self.meshes(r, &self.next));
+            jobs.extend(self.meshes(r, &self.next).into_iter().filter(|_| open));
             jobs.extend(self.coarser(r));
             if jobs.is_empty() && self.supply.idle() {
                 self.ripen.go();
