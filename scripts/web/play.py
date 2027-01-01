@@ -20,6 +20,8 @@ MAKERS = {
               '<a href="../meadow/">Meadow</a>. It wrote the rules, pictures and sounds come with Skald.'),
 }
 HOME = "https://skaldengine.dev/"
+PLAY = "https://play.skaldengine.dev/"
+MAP = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
 STYLE = """  kbd { padding: .1em .45em; border: 1px solid #55556a; border-radius: 4px; background: #1c1c26 }
   small, small a { color: #a4a4b4 }
   [hidden]"""
@@ -38,7 +40,7 @@ CARD = """  <a class="game" href="{name}/">
 NOTE = '\n    <p class="note">{}</p>'
 README = """# Games made with Skald, in the browser
 
-[**Choose a game**](https://skaldengine.github.io/play/). They are made with \
+[**Choose a game**]({play}). They are made with \
 [Skald](https://github.com/skaldengine/skald), small and in 2D. Meadow and Jumper are starter games of the \
 engine, Lamps was built by an AI with it:
 
@@ -128,8 +130,11 @@ def main():
     made = {name: game(name) for name in GAMES}
     page = (Path(__file__).parent / "play.html").read_text("utf8")
     write(OUT / "index.html", swap(page, "{{games}}", "\n".join(card for card, _ in made.values())))
-    rows = "\n".join(f"- [{t}](https://skaldengine.github.io/play/{n}/): {a}" for n, (t, a, _) in GAMES.items())
-    write(OUT / "README.md", README.format(list=rows, licences=f"meadow/{made['meadow'][1]}"))
+    rows = "\n".join(f"- [{t}]({PLAY}{n}/): {a}" for n, (t, a, _) in GAMES.items())
+    write(OUT / "README.md", README.format(play=PLAY, list=rows, licences=f"meadow/{made['meadow'][1]}"))
+    places = "".join(f"<url><loc>{PLAY}{n}</loc></url>\n" for n in ("", *(f"{n}/" for n in GAMES)))
+    write(OUT / "sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset {MAP}>\n{places}</urlset>\n')
+    write(OUT / "robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {PLAY}sitemap.xml\n")
     print(changes())
 
 
