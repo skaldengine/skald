@@ -37,6 +37,7 @@ pub fn page(v: &Value, trials: &[Trial]) -> Result<String> {
     h += &pictures(trials)?;
     for t in trials {
         h += &format!("<h2>Messages: {}</h2><p>{}</p><pre>", t.name, safe(&t.facts["end"]));
+        t.facts["left_out"].as_str().into_iter().for_each(|l| h += &(escape(l) + "\n"));
         t.facts["messages"].as_array().into_iter().flatten().for_each(|l| h += &(safe(l) + "\n"));
         let mut seen = std::collections::BTreeSet::new();
         let all = t.shots.iter().flat_map(|s| s.facts["validation"].as_array().into_iter().flatten());

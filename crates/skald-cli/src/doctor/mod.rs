@@ -1,5 +1,6 @@
 mod html;
 mod ill;
+mod pulse;
 mod scrub;
 pub mod shoot;
 mod trial;

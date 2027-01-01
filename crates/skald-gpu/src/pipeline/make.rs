@@ -1,4 +1,4 @@
-use super::{PipeDesc, ShaderPaths, build::Built, care::Care, cold, once::Once};
+use super::{PipeDesc, ShaderPaths, at_work::AtWork, build::Built, care::Care, cold, once::Once};
 use crate::Gpu;
 use anyhow::Result;
 use ash::vk;
@@ -85,6 +85,7 @@ impl Cache {
         }
     }
     fn write(&self) {
+        let _work = AtWork::on("storing all programs for the next start".into());
         let mut stored = self.stored.lock();
         let Ok(size) = self.size() else { return };
         if cold::measuring() || size == stored.0 {
