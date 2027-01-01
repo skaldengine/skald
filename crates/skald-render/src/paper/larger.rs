@@ -7,7 +7,7 @@ use crate::{AIR_WEATHER, I_WIND, Larger, MaterialDesc, On, ShaderFile, Shelf};
 use anyhow::{Result, ensure};
 use glam::{Mat4, Vec3};
 
-const KEYS: [(&str, &[&str]); 18] = [
+const KEYS: [(&str, &[&str]); 20] = [
     (r#""vary": 0.1"#, &[]),
     (r#""a": {"set": ""}"#, &[]),
     (r#""a": {"set": "", "tint": [0.3, 0.3, 0.3], "depth": 0.03}, "contact": 0.5, "emissive": [1, 0, 0]"#, &[]),
@@ -15,6 +15,8 @@ const KEYS: [(&str, &[&str]); 18] = [
     (r#""a": {"set": "moss", "depth": 0.03}"#, &["a.set", "a.depth"]),
     (r#""a": {"set": "moss", "depth": 0.03, "uv": true}"#, &["a.set"]),
     (r#""a": {"set": "", "relief": 0.02}"#, &["a.relief"]),
+    (r#""shader_paints": true, "a": {"set": "moss", "depth": 0.03, "relief": 0.02}"#, &[]),
+    (r#""shader_paints": true, "a": {"set": "moss", "uv": true}, "cutout": true"#, &[]),
     (r#""a": {"set": ""}, "b": {"set": "moss"}"#, &["b"]),
     (r#""a": {"set": ""}, "special": "gem""#, &["special"]),
     (r#""a": {"set": ""}, "special": "road""#, &["special"]),

@@ -13,6 +13,7 @@ pub struct Larger {
     pub material: String,
     pub shader: String,
     pub why: Vec<&'static str>,
+    pub spared: Vec<&'static str>,
 }
 #[derive(Default)]
 struct Found {
@@ -20,9 +21,12 @@ struct Found {
     why: Vec<&'static str>,
 }
 
+const PAINTED: [&str; 5] = ["a.set", "a.depth", "a.relief", "cutout", WIND];
+const WIND: &str = "wind";
+
 fn of_thing(i: &Instance, moves: bool) -> impl Iterator<Item = &'static str> + use<> {
     let all = [
-        (i.flags & I_WIND != 0, "wind"),
+        (i.flags & I_WIND != 0, WIND),
         (moves, "the function move of the shader"),
         (i.skinned.is_some(), "bones"),
         (i.scars != 0, "scars"),
@@ -36,9 +40,7 @@ fn of_thing(i: &Instance, moves: bool) -> impl Iterator<Item = &'static str> + u
 impl Renderer {
     pub fn larger(&self, v: &View) -> Vec<Larger> {
         let rays = self.passes.there().and_then(|p| p.rays.as_ref());
-        let Some(t) = self.t.as_ref().filter(|_| rays.is_some_and(|r| r.geometry.own.is_some())) else {
-            return vec![];
-        };
+        let (Some(t), Some(own)) = (self.t.as_ref(), rays.and_then(|r| r.geometry.own)) else { return vec![] };
         let eye = Eye::new(&v.cam, t, 1.0, 0, 8);
         let mut all = BTreeMap::new();
         for i in things(v).iter().filter(|i| i.flags & I_LAND == 0) {
@@ -67,9 +69,12 @@ impl Renderer {
         all.sort_by(|a, b| b.1.size.total_cmp(&a.1.size));
         let named = |(id, f): (u32, Found)| {
             let (material, d) = self.res.named(id);
-            Larger { material: material.clone(), shader: d.shader.clone().unwrap_or_default(), why: f.why }
+            let why: Vec<_> = f.why.into_iter().filter(|w| !own.windy || *w != WIND).collect();
+            let spared =
+                if d.may_paint(&why) { PAINTED.into_iter().filter(|w| why.contains(w)).collect() } else { vec![] };
+            Larger { material: material.clone(), shader: d.shader.clone().unwrap_or_default(), why, spared }
         };
-        all.into_iter().map(named).collect()
+        all.into_iter().map(named).filter(|l| !l.why.is_empty()).collect()
     }
     fn note_larger(&self, v: &View, i: &Instance, (mid, r): (Vec3, f32), all: &mut BTreeMap<u32, Found>) {
         let res = &self.res;

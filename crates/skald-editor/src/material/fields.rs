@@ -38,6 +38,7 @@ const OWN: &[Line] = &[
     ("cracks", "Tar over the cracks of a road", "Age and weather", Range(0.0, 1.0, "")),
     ("evergreen", "Stays green in autumn", "Age and weather", Auto),
     ("shader", "Shader of the game", "Own shader", Shader),
+    ("shader_paints", "Paints the whole surface", "Own shader", Auto),
     ("values", "Its values", "Own shader", Values),
     ("reach", "Moves points this far at most", "Own shader", Log(0.0, 20.0, " m")),
 ];

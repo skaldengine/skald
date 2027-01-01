@@ -7,7 +7,7 @@ static const uint LISTS = 3;
 groupshared uint MINE[64];
 groupshared uint START[LISTS];
 
-static const uint LARGE = 1, LEAN = 2;
+static const uint LARGE = 1, LEAN = 2, BLOWN = 4;
 static const float ABOVE = .002;
 
 bool under_decal(Frame* f, uint2 px) {
@@ -37,7 +37,8 @@ bool stays_free_of_snow(Frame* f, Instance* i, Material* m, uint2 px) {
 }
 bool is_lean(Frame* f, Instance* i, Material* m, uint2 px) {
     if ((pc.phase & LEAN) == 0 || (m->flags & M_BARE) == 0 || !saves(f, T_MATERIALS_SLIM)) return false;
-    if ((i->flags & (I_WIND | I_MOVED | I_TERRAIN)) != 0 || i->skinned != nullptr) return false;
+    uint apart = I_MOVED | I_TERRAIN | ((pc.phase & BLOWN) != 0 ? 0 : I_WIND);
+    if ((i->flags & apart) != 0 || i->skinned != nullptr) return false;
     return i->scars == 0 && i->dirt == 0 && i->wet.x < 1 && stays_free_of_snow(f, i, m, px);
 }
 uint own_key(uint2 px) {

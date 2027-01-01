@@ -27,6 +27,8 @@ mod mixed;
 #[cfg(test)]
 mod outdoors;
 #[cfg(test)]
+mod painter;
+#[cfg(test)]
 mod parts;
 mod rays;
 mod reach;

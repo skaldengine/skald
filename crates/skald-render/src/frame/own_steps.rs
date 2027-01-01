@@ -12,6 +12,7 @@ pub struct OwnSteps {
     pub set: OwnSet,
     pub shown: Pair,
     pub lean: Option<Pipe>,
+    pub windy: bool,
     pub wished: Option<Pipe>,
 }
 
@@ -25,7 +26,7 @@ impl OwnSteps {
     }
     fn of(pl: &mut Pipelines, set: OwnSet) -> Self {
         let gather = pl.compute("geometry.slang", "own_gather");
-        Self { gather, set, shown: set.first(), lean: None, wished: None }
+        Self { gather, set, shown: set.first(), lean: None, windy: set.step().windy, wished: None }
     }
     pub fn again(pl: &mut Pipelines) -> Option<Self> {
         let set = OwnSet::again(pl, Use::Things)?;
@@ -56,7 +57,7 @@ impl OwnSteps {
         }
         let first = part(wished.pair, large || seen.rich).find(|p| !pl.made(*p));
         self.wished = first.or(wanted).filter(|p| !pl.made(*p));
-        self.shown = step.pair;
+        (self.shown, self.windy) = (step.pair, step.windy);
         self.lean = step.lean.filter(|p| bare && seen.nrs & !step.knows == 0 && pl.made(*p));
         Ok(step.knows)
     }

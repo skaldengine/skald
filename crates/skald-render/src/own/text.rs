@@ -12,7 +12,7 @@ use anyhow::Result;
 use check::check;
 use game::game;
 use skald_gpu::Own;
-pub(crate) use steps::{LAND_STEPS, STEPS};
+pub(crate) use steps::{LAND_STEPS, STEPS, blows};
 pub(super) use steps::{few, few_grounds};
 use steps::{head, land, resolve};
 
@@ -218,7 +218,7 @@ mod tests {
     }
     #[test]
     fn the_step_of_a_land_knows_only_what_its_grounds_wear() {
-        let on = |land, terrain, things| crate::On { land, terrain, things, veils: false };
+        let on = |land, terrain, things| crate::On { land, terrain, things, ..crate::On::NONE };
         let all = [
             ("wall", on(false, false, true)),
             ("meadow", on(true, false, false)),

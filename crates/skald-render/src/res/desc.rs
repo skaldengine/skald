@@ -73,6 +73,7 @@ pub struct MaterialDesc {
     pub decal: Option<DecalDesc>,
     pub paint: Option<PaintDesc>,
     pub shader: Option<String>,
+    pub shader_paints: bool,
     pub values: Shade,
     pub reach: f32,
     #[serde(skip)]
@@ -119,6 +120,7 @@ impl Default for MaterialDesc {
             decal: None,
             paint: None,
             shader: None,
+            shader_paints: false,
             values: Default::default(),
             reach: 0.0,
             ground: false,
@@ -153,7 +155,7 @@ impl MaterialDesc {
     }
     fn wants_much(&self) -> bool {
         let layers = [Some(&self.a), self.b.as_ref()].into_iter().flatten();
-        let deep = self.special != "terrain" && layers.clone().any(|l| l.depth > 0.0 && !l.uv);
+        let deep = self.special != "terrain" && !self.shader_paints && layers.clone().any(|l| l.depth > 0.0 && !l.uv);
         let own = self.fabric.is_some() || self.painted().is_some() || self.groom.is_some() || self.skin.is_some();
         let clear = self.glass.is_some() || self.veil.is_some();
         !clear && (own || deep || !self.layers.is_empty())

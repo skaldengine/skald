@@ -16,7 +16,9 @@ impl Geometry {
                 cmd.barrier();
                 lean = o.lean.and_then(|p| Some((p, s.lean(cmd, t.res)?)));
                 cmd.barrier();
-                let push = GeoPush { phase: own_large.is_some() as u32 | 2 * lean.is_some() as u32, ..deep };
+                let blown = lean.is_some() && o.windy;
+                let phase = own_large.is_some() as u32 | 2 * lean.is_some() as u32 | 4 * blown as u32;
+                let push = GeoPush { phase, ..deep };
                 cmd.dispatch_px(pl.get(o.gather), &push, t.res[0], t.res[1]);
             });
         }

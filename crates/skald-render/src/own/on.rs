@@ -7,6 +7,7 @@ pub struct On {
     pub terrain: bool,
     pub things: bool,
     pub veils: bool,
+    pub paints: bool,
 }
 impl Default for On {
     fn default() -> Self {
@@ -14,8 +15,8 @@ impl Default for On {
     }
 }
 impl On {
-    pub const ANY: Self = Self { land: true, terrain: true, things: true, veils: true };
-    pub const NONE: Self = Self { land: false, terrain: false, things: false, veils: false };
+    pub const ANY: Self = Self { land: true, terrain: true, things: true, veils: true, paints: false };
+    pub const NONE: Self = Self { land: false, terrain: false, things: false, veils: false, paints: false };
     pub fn of(file: &str, mats: &[(String, MaterialDesc)]) -> Self {
         let mut on = Self::NONE;
         for m in mats.iter().map(|m| &m.1).filter(|m| m.decal.is_none()) {
@@ -26,6 +27,7 @@ impl On {
                     _ if m.veil.is_some() => &mut on.veils,
                     _ => &mut on.things,
                 } = true;
+                on.paints |= m.shader_paints;
             }
         }
         on
@@ -55,7 +57,7 @@ impl ShaderFile {
 impl Shelf {
     pub fn covers(&self, mats: &[(String, MaterialDesc)]) -> bool {
         let lacks = |has: On, needs: On| {
-            let [has, needs] = [has, needs].map(|o| [o.land, o.terrain, o.things, o.veils]);
+            let [has, needs] = [has, needs].map(|o| [o.land, o.terrain, o.things, o.veils, o.paints]);
             needs.into_iter().zip(has).any(|(needs, has)| needs && !has)
         };
         !self.shaders.iter().any(|s| lacks(s.on, On::of(s.parts().0, mats)))
@@ -65,6 +67,34 @@ impl Shelf {
     }
 }
 
+#[test]
+fn only_programs_that_know_a_painter_say_so() {
+    const SEEN: &str = "void surface(inout Surface s, Point p, Values v) {}";
+    const PLAIN: &str = "#pragma rays plain\nvoid surface(inout Surface s, Point p, Values v) {}";
+    let mats = |shader_paints, ground| {
+        let fern = MaterialDesc { shader: Some("fern".into()), shader_paints, ..Default::default() };
+        let soil = MaterialDesc { shader: Some("soil".into()), ground, ..Default::default() };
+        [("fern".to_string(), fern), ("soil".to_string(), soil)]
+    };
+    let read = |text: &str, mats: &[(String, MaterialDesc)]| {
+        let file = |name: &str| {
+            let f = ShaderFile { name: name.into(), path: name.into(), label: name.into(), text: None, on: On::NONE };
+            (f.worn(mats), text.to_string())
+        };
+        Shelf::read(["fern", "soil"].map(file).into())
+    };
+    let of = |text, shader_paints| {
+        let own = read(text, &mats(shader_paints, true)).own().unwrap();
+        ["own_resolve.slang", "own_land.slang", "own_rt.slang"].map(|f| super::blows(&own, f))
+    };
+    assert_eq!(
+        [of(SEEN, true), of(PLAIN, true), of(SEEN, false)],
+        [[true, false, true], [true, false, false], [false; 3]]
+    );
+    let [with, without] = [true, false].map(|k| read(SEEN, &mats(k, false)));
+    assert!(with.covers(&mats(false, false)) && !with.suits(&mats(false, false)));
+    assert!(!without.covers(&mats(true, false)), "its programs would paint over the texture");
+}
 #[test]
 fn a_shader_stands_only_where_a_material_needs_it() {
     let mat = |shader: &str, special: &str, ground: bool| {

@@ -58,8 +58,47 @@ values = { melt = 0.2, rim = [0.3, 0.7, 1.0] }
 | `shader` | Name of a file in `shaders/`, without its ending |
 | `values` | Values for `struct Values`. What is missing keeps the default from the shader. A wrong name or kind is an error that lists the right ones |
 | `reach` | Only with `move`, and then required: how far a point moves at most, in metres, up to 20. Everything beyond is cut off. Keep it small, things are drawn from this much further outside the picture |
+| `shader_paints` | `true`: the shader [paints the whole surface](#a-shader-that-paints-the-whole-surface), `a` only gives its edge and relief. Faster, for shaders that read their pictures themselves |
 
 `wear` is 0 for such a material unless you set it.
+
+### A shader that paints the whole surface
+
+Usually the engine reads the texture of `a` before your shader begins. If the shader reads its pictures itself, that work is for nothing. `shader_paints = true` says so:
+
+```toml
+[fern]
+a = { set = "fern", uv = true, tint = [0.8, 1.0, 0.7] }
+cutout = true
+sss = 0.5
+shader = "fern"
+shader_paints = true
+values = { look = "fern" }
+```
+
+```c
+#pragma rays plain
+
+struct Values {
+    Image look;
+}
+
+void surface(inout Surface s, Point p, Values v) {
+    s.color *= v.look.color(p).rgb;
+    s.normal = v.look.normal(p);
+    float4 orm = v.look.orm(p);
+    s.ao = orm.r;
+    s.rough *= orm.g;
+    s.metal *= orm.b;
+}
+```
+
+- `a` still cuts out the shape with `cutout` and stands out with `relief`. Nothing else of it is in the picture. `s` begins with `tint`, `rough` and `metal` of `a` and the smooth normal of the model, so multiply your pictures onto them. `rough` and `metal` are 1 if `a` does not say otherwise: write `metal = 0` there, or set `s.metal`, or the leaf looks like tin.
+- Mirrors, bounced light, shadows and the pictures of distant trees see what they saw without the key: the texture of `a` times its `tint`. You need not work out a mean colour. A shader without `#pragma rays plain` also runs in mirrors and bounced light, and begins there with the `tint` as well.
+- Such a surface takes the [smallest program](#how-it-works-and-its-limits), also in the wind. Parts of a relief near the camera take the usual one, where your shader still paints everything.
+- `depth` has no effect, and `glow_mask` finds no mask: write `s.glow` instead.
+- `b`, `c`, `layers`, `paint`, `fabric`, `cloth`, `fur`, `groom`, `glass`, `veil`, `decal`, `wear`, `folds`, `moss`, `pane` and every `special` but `road` are mistakes beside it. The ground of a [landscape](land.md#ground) does not know the key.
+- If the shader has a mistake or is missing, the texture of `a` is drawn.
 
 ### The functions
 
@@ -905,7 +944,7 @@ What follows from it:
 - **Every scene draws with its own shaders only.** The picture gets a program with just the shaders that the scene wears, so a shader of another scene costs it nothing. If a script brings a material that the scene does not name, its things show the plain material until the program with all shaders is made, so name such materials and models under [`preload`](scene-format.md). The ground of a land has a program of its own with just the shaders of that land. In there every line counts for the whole ground, also one behind an `if` that is never true, so a pattern that only one land needs belongs into a shader that only this land wears.
 - **Every ray may run your shader.** Keep `surface` cheap and use `if (p.ray)` to leave out details nobody sees in bounced light. It also decides how long the first start after a change takes: the driver compiles your functions into eight pipelines that trace rays. With many variants full of patterns that was four and a half minutes on an Intel Arc A750, and under two after `surface` returned a plain colour at once for `p.ray`. The log names every pipeline the driver needs more than 5 seconds for, `SKALD_COLD=1` shows [the first start](shipping.md#the-first-start-on-another-computer) as often as you like.
 - **Layers cost more than most shaders.** A pixel whose material has `layers`, `paint`, `fabric`, `groom` or `pores`, that lies under a decal, or that takes [contact](materials.md#contact-with-the-ground) with the ground is drawn with a larger step than one without. This is decided pixel by pixel, so a road without layers stays cheap even if another material of the game has them, and one whose layers all have a [`far`](materials.md#layers-that-end-at-a-distance) is cheap beyond it. If a shader has `move`, this also counts for the other materials of its thing, because all parts of it are drawn together: a wheel with a moving tyre and a painted rim takes the larger step for the rim. `skald perf savings --of materials_slim` shows what it is worth in your view.
-- **A shader that paints everything itself is the cheapest.** Things that stand still or move as a whole and whose material has no texture (no `a` at all, or `a = { set = "" }`), no second layer, no `special`, `wear`, `folds`, `moss` or `pane` get a much smaller program. A road with `special = "road"` gets it too if its shader reads `p.rubber` or `p.dry`: it keeps the marks of tyres and the dry line. It needs no setting: the look is the same, and until the driver has made it the usual one draws them. A `set` counts even if your shader paints over all of it: the texture is what `s` holds when `surface` begins, and the engine cannot know that you do not need it. If the shader reads its pictures itself, leave `a` out: in a scene of a game that took 2.2 to 2.4 ms off `materials` at four places, 6.6 → 4.4 ms at one of them, and the picture looked the same (Arc A750, 1080p, scale 0.67). `a` without `set` wears the texture `rock`, so give mirrors and bounced light their colour with `a = { set = "", tint = [0.3, 0.3, 0.35], rough = 0.8, metal = 0 }`. [`skald perf`](performance.md#reading-skald-perf) names every material in view that misses the smallest program, and why.
+- **A shader that paints everything itself is the cheapest.** Things that stand still or move as a whole and whose material has no texture (no `a` at all, or `a = { set = "" }`), no second layer, no `special`, `cutout`, `wear`, `folds`, `moss` or `pane` get a much smaller program. With [`shader_paints = true`](#a-shader-that-paints-the-whole-surface) they may have a texture, `cutout` and `relief`, and the wind may move them. A road with `special = "road"` gets it too if its shader reads `p.rubber` or `p.dry`: it keeps the marks of tyres and the dry line. It needs no setting: the look is the same, and until the driver has made it the usual one draws them. A `set` counts even if your shader paints over all of it: the texture is what `s` holds when `surface` begins, and the engine cannot know that you do not need it. If the shader reads its pictures itself, write `shader_paints = true` or leave `a` out: in a scene of a game that took 2.2 to 2.4 ms off `materials` at four places, 6.6 → 4.4 ms at one of them, and the picture looked the same (Arc A750, 1080p, scale 0.67). `a` without `set` wears the texture `rock`, so give mirrors and bounced light their colour with `a = { set = "", tint = [0.3, 0.3, 0.35], rough = 0.8, metal = 0 }`. [`skald perf`](performance.md#reading-skald-perf) names every material in view that misses the smallest program, and why.
 - **The driver compiles every variant for itself.** Eleven variants that share a file and differ in a color and a pattern cost it eleven times the work, one variant with `int kind` in its `Values` and an `if` for the few lines that differ costs it once. Noise in three dimensions that is computed for every pixel is long code as well: a [`[[screen]]`](#several-steps) with a `picture` of its own can compute it once, slice by slice, and every shader reads it from there. Both together took the largest pipeline of a game from 170 to 21 seconds (Arc A750), and the frame took as long as before.
 - **A fixed table may be read with a changing index.** `static const uint TABLE[256] = { … }` can stand in your file and be read as `TABLE[i]`, also in a loop. The engine keeps one copy for all places that read it. Values that a short formula gives are still a bit faster without a table: with one table of 256 and five of up to 24 entries, a frame took 8.6 ms, with formulas in their place 7.8 ms (Arc A750, 1080p).
 - **`#pragma rays plain`**, a line of its own in the file, keeps rays out of `surface` and `hole` altogether: they see only the material around the shader. Give it a colour for them, `a = { set = "", tint = [0.3, 0.3, 0.35], rough = 0.8, metal = 0 }`; without `a` it is white. A file with this line is in no pipeline with rays, so a change to it compiles only the passes that draw materials: for a road on an Intel Arc A750 those took the driver 28 and 38 seconds, the ones with rays that are left out 31 to 225 seconds each. If every shader for materials in the game says so (and none has a [`decal`](#decals)), the pipelines with rays are the ones of the engine. The driver is done sooner, and all light gets cheaper, because the mere presence of the code slows every ray down: 4.3 instead of 6.0 ms in a snowy forest with a dozen materials of its own, 21.5 → 19.8 ms for the frame (Arc A750, 1080p). A single file without the line brings the cost back. Leave it out where a mirror or light has to see holes or patterns. On a [`veil`](#shields-ghosts-and-light) you still see the shader, also through other glass. Mirrors, bounced light and beams in fog take the veil as `materials.toml` describes it, with its `opacity` and `emissive`: a glow with `add = true` whose light comes from the shader alone is not there for them, and `opacity = 0` leaves out any other veil. Then write `s.opacity` in `surface` instead of multiplying it. The one program that draws veils keeps the shader, all others are free of it.

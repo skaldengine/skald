@@ -83,6 +83,14 @@ void own_trace(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc, float3 at, fl
     s.normal = p.normal;
     s.rough = rough;
     s.metal = metal;
+#ifdef OWN_PAINTS
+    Material* whole = f->materials + i->materials[t.w];
+    if (painted_whole(whole->flags)) {
+        s.color = whole->a.tint.rgb;
+        s.rough = whole->a.rough;
+        s.metal = whole->a.metal;
+    }
+#endif
     s.glow = 0;
     s.ao = 1;
     s.opacity = 1;

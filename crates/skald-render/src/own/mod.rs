@@ -30,7 +30,7 @@ pub use step::{CellAnswer, CellAnswers, ComputeDesc, MOST_ASKED, ScreenAt, Scree
 pub use stock::Stock;
 pub(crate) use stock::{OwnMat, Owned};
 pub(crate) use table::{Rows, Seen, Table, flags};
-pub(crate) use text::{LAND_STEPS, STEPS};
+pub(crate) use text::{LAND_STEPS, STEPS, blows};
 
 use anyhow::{Result, anyhow, ensure};
 use parse::{Head, bare, read};

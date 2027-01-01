@@ -13,6 +13,11 @@ static bool BARE = false;
 #else
 static const bool BARE = false;
 #endif
+#ifdef OWN_PAINTS
+#define STILL false
+#else
+#define STILL BARE
+#endif
 static bool ON_LAND = false;
 static bool SNOWY = false;
 static float2 KEEPS = 1;
