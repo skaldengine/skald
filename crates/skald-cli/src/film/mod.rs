@@ -118,6 +118,7 @@ fn render(e: &mut Engine, s: &Film, target: &mut Target) -> Result<usize> {
     let (from, to) = ((s.from * 60.0).round() as u32, (s.to * 60.0).round() as u32);
     let eye = Eye { debug: s.debug, ..Default::default() };
     let (t, mut n, mut rough, mut load) = (Instant::now(), 0, 1f32, 0f32);
+    let (mut last, mut cut) = (None, false);
     for i in 0..to {
         e.tick(idle())?;
         if let (Some(a), Target::Video(v)) = (&mut e.audio, &mut *target) {
@@ -126,20 +127,22 @@ fn render(e: &mut Engine, s: &Film, target: &mut Target) -> Result<usize> {
                 v.sound(&sound)?;
             }
         }
-        if i + 60 < from || (i >= from && (i - from) % step != 0) {
+        cut |= e.game.world.borrow().cut;
+        let skips = i + 60 < from || (i >= from && (i - from) % step != 0);
+        if skips || (e.just_began() && last.is_some()) {
             let l = std::mem::take(&mut e.game.world.borrow_mut().stamps);
             e.backlog.extend(l);
-            continue;
+        } else {
+            last = Some(e.settle(&eye, if i < from { 1 } else { s.passes }, std::mem::take(&mut cut))?);
         }
-        let cut = e.game.world.borrow().cut;
-        let img = e.settle(&eye, if i < from { 1 } else { s.passes }, cut)?;
+        let Some(img) = last.as_ref().filter(|_| !skips) else { continue };
         if i < from {
             continue;
         }
         if n == 0 {
             log::info!("The first picture of the film was there after {:.1} s", t.elapsed().as_secs_f32());
         }
-        target.picture(n, &img)?;
+        target.picture(n, img)?;
         n += 1;
         let g = e.r.res.streaming();
         (rough, load) = (rough.max(g.rough), load.max(e.r.stats.load));

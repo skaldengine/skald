@@ -79,6 +79,8 @@ pub struct Engine {
     pub applied: Applied,
     pub gentle: bool,
     fresh: bool,
+    young: bool,
+    leap: bool,
     pub rests: bool,
     snapping: Option<(String, Arc<Saves>)>,
     pub flat: aside::Shown,
@@ -132,6 +134,8 @@ impl Engine {
             applied: Applied::default(),
             gentle: false,
             fresh: false,
+            young: false,
+            leap: false,
             rests: false,
             snapping: None,
             flat: None,
@@ -214,6 +218,7 @@ impl Engine {
         let gentle = std::mem::take(&mut self.gentle);
         let r = self.follow_scene();
         self.gentle = gentle;
+        self.young = false;
         self.r.trail_fresh = true;
         self.backlog.clear();
         if let Some(a) = &mut self.audio {

@@ -46,10 +46,16 @@ impl Engine {
         self.collect()?;
         self.receive_side(Duration::ZERO)?;
         let old = self.stale();
+        if self.keeps_old(swap.is_some() && top.is_none()) {
+            return Ok(old);
+        }
         if let Some(begin) = self.waiting {
             return Ok(self.draw_waiting(begin, swap, top)? || old);
         }
         self.visit(eye)?;
+        if std::mem::take(&mut self.leap) {
+            self.game.world.borrow_mut().cut_all(true);
+        }
         Ok(self.paint(swap, eye, top, None)? || old)
     }
     pub(super) fn paint(

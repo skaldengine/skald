@@ -272,6 +272,8 @@ A model that no scene mentions has to be listed under `preload` in `game.toml` b
 
 `world:load("cave")` is a cut: the new scene begins from its file, only `store` and the music come along. The music plays on until the new scene chooses another. Loops of the old scene and its script fade out, unless the new one names them within a second. Call `world:prepare("cave")` some seconds earlier and there is no waiting.
 
+The new scene runs for the first time one step after the change. Until then the last picture of the old scene stays, in a window and in `skald film`, in 2D and in 3D. So the first picture of the new scene already has everything that its `draw` and `on_draw` paint. Only a scene that still has to load shows black with a bar in between.
+
 #### Models for one visit
 
 What a player chooses is not known when the scene file is written: six cars out of twenty-five, the armour somebody wears. Name it with the change of scene:
@@ -306,6 +308,7 @@ world:load("cave", {
 ```
 
 - Both scenes contain the same piece of tunnel, long enough that neither end is in view. `shift` leads from one to the other. In x and z it has to be a multiple of 0.25 m, so that textures continue.
+- What the old scene painted with `draw` and `on_draw` stays until the new one has painted for the first time.
 - Each name in `carry` exists in both scenes and is the same character. What it holds comes along by itself, with its effect, its collider and whatever hangs on that. Somebody who rides stays on the animal if `carry` names both.
 - With [`remember = "all"`](saving.md#slots) it stands where it came through, not where it was when it last left that scene.
 - Camera, fade, shaking, particles and sound carry on. Loops that the new scene does not name within a second fade out.

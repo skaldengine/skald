@@ -97,7 +97,8 @@ impl Engine {
         };
         self.follow_worn()?;
         let changed = std::mem::replace(&mut self.changes, self.game.changes) != self.game.changes;
-        if changed && moved.is_none() {
+        self.young = changed && moved.is_none();
+        if self.young {
             self.backlog.clear();
         }
         if (&now, &more) == (&self.scene, &self.brought) && moved.is_none() {
@@ -137,6 +138,14 @@ impl Engine {
             }
         }
         Ok(())
+    }
+    pub fn just_began(&self) -> bool {
+        self.young
+    }
+    pub(super) fn keeps_old(&mut self, shown: bool) -> bool {
+        let keeps = std::mem::take(&mut self.young) && shown;
+        self.leap |= keeps;
+        keeps
     }
     #[cfg(feature = "dev")]
     pub fn arrive(&mut self, limit: Duration) -> Result<bool> {

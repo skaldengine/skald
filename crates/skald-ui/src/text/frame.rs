@@ -1,6 +1,7 @@
 use crate::ui::Ui;
 use glam::{Mat3, Vec2, Vec3};
 use skald_render::{Camera, UiFrame, View};
+use std::mem::swap;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Panel {
@@ -92,6 +93,14 @@ impl Ui {
     }
     pub fn depth(&self) -> usize {
         self.frames.open.len()
+    }
+    pub fn go_on(&mut self, old: &mut Ui, shift: Vec3) {
+        swap(&mut self.items, &mut old.items);
+        swap(&mut self.looks, &mut old.looks);
+        swap(&mut self.sheets, &mut old.sheets);
+        swap(&mut self.frames, &mut old.frames);
+        (self.width, self.k) = (old.width, old.k);
+        self.frames.panels.iter_mut().for_each(|p| p.pos += shift);
     }
     pub fn hand_over(&self, v: &mut View, pane: [f32; 4], nr: usize) {
         let k = self.frames.scale;
