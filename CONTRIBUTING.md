@@ -139,7 +139,7 @@ Three more, if you have a card and your change is about them:
 
 A good pull request does one thing. In its text say what was wrong or missing, what it does now, and how you tried it, with card and system if it is about the picture. If you could not test something, say so.
 
-If a [coding agent](docs/en/agents.md) wrote the change, read it yourself before you send it. You answer for it like for any other code.
+If a [coding agent](docs/en/agents.md) wrote the change, say so, try it yourself and make sure you can explain what it does. You answer for it like for any other code.
 
 ## Tests on GitHub
 
