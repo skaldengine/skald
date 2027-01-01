@@ -12,11 +12,11 @@ If you come from another engine, read the page that compares it first: [Unity](f
 |---|---|
 | System | Windows, or [Linux](#on-linux) |
 | For 2D games | A graphics card with Vulkan 1.3, no ray tracing |
-| For 3D games | A graphics card with mesh shaders and ray tracing: RTX 20, RX 6000, Arc A or newer. Older ones draw 3D in a [simpler way](graphics-cards.md#optional-features) that nobody has reported from a real one yet |
-| Tested on | Intel Arc A750, Windows 11. The editor and 2D games have also run on a laptop with Intel UHD Graphics. NVIDIA and AMD are untested, and nobody has run Skald on Linux with a real graphics card |
+| For 3D games | A graphics card with mesh shaders and ray tracing: RTX 20, RX 6000, Arc A or newer. [What older ones do](graphics-cards.md#optional-features) |
+| Developed and tested on | Intel Arc A750, Windows 11. 2D games have also run on a laptop with Intel UHD Graphics. [Tell us](https://github.com/skaldengine/skald/issues/35) how it runs on your card |
 | Optional | `ffmpeg` on the `PATH`, used by `skald film` to write video files |
 
-`skald doctor` says what your card lacks, and [What a card must have](graphics-cards.md#what-a-card-must-have) lists everything. Skald needs nothing that only one maker of cards offers, so it may run on others too, but nobody has confirmed it.
+`skald doctor` says what your card lacks, and [What a card must have](graphics-cards.md#what-a-card-must-have) lists everything. What has been tested and what has not is in the [known limitations](limitations.md).
 
 Unknown words are explained in [the glossary](glossary.md).
 
@@ -48,7 +48,7 @@ On Linux the programs have no `.exe` at the end.
 
 ### On Linux
 
-> Nobody has run Skald on Linux with a real graphics card yet. Every version is only tried there without one, and with a card that the processor imitates. [Tell us](graphics-cards.md#a-report-from-somebody-elses-computer) how it went on yours.
+> The package for Linux is early. A machine tries every version, without a graphics card and with one that the processor imitates, not with a real one. [Tell us](graphics-cards.md#a-report-from-somebody-elses-computer) how it went on yours.
 
 Load [skald-0.3.23-linux-x86_64.tar.gz](https://github.com/skaldengine/skald/releases/download/v0.3.23/skald-0.3.23-linux-x86_64.tar.gz). It needs a system from 2022 or later on a processor from Intel or AMD. Open a terminal, unpack it into your home folder and give it a short name:
 
