@@ -125,6 +125,7 @@ Tables in single brackets exist once, tables in double brackets as often as you 
 | `[camera]` | The view at the start | [Below](#camera) |
 | `[fire]` | A fire | [Below](#fire) |
 | `[key_light]` | What the light that follows the figures does differently here | [Exposure, colour, lens](picture.md#key_light-light-that-follows-a-figure) |
+| `[presets.high]` and the other qualities | What a quality means in this scene | [Below](#presets-what-a-quality-means-here) |
 | `[physics]` | Gravity, layers, rubble | [Physics](physics.md#loose-bodies) |
 | `[nav]` | Ways for characters | [Characters that think](ai.md#nav-in-the-scene-file) |
 | `[sound]` | Reverberation, sources, ambience | [Sound](sound.md#sound-in-a-scene) |
@@ -236,6 +237,18 @@ The view at the start. After that the camera belongs to the script.
 | `aperture` | 0 | Depth of field, 0 = everything sharp |
 | `focus_on` | `""` | Keep this thing in focus: `"entity"` or `"entity:bone"` |
 | `lens` | | Shape of the blur, see [Exposure, colour, lens](picture.md#cameralens-blur) |
+
+### `[presets]`: what a quality means here
+
+```toml
+[presets.high]
+"graphics.reflections" = "medium"
+"graphics.fog" = "low"
+[presets.ultra]
+"graphics.reflections" = "high"
+```
+
+One table for each [quality](settings.md#quality) that means something else in this scene than in the rest of the game, from `low` to `cinematic`. The keys are the options of the player that belong to a quality. They count as long as the scene is there, stronger than the `settings.toml` of the game and weaker than what the player chose. What cannot stand here and how to see what counts is under [A quality for one scene](settings.md#a-quality-for-one-scene).
 
 ### `[[compute]]`
 

@@ -6,7 +6,7 @@ use skald_core::{
     script::Game,
     world::World,
 };
-use skald_render::Side;
+use skald_render::{Level, Quality, Side};
 use skald_work::{Clock, part};
 use std::{
     collections::BTreeSet,
@@ -36,12 +36,16 @@ pub struct Ahead {
     pub(super) beside: bool,
 }
 pub(super) fn wanted(a: &Assets, first: &str, page: bool) -> Result<Side> {
-    let flat = SceneDesc::head(a, first)?.is_flat();
-    let mut s = Side { own: a.shaders(), flat, quality: a.desk.settings.quality(), ..Side::default() };
+    let head = SceneDesc::head(a, first)?;
+    let flat = head.is_flat();
+    let mut s = Side { own: a.shaders(), flat, quality: quality(a, first, &head), ..Side::default() };
     let mut scenes = vec![first.to_string()];
     if files::finished() || page && flat {
         scenes = a.list("scenes", "toml");
-        for d in scenes.iter().filter_map(|n| SceneDesc::head(a, n).ok()) {
+        for (n, d) in scenes.iter().filter_map(|n| Some((n, SceneDesc::head(a, n).ok()?))) {
+            if s.quality.hair == Level::Off {
+                s.quality.hair = quality(a, n, &d).hair;
+            }
             s.both |= d.is_flat() != flat;
             s.land |= d.land.is_some();
         }
@@ -51,6 +55,11 @@ pub(super) fn wanted(a: &Assets, first: &str, page: bool) -> Result<Side> {
         s.worn = super::wear::first_worn(a, first, flat);
     }
     Ok(s)
+}
+fn quality(a: &Assets, name: &str, d: &SceneDesc) -> Quality {
+    let mut s = a.desk.settings.clone();
+    s.enter(name, &d.presets, d.is_flat()).ok();
+    s.quality()
 }
 pub(super) struct Found {
     pub a: Assets,

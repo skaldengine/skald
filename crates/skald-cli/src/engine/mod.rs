@@ -177,8 +177,8 @@ impl Engine {
     pub fn ticked(&mut self) -> Result<()> {
         {
             part!("scene");
-            self.follow_scene()?;
             self.obey(false);
+            self.follow_scene()?;
         }
         part!("sound");
         let mut w = self.game.world.borrow_mut();

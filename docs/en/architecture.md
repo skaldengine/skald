@@ -726,7 +726,7 @@ All of them return when everything is done, may borrow from the caller, and comp
 
 ## Settings of the player
 
-Options are data. `crates/skald-ui/src/settings/options/*.toml` describes every option with its label, range, cost and its value in each of the five presets, and a game adds its own in the same form. The menu, `skald settings`, the script API and the file on disk all read this one list. An option without a line there does not exist.
+Options are data. `crates/skald-ui/src/settings/options/*.toml` describes every option with its label, range, cost and its value in each of the five presets, and a game adds its own in the same form. The menu, `skald settings`, the script API and the file on disk all read this one list. An option without a line there does not exist. A scene lays its own values over those five (`settings/scene.rs`). They live in the world of that scene and not in what the player saved, so they are gone with it.
 
 `skald-core` stores values and knows nothing about what they do. Once per frame the engine compares a counter, and only if something changed it translates the values: `skald-render/src/quality` turns them into one `Quality` structure with ray patterns, volume sizes and factors, the sound layer into bus volumes, the window into its mode and size. The shaders for sparse ray patterns are compiled while loading like all others, everything else is a number in the frame's constants. Large images that change their size are created on another thread, and the old ones are destroyed as soon as the card no longer uses them.
 

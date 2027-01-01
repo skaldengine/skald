@@ -4,6 +4,7 @@ mod effect;
 mod file;
 mod machine;
 mod option;
+mod scene;
 #[cfg(test)]
 mod tests;
 mod value;
@@ -14,6 +15,7 @@ pub use effect::{Deadzone, Volumes};
 pub use file::system_language;
 pub use machine::{Machine, Pick};
 pub use option::{Catalog, Opt, Section};
+pub use scene::{OfScene, Presets, Source};
 pub use value::Val;
 
 use crate::{Folder, input::Actions};
@@ -52,6 +54,7 @@ pub struct Settings {
     pub catalog: Arc<Catalog>,
     pub actions: Arc<Actions>,
     pub saved: Saved,
+    pub scene: Arc<OfScene>,
     pub flat: bool,
 }
 impl Settings {
@@ -73,7 +76,8 @@ impl Settings {
         Ok(Self::with(c, all))
     }
     pub fn again(&self, a: &Folder) -> Result<Self> {
-        Ok(Self { saved: self.saved.clone(), flat: self.flat, ..Self::new(a)? })
+        let (saved, scene) = (self.saved.clone(), self.scene.clone());
+        Ok(Self { saved, scene, flat: self.flat, ..Self::new(a)? })
     }
     pub fn with_example(&self, a: &Folder) -> Result<Self> {
         let at = a.packs.lent("input.toml");
@@ -89,32 +93,35 @@ impl Settings {
     }
     fn with(mut c: Catalog, a: Actions) -> Self {
         c.add_holds(&a);
-        Self { catalog: c.into(), actions: a.into(), saved: Saved::default(), flat: false }
+        Self { catalog: c.into(), actions: a.into(), ..Self::default() }
     }
     pub fn base(&self) -> &str {
         let own = &self.saved.preset;
         if own.is_empty() { self.catalog.get(PRESET).map_or("high", |o| o.default.text()) } else { own }
     }
-    fn default_of(&self, o: &Opt) -> Val {
-        let at = PRESETS.iter().position(|p| *p == self.base()).unwrap_or(2);
-        o.presets.get(at).unwrap_or(&o.default).clone()
+    fn level(&self) -> usize {
+        PRESETS.iter().position(|p| *p == self.base()).unwrap_or(2)
     }
-    pub fn default(&self, key: &str) -> Val {
+    fn default_of(&self, o: &Opt) -> Val {
+        let at = self.level();
+        self.scene.get(at, &o.key).or_else(|| o.presets.get(at)).unwrap_or(&o.default).clone()
+    }
+    pub fn default_value(&self, key: &str) -> Val {
         self.catalog.get(key).map(|o| self.default_of(o)).unwrap_or_default()
     }
     fn custom(&self) -> bool {
-        let own = |o: &Opt| self.saved.values.contains_key(&o.key) || self.differs(&o.key);
+        let own = |o: &Opt| self.chosen(&o.key) && self.get(&o.key) != self.default_of(o);
         self.catalog.list.iter().any(|o| !o.presets.is_empty() && own(o))
     }
     fn differs(&self, key: &str) -> bool {
-        self.saved.named.get(key).is_some_and(|v| *v != self.default(key))
+        self.saved.named.get(key).is_some_and(|v| *v != self.default_value(key))
     }
     pub fn get(&self, key: &str) -> Val {
         if key == PRESET {
             return if self.custom() { "custom" } else { self.base() }.into();
         }
         let own = self.saved.values.get(key).or_else(|| self.saved.named.get(key));
-        own.cloned().unwrap_or_else(|| self.default(key))
+        own.cloned().unwrap_or_else(|| self.default_value(key))
     }
     pub fn chosen(&self, key: &str) -> bool {
         if key == PRESET {
@@ -139,7 +146,7 @@ impl Settings {
             return Ok(());
         }
         self.saved.named.remove(key);
-        if v == self.default_of(o) {
+        if o.presets.is_empty() && v == self.default_of(o) {
             self.saved.values.remove(key);
         } else {
             self.saved.values.insert(key.into(), v);

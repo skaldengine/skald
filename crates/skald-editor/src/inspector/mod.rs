@@ -185,6 +185,7 @@ fn kind_name(i: &Info) -> &'static str {
             "key_light" => "Light that follows the figures",
             "physics" => "Rules for loose bodies",
             "traffic" => "Cars on the roads",
+            "presets" => "What a quality means in this scene",
             "compute" => "Step with a memory, from a shader of the game",
             "screen" => "Step over the whole picture, from a shader of the game",
             _ => "Table",

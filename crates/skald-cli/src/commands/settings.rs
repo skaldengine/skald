@@ -7,7 +7,7 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Map, Value, json};
 use skald_core::{
     input::Device,
-    settings::{Desk, Opt, Val},
+    settings::{Desk, Opt, Source, Val},
 };
 
 pub const SETTINGS: Command = Command::new(
@@ -72,22 +72,36 @@ fn bind(s: &mut Session, d: Device, action: &str, keys: &[String]) -> Result<()>
     s.e.game.eval(&code).map(drop)
 }
 fn list(d: &Desk, group: &str) -> Value {
-    let mut all = Map::new();
+    let (mut all, mut from) = (Map::new(), Map::new());
     let s = &d.settings;
     for o in s.catalog.list.iter().filter(|o| group.is_empty() || o.section() == group) {
         if s.blocked(o, &d.machine) != Some("hidden") {
             all.insert(o.key.clone(), json!(s.get(&o.key)));
+            let source = s.source(&o.key);
+            if source != Source::Engine {
+                from.insert(o.key.clone(), source.name().into());
+            }
         }
     }
     let binds: Map<_, _> = s.saved.binds.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
-    json!({"values": all, "changed_keys": binds, "card": d.machine.card, "language": s.language()})
+    let mut v = json!({
+        "values": all, "from": from, "changed_keys": binds, "card": d.machine.card, "language": s.language(),
+    });
+    if !s.scene.name.is_empty() {
+        v["scene"] = s.scene.name.as_str().into();
+    }
+    v
 }
 fn describe(d: &Desk, o: &Opt) -> Value {
     let s = &d.settings;
     let mut v = json!({
         "key": o.key, "label": o.label.get("en"), "help": o.help.get("en"), "kind": o.kind(),
-        "value": s.get(&o.key), "default": s.default(&o.key),
+        "value": s.get(&o.key), "from": s.source(&o.key).name(),
+        "default": s.default_value(&o.key), "default_from": s.default_source(&o.key).name(),
     });
+    if s.default_source(&o.key) == Source::Scene {
+        v["scene"] = s.scene.name.as_str().into();
+    }
     if let Some(r) = o.range {
         (v["range"], v["step"]) = (json!(r), json!(o.step));
     }

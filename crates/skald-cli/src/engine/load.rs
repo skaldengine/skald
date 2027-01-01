@@ -113,6 +113,7 @@ impl Engine {
             wait(world)?
         };
         drop(start);
+        r.quality = world.desk.settings.quality();
         a.upload_example(r, &world.scene_name)?;
         let (mut need, next) = world.zone_needs();
         need.add(&base);

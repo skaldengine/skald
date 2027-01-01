@@ -1084,7 +1084,7 @@ More about some of them:
 | `place WHAT` | `--on`, `--against`, `--beside NAME:SIDE`, `--facing`, `--reachable`, `--near`, `--far` (8 m), `--gap` (0.3 m), `--scale`, `--name`, `--count` (3, at most 12), `--apply N`, `--picture` | `proposals` with `pos`, `yaw`, `on`, `size`, `score`, `why`, and `written` after `--apply` |
 | `save` | `list`, `show SLOT`, `write SLOT --name TEXT`, `load SLOT`, `delete SLOT` | `saves` and `folder`, or `head` and `store` of one, `saved`, `deleted` |
 | `set` | | `key` and `value`, after a change `old`, `new` and `note` |
-| `settings` | | All: `values`, `changed_keys`, `card`, `language`. One: `key`, `label`, `help`, `kind`, `value`, `default`, `range`, `step`, `allowed`, `blocked` |
+| `settings` | | All: `values`, [`from`](settings.md#checking), `changed_keys`, `card`, `language`, `scene`. One: `key`, `label`, `help`, `kind`, `value`, `from`, `default`, `default_from`, `range`, `step`, `allowed`, `blocked` |
 | `sim` | `--of`, `--when`, `--count` (10) | |
 | `state` | | `game`, `scene`, `time`, `paused`, `bot`, `error`, `file_error`, `components_off` (components that stopped with an error), `fps`, `gpu_ms`, `cpu_ms`, `resolution`, `output`, `warnings`, `log` (the last 12 lines of `print`), `last_change` |
 | `story` | | `facts`, `quests`, `following`, `bag`, `skills`, `codex`, `conversation`, `visited` |

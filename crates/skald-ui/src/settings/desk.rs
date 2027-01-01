@@ -43,7 +43,8 @@ impl Desk {
         if self.example || old.example {
             self.settings.saved = old.settings.saved.clone();
         } else {
-            self.settings = Settings { flat: self.settings.flat, ..old.settings.clone() };
+            let scene = std::mem::take(&mut self.settings.scene);
+            self.settings = Settings { flat: self.settings.flat, scene, ..old.settings.clone() };
         }
         (self.stats, self.detect, self.fewer, self.crowd) = (old.stats, old.detect, old.fewer, old.crowd);
         self.flows = old.flows;

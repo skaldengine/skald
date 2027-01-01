@@ -19,7 +19,10 @@ use skald_2d::{
 };
 use skald_drive::street::TrafficDesc;
 use skald_render::{ComputeDesc, Env, ScreenDesc};
-use skald_ui::Folder;
+use skald_ui::{
+    Folder,
+    settings::{Catalog, Presets},
+};
 use std::collections::BTreeMap;
 use toml::{Spanned, de::DeTable};
 
@@ -55,8 +58,9 @@ struct Head {
     sim: Option<String>,
     compute: Vec<ComputeDesc>,
     screen: Vec<ScreenDesc>,
+    presets: Presets,
 }
-pub const HEAD: [&str; 29] = [
+pub const HEAD: [&str; 30] = [
     "env",
     "sky",
     "weather",
@@ -86,6 +90,7 @@ pub const HEAD: [&str; 29] = [
     "screen",
     "traffic",
     "key_light",
+    "presets",
 ];
 
 impl SceneDesc {
@@ -192,12 +197,16 @@ impl SceneDesc {
         (self.track, self.assist, self.sim, self.compute) = (h.track, h.assist, h.sim, h.compute);
         (self.remember, self.nav, self.sound, self.land) = (h.remember, h.nav, h.sound, h.land);
         (self.screen, self.traffic, self.key_light) = (h.screen, h.traffic, h.key_light);
+        self.presets = h.presets;
         let flat =
             FlatDesc { layers: h.layer, maps: h.map, joints: h.link, pools: h.pool, airs: h.air, ..Default::default() };
         self.flat = FlatDesc::new(h.canvas, flat).with_context(|| format!("error in {}", f.name))?;
         Ok(())
     }
     fn verify(&self, a: &Folder, name: &str) -> Result<()> {
+        if !self.presets.is_empty() {
+            Catalog::of(a)?.of_scene(name, &self.presets, self.is_flat())?;
+        }
         self.sound.check(&format!("scenes/{name}.toml"))?;
         if let Some(w) = &self.weather {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;

@@ -1,5 +1,6 @@
 use super::*;
 use crate::session::Session;
+use skald_render::{Level, Quality};
 
 const PRESET: &str = "graphics.preset";
 
@@ -100,4 +101,46 @@ fn measuring_in_a_flat_menu_waits_for_the_next_scene_in_3d() {
     is(&s, "high", false);
     go(&mut s, "room");
     is(&s, "high", true);
+}
+#[test]
+fn a_scene_changes_what_a_quality_means_only_while_it_is_there() {
+    let p = Place::new("scene-quality");
+    let less = "\"graphics.reflections\" = \"medium\"\n\"graphics.textures\" = \"low\"";
+    for (name, own) in [("hall", less), ("yard", "\"graphics.indirect\" = \"cinematic\"")] {
+        std::fs::write(p.0.join(format!("games/t/scenes/{name}.toml")), format!("[presets.high]\n{own}\n")).unwrap();
+        std::fs::write(p.0.join(format!("games/t/scripts/{name}.luau")), "").unwrap();
+    }
+    let high = Quality::preset("high").unwrap();
+    let less = (Quality::preset("medium").unwrap().reflections, Quality::preset("low").unwrap().textures);
+    let now = |s: &Session| (s.e.r.quality.reflections, s.e.r.quality.textures);
+
+    let mut s = started(&p);
+    s.e.choose(&["graphics.preset=high".into()]).unwrap();
+    go(&mut s, "room");
+    let before = s.e.a.desk.settings.saved.clone();
+    assert_eq!(now(&s), (high.reflections, high.textures));
+    let waited = |s: &Session| s.e.r.pipelines.late().any(|n| n.starts_with("lighting"));
+    leave(&mut s.e, "hall");
+    assert_eq!(now(&s), less, "the scene counts before its first texture is chosen");
+    arrive(&mut s.e, frame);
+    assert!(!waited(&s), "the first picture of a scene must not wait for the program of its quality");
+    assert_eq!((&s.e.a.desk.settings.saved, quality(&s)), (&before, ("high".into(), true)));
+    go(&mut s, "room");
+    assert_eq!((now(&s), &s.e.a.desk.settings.saved), ((high.reflections, high.textures), &before));
+    go(&mut s, "yard");
+    assert_eq!(s.e.r.quality.samples, Quality::preset("cinematic").unwrap().samples);
+    assert!(!waited(&s), "more rays must not wait either, the usual program draws until then");
+
+    let first = p.engine(Some("hall"));
+    assert_eq!((first.r.quality.reflections, first.r.quality.textures), less, "also if the game begins there");
+}
+#[test]
+fn hair_that_only_one_scene_shows_is_prepared_at_the_start() {
+    let p = Place::new("scene-hair");
+    let file = |name: &str, text: &str| std::fs::write(p.0.join("games/t").join(name), text).unwrap();
+    file("settings.toml", "[presets.high]\n\"graphics.hair\" = \"off\"\n");
+    let hair = || wanted(&Assets::open(&p.root(), "t").unwrap(), "menu", true).unwrap().quality.hair;
+    assert_eq!(hair(), Level::Off);
+    file("scenes/room.toml", "[presets.high]\n\"graphics.hair\" = \"medium\"\n");
+    assert_eq!(hair(), Level::Medium);
 }

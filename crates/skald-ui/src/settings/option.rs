@@ -1,12 +1,13 @@
 mod brought;
 
-use super::{Pick, Val};
+use super::{Pick, Source, Val};
 use crate::{Folder, input::Actions, words::Words};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use skald_render::PRESETS;
 use std::collections::BTreeMap;
 
+const DEFAULT: u8 = 1 << PRESETS.len();
 const PARTS: [&str; 3] = ["", "3d", "desktop"];
 const BUILTIN: [&str; 6] = [
     include_str!("options/graphics.toml"),
@@ -145,6 +146,7 @@ pub struct Catalog {
     pub hidden: Vec<String>,
     pub settled: bool,
     brought: Brought,
+    told: BTreeMap<String, u8>,
 }
 #[derive(Clone, Debug, Default)]
 struct Brought {
@@ -155,6 +157,7 @@ impl Catalog {
     pub fn builtin() -> Self {
         let mut c = Self::default();
         BUILTIN.iter().for_each(|t| c.add(t).expect("options/*.toml"));
+        c.told.clear();
         c.languages = vec!["en".into(), "de".into()];
         c.hidden = c.list.iter().filter(|o| o.asked).map(|o| o.key.clone()).collect();
         c
@@ -186,6 +189,7 @@ impl Catalog {
         for o in f.option {
             o.check()?;
             let old = self.list.iter().position(|x| x.key == o.key);
+            self.told.insert(o.key.clone(), u8::MAX);
             ensure!(old.is_none() || self.brought.options.contains(&o.key), "The option '{}' already exists", o.key);
             let g = o.section();
             ensure!(self.groups.iter().any(|x| x.name == g), "Option '{}': there is no [[group]] named '{g}'", o.key);
@@ -198,6 +202,7 @@ impl Catalog {
         for (k, v) in f.defaults {
             let o = self.list.iter_mut().find(|o| o.key == k).with_context(|| unknown(&k))?;
             o.default = o.fit(v).map_err(anyhow::Error::msg)?;
+            *self.told.entry(k).or_default() |= DEFAULT;
         }
         for (name, own) in f.presets {
             let at = PRESETS.iter().position(|p| *p == name);
@@ -207,6 +212,7 @@ impl Catalog {
                 let v = o.fit(v).map_err(anyhow::Error::msg)?;
                 let wrong = || format!("'{k}' does not belong to a quality. Its default goes to [defaults]");
                 *o.presets.get_mut(at).with_context(wrong)? = v;
+                *self.told.entry(k).or_default() |= 1 << at;
             }
         }
         for k in f.hide.iter().chain(&f.uses) {
@@ -240,6 +246,11 @@ impl Catalog {
     }
     pub fn get(&self, key: &str) -> Option<&Opt> {
         self.list.iter().find(|o| o.key == key)
+    }
+    pub(super) fn source(&self, key: &str, level: Option<usize>) -> Source {
+        let level = level.filter(|_| self.get(key).is_some_and(|o| !o.presets.is_empty()));
+        let told = self.told.get(key).copied().unwrap_or_default() & level.map_or(DEFAULT, |at| 1 << at);
+        if told == 0 { Source::Engine } else { Source::Game }
     }
 }
 fn talks(a: &Folder) -> bool {

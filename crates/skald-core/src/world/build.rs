@@ -152,6 +152,8 @@ impl World {
         rest().await;
         let speech = a.speech()?;
         rest().await;
+        let mut desk = a.desk.clone();
+        desk.settings.enter(name, &scene.presets, scene.is_flat())?;
         let shades = super::Shades::load(a, &mats);
         rest().await;
         Ok(Box::new(Self {
@@ -207,7 +209,7 @@ impl World {
             input: Input::default(),
             last_down: 0,
             seat_last: [0; crate::input::SEATS.len()],
-            desk: a.desk.clone(),
+            desk,
             shelf: a.shelf.clone(),
             heard: None,
             story: Default::default(),
