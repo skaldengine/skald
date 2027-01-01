@@ -10,11 +10,13 @@ If you come from another engine, read the page that compares it first: [Unity](f
 
 | | |
 |---|---|
-| Graphics | Vulkan 1.3 with `VK_EXT_mesh_shader`, `VK_KHR_ray_query` and `VK_KHR_acceleration_structure`. The engine names what is missing if no device qualifies. |
-| Tested on | Intel Arc A750, Windows 11. Nothing else has been tested yet, including NVIDIA, AMD and Linux. |
+| System | Windows, or [Linux](#on-linux) |
+| For 2D games | A graphics card with Vulkan 1.3, no ray tracing |
+| For 3D games | A graphics card with mesh shaders and ray tracing: RTX 20, RX 6000, Arc A or newer. Older ones draw 3D in a [simpler way](graphics-cards.md#optional-features) that nobody has reported from a real one yet |
+| Tested on | Intel Arc A750, Windows 11. The editor and 2D games have also run on a laptop with Intel UHD Graphics. NVIDIA and AMD are untested, and nobody has run Skald on Linux with a real graphics card |
 | Optional | `ffmpeg` on the `PATH`, used by `skald film` to write video files |
 
-The code uses no vendor-specific Vulkan extension. Because the required extensions exist on other cards, the engine may run there, but nobody has confirmed it.
+`skald doctor` says what your card lacks, and [What a card must have](graphics-cards.md#what-a-card-must-have) lists everything. Skald needs nothing that only one maker of cards offers, so it may run on others too, but nobody has confirmed it.
 
 Unknown words are explained in [the glossary](glossary.md).
 

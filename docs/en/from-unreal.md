@@ -217,7 +217,7 @@ health.near(barrel.pos, 4, 60, { by = barrel, kind = "fire", push = 8 })
 
 Know this before you begin:
 
-- **Platforms.** Windows, on a graphics card with ray tracing and mesh shaders. No consoles, no phones, no Mac, no VR. Linux compiles but is untested. There are no scalability levels down to old cards.
+- **Platforms.** Windows, and 3D is made for graphics cards with ray tracing and mesh shaders. Older cards draw it in a [simpler way](graphics-cards.md#optional-features) that nobody has reported from a real one yet. In a browser only 2D games run, as [a trial](browser.md). No consoles, no apps for phones, no Mac, no VR. There is a [package for Linux](getting-started.md#on-linux), but nobody has run it with a real graphics card.
 - **Networking at the size of Unreal.** [Playing together](networking.md) is built for up to 64 players and has only been tried on one computer. There is no replication graph, and no server that has proved itself with real players.
 - **Material and particle graphs.** Artists who live in the Material Editor or in Niagara will miss them. The editor has [nodes](editor.md#nodes) for surfaces, about a dozen kinds of them, and an [effects panel](editor.md#effects) with curves. Everything beyond that is keys in TOML, [shaders](shaders.md) written as text and calls in a script.
 - **A debugger for rules.** No breakpoints and no wires that light up. What takes their place is asking the running game, recordings that play again exactly, and `skald rewind`.
