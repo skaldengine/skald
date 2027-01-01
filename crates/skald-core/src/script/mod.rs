@@ -91,6 +91,7 @@ mod ui;
 mod ui_kit;
 mod ui_lines;
 mod ui_shader;
+mod video;
 mod vm;
 mod watch;
 mod water;
