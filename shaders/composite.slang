@@ -115,8 +115,9 @@ void composite(uint3 id: SV_DispatchThreadID) {
         vz = -dot(d, float3(f->view[2].xyz)) * t;
         moved(f, px, uv, f->cam + d * t);
     }
-    float2 cloud = through_air(f, uv, d, t, z <= 0 && !lamp, c);
-    float reach = z <= 0 ? 9000 : t;
+    bool sky = z <= 0 && !lamp;
+    float2 cloud = through_air(f, uv, d, t, sky, c);
+    float reach = sky ? 9000 : t;
     if (cloud.y > 0) {
         float3 way = float3(f->air->cloud_move.x, 0, f->air->cloud_move.y) * f->dt;
         if (cloud.y > .5) moved(f, px, uv, f->cam + d * cloud.x - way);
@@ -131,13 +132,13 @@ void composite(uint3 id: SV_DispatchThreadID) {
     RW[pc.out_mask][px] = float4(burns < RIDES * 1.5 ? rides : burns, fleeting, 0, 0);
     float4 fg = T3[pc.fog].SampleLevel(
         S_LINEAR, float3(uv + (j - .5) / float2(pc.fog_size.xy) * .8, z_slice(vz) - .5 / pc.fog_size.z), 0);
-    float fade = z > 0 && f->fog_fade > 0 ? smoothstep(.15, 1, t / f->fog_fade) : 0;
-    float3 sky = fade > 0 ? sky_full(f, normalize(float3(d.x, max(d.y, .01), d.z)), false) * f->sky_look : float3(0);
-    fg.rgb = lerp(fg.rgb, sky * (1 - fg.a), fade);
-    c = lerp(c, c * fg.a + fg.rgb, z <= 0 && !lamp ? f->fog_sky : 1);
-    float k = z <= 0 && !lamp || (f->air->on & AIR_SKY) != 0 ? 0 : 1 - exp(-haze_depth(f, d, t));
+    float fade = !sky && f->fog_fade > 0 ? smoothstep(.15, 1, t / f->fog_fade) : 0;
+    float3 heaven = fade > 0 ? sky_full(f, normalize(float3(d.x, max(d.y, .01), d.z)), false) * f->sky_look : float3(0);
+    fg.rgb = lerp(fg.rgb, heaven * (1 - fg.a), fade);
+    c = lerp(c, c * fg.a + fg.rgb, sky ? f->fog_sky : 1);
+    float k = sky || (f->air->on & AIR_SKY) != 0 ? 0 : 1 - exp(-haze_depth(f, d, t));
     float3 air = sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8 * f->sky_look;
-    c = lerp(c, lerp(lerp(air, f->fog_color, f->fog_own), sky, fade), k);
+    c = lerp(c, lerp(lerp(air, f->fog_color, f->fog_own), heaven, fade), k);
     if (f->debug > 0 && (f->debug < 8 || f->debug > 10)) c = inspect(f, px, z, d, t);
     RW[pc.out_hdr][px] = float4(select(isfinite(c), max(c, 0), float3(0)), lamp ? 0 : 1);
 }
