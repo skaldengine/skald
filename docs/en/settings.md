@@ -490,7 +490,7 @@ An entry of `settings:list(page)` has `key`, `group`, `kind` (`"slider"`, `"choi
 | `settings:bind(action, device, slot, key)`, `settings:unbind(action, device, slot)`, `settings:reset_keys(action, device)` | `device` is `"keys"`, `"pad"` or `"wheel"`, `slot` counts from 1 |
 | `settings:clashes(action, device, key)` | Who uses this key already, a list of `{ action, slot }`. Actions that share a key by default, or whose group is `alone`, do not count |
 | `settings:key_name(key, device)` | What is printed on the key |
-| `settings:listen(device)`, `settings:heard()` | Wait for the next key and fetch its name. `listen(nil)` stops waiting. |
+| `settings:listen(device)`, `settings:heard()` | Wait for the next key and fetch its name. `listen(nil)` stops waiting. The button or pedal that was heard does nothing else until it is let go, so it does not press *Select* in your menu as well |
 | `settings:stats()` | `gpu_ms`, `fps`, `memory`, `memory_total` (MB), `render`, `output`, `card`, `measuring` |
 | `settings:detect()` | Measure the graphics card again, in a scene in 2D as soon as the next one in 3D is there |
 
