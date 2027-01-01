@@ -31,12 +31,13 @@ const fn saving(bit: u32, name: &'static str, text: &'static str) -> Saving {
 }
 pub const DENOISE_GROUP: u64 = 1 << 10;
 pub const WATER_UNSEEN: u64 = 1 << 17;
+pub const CLOUDS_NONE: u64 = 1 << 18;
 pub const TRACKS_MARKS: u64 = 1 << 32;
 pub const GEOMETRY_ORDER: u64 = 1 << 37;
 pub const MATERIALS_OWN: u64 = 1 << 38;
 pub const LIGHT_LEAVES: u64 = 1 << 39;
 pub const GLASS_PLAIN: u64 = 1 << 42;
-pub const SAVINGS: [Saving; 32] = [
+pub const SAVINGS: [Saving; 33] = [
     saving(
         DENOISE_GROUP.trailing_zeros(),
         "denoise_group",
@@ -53,6 +54,11 @@ pub const SAVINGS: [Saving; 32] = [
     ),
     saving(14, "fog_rest", "every second cell of the fog rests from its rays for a frame where its past is good"),
     saving(16, "cloud_near", "no look for clouds in front of what is nearer than any cloud can be"),
+    saving(
+        CLOUDS_NONE.trailing_zeros(),
+        "clouds_none",
+        "no clouds, no shadow of them and no fog bank are computed while the weather has none",
+    ),
     saving(19, "composite_lamps", "a look checks the ball around a glowing lamp before its shape"),
     saving(
         WATER_UNSEEN.trailing_zeros(),

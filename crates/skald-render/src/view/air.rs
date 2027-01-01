@@ -6,6 +6,7 @@ pub const AIR_SKY: u32 = 1;
 pub const AIR_CLOUDS: u32 = 2;
 pub const AIR_WEATHER: u32 = 4;
 pub const AIR_SOIL: u32 = 8;
+const NO_CLOUD: f32 = 0.01;
 
 #[derive(Clone, Default)]
 pub struct AirView {
@@ -89,6 +90,14 @@ pub struct AirGpu {
     pub dome_now: [f32; 2],
     pub roof_at: [f32; 4],
     pub roof_far_at: [f32; 4],
+}
+impl AirGpu {
+    pub fn shades(&self) -> bool {
+        self.cloud_a[0].max(self.cloud_b[0]) > NO_CLOUD
+    }
+    pub fn clouded(&self) -> bool {
+        self.shades() || self.cloud_a[3].max(self.cloud_b[3]) > 0.0
+    }
 }
 impl Default for AirGpu {
     fn default() -> Self {

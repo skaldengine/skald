@@ -3,7 +3,7 @@ use super::{
     scenes::{fill, flat},
     stage::Stage,
 };
-use crate::{Brush, Frill, Quality, Run, WaterDesc, WaterSet};
+use crate::{Brush, Frill, Quality, Run, WaterDesc, WaterSet, frame::CLOUDS_NONE};
 use anyhow::Result;
 use glam::Vec3;
 use std::sync::Arc;
@@ -45,6 +45,37 @@ fn the_lowest_quality_draws_no_grass_far_away() -> Result<()> {
         s.view().cam.pos = Vec3::new(0.0, 1.0, away);
         s.frames(3)?;
         assert_eq!(s.does("raster_fields.slang:cull_seeds"), groups, "{name}, {away} m away");
+    }
+    Ok(())
+}
+#[test]
+fn a_sky_without_clouds_costs_nothing_until_some_come() -> Result<()> {
+    let passes = ["cloud_trace", "cloud_join", "cloud_pano", "cloud_shade_map", "cloud_big", "dome_part", "dark_part"];
+    let look = |s: &mut Stage, clouds: f32, bank: f32| {
+        let a = &mut s.view().air.gpu;
+        (a.cloud_a, a.cloud_b, a.bank) = ([clouds, 0.5, 1.0, 0.0], [clouds, 0.5, 1.0, 0.0], bank);
+    };
+    let does = |s: &Stage| passes.map(|n| s.does(n));
+    for rays in [true, false] {
+        let mut s = if rays { Stage::new()? } else { Stage::weak()? };
+        let (seen, misty) =
+            if rays { ([1, 1, 1, 1, 0, 0, 0], [1, 1, 1, 0, 0, 0, 0]) } else { ([0, 0, 0, 0, 0, 1, 1], [0; 7]) };
+        fill(s.view());
+        look(&mut s, 0.0, 0.0);
+        s.frames(1)?;
+        assert_eq!(s.does("cloud_big"), 1, "the noise is ready before the first cloud");
+        s.frames(2)?;
+        assert_eq!(does(&s), [0; 7]);
+        look(&mut s, 0.0, 0.01);
+        s.frames(1)?;
+        assert_eq!(does(&s), misty, "only a fog bank");
+        look(&mut s, 0.02, 0.0);
+        s.frames(1)?;
+        assert_eq!(does(&s), seen, "the first cloud");
+        s.r.tests = CLOUDS_NONE;
+        look(&mut s, 0.0, 0.0);
+        s.frames(3)?;
+        assert_eq!(does(&s), seen, "without the shortcut");
     }
     Ok(())
 }

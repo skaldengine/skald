@@ -38,7 +38,7 @@ impl Raster {
     fn above(&self, cmd: &mut Cmd, x: &Ctx, p: &mut Common, w: &With) {
         let on = x.v.air.gpu.on;
         p.weather.tables(cmd, x);
-        if let Some(dark) = p.weather.dark().filter(|_| on & AIR_CLOUDS != 0) {
+        if let Some(dark) = p.weather.dark().filter(|_| on & AIR_CLOUDS != 0 && !self.clouds.rests()) {
             cmd.scope("clouds", |cmd| self.clouds.record(cmd, x, dark, w.quality.weather));
         }
         let slow = on & (AIR_SKY | AIR_CLOUDS) != 0 && x.reset == 0 && !self.clouds.fresh();

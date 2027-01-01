@@ -17,7 +17,20 @@ float cloud_shade(Scene f, float3 p) {
 bool sunny(Scene f, float through) {
     return !saves(f, T_LIGHT_DARK) || (through > .004 && any(f.sun_color > 0));
 }
-bool before_clouds(Scene f, float way) {
+static const float NO_CLOUD = .01, BANK_TOP = 1.5;
+
+bool clouded(AirView a) {
+    return max(a.cloud_a.x, a.cloud_b.x) > NO_CLOUD || max(a.cloud_a.w, a.cloud_b.w) > 0;
+}
+bool over_bank(Scene f, float3 d, float way) {
     AirView a = air(f);
-    return saves(f, T_CLOUD_NEAR) && a.bank <= 0 && way < (a.cloud_low - f.cam.y) * .98;
+    float top = a.bank_y + a.bank_h * BANK_TOP;
+    return way <= f.fog_far || (f.cam.y > top && f.cam.y + d.y * way > top);
+}
+bool before_clouds(Scene f, float3 d, float way) {
+    AirView a = air(f);
+    bool high = clouded(a);
+    if (!high && a.bank <= 0) return true;
+    if (!saves(f, T_CLOUD_NEAR)) return false;
+    return (a.bank <= 0 || over_bank(f, d, way)) && (!high || way < (a.cloud_low - f.cam.y) * .98);
 }

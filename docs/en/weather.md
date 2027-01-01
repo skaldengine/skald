@@ -474,6 +474,8 @@ Measured on an Intel Arc A750 in the game `klamm` with an output of 2560×1440, 
 | Falling rain and splashes | 0.05 |
 | Everything together, against the same scene with a photographed sky | about 1 in the sun, 0.9 to 1.5 in the rain |
 
+Clouds cost nothing while there are none: with `clouds = 0`, `cirrus = 0` and `bank = 0` the passes `clouds` and `cloud maps` are left out, and clouds that come later grow as always. The state `clear` has thin veils, `cirrus` 0.15, and a fog bank is drawn by the same passes even when the ground lies above it. So set all three to 0 in a state of your own where neither can be seen.
+
 A flight through the clouds costs more, because they fill the picture and are close. In the lab scene `sky_flight` at the same size the pass `clouds` takes 2.3 ms above them, 3.6 ms inside and 0.8 and 1.7 ms at two other places of the flight, in a frame of 10 to 15 ms.
 
 The rain costs more than its drops because wet things shine: puddles up to their rim and smooth films get a reflection ray each. Rough wet rock under the open sky does without one. `graphics.weather` lowers the quality of clouds and the number of drops, see [Settings](settings.md). `skald perf` lists the passes `air`, `far air`, `clouds`, `cloud maps`, `shelter`, `tracks+sky` and `particles`.

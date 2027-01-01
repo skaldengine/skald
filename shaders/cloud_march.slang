@@ -25,7 +25,7 @@ void veil(Scene f, float3 d, float tmax, Glow g, inout Seen s) {
 #ifndef RASTER
 void march_bank(Scene f, float3 d, float tmax, Glow g, float j, inout Seen s) {
     AirView a = air(f);
-    float lo = a.bank_y - a.bank_h * 4, hi = a.bank_y + a.bank_h * 1.5, y = f.cam.y;
+    float lo = a.bank_y - a.bank_h * 4, hi = a.bank_y + a.bank_h * BANK_TOP, y = f.cam.y;
     float t0 = f.fog_far, t1 = min(tmax, 9000);
     if (d.y > 1e-4) t1 = min(t1, (hi - y) / d.y);
     if (d.y < -1e-4) {
@@ -133,7 +133,7 @@ Seen look_up(Scene f, float3 d, float tmax, float j, int most) {
 #ifndef RASTER
     if (air(f).bank > 0) march_bank(f, d, tmax, g, j, s);
 #endif
-    if (max(air(f).cloud_a.x, air(f).cloud_b.x) > .01) march_clouds(f, d, tmax, g, j, most, s);
+    if (max(air(f).cloud_a.x, air(f).cloud_b.x) > NO_CLOUD) march_clouds(f, d, tmax, g, j, most, s);
     if (tmax > 20000 && s.t > .02) veil(f, d, tmax, g, s);
     s.far = s.t < .999 ? s.far / (1 - s.t) : tmax;
     return s;

@@ -32,7 +32,7 @@ void cloud_trace(uint3 id: SV_DispatchThreadID) {
     float3 d = ray_dir(f, uv);
     float lim = limit_at(f, uv, d);
     Seen s = { float3(0), 1, lim * 1000 };
-    if (!before_clouds(f, lim * 1000)) s = look_up(f, d, lim * 1000, blue2(f, id.xy, 21).x, int(pc.steps));
+    if (!before_clouds(f, d, lim * 1000)) s = look_up(f, d, lim * 1000, blue2(f, id.xy, 21).x, int(pc.steps));
     RW[pc.dst][id.xy] = sound(s);
     RW[pc.dst_info][id.xy] = float4(isfinite(s.far) ? min(s.far * 1e-3, OPEN) : OPEN, lim, 0, 0);
 }
@@ -47,7 +47,7 @@ void cloud_join(uint3 id: SV_DispatchThreadID) {
     float2 uv = (float2(px) + .5) / float2(pc.size);
     float3 d = ray_dir(f, uv);
     float lim = limit_at(f, uv, d);
-    if (before_clouds(f, lim * 1000)) {
+    if (before_clouds(f, d, lim * 1000)) {
         RW[pc.dst][id.xy] = float4(0, 0, 0, 1);
         RW[pc.dst_info][id.xy] = float4(min(lim, 80), lim, 0, 0);
         return;

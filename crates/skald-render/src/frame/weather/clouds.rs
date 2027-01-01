@@ -1,8 +1,9 @@
-use super::super::{Ctx, pipes::F16};
+use super::super::{CLOUDS_NONE, Ctx, pipes::F16};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use glam::{Vec2, Vec3};
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
+use std::mem::replace;
 
 pub const SHADE_SIZE: f32 = 16_000.0;
 const SHADE: u32 = 256;
@@ -29,6 +30,8 @@ pub struct Maps {
     pub shade: Image,
     pub pano: Image,
     ready: bool,
+    bright: bool,
+    open: bool,
 }
 pub struct Sight {
     out: [u32; 2],
@@ -38,6 +41,7 @@ pub struct Sight {
     pub join: [Image; 2],
     pub info: [Image; 2],
     fresh: bool,
+    open: [bool; 2],
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -58,6 +62,10 @@ struct Noise {
     size: [u32; 3],
 }
 
+fn clear(x: &Ctx) -> bool {
+    let a = &x.v.air.gpu;
+    !a.clouded() && a.bank <= 0.0 && x.saves(CLOUDS_NONE)
+}
 pub fn shade_center(cam: Vec3, sun: Vec3, origin: Vec3) -> Vec2 {
     let cell = SHADE_SIZE / SHADE as f32;
     let from = Vec2::new(origin.x, origin.z);
@@ -93,6 +101,8 @@ impl Clouds {
                 shade: gpu.image(&ImageDesc::d2("cloud shadow", F16, SHADE, SHADE).storage())?,
                 pano: gpu.image(&ImageDesc::d2("cloud pano", F16, PANO[0], PANO[1]).storage())?,
                 ready: false,
+                bright: false,
+                open: false,
             });
         }
         let Some(out) = sight else { return Ok(()) };
@@ -115,13 +125,14 @@ impl Clouds {
             join: [light("clouds a", size)?, light("clouds b", size)?],
             info: [info("clouds depth a", size)?, info("clouds depth b", size)?],
             fresh: true,
+            open: [false; 2],
         });
         Ok(())
     }
 
     pub fn noise(&mut self, cmd: &Cmd, x: &Ctx) -> bool {
         let Some(m) = &mut self.maps else { return false };
-        let new = !std::mem::replace(&mut m.ready, true);
+        let new = !replace(&mut m.ready, true);
         if new {
             let run = |p: Pipe, i: &Image, size: [u32; 3], g: [u32; 3]| {
                 cmd.storage(&[i]);
@@ -135,21 +146,31 @@ impl Clouds {
         new
     }
     pub fn maps(&mut self, cmd: &Cmd, x: &Ctx) {
-        let all = self.noise(cmd, x);
-        let Some(m) = &self.maps else { return };
-        let run = |p: Pipe, i: &Image, size: [u32; 2]| {
+        let (all, a) = (self.noise(cmd, x), &x.v.air.gpu);
+        let Some(m) = &mut self.maps else { return };
+        let bright = !a.shades() && x.saves(CLOUDS_NONE);
+        let open = clear(x);
+        let run = |p: Pipe, i: &Image, size: [u32; 2], all: bool| {
             cmd.storage(&[i]);
             let q = Push { f: x.f, dst: [i.rw[0], 0], size, steps: all as u32, ..Zeroable::zeroed() };
             cmd.dispatch_px(x.pl.get(p), &q, size[0], size[1]);
             cmd.sampled(&[i]);
         };
-        run(self.shade, &m.shade, [SHADE; 2]);
-        run(self.pano, &m.pano, PANO);
+        let (was_bright, was_open) = (replace(&mut m.bright, bright), replace(&mut m.open, open));
+        if !(bright && was_bright) {
+            run(self.shade, &m.shade, [SHADE; 2], all || bright);
+        }
+        if !(open && was_open) {
+            run(self.pano, &m.pano, PANO, all || open);
+        }
     }
 
     pub fn view(&mut self, cmd: &Cmd, x: &Ctx, fine: f32) {
         let Some(s) = &mut self.view else { return };
         let (cur, old) = (x.cur, x.old);
+        if replace(&mut s.open[cur], clear(x)) && s.open[cur] {
+            return;
+        }
         let base = Push { f: x.f, depth: x.t.depth[cur].tex, ..Zeroable::zeroed() };
         let half = s.size.map(|v| v / 2);
         cmd.storage(&[&s.rays, &s.rays_info]);
@@ -166,7 +187,7 @@ impl Clouds {
             dst: [s.join[cur].rw[0], s.info[cur].rw[0]],
             src: [s.rays.tex, s.rays_info.tex],
             hist: [s.join[old].tex, s.info[old].tex],
-            steps: std::mem::replace(&mut s.fresh, false) as u32,
+            steps: replace(&mut s.fresh, false) as u32,
             size: s.size,
             ..base
         };
