@@ -83,6 +83,7 @@ The ground under the wheels is computed from the line itself, not from triangles
 ```toml
 [gravel]
 grip = 0.62
+shake = [0.3, 0.4]           # for a steering wheel: how much, 0 to 1, and metres from one blow to the next
 ```
 
 ### For the terrain

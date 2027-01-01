@@ -270,7 +270,9 @@ Drivers and `car:course` steer it like any other car. A tank does not crush othe
 
 ### `[steering]`
 
-`lock` (degrees at the wheel), `ackermann` (0–1), `caster` (degrees), `scrub` (m between the steering axis and the middle of the tyre: with much caster it lifts the inner rear wheel, which is how a kart turns), `turns` (of the steering wheel, for the model of the cockpit).
+`lock` (degrees at the wheel), `ackermann` (0–1), `caster` (degrees), `scrub` (m between the steering axis and the middle of the tyre: with much caster it lifts the inner rear wheel, which is how a kart turns), `turns` (of the steering wheel from end to end: 2 = 720 degrees. The wheel in the cockpit turns that far, and so does a [real one](#a-steering-wheel-that-pushes-back)).
+
+`[steering.force]` sets what a [steering wheel with force feedback](#a-steering-wheel-that-pushes-back) tells the hands.
 
 ### `[engine]`
 
@@ -390,6 +392,67 @@ In standing water a tyre begins to float: the deeper the water and the faster th
 
 Single helpers can be set apart: `car.abs`, `car.traction`, `car.stability`, `car.steer_help`, each 0–1. Setting `car.help` sets all of them.
 
+## A steering wheel that pushes back
+
+With a steering wheel the front wheels follow the hands at once. What helps a thumb on a stick is off then, whatever `steer_help` says: the limit at the best angle of the tyres, the slower steering at speed, the counter-steering of `arcade`. Brakes, traction and stability control stay as they are set. A motorcycle and a tank keep their own way of steering. For a stick and the keyboard nothing changes.
+
+A script that passes on the value of the wheel needs nothing else:
+
+```lua
+function tick(dt)
+    if input.steer then car.car.steer = input.steer end
+end
+```
+
+The value has to arrive as it is. Whoever smooths or bends it steers like a stick, with the helpers. `car.direct` tells which of the two it is.
+
+The wheel in the hands turns as far as the one in the cockpit: 90 degrees here are 90 degrees there. `car.lock_turn` is the angle at which the front wheels are at full `lock`, to one side, half of `turns`. What happens at the ends depends on the device:
+
+| | |
+|---|---|
+| The device turns further than the car, for example 900 degrees from stop to stop and a car with `turns = 2` | Full lock is reached before the stop, here at 360 degrees to each side. Beyond it nothing more happens |
+| The device turns less, for example 540 degrees for the same car | Its whole range is the full lock of the car: 270 degrees are full lock, and the wheel in the cockpit turns faster than the hands |
+
+`car.wheel_turn = degrees` steers with an angle of your own. It is always one to one. After either of them `car.steer` reads how far the front wheels are asked to turn, −1 to 1.
+
+The engine sends the force to the wheel by itself, to the car that is steered with it. If a script steers several cars, the nearest to the camera gets it. With a [split screen](https://github.com/skaldengine/packages/blob/main/packages/racing/docs/race.md#several-people), `car.wheel_player = 2` says whose car it is, 1 to 4.
+
+What the hands feel comes from the physics of the front tyres:
+
+- **Torque.** The side force of the front tyres turns the wheels back to the middle, behind the steering axis by `caster` and by the trail of the tyre itself. That trail disappears as the tyre begins to slide. So the wheel gets lighter just before the front lets go. More grip, more load and more downforce make it heavier, rain and ice lighter.
+- **Pull.** If one front wheel brakes harder than the other, or runs through gravel, the wheel is pulled to that side. `scrub` is the lever.
+- **Damper.** Heavy while the car stands, light once it rolls. A standing car pushes nowhere.
+- **Shaking.** Kerbs, loose ground, holes, locked front wheels, the limiter of the engine and crashes, each small.
+
+The torque is measured against the most that these tyres can do on dry asphalt without downforce. A kart and a truck therefore use the same range of the wheel, and `strength` does not have to be found for each car.
+
+```toml
+[steering.force]
+strength = 1.2
+kerb = 0.5
+```
+
+All of them are shares: 1 = as usual, 0 = none, at most 4. None is required.
+
+| | |
+|---|---|
+| `strength` | The whole torque |
+| `trail` | The part of the tyre, which disappears in a slide. More = the wheel gets lighter more clearly. 2 for the kart |
+| `pull` | One front wheel that is held back more than the other |
+| `damper` | Resistance against turning |
+| `kerb` | Shaking on hard ground that is not smooth: kerbs, cobbles |
+| `loose` | Shaking on gravel, dirt, grass, sand, snow |
+| `bumps` | Blows of single holes and edges |
+| `locked`, `limiter`, `hit` | Locked front wheels, engine at its limit, crashes and kicks |
+
+How strongly and how fast a surface shakes the wheel follows from its `rough` and `wave`. `shake` in [`surfaces.toml`](racing.md#surfaces) sets it directly.
+
+`car.wheel_force` is what the wheel gets in this step: `torque` (−1 to 1, + turns right), `damper` and `shake` (0–1) and `shake_hz`. It is there without a wheel as well, for a display or a test:
+
+```sh
+skald eval "return world:find('car').car.wheel_force"
+```
+
 ## `entity.car` in scripts
 
 nil if the thing is not a car. Inputs stay until they are changed.
@@ -427,8 +490,12 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `slide` | Fastest rubber over the road, m/s |
 | `kick` | Hardest blow of the road on a wheel, m/s |
 | `bang` | 0–1: the last crash, fades within a third of a second. For shaking a camera or a gamepad |
-| `align` | What the road does to the steering, Nm, for a wheel that pushes back |
-| `wheel_turn` | Degrees the steering wheel is turned |
+| `align` | What the front tyres themselves do to the steering, Nm. `wheel_force` is the whole of it, ready for a wheel |
+| `wheel_turn` | Degrees the steering wheel is turned. Can be set, for a [steering wheel](#a-steering-wheel-that-pushes-back) |
+| `lock_turn` | Degrees of the steering wheel at full lock, to one side: 360 with `turns = 2` |
+| `direct` | true = the front wheels follow a steering wheel, without help |
+| `wheel_force` | What a steering wheel tells the hands: `torque`, `damper`, `shake`, `shake_hz` |
+| `wheel_player` | 1–4: whose steering wheel gets the force. nil = it is found |
 | `abs_works`, `traction_works` | 0–1: how much the brake or the engine is held back right now, for the lamps on the dashboard |
 | `shifted` | true in the step in which it changed gear |
 | `turn` | How it is turned, `{ x, y, z, w }`. `thing:turn_to(x, y, z, w)` turns another thing the same way, for ghosts |

@@ -13,6 +13,7 @@ pub mod tyre;
 pub use car::{Air, Car, Pedals, State};
 pub use desc::{CarDesc, Layout, Shift};
 pub use rating::Rating;
+pub use skald_wheel::Force;
 pub use surface::{Ground, Spot, Surface, Surfaces};
 
 pub const G: f32 = 9.81;

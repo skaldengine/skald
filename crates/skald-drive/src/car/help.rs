@@ -3,6 +3,7 @@ use crate::{smooth, surface::Surface};
 use serde::{Deserialize, Serialize};
 
 const FEET: f32 = 1.4;
+const HANDS: f32 = 0.006;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Help {
@@ -48,9 +49,10 @@ impl Car {
         let local = self.s.rot.inverse() * self.s.vel;
         let spin = self.s.rot.inverse() * self.s.spin;
         let (ahead, arm) = (-local.z, -self.fixed.hub[0].z);
+        let direct = self.pedals.direct && !self.pedals.pilot;
         let mut want = input * lock;
         let fast = smooth(4.0, 11.0, ahead);
-        if fast > 0.0 && self.help.steer > 0.0 && !self.pedals.pilot {
+        if fast > 0.0 && self.help.steer > 0.0 && !self.pedals.pilot && !direct {
             let course = ((local.x - spin.y * arm) / ahead).atan().clamp(-lock, lock);
             let best = self.tyres[0].best(ground).y.atan();
             let room = best * 1.08 + smooth(25.0, 6.0, ahead) * 0.1;
@@ -61,7 +63,11 @@ impl Car {
             want += (soft - want) * fast * self.help.steer;
         }
         let most = lock * 2.0 / self.desc.steering.turns.max(0.5) * 2.6 * (1.0 + 0.4 * self.help.stability) * h;
-        self.s.steer = (self.s.steer + (want - self.s.steer).clamp(-most, most)).clamp(-lock, lock);
+        self.s.steer = if direct {
+            self.s.steer + (want - self.s.steer) * (1.0 - (-h / HANDS).exp())
+        } else {
+            (self.s.steer + (want - self.s.steer).clamp(-most, most)).clamp(-lock, lock)
+        };
         let (l, bent) = (self.desc.wheelbase, self.bent());
         for i in 0..4 {
             let side = if i % 2 == 0 { -1.0 } else { 1.0 };

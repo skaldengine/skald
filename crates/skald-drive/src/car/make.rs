@@ -1,4 +1,4 @@
-use super::{Car, Fixed, gears};
+use super::{Car, Fixed, feel, gears};
 use crate::{
     G,
     desc::{CarDesc, TyreDesc},
@@ -18,6 +18,7 @@ pub(super) fn fixed(desc: &CarDesc, tyres: &[TyreDesc; 2]) -> (Fixed, [Tyre; 2])
         let c = 2.0 * (axles[a].spring * 1000.0 * rest[a] / G).sqrt();
         axles[a].damping.map(|d| c * d)
     });
+    let rubber = [0, 1].map(|a| Tyre::new(&tyres[a], axles[a].radius, normal));
     let fixed = Fixed {
         inertia: desc.turning(),
         sprung,
@@ -29,8 +30,9 @@ pub(super) fn fixed(desc: &CarDesc, tyres: &[TyreDesc; 2]) -> (Fixed, [Tyre; 2])
         up: gears::points(desc),
         tyre_size: [0, 1].map(|a| (axles[a].width * axles[a].radius / 0.08).clamp(0.1, 8.0)),
         peak: desc.engine.peak(),
+        twist: feel::most(desc, &rubber[0], load[0]),
     };
-    (fixed, [0, 1].map(|a| Tyre::new(&tyres[a], axles[a].radius, normal)))
+    (fixed, rubber)
 }
 impl Car {
     pub fn rebuild(&mut self, desc: Arc<CarDesc>, tyres: &[TyreDesc; 2]) {

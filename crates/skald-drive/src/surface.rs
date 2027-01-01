@@ -1,3 +1,4 @@
+use crate::smooth;
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -15,6 +16,7 @@ pub struct Surface {
     pub color: [f32; 3],
     pub mark: f32,
     pub slick: f32,
+    pub shake: Option<[f32; 2]>,
 }
 impl Default for Surface {
     fn default() -> Self {
@@ -28,7 +30,14 @@ impl Default for Surface {
             color: [0.3, 0.28, 0.25],
             mark: 1.0,
             slick: 0.0,
+            shake: None,
         }
+    }
+}
+impl Surface {
+    pub fn shakes(&self) -> [f32; 2] {
+        let [much, gap] = self.shake.unwrap_or([0.3 * smooth(0.002, 0.018, self.rough), self.wave]);
+        [much.clamp(0.0, 1.0), gap.max(0.05)]
     }
 }
 

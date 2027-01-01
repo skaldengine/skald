@@ -30,6 +30,7 @@ impl Vehicle {
         let up = self.car.s.rot * Vec3::Y;
         let yaw = up * dw.dot(up);
         let lift = up * dv.dot(up).max(0.0);
+        self.car.struck(dv.length());
         self.car.bump(dv - lift * help * 0.6, yaw + (dw - yaw) * (1.0 - help * 0.7));
     }
 }

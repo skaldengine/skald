@@ -67,7 +67,7 @@ impl SteerDesc {
     pub(super) fn check(&self) -> Result<()> {
         ensure!(self.lock > 0.0 && self.lock < 85.0, "steering.lock is in degrees, above 0 and below 85");
         ensure!(self.turns > 0.0, "steering.turns has to be above 0");
-        Ok(())
+        self.force.check()
     }
 }
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
@@ -79,4 +79,55 @@ pub struct SteerDesc {
     #[serde(default)]
     pub scrub: f32,
     pub turns: f32,
+    #[serde(default)]
+    pub force: ForceDesc,
+}
+#[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct ForceDesc {
+    pub strength: f32,
+    pub trail: f32,
+    pub pull: f32,
+    pub damper: f32,
+    pub kerb: f32,
+    pub loose: f32,
+    pub bumps: f32,
+    pub locked: f32,
+    pub limiter: f32,
+    pub hit: f32,
+}
+impl Default for ForceDesc {
+    fn default() -> Self {
+        Self {
+            strength: 1.0,
+            trail: 1.0,
+            pull: 1.0,
+            damper: 1.0,
+            kerb: 1.0,
+            loose: 1.0,
+            bumps: 1.0,
+            locked: 1.0,
+            limiter: 1.0,
+            hit: 1.0,
+        }
+    }
+}
+impl ForceDesc {
+    fn check(&self) -> Result<()> {
+        for (name, v) in [
+            ("strength", self.strength),
+            ("trail", self.trail),
+            ("pull", self.pull),
+            ("damper", self.damper),
+            ("kerb", self.kerb),
+            ("loose", self.loose),
+            ("bumps", self.bumps),
+            ("locked", self.locked),
+            ("limiter", self.limiter),
+            ("hit", self.hit),
+        ] {
+            ensure!((0.0..=4.0).contains(&v), "steering.force.{name} is a share, 0 = none, 1 = as usual, at most 4");
+        }
+        Ok(())
+    }
 }

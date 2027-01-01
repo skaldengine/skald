@@ -35,6 +35,7 @@ impl Car {
             (w.spin, w.steer, w.travel, w.rate) = (speed / r, steer, 0.0, 0.0);
             w.turn = (w.turn + w.spin * dt) % std::f32::consts::TAU;
         }
+        self.feel = Default::default();
         let load = self.out.load;
         self.out.begin();
         self.s.since += dt;

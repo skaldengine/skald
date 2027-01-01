@@ -882,7 +882,8 @@ end
 |---|---|
 | drive | `throttle, brake, handbrake, clutch, steer, gear, auto, held, limiter, shift(by)` |
 | let the car help | `help, abs, traction, stability, steer_help, guide(mode, view)` |
-| read instruments | `speed, kmh, rpm, limit, boost, g, slip, slide, kick, angle, align, bang, airborne, wheel_turn, shifted, abs_works, traction_works, draft, lean, fallen` |
+| use a steering wheel | `wheel_turn, lock_turn, direct, wheel_force, wheel_player` |
+| read instruments | `speed, kmh, rpm, limit, boost, g, slip, slide, kick, angle, align, bang, airborne, shifted, abs_works, traction_works, draft, lean, fallen` |
 | ask where it is | `pos, forward, right, up, vel, spin, turn, size, point(v), eyes, wheels, things, entity` |
 | place and repair it | `place(pos, yaw, speed), grid(k), reset(), repair(), mend(share), puncture(wheel, secs), dirt, scratches, damage, wounds, frail` |
 | fuel, tyres, parts | `fuel, tank, thirst, tyres, make_tyres, fit(name), rebuild(changes), built, rating(changes), spec(path, stock), make, title` |

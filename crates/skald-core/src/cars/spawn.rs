@@ -144,6 +144,7 @@ impl World {
             scars: Default::default(),
             wounds: Default::default(),
             frail: 0.0,
+            hands: Default::default(),
             held: false,
             led: false,
             ahead: None,

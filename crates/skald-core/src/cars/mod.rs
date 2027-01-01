@@ -7,6 +7,7 @@ mod crash;
 mod damp;
 mod floor;
 mod guide;
+mod hands;
 mod keep;
 mod load;
 mod marks;
@@ -95,6 +96,7 @@ pub struct Vehicle {
     pub ahead: Option<Box<ahead::Ahead>>,
     pub draft: f32,
     pub ghost: f32,
+    pub hands: hands::Hands,
     lies: bool,
     through: bool,
     sent: (Vec3, Quat, Vec3, Vec3),

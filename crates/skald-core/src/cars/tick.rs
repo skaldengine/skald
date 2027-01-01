@@ -27,6 +27,7 @@ impl World {
                 g.dry_line(self);
                 g.trace(self);
                 g.press(self);
+                g.hands(self);
                 g.write(self.time);
             }
             g.show(self);

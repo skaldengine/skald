@@ -7,6 +7,7 @@ wave = 2.0
 grip = 0.93
 slick = 0.25
 mark = 0.6
+shake = [0.35, 0.5]
 [paint]
 grip = 0.92
 slick = 0.35

@@ -34,6 +34,8 @@ pub struct Input {
     pub touch: bool,
     pub at: Option<Vec2>,
     pub wheel: f32,
+    pub steer: Option<f32>,
+    pub steer_turn: Option<[f32; 2]>,
     pub pull: [f32; PULLS],
     pub seats: Seats,
     pub cells: Cells,

@@ -33,7 +33,11 @@ Car.angle: number -- Degrees between where it points and where it goes: drifting
 Car.align: number -- What the road does to the steering, in Nm
 Car.shifted: boolean -- True in the step in which it changed gear
 Car.bang: number -- The last crash, 0 to 1. Fades within a third of a second
-Car.wheel_turn: number -- How far the steering wheel is turned, in degrees
+Car.wheel_turn: number -- How far the steering wheel is turned, in degrees. Setting it steers without help
+Car.lock_turn: number -- Degrees of the steering wheel at full lock, to one side
+Car.direct: boolean -- Do the front wheels follow a steering wheel, without help?
+Car.wheel_force: { [string]: number } -- What a steering wheel tells the hands: torque, damper, shake, shake_hz
+Car.wheel_player: number? -- Whose steering wheel gets the force, 1 to 4. nil = it is found
 Car.abs_works: number -- How much the anti-lock brakes hold back right now, 0 to 1
 Car.traction_works: number -- How much the traction control holds back right now, 0 to 1
 Car.airborne: number -- Seconds since the last wheel left the ground

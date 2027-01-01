@@ -44,6 +44,8 @@ ackermann = 0.9
 caster = 16
 scrub = 0.10
 turns = 0.6
+[steering.force]
+trail = 2.0
 [engine]
 torque = [[2500, 8], [5000, 13], [7000, 17], [9500, 20.5], [11500, 18.5], [13000, 14.5], [15500, 9]]
 idle = 2400

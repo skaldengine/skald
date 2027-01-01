@@ -2,7 +2,7 @@ use crate::world::World;
 use glam::{Quat, Vec2, Vec3};
 use skald_drive::{
     Pedals, State,
-    car::{Out, Wheel},
+    car::{Feel, Out, Wheel},
     tyre::Heat,
 };
 use skald_net::bits::{Bad, Got, Reader, Writer};
@@ -122,13 +122,15 @@ pub struct Then {
     pedals: Pedals,
     out: Out,
     grip: [f32; 4],
+    feel: Feel,
     held: bool,
 }
 impl Then {
     pub fn of(w: &World, ent: u32) -> Option<Self> {
         let v = w.car(ent)?;
         let c = &v.car;
-        Some(Self { s: c.s.clone(), pedals: c.pedals, out: c.out.clone(), grip: c.grip, held: v.held })
+        let (pedals, grip, feel) = (c.pedals, c.grip, c.feel);
+        Some(Self { s: c.s.clone(), pedals, out: c.out.clone(), grip, feel, held: v.held })
     }
     pub fn off(&self, p: &Pin) -> f32 {
         self.s.pos.distance(p.s.pos) as f32
@@ -164,7 +166,7 @@ pub fn put(w: &mut World, ent: u32, p: &Pin, then: Option<&Then>) {
     (v.car.s.gear, v.car.s.next) = (p.s.gear.clamp(-1, top), p.s.next.clamp(-1, top));
     v.held = p.held;
     if let Some(t) = then {
-        (v.car.pedals, v.car.out, v.car.grip) = (t.pedals, t.out.clone(), t.grip);
+        (v.car.pedals, v.car.out, v.car.grip, v.car.feel) = (t.pedals, t.out.clone(), t.grip, t.feel);
     }
 }
 #[cfg(test)]
@@ -187,7 +189,8 @@ mod tests {
         let b = w.done();
         assert!(b.len() < 170, "{} bytes", b.len());
         let q = Pin::read(&mut Reader::new(&b)).unwrap();
-        let then = Then { s: c.s.clone(), pedals: c.pedals, out: c.out.clone(), grip: c.grip, held: false };
+        let (pedals, grip, feel) = (c.pedals, c.grip, c.feel);
+        let then = Then { s: c.s.clone(), pedals, out: c.out.clone(), grip, feel, held: false };
         assert!(then.agrees(&q) && q.auto && q.cap == f32::MAX);
         assert!((q.s.wheels[2].spin - 160.0).abs() < 0.05 && then.off(&q) < 0.001);
         assert!((0..b.len()).all(|n| Pin::read(&mut Reader::new(&b[..n])).is_err()));

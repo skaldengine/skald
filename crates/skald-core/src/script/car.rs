@@ -1,5 +1,6 @@
 mod build;
 pub(super) mod course;
+mod hands;
 mod state;
 mod stock;
 mod tape;
@@ -63,12 +64,6 @@ impl UserData for CarRef {
         value(f, "brake", |v| v.car.pedals.brake, |v, x| v.car.pedals.brake = unit(x));
         value(f, "handbrake", |v| v.car.pedals.hand, |v, x| v.car.pedals.hand = unit(x));
         value(f, "clutch", |v| v.car.pedals.clutch, |v, x| v.car.pedals.clutch = unit(x));
-        value(
-            f,
-            "steer",
-            |v| v.car.pedals.steer,
-            |v, x: f32| v.car.pedals.steer = if x.is_finite() { x.clamp(-1.0, 1.0) } else { 0.0 },
-        );
         value(f, "gear", |v| v.car.s.gear, |v, x| v.car.shift_to_gear(x));
         value(f, "auto", |v| v.car.auto, |v, x| v.car.auto = x);
         value(f, "held", |v| v.held, |v, x| v.held = x);
@@ -103,9 +98,6 @@ impl UserData for CarRef {
         info(f, "align", |v| v.car.out.align);
         info(f, "shifted", |v| v.car.out.shifted);
         info(f, "bang", |v| v.bang);
-        info(f, "wheel_turn", |v| {
-            v.car.s.steer.to_degrees() * v.make.desc.steering.turns * 180.0 / v.make.desc.steering.lock
-        });
         info(f, "abs_works", |v| v.car.out.abs);
         info(f, "traction_works", |v| v.car.out.traction);
         info(f, "airborne", |v| v.car.s.air);
@@ -136,6 +128,7 @@ impl UserData for CarRef {
             all.into_iter().map(|id| handle(lua, id)).collect::<R<Vec<_>>>()
         });
         track::laps(f);
+        hands::fields(f);
         stock::fields(f);
         build::fields(f);
         f.add_field_method_get("driver", |lua, t| {

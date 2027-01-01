@@ -4439,6 +4439,7 @@ dependencies = [
  "anyhow",
  "glam 0.30.10",
  "serde",
+ "skald-wheel",
  "toml",
 ]
 

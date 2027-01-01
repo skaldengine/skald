@@ -35,6 +35,7 @@ impl Car {
             w.flow /= n as f32;
         });
         self.out.align /= n as f32;
+        self.tell(all, dt);
     }
     pub fn wait(&mut self, dt: f32) {
         for i in 0..4 {
@@ -44,6 +45,7 @@ impl Car {
             self.s.wheels[i].heat.step(&self.tyres[a].desc, work, self.fixed.tyre_size[a], dt);
         }
         self.s.since += dt;
+        self.feel.rest();
         self.burn(0.0, dt);
     }
     fn sub(&mut self, h: f32, ground: &dyn Ground, all: &Surfaces, air: &Air) {
@@ -77,6 +79,7 @@ impl Car {
             p.t += r.axis * (self.fixed.wheel_inertia[i / 2] * (self.s.wheels[i].spin - old[i]) / h);
             self.report(i, r, push, h);
         }
+        self.hands(&rolls, h);
         self.balance(&mut p, &b, &rolls);
         self.wind(&mut p, &b, air);
         self.ground(&mut p, &b, &rolls, ground, all, h);

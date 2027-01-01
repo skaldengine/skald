@@ -8,7 +8,7 @@ mod preset;
 mod tune;
 mod tyre;
 
-pub use axle::{AxleDesc, SteerDesc};
+pub use axle::{AxleDesc, ForceDesc, SteerDesc};
 pub use belts::{BeltsDesc, EndDesc};
 pub use cabin::{CabinDesc, LampDesc, WiperDesc};
 pub use drive::{AeroDesc, BrakeDesc, DriveDesc, Layout, LockDesc};
@@ -235,6 +235,7 @@ mod tests {
             ("mass = nan", "mass"),
             ("clearance = 3", "clearance"),
             ("[steering]\nlock = 0", "lock"),
+            ("[steering.force]\nhit = 9", "steering.force.hit"),
             ("[engine]\ntorque = [[1000, 0], [5000, 0]]", "torque"),
             ("[gearbox]\nefficiency = 0", "efficiency"),
             ("[brakes]\ntorque = -5", "brakes"),

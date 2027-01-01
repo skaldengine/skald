@@ -1,6 +1,7 @@
 mod belts;
 mod body;
 mod drive;
+mod feel;
 mod gears;
 mod help;
 mod hurt;
@@ -16,6 +17,7 @@ mod step;
 mod stock;
 mod wheel;
 
+pub use feel::Feel;
 pub use help::Help;
 pub use hurt::Hurt;
 pub use out::{Out, Scrape, WheelOut};
@@ -38,6 +40,8 @@ pub struct Pedals {
     pub clutch: f32,
     #[serde(default)]
     pub pilot: bool,
+    #[serde(default)]
+    pub direct: bool,
 }
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Air {
@@ -100,6 +104,7 @@ struct Fixed {
     up: Vec<f32>,
     tyre_size: [f32; 2],
     peak: f32,
+    twist: f32,
 }
 #[derive(Clone, Debug)]
 pub struct Car {
@@ -115,6 +120,7 @@ pub struct Car {
     pub cap: f32,
     pub grip: [f32; 4],
     pub hurt: Hurt,
+    pub feel: Feel,
     safe: (Vec3, Quat),
 }
 
@@ -170,6 +176,7 @@ impl Car {
             cap: f32::MAX,
             grip: [0.0; 4],
             hurt: Hurt::default(),
+            feel: Feel::default(),
             safe: if pos.is_finite() && rot.is_finite() { (pos, rot) } else { (Vec3::ZERO, Quat::IDENTITY) },
             desc,
         }
@@ -192,6 +199,7 @@ impl Car {
     }
     pub fn kick(&mut self, j: Vec3, at: Option<Vec3>) {
         let arm = at.map_or(Vec3::ZERO, |a| a - self.s.pos.as_vec3());
+        self.struck(j.length() / self.desc.mass);
         self.s.vel += j / self.desc.mass;
         self.swirl(arm.cross(j));
     }
