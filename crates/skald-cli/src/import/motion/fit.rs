@@ -219,7 +219,8 @@ impl Fit {
             q if q < 0 => (back * rot[i]).normalize(),
             q => (rot[q as usize].inverse() * rot[i]).normalize(),
         });
-        BonePose { root: back * (p.root - at), rot: local.collect(), hands: p.hands.clone(), things: p.things }
+        let rot = local.collect();
+        BonePose { root: back * (p.root - at), rot, slide: vec![], hands: p.hands.clone(), things: p.things }
     }
 }
 fn reach(from: Vec3, to: Vec3, [a, b]: [Vec3; 2]) -> (Quat, Quat) {
