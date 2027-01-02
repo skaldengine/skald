@@ -39,12 +39,12 @@ impl<'a> Source<'a> {
             Skeleton::default()
         } else {
             let own = known(doc, &nodes, &skins.used, &o.own_bones()?)?;
-            let rig = Skeleton::collect(&nodes, &skins.used, o.turn, &own, &mut notes)?;
+            let rig = Skeleton::collect(&nodes, &skins.used, o, &own, &mut notes)?;
             match size::lying(&rig.joints).filter(|_| rig.human && o.up.is_none()) {
                 Some(up) => {
                     size::upright(&mut nodes, up);
                     done.push("stood up, the figure was lying on its side (--up y keeps it)".into());
-                    Skeleton::collect(&nodes, &skins.used, o.turn, &own, &mut notes)?
+                    Skeleton::collect(&nodes, &skins.used, o, &own, &mut notes)?
                 }
                 None => rig,
             }

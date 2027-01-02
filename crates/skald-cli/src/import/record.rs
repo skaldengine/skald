@@ -119,7 +119,9 @@ pub fn repeat(dir: &Path, name: &str, o: &Opts) -> Result<Opts> {
     );
     let first = ["import".to_string(), file.to_string_lossy().into_owned(), format!("--name={name}")];
     let (new, key) = (o.args(dir), |a: &String| a.split('=').next().unwrap_or_default().to_string());
-    let old = r.args.iter().filter(|a| !new.iter().any(|n| key(n) == key(a)));
+    let gone: &[&str] = if o.beast { &["--human", "--bones", "--static"] } else { &[] };
+    let gone: &[&str] = if o.human { &["--beast", "--static"] } else { gone };
+    let old = r.args.iter().filter(|a| !new.iter().any(|n| key(n) == key(a)) && !gone.contains(&&*key(a)));
     let mut all = Line::try_parse_from(first.into_iter().chain(old.chain(&new).cloned()))
         .with_context(|| format!("{FILE}: the arguments of '{name}' are not valid"))?
         .o;
@@ -148,6 +150,8 @@ impl Opts {
             ("masks", self.masks),
             ("split", self.split),
             ("calm", self.calm),
+            ("beast", self.beast),
+            ("human", self.human),
             ("no-motions", self.no_motions),
             ("loop", self.round),
         ];
@@ -205,7 +209,18 @@ mod tests {
         let more = Opts { file: "chair".into(), scale: Some(2.0), split: true, ..opts() };
         let back = again(&at, &more).unwrap().unwrap();
         assert_eq!((back.scale, back.turn, back.calm, back.split), (Some(2.0), Some(-90.0), true, true));
-        assert!(of("table").map(|_| ()).unwrap_err().to_string().contains("Known: chair"));
+        let all = All::from([(
+            "dog".to_string(),
+            Record {
+                file: "a.fbx".into(),
+                args: vec!["--human".into(), "--bones=b.toml".into()],
+                ..Default::default()
+            },
+        )]);
+        save(&at, &all).unwrap();
+        let back = again(&at, &Opts { file: "dog".into(), beast: true, ..opts() }).unwrap().unwrap();
+        assert!(back.beast && !back.human && back.bones.is_none());
+        assert!(of("table").map(|_| ()).unwrap_err().to_string().contains("Known: dog"));
         std::fs::remove_dir_all(at).unwrap();
     }
 }

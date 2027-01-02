@@ -162,7 +162,15 @@ pub(super) fn pack(root: &[Vec3], rot: &[Vec<Quat>], lever: &[f32], most: f32) -
     }
     out
 }
-pub(super) fn unpack(b: &[u8], i: usize, n: usize, u: f32, root: &mut Vec3, rot: &mut [Quat]) {
+pub(super) fn pack_slide(v: Vec<Vec3>, span: f32, most: f32) -> Vec<u8> {
+    let t = Track { v, lost: 3, span };
+    t.pack(most, |i, v| v.distance(t.v[i]))
+}
+pub(super) fn unpack_slide(b: &[u8], i: usize, n: usize, u: f32, span: f32) -> (Vec3, usize) {
+    let lane = Lane::new(b, span);
+    (lane.at(i).lerp(lane.at((i + 1).min(n - 1)), u), lane.len(n))
+}
+pub(super) fn unpack(b: &[u8], i: usize, n: usize, u: f32, root: &mut Vec3, rot: &mut [Quat]) -> usize {
     let j = (i + 1).min(n - 1);
     let mut at = 0;
     let lane = Lane::new(b, REACH);
@@ -178,4 +186,5 @@ pub(super) fn unpack(b: &[u8], i: usize, n: usize, u: f32, root: &mut Vec3, rot:
         };
         at += lane.len(n);
     }
+    at
 }

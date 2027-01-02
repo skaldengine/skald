@@ -45,6 +45,7 @@ pub struct Plan {
     pub swim: f32,
     pub wings: Option<Span>,
     pub sweep: f32,
+    pub spared: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -67,12 +68,15 @@ impl Span {
     }
 }
 
+fn legs(k: Kind) -> usize {
+    if matches!(k, Kind::Bird) { 2 } else { 4 }
+}
 fn merge(d: &BeastDesc, t: &Tree) -> Result<Found> {
     let bone = |n: &String| {
         t.names.iter().position(|x| x == n).with_context(|| format!("[beast] names bone '{n}', which does not exist"))
     };
     let list = |v: &Vec<String>| v.iter().map(bone).collect::<Result<Vec<_>>>();
-    let mut f = if d.legs.is_empty() || d.spine.is_empty() { t.find()? } else { Found::default() };
+    let mut f = if d.legs.is_empty() || d.spine.is_empty() { t.find(legs(d.kind))? } else { Found::default() };
     if !d.legs.is_empty() {
         let leg = |l: &super::desc::LegDesc| -> Result<FoundLeg> {
             Ok(FoundLeg { girdle: l.girdle.as_ref().map(bone).transpose()?, bones: list(&l.bones)? })
@@ -220,6 +224,7 @@ impl Plan {
             swim: d.swim.unwrap_or(deep) * h,
             wings,
             sweep,
+            spared: f.spared,
             spine: f.spine,
             legs,
         })

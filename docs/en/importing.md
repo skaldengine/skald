@@ -210,7 +210,7 @@ Scripts, Animator Controllers, animations made in Unity, particles, terrains, so
 | Copies of an object (`EXT_mesh_gpu_instancing`) | Part of the model. With `--split` the object comes once, place it with [`[[place]]`](scene-format.md#place-many-things-one-line-each). With `--scene` that is done already |
 | Several scenes | One of them: the one the file opens with, or `--file-scene NAME`. The others are listed |
 | Human skeleton | A [character](own-characters.md) that walks at once. Bones for hair, ribbons and pouches [swing](own-characters.md#hair-pouches-and-tails) |
-| Four or more feet, or two and a tail | An [animal](beasts.md) |
+| Four or more feet, or two and a tail | An [animal](beasts.md). If human and animal are mixed up, say `--beast` or `--human` |
 | Any other skeleton | A [bone chain](scene-format.md#free-body-creatures) |
 | Morph targets | Shapes of a [face](faces.md#the-model), with their names. A thing without a skeleton gets a character file too, and `e:face{ name = 0.5 }` moves its shapes |
 | Animations of a figure | One motion each in [`motions/<name>.skmo`](motion.md), and with a walk or a run [a graph](motion.md#what-it-sets-up) that uses them. Those of an [animal](beasts.md#an-animal-from-an-asset-pack) become clips. Names such as `mixamo.com` or `Take 001` say nothing, the file name takes their place |

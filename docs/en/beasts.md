@@ -59,6 +59,7 @@ Clips with keys and clips with a motion can stand in the same file. Those with k
 
 What to know:
 
+- Bones turn and slide as they were recorded, so lips, eyelids and folds of the nose that move away from their parent work. Clips that were imported with Skald 0.3.23 or older have no sliding: import the file again.
 - The recording decides about the feet. They are not held on steps and stones, the body only tilts with the slope. For rough ground set `gaits = []`: then the engine walks and the recordings are for the rest.
 - Turning on the spot shows the standing clip.
 - Files that only have animations need the same bones with the same names, in the same resting pose as the model. If too few match or they lie elsewhere, the character says so when it loads.
@@ -68,7 +69,7 @@ What to know:
 
 The engine finds the roles by itself. Legs are the branches that end at the ground, the head is in front, the tail behind. Names only decide where the shape is not enough: `head`, `jaw`, `ear`, `tail`, and `scapula` or `shoulder` for a shoulder blade. A leg has two or three bones and a foot. Use three for paws and hooves, thigh, shin and metatarsus: the lowest bone folds and unfolds with the length of the leg. The model stands on y = 0 and looks along −z, with all bones unrotated in the rest pose.
 
-`skald import wolf.glb` recognises such skeletons, turns them to the front, prints which bone it takes for what, and writes `characters/` and `anims/` files that walk at once, [with the animations of the file](#an-animal-from-an-asset-pack) if it has any.
+`skald import wolf.glb` recognises such skeletons, turns them to the front, prints which bone it takes for what, and writes `characters/` and `anims/` files that walk at once, [with the animations of the file](#an-animal-from-an-asset-pack) if it has any. Small bones beside a foot that only correct the skin are no legs. If it takes the animal for a human, because the bones are called `upperarm` and `hand`, say `skald import wolf.glb --beast`. If it has already written `characters/wolf.toml` and `anims/wolf.toml` for a human, delete these two first. `--human` is the opposite.
 
 If a guess is wrong, name the bones:
 

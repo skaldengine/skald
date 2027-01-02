@@ -1,6 +1,8 @@
 use super::*;
 use glam::{Quat, Vec3};
 
+const H_L: usize = Human::HAND[0];
+
 fn walk(looped: bool) -> RawTake {
     let s = Skeleton::human();
     let n = 61;
@@ -82,4 +84,52 @@ fn mirror_swaps_sides() {
         let want = a[m[i]].1 * Vec3::new(-1.0, 1.0, 1.0);
         assert!(b[i].1.distance(want) < 1e-4, "{} {} {want}", s.names[i], b[i].1);
     }
+}
+#[test]
+fn sliding_bones_are_kept_and_cost_others_nothing() {
+    let s = Skeleton::human();
+    let plain = Take::pack(&walk(true), &s, 0.0005).unwrap();
+    assert!(!serde_json::to_string(&plain).unwrap().contains("slides"));
+    let mut r = walk(true);
+    for (i, p) in r.poses.iter_mut().enumerate() {
+        p.slide = vec![Vec3::ZERO; s.len()];
+        p.slide[4] = Vec3::new(0.0, 0.03 * (i as f32 * 0.3).sin(), 0.01);
+    }
+    let t = Take::pack(&r, &s, 0.0005).unwrap();
+    assert!(t.bytes() > plain.bytes() && t.bytes() < plain.bytes() + 61 * 6 + 5 * 13);
+    let mut l = Library::new(s.clone());
+    l.add(t);
+    let f = std::env::temp_dir().join(format!("skald_slides_{}.skmo", std::process::id()));
+    l.save(&f).unwrap();
+    let t = Library::load(&f).unwrap().take("walk").unwrap();
+    std::fs::remove_file(f).ok();
+    let (mut p, mut q) = (BonePose::default(), BonePose::default());
+    for (i, want) in r.poses.iter().enumerate() {
+        t.frame(i, 0.0, &mut p);
+        plain.frame(i, 0.0, &mut q);
+        assert!(p.slide.iter().zip(&want.slide).all(|(a, b)| a.distance(*b) < 0.0007), "{i}: {:?}", p.slide);
+        assert!(p.rot == q.rot && p.root == q.root && q.slide.is_empty());
+    }
+}
+#[test]
+fn poses_with_and_without_sliding_mix() {
+    let s = Skeleton::human();
+    let rest = BonePose::rest(&s);
+    let up = Vec3::new(0.1, 0.2, 0.0);
+    let mut slid = rest.clone();
+    slid.slide = vec![Vec3::ZERO; s.len()];
+    slid.slide[H_L] = up;
+    let mut p = rest.clone();
+    p.blend(&slid, 0.25, None);
+    assert!(p.slide[H_L].distance(up * 0.25) < 1e-6);
+    p.blend(&rest, 1.0, None);
+    assert_eq!(p.slide[H_L], Vec3::ZERO);
+    p.add(&slid.minus(&rest), 0.5, None);
+    assert!(p.slide[H_L].distance(up * 0.5) < 1e-6);
+    let (mut a, mut b) = (vec![], vec![]);
+    s.places(&rest, &mut a);
+    s.places(&slid, &mut b);
+    assert!((b[H_L].1 - a[H_L].1).distance(up) < 1e-6);
+    let m = slid.mirrored(&s.mirror());
+    assert!(m.slide[s.mirror()[H_L]].distance(Vec3::new(-0.1, 0.2, 0.0)) < 1e-6 && m.slide[H_L] == Vec3::ZERO);
 }

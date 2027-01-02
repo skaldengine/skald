@@ -57,6 +57,7 @@ impl Library {
         for (mut t, [blocks, data]) in h.takes.into_iter().zip(h.sizes) {
             let sound = t.frames > 1 && t.frames < 1 << 24 && t.bones == h.skeleton.len() && data < 1 << 30;
             ensure!(sound && blocks == (t.frames - 1).div_ceil(super::bits::BLOCK), "the file is damaged");
+            t.slides.check(t.bones)?;
             t.way = packed::list(&mut z, t.frames)?;
             t.down = packed::list(&mut z, t.frames)?;
             t.blocks = packed::list(&mut z, blocks)?;

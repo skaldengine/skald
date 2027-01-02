@@ -21,9 +21,10 @@ pub struct Found {
     pub jaw: Option<usize>,
     pub ears: Vec<usize>,
     pub tail: Vec<usize>,
+    pub spared: bool,
 }
 
-fn says(name: &str, words: &[&str]) -> bool {
+pub(super) fn says(name: &str, words: &[&str]) -> bool {
     let n = name.to_lowercase();
     words.iter().any(|w| n.contains(w))
 }
@@ -65,30 +66,8 @@ impl Tree<'_> {
         v
     }
 
-    fn feet(&self, share: f32) -> Vec<usize> {
-        let top = self.bind.iter().map(|p| p.y).fold(0.0, f32::max);
-        let low = |b: usize| (0..self.len()).all(|k| !self.below(k, b) || self.bind[k].y < top * share);
-        (0..self.len()).filter(|b| low(*b) && self.parent[*b] >= 0 && !low(self.parent[*b] as usize)).collect()
-    }
-    fn legs(&self) -> Vec<FoundLeg> {
-        let feet = |share| -> Vec<usize> {
-            let list = self.feet(share).into_iter();
-            list.filter(|b| !self.up(*b).iter().any(|k| says(&self.names[*k], &["tail"]))).collect()
-        };
-        let feet = [0.2, 0.15, 0.10].map(feet).into_iter().max_by_key(|f| f.len()).unwrap();
-        feet.iter().filter_map(|f| self.leg(*f, &feet)).collect()
-    }
-    fn leg(&self, foot: usize, feet: &[usize]) -> Option<FoundLeg> {
-        let shared = |b: &usize| feet.iter().any(|f| *f != foot && self.below(*f, *b));
-        let mut bones: Vec<usize> = self.up(foot).into_iter().take_while(|b| !shared(b)).collect();
-        bones.reverse();
-        let shoulder = |b: usize| says(&self.names[b], &["scap", "clav", "shoulder", "girdle", "collar"]);
-        let girdle = (bones.len() > 4 || (bones.len() == 4 && shoulder(bones[0]))).then(|| bones.remove(0));
-        (3..=4).contains(&bones.len()).then_some(FoundLeg { girdle, bones })
-    }
-
-    pub fn find(&self) -> Result<Found> {
-        let mut legs = self.legs();
+    pub fn find(&self, enough: usize) -> Result<Found> {
+        let (mut legs, spared) = self.legs(enough);
         ensure!(
             legs.len() >= 2,
             "no legs found: at least two limbs with 2 or 3 bones and a foot near y = 0 are needed. Name them in \
@@ -140,6 +119,7 @@ impl Tree<'_> {
             spine,
             neck,
             head,
+            spared,
         })
     }
 }

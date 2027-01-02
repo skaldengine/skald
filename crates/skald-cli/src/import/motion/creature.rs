@@ -1,4 +1,7 @@
-use super::{Library, Take, animal, curve, gltf, names, shelf, source::Source};
+use super::{
+    Library, Opts, Take, animal, curve, gltf, names, shelf, slide,
+    source::{Place, Source},
+};
 use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
 use skald_asset::motion::{BonePose, RawTake, Skeleton, Spot};
@@ -11,7 +14,7 @@ use std::{
 pub fn human(s: &Source) -> bool {
     super::bones::find(s, &BTreeMap::new()).is_ok()
 }
-fn joints(d: &Doc) -> Vec<usize> {
+pub fn joints(d: &Doc) -> Vec<usize> {
     let used: HashSet<usize> = d
         .list("skins")
         .iter()
@@ -25,8 +28,14 @@ fn joints(d: &Doc) -> Vec<usize> {
     let nodes = d.nodes();
     (0..nodes.len()).filter(|i| used.contains(&nodes[*i].index)).collect()
 }
-pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Result<()> {
-    let used = joints(d);
+fn stand(d: &Doc, o: &Opts) -> Option<Vec<Place>> {
+    let nodes = d.nodes();
+    let model = !o.motions && nodes.iter().any(|n| n.mesh.is_some());
+    model.then(|| nodes.iter().map(|n| gltf::part(&n.global)).collect())
+}
+pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, o: &Opts) -> Result<()> {
+    let (used, credit) = (joints(d), o.credit.as_deref().unwrap_or_default());
+    let stand = stand(d, o);
     ensure!(!used.is_empty(), "the file has no skeleton");
     ensure!(used.len() <= 256, "{} bones are too many, the limit is 256", used.len());
     let mut to: Option<(String, Library)> = None;
@@ -40,7 +49,8 @@ pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Resu
             }
         };
         let skel = skeleton(&s, &used);
-        let raw = RawTake { name: own, source: credit.into(), ..take(&s, &used, &skel) };
+        let raw =
+            RawTake { name: own, source: credit.into(), ..take(&s, &used, &skel, stand.as_ref().unwrap_or(&s.rest)) };
         let t = Take::pack(&raw, &skel, 0.0005)?;
         super::report(&t, t.travel(0.0, t.len()).pos.length() / t.len());
         if to.is_none() {
@@ -56,10 +66,10 @@ pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Resu
     super::save(dir, &own, &lib)?;
     animal::write(dir, library, &own, &lib, &before)
 }
-fn back() -> Quat {
+pub fn back() -> Quat {
     Quat::from_rotation_y(std::f32::consts::PI)
 }
-fn up(s: &Source, used: &[usize], i: usize) -> Option<usize> {
+pub fn up(s: &Source, used: &[usize], i: usize) -> Option<usize> {
     let mut p = s.parent[i];
     while p >= 0 {
         if let Some(k) = used.iter().position(|u| *u == p as usize) {
@@ -69,7 +79,7 @@ fn up(s: &Source, used: &[usize], i: usize) -> Option<usize> {
     }
     None
 }
-fn skeleton(s: &Source, used: &[usize]) -> Skeleton {
+pub fn skeleton(s: &Source, used: &[usize]) -> Skeleton {
     let mut out = Skeleton { names: vec![], parent: vec![], offset: vec![] };
     for (k, i) in used.iter().enumerate() {
         let up = up(s, used, *i);
@@ -107,17 +117,16 @@ fn walk_off(poses: &mut [BonePose], skel: &Skeleton) -> Vec<Spot> {
     poses.iter_mut().zip(&way).for_each(|(p, w)| p.root -= w.pos);
     way
 }
-fn take(s: &Source, used: &[usize], skel: &Skeleton) -> RawTake {
+fn take(s: &Source, used: &[usize], skel: &Skeleton, stand: &[Place]) -> RawTake {
     let carrier = carrier(skel);
     let main = carrier.last().copied().unwrap_or(0);
+    let mut seen = vec![];
     let mut poses: Vec<BonePose> = s
         .frames
         .iter()
         .map(|f| {
-            let turn: Vec<Quat> = used
-                .iter()
-                .map(|i| (back() * f[*i].0 * s.rest[*i].0.inverse() * back().inverse()).normalize())
-                .collect();
+            let turn = slide::turns(s, used, f);
+            seen.push(slide::apart(used, skel, &turn, f));
             let local = |k: usize| match skel.parent[k] {
                 p if p < 0 => turn[k],
                 p => (turn[p as usize].inverse() * turn[k]).normalize(),
@@ -132,8 +141,18 @@ fn take(s: &Source, used: &[usize], skel: &Skeleton) -> RawTake {
         .collect();
     let n = poses.len();
     let way = walk_off(&mut poses, skel);
+    let still = slide::apart(used, skel, &slide::turns(s, used, stand), stand);
+    slide::put(&mut poses, seen, &still, skel, &carrier);
+    let back_again = slide::gap(&poses) < 0.01 * slide::size(skel);
     let far = (0..used.len()).map(|k| poses[0].rot[k].angle_between(poses[n - 1].rot[k])).fold(0.0, f32::max);
-    RawTake { rate: s.rate, looped: far < 0.03, way, down: vec![[true; 2]; n], poses, ..Default::default() }
+    RawTake {
+        rate: s.rate,
+        looped: far < 0.03 && back_again,
+        way,
+        down: vec![[true; 2]; n],
+        poses,
+        ..Default::default()
+    }
 }
 
 #[cfg(test)]
@@ -161,10 +180,27 @@ mod tests {
         let (s, used) = horse();
         let skel = skeleton(&s, &used);
         assert_eq!(carrier(&skel)[..2], [0, 1]);
-        let t = take(&s, &used, &skel);
+        let t = take(&s, &used, &skel, &s.rest);
         assert!(t.way[10].pos.distance(Vec3::NEG_Z) < 1e-4, "{:?}", t.way[10]);
         let mut places = vec![];
         skel.places(&t.poses[10], &mut places);
         assert!(places[1].1.distance(Vec3::new(0.0, 0.8, 0.5)) < 1e-4, "{}", places[1].1);
+    }
+    #[test]
+    fn a_bone_slides_only_where_the_clip_moves_it() {
+        let (mut s, used) = horse();
+        let skel = skeleton(&s, &used);
+        let still = |s: &Source| take(s, &used, &skel, &s.rest).poses.iter().all(|p| p.slide.is_empty());
+        for (i, f) in s.frames.iter_mut().enumerate() {
+            f[4].1.x += 1e-4 * (i % 2) as f32;
+        }
+        assert!(still(&s), "noise is no movement");
+        let mut grown = s.clone();
+        grown.frames.iter_mut().enumerate().for_each(|(i, f)| f.iter_mut().for_each(|p| p.1 *= 1.0 + 0.05 * i as f32));
+        assert!(still(&grown), "growing is no movement");
+        s.frames[5][5].1.z += 0.1;
+        let t = take(&s, &used, &skel, &s.rest);
+        assert!(t.poses[5].slide[5].distance(Vec3::NEG_Z * 0.1) < 1e-3, "{:?}", t.poses[5].slide);
+        assert!(t.poses[3].slide[5].length() < 1e-3 && t.poses[5].slide[4] == Vec3::ZERO);
     }
 }

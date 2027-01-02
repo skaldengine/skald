@@ -11,7 +11,7 @@ pub const ANKLE: f32 = 0.085;
 
 pub struct Fit {
     pub skel: Skeleton,
-    bones: Bones,
+    pub bones: Bones,
     turn: [Quat; H::COUNT],
     pub size: f32,
     pub floor: f32,

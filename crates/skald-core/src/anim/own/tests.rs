@@ -153,3 +153,31 @@ fn what_does_not_fit_is_said_at_once() {
     assert!(Own::new(&r, &none, "idle", None).unwrap().is_none());
     assert!(e(&none, &["run"]).contains("'run' has no motion"));
 }
+#[test]
+fn a_jaw_slides_as_it_was_recorded_and_comes_back() {
+    let r = rig();
+    let mut c = clips(&r);
+    let (jaw, head, up) = (r.bone("jaw").unwrap(), r.bone("head").unwrap(), Vec3::new(0.01, 0.05, 0.0));
+    let b = c.0["bite"].bones.clone().unwrap();
+    let mut raw = b.take.unpack(0..b.take.frames);
+    for p in &mut raw.poses {
+        p.slide = vec![Vec3::ZERO; r.bind.len()];
+        p.slide[jaw] = back() * up * 100.0;
+    }
+    let bones = Some(BoneClip::new(Arc::new(Take::pack(&raw, &b.skel, 0.01).unwrap()), b.skel.clone()));
+    let snarl = Arc::new(Clip { name: "snarl".into(), len: b.len(), bones, ..Clip::empty() });
+    c.0.insert("snarl".into(), snarl.clone());
+    let (mut a, mut i) = (figure(&r, &c), Input::default());
+    let off =
+        |a: &Animator| a.global[head].0.inverse() * (a.global[jaw].1 - a.global[head].1) - (r.bind[jaw] - r.bind[head]);
+    go(&mut a, &mut i, 0.0, 0.2);
+    assert!(off(&a).length() < 1e-4, "{}", off(&a));
+    a.play(snarl, 0.1, 1.0, 0.0, false);
+    go(&mut a, &mut i, 0.0, 0.5);
+    assert!(off(&a).distance(up) < 1e-3, "{}", off(&a));
+    a.play(c.0["bite"].clone(), 0.2, 1.0, 0.0, false);
+    go(&mut a, &mut i, 0.0, 0.1);
+    assert!((0.005..0.045).contains(&off(&a).y), "{}", off(&a));
+    go(&mut a, &mut i, 0.0, 1.5);
+    assert!(a.current().is_none() && off(&a).length() < 1e-4, "{}", off(&a));
+}

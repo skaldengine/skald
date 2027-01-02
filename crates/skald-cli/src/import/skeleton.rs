@@ -1,5 +1,6 @@
 use super::{
-    beast::{Beast, beast},
+    Opts,
+    beast::{Beast, beast, missing},
     human::human,
     limbs, slug, vrm,
 };
@@ -26,7 +27,7 @@ impl Skeleton {
     pub fn collect(
         nodes: &[Node],
         used: &BTreeSet<usize>,
-        turn: Option<f32>,
+        o: &Opts,
         own: &BTreeMap<usize, usize>,
         notes: &mut BTreeSet<String>,
     ) -> Result<Self> {
@@ -40,16 +41,39 @@ impl Skeleton {
             s.bone.insert(*n, s.joints.len());
             s.joints.push(Joint { name: nodes[*n].name.clone(), parent, pos: place(&nodes[*n].global) });
         }
-        let animal = beast(&s.joints, turn);
-        let four = own.is_empty() && animal.as_ref().is_some_and(|b| b.legs() >= 4);
+        let animal = beast(&s.joints, o.turn, o.beast);
+        if o.beast && animal.is_none() {
+            bail!("--beast: {}", missing(&s.joints));
+        }
         let own: BTreeMap<usize, usize> = own.iter().filter_map(|(k, n)| Some((*k, *s.bone.get(n)?))).collect();
-        if let Some(new) = if four { None } else { human(&mut s.joints, &own) } {
-            s.human = true;
-            s.bone.values_mut().for_each(|b| *b = new[*b]);
+        let names: Vec<String> = s.joints.iter().map(|j| j.name.clone()).collect();
+        let person = if o.beast { None } else { Person::new(&s.joints, &own) };
+        let four = match &animal {
+            Some(b) if !o.human && own.is_empty() => {
+                b.legs() >= 4 && (!b.spared() || !person.as_ref().is_some_and(|p| p.arms_are_free(b)))
+            }
+            _ => false,
+        };
+        if o.human && person.is_none() {
+            bail!(
+                "--human: hips, spine, head, arms and legs were not recognised. Name them in a TOML file, for example \
+                 hips = \"{}\", and add --bones FILE. The bones are: {}",
+                names[0],
+                names.join(", ")
+            );
+        }
+        if let Some(p) = person.filter(|_| !four) {
+            if own.is_empty() && !o.human {
+                notes.insert(format!(
+                    "Taken for a human: {}. If it is an animal, import again with --beast",
+                    p.roles(&names)
+                ));
+            }
+            (s.human, s.joints) = (true, p.joints);
+            s.bone.values_mut().for_each(|b| *b = p.new[*b]);
         } else {
-            let names: Vec<String> = s.joints.iter().map(|j| j.name.clone()).collect();
             let lost = limbs::missing(&limbs::slots(&names));
-            if !four && !lost.is_empty() {
+            if !four && !o.beast && !lost.is_empty() {
                 let lost: Vec<String> = lost.into_iter().map(|k| Common::human().names[k].clone()).collect();
                 notes.insert(format!(
                     "If this is a human: {} not recognised. Name them in a TOML file, for example {} = \"{}\", and \
@@ -60,13 +84,16 @@ impl Skeleton {
                     names.join(", ")
                 ));
             }
-            if !own.is_empty() {
+            if !own.is_empty() && !o.beast {
                 bail!("the named bones do not make a human: hips, spine, arms and legs have to hang together");
             }
             unique(&mut s.joints);
             s.beast = animal;
             notes.insert(match &s.beast {
-                Some(b) => format!("The skeleton is an animal: {}. Change that in [beast] if it is wrong", b.roles()),
+                Some(b) => format!(
+                    "The skeleton is an animal: {}. Change that in [beast] if it is wrong, or import again with --human",
+                    b.roles()
+                ),
                 None => "The skeleton is neither human nor an animal with legs: it only moves as a bone chain \
                          (`body` in characters/*.toml). For an object that does not move, use --static"
                     .into(),
@@ -99,6 +126,34 @@ impl Skeleton {
                 rot: Quat::IDENTITY,
             })
             .collect()
+    }
+}
+struct Person {
+    joints: Vec<Joint>,
+    new: Vec<usize>,
+}
+impl Person {
+    fn new(joints: &[Joint], own: &BTreeMap<usize, usize>) -> Option<Self> {
+        let mut joints = joints.to_vec();
+        let new = human(&mut joints, own)?;
+        Some(Self { joints, new })
+    }
+    fn was(&self, name: &str) -> Option<usize> {
+        self.new.iter().position(|k| self.joints[*k].name == name)
+    }
+    fn arms_are_free(&self, b: &Beast) -> bool {
+        !["arm_l", "arm_r", "fore_l", "fore_r", "hand_l", "hand_r"]
+            .iter()
+            .filter_map(|n| self.was(n))
+            .any(|k| b.walks_on(k))
+    }
+    fn roles(&self, names: &[String]) -> String {
+        let limb = |a: &str, b: &str| {
+            let of = |n: &str| self.was(n).map_or("?", |k| names[k].as_str());
+            let side = |s: &str| format!("{} … {}", of(&format!("{a}_{s}")), of(&format!("{b}_{s}")));
+            format!("{}, {}", side("l"), side("r"))
+        };
+        format!("arms {}, legs {}", limb("arm", "hand"), limb("leg", "foot"))
     }
 }
 fn few(bones: usize) -> Result<()> {

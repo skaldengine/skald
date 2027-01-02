@@ -16,7 +16,7 @@ pub struct Beast {
     names: Vec<String>,
 }
 
-pub fn beast(j: &[Joint], turn: Option<f32>) -> Option<Beast> {
+pub fn beast(j: &[Joint], turn: Option<f32>, told: bool) -> Option<Beast> {
     let mut j = j.to_vec();
     unique(&mut j);
     let all = [180.0, 0.0, 90.0, -90.0];
@@ -28,7 +28,7 @@ pub fn beast(j: &[Joint], turn: Option<f32>) -> Option<Beast> {
         let head = rig.bind[plan.head?].z;
         let mid = plan.legs.iter().map(|l| l.home.z).sum::<f32>() / legs as f32;
         let sure = legs >= 4 || !plan.tail.is_empty();
-        (sure && mid - head > 0.1 * plan.h).then_some((mid - head, *t, plan))
+        (told || sure && mid - head > 0.1 * plan.h).then_some((mid - head, *t, plan))
     });
     let (_, turn, plan) = found.max_by(|a, b| a.0.total_cmp(&b.0))?;
     let names: Vec<String> = j.iter().map(|b| b.name.clone()).collect();
@@ -42,6 +42,12 @@ pub fn beast(j: &[Joint], turn: Option<f32>) -> Option<Beast> {
     };
     Some(Beast { turn, kind, plan, names })
 }
+pub fn missing(j: &[Joint]) -> String {
+    match Rig::beast(&turned(j, 180.0), &BeastDesc::default(), &[]) {
+        Ok(_) => "the skeleton has legs, but no head in front of them was found".into(),
+        Err(e) => format!("{e:#}"),
+    }
+}
 fn turned(j: &[Joint], turn: f32) -> Vec<Bone> {
     let m = Mat4::from_rotation_y(turn.to_radians());
     let low = j.iter().map(|b| b.pos.y).fold(f32::MAX, f32::min);
@@ -53,6 +59,12 @@ fn turned(j: &[Joint], turn: f32) -> Vec<Bone> {
 impl Beast {
     pub fn legs(&self) -> usize {
         self.plan.legs.len()
+    }
+    pub fn spared(&self) -> bool {
+        self.plan.spared
+    }
+    pub fn walks_on(&self, bone: usize) -> bool {
+        self.plan.legs.iter().any(|l| l.girdle == Some(bone) || l.bones.contains(&bone))
     }
     pub fn roles(&self) -> String {
         let n = |b: usize| self.names[b].as_str();

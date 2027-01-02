@@ -5,11 +5,13 @@ mod colors;
 mod directions;
 mod figure;
 mod glb;
+mod helpers;
 mod materials;
 mod morphs;
 mod moving;
 mod other;
 mod ready;
+pub mod rigs;
 mod scene;
 mod stopped;
 mod whole;
@@ -43,6 +45,8 @@ pub fn opts() -> Opts {
         no_motions: false,
         library: None,
         bones: None,
+        beast: false,
+        human: false,
         range: None,
         round: false,
         replace: false,

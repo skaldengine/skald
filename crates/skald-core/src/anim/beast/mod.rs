@@ -8,6 +8,7 @@ mod paddle;
 mod plan;
 mod pose;
 mod solve;
+mod stand;
 mod strand;
 #[cfg(test)]
 pub(super) mod tests;

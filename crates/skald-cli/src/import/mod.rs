@@ -112,6 +112,14 @@ pub struct Opts {
         help = "TOML file that assigns bones, for names that are not recognised: hips = \"MyPelvis\". For models and motions"
     )]
     bones: Option<PathBuf>,
+    #[arg(
+        long,
+        conflicts_with_all = ["human", "bones", "rigid"],
+        help = "The skeleton is an animal, even if its bones are called like those of a human"
+    )]
+    beast: bool,
+    #[arg(long, conflicts_with = "rigid", help = "The skeleton is a human, even if it stands on four feet")]
+    human: bool,
     #[arg(long, value_parser = range, help = "Motions: only this part, in seconds: 1.5,4")]
     range: Option<[f32; 2]>,
     #[arg(long = "loop", help = "Motions: find a part that repeats without a seam")]

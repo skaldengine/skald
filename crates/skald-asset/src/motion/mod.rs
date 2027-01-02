@@ -3,6 +3,7 @@ mod hands;
 mod library;
 mod pose;
 mod skeleton;
+mod slides;
 mod take;
 #[cfg(test)]
 mod tests;

@@ -4,7 +4,7 @@ use glam::{Quat, Vec3};
 use skald_asset::Bone;
 use std::sync::Arc;
 
-type List = Vec<(String, i32, Vec3)>;
+pub type List = Vec<(String, i32, Vec3)>;
 fn add(v: &mut List, name: &str, parent: &str, at: [f32; 3]) {
     let p = v.iter().position(|b| b.0 == parent).map_or(-1, |p| p as i32);
     v.push((name.into(), p, at.into()));
@@ -63,7 +63,7 @@ fn bug(rows: usize) -> List {
     }
     v
 }
-fn bird() -> List {
+pub fn bird() -> List {
     let mut v = vec![];
     add(&mut v, "root", "", [0.0; 3]);
     add(&mut v, "hips", "root", [0.0, 0.62, 0.10]);
@@ -158,7 +158,7 @@ fn roles_are_found_without_help() {
             v.iter().map(|b| b.1).collect::<Vec<_>>(),
             v.iter().map(|b| b.2).collect::<Vec<_>>(),
         );
-        let f = Tree { names: &names, parent: &parent, bind: &bind }.find().unwrap();
+        let f = Tree { names: &names, parent: &parent, bind: &bind }.find(4).unwrap();
         let say = |l: &[usize]| l.iter().map(|b| names[*b].clone()).collect::<Vec<_>>().join(" ");
         (f.clone(), say(&f.spine), say(&f.neck), say(&f.tail), f.head.map(|h| names[h].clone()))
     };

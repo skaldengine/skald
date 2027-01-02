@@ -81,7 +81,8 @@ impl Skeleton {
                 q if q < 0 => (p.rot[i], p.root),
                 q => {
                     let (r, t) = out[q as usize];
-                    (r * p.rot[i], t + r * self.offset[i])
+                    let at = p.slide.get(i).map_or(self.offset[i], |s| self.offset[i] + *s);
+                    (r * p.rot[i], t + r * at)
                 }
             };
             out.push(g);

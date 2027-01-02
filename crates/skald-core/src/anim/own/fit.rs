@@ -87,6 +87,10 @@ impl Fit {
                 p if p < 0 => ((Quat::IDENTITY, Vec3::ZERO), Vec3::ZERO),
                 p => (buf.fig[p as usize], rig.bind[p as usize]),
             };
+            let slide = match *of {
+                Of::Bone(i) => buf.pose.slide.get(i).map_or(Vec3::ZERO, |s| self.turn * *s * self.size),
+                _ => Vec3::ZERO,
+            };
             let q = match *of {
                 Of::Bone(i) => (self.turn * buf.places[i].0 * back).normalize(),
                 Of::Rest => Quat::IDENTITY,
@@ -95,7 +99,7 @@ impl Fit {
             let at = if *of == Of::Bone(self.top) {
                 rig.bind[b] + self.turn * (buf.places[self.top].1 - self.home) * self.size
             } else {
-                up.1 + up.0 * (rig.bind[b] - hold)
+                up.1 + up.0 * (rig.bind[b] - hold + slide)
             };
             buf.fig.push((q, at));
         }

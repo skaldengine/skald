@@ -43,7 +43,7 @@ pub fn read(d: &Doc, clip: usize) -> Result<Source> {
     s.check()?;
     Ok(s)
 }
-fn part(m: &Mat4) -> Place {
+pub fn part(m: &Mat4) -> Place {
     let (_, r, t) = m.to_scale_rotation_translation();
     (r.normalize(), t)
 }

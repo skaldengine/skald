@@ -42,7 +42,7 @@ pub fn find(s: &Source, b: &Bones) -> Result<(Vec<Place>, String)> {
     ensure!(
         q > 0.35,
         "no frame shows the figure standing upright, which is needed to compare the skeletons. \
-         Name one of another file with `ref`"
+         Name one of another file with `ref`, or import it with --beast if it is an animal"
     );
     Ok((s.frames[i].clone(), format!("frame at {:.2} s, {:.0} % upright", i as f32 / s.rate, q * 100.0)))
 }

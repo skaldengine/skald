@@ -55,6 +55,11 @@ pub fn bring(j: &Job) -> Result<Brought> {
     if let Some(b) = &i.beast {
         b.write(j, hi - lo)?;
     }
+    if (i.human || i.beast.is_some())
+        && let Some(n) = other_kind(j, i.beast.is_some())?
+    {
+        i.notes.insert(n);
+    }
     if i.puppet {
         write_puppet(j, hi - lo)?;
         i.notes.insert(format!("Its shapes move with `e:face{{ name = 0.5 }}`, see characters/{name}.toml"));
@@ -96,6 +101,19 @@ fn animations(j: &Job, i: &mut Import) {
     if let Err(e) = done {
         i.notes.insert(format!("The animations are left out: {e:#}"));
     }
+}
+fn other_kind(j: &Job, animal: bool) -> Result<Option<String>> {
+    let file = format!("characters/{}.toml", j.name);
+    let have: toml::Table = std::fs::read_to_string(j.dir.join(&file))?.parse().unwrap_or_default();
+    let (is, was) = if animal { ("an animal", "a human") } else { ("a human", "an animal") };
+    let other =
+        if animal { !["beast", "body"].iter().any(|k| have.contains_key(*k)) } else { have.contains_key("beast") };
+    Ok(other.then(|| {
+        format!(
+            "{file} is still that of {was}, but the model is {is} now. Delete it and anims/{}.toml, and import again",
+            j.name
+        )
+    }))
 }
 fn write_puppet(j: &Job, size: Vec3) -> Result<()> {
     let name = &j.name;

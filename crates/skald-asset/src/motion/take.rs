@@ -1,4 +1,4 @@
-use super::{BonePose, Hands, SLOTS, Skeleton, Things, bits};
+use super::{BonePose, Hands, SLOTS, Skeleton, Things, bits, slides::Slides};
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
@@ -57,6 +57,8 @@ pub struct Take {
     pub(super) fingers: bool,
     #[serde(default)]
     pub(super) things: [bool; 2],
+    #[serde(default, skip_serializing_if = "Slides::is_empty")]
+    pub(super) slides: Slides,
     #[serde(skip)]
     pub(super) way: Vec<[f32; 3]>,
     #[serde(skip)]
@@ -79,9 +81,11 @@ impl Take {
         ensure!(n > 1, "'{}' needs at least two frames", r.name);
         ensure!(r.way.len() == n && r.down.len() == n, "'{}': incomplete tracks", r.name);
         let good = |p: &BonePose| p.rot.len() == s.len() && p.root.is_finite() && p.rot.iter().all(|q| q.is_finite());
-        ensure!(r.poses.iter().all(good), "'{}' contains invalid numbers", r.name);
+        let slid = |p: &BonePose| [0, s.len()].contains(&p.slide.len()) && p.slide.iter().all(|v| v.is_finite());
+        ensure!(r.poses.iter().all(|p| good(p) && slid(p)), "'{}' contains invalid numbers", r.name);
         let fingers = r.poses.iter().all(|p| p.hands.rot.len() == SLOTS);
         let things = [0, 1].map(|k| r.poses.iter().all(|p| p.things.known[k] >= 1.0));
+        let slides = Slides::of(&r.poses);
         let mut lever = s.lever();
         if fingers {
             lever.extend(Hands::lever());
@@ -93,6 +97,7 @@ impl Take {
             let rot: Vec<Vec<Quat>> = p.iter().map(|p| all(p, fingers)).collect();
             blocks.push(data.len() as u32);
             data.extend(bits::pack(&root, &rot, &lever, most));
+            slides.pack(p, most, &mut data);
         }
         data.extend([0; 4]);
         Ok(Self {
@@ -105,6 +110,7 @@ impl Take {
             bones: s.len(),
             fingers,
             things,
+            slides,
             places: if things == [false; 2] { vec![] } else { r.poses.iter().map(|p| p.things.save()).collect() },
             way: r.way.iter().map(|w| [w.pos.x, w.pos.z, w.yaw]).collect(),
             down: r.down.iter().map(|d| d[0] as u8 | (d[1] as u8) << 1).collect(),
@@ -167,7 +173,9 @@ impl Take {
         let k = (i / bits::BLOCK).min(self.blocks.len() - 1);
         let n = (self.frames - k * bits::BLOCK).min(bits::BLOCK + 1);
         out.rot.resize(self.lanes(), Quat::IDENTITY);
-        bits::unpack(&self.data[self.blocks[k] as usize..], i - k * bits::BLOCK, n, u, &mut out.root, &mut out.rot);
+        let (b, at) = (&self.data[self.blocks[k] as usize..], i - k * bits::BLOCK);
+        let end = bits::unpack(b, at, n, u, &mut out.root, &mut out.rot);
+        self.slides.unpack(&b[end..], at, n, u, self.bones, &mut out.slide);
         out.hands.rot.clear();
         out.hands.known = [if self.fingers { 1.0 } else { 0.0 }; 2];
         out.hands.rot.extend(out.rot.drain(self.bones..));

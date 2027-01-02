@@ -154,3 +154,17 @@ fn an_exact_file_with_its_own_way() {
     assert!(p.length() < 1e-4 && q.angle_between(Quat::from_rotation_x(1.0)) < 1e-3, "{p} {q}");
     assert!(r.distance(rest[H::HEAD].1 - rest[H::CHEST].1) < 1e-3 && t.angle_between(Quat::IDENTITY) < 1e-3);
 }
+#[test]
+fn what_slides_in_a_human_is_named() {
+    use crate::import::tests::rigs::{Slide, file, person};
+    let lost = |bone, by| {
+        let b = file(&person(false), Some(Slide { bone, by }));
+        let d = Doc::parse(&b, Path::new(".")).unwrap();
+        let s = gltf::read(&d, 0).unwrap();
+        let b = bones::find(&s, &BTreeMap::new()).unwrap();
+        slide::lost(&s, &d, &b)
+    };
+    assert_eq!(lost("lip_l", Vec3::Y * 0.02), ["lip_l"]);
+    assert!(lost("lip_l", Vec3::Y * 0.001).is_empty());
+    assert!(lost("pelvis", Vec3::Y * 0.1).is_empty());
+}

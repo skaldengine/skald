@@ -10,6 +10,7 @@ mod guess;
 mod names;
 mod recipe;
 mod round;
+mod slide;
 mod source;
 mod stand;
 mod steps;
@@ -124,7 +125,7 @@ fn shelf(dir: &Path, library: &str, name: &str, skel: &Skeleton) -> Result<(Stri
 pub fn bring_animal(dir: &Path, name: &str, o: &Opts, doc: &Doc) -> Result<()> {
     let library = o.library.as_deref().unwrap_or(name);
     ensure!(crate::names::name_ok(library), "'{library}' cannot be used as a name for a library");
-    creature::run(dir, library, doc, name, o.credit.as_deref().unwrap_or_default())
+    creature::run(dir, library, doc, name, o)
 }
 pub fn bring(dir: &Path, name: &str, o: &Opts, doc: Option<&Doc>) -> Result<()> {
     let bones = o.own_bones()?;
@@ -134,17 +135,18 @@ pub fn bring(dir: &Path, name: &str, o: &Opts, doc: Option<&Doc>) -> Result<()> 
     let mut before = BTreeSet::new();
     let own = doc.map_or(vec![name.to_string()], |d| names::titles(&curve::names(d), name));
     ensure!(!own.is_empty(), "{} contains no animations", o.file.display());
+    ensure!(!o.beast || doc.is_some(), "--beast needs a file with a skeleton, such as .glb or .fbx, not .bvh");
     let credit = o.credit.clone().unwrap_or_default();
     let d = SourceDesc { file: o.file.clone(), bones, credit: credit.clone(), ..Default::default() };
     let mut told = false;
+    let mut slid = BTreeSet::new();
     for (i, own) in own.iter().enumerate() {
         let t = TakeDesc { looped: o.round, range: o.range, guess: true, ..TakeDesc::named(own) };
         let source = doc.map_or_else(|| read(&o.file, None), |f| gltf::read(f, i));
         if let (Ok(s), Some(f)) = (&source, doc)
-            && d.bones.is_empty()
-            && !creature::human(s)
+            && (o.beast || d.bones.is_empty() && !o.human && !creature::human(s))
         {
-            return creature::run(dir, &library, f, name, &credit);
+            return creature::run(dir, &library, f, name, o);
         }
         let l = match source.and_then(|s| Loaded::of(s, Path::new(""), &d)) {
             Ok(l) => l,
@@ -157,6 +159,7 @@ pub fn bring(dir: &Path, name: &str, o: &Opts, doc: Option<&Doc>) -> Result<()> 
         if !std::mem::replace(&mut told, true) {
             println!("  Compared with the {}, size × {:.3}", l.stand, l.fit.size);
         }
+        slid.extend(doc.iter().flat_map(|f| slide::lost(&l.source, f, &l.fit.bones)));
         let raw = match build(&l.source, &l.fit, &t, &credit) {
             Ok(r) => r,
             Err(e) if doc.is_some_and(|d| d.list("animations").len() > 1) => {
@@ -176,6 +179,12 @@ pub fn bring(dir: &Path, name: &str, o: &Opts, doc: Option<&Doc>) -> Result<()> 
         if let Some((_, lib)) = &mut to {
             lib.add(t);
         }
+    }
+    if let Some(one) = slid.first() {
+        println!(
+            "  Note: The motions of a human only keep turns, so what slides stays where it is: {one}{}",
+            if slid.len() > 1 { format!(" and {} more bones", slid.len() - 1) } else { String::new() }
+        );
     }
     let (library, lib) = to.context("no motion could be read")?;
     save(dir, &library, &lib)?;

@@ -53,6 +53,8 @@ This writes `motions/<library>.skmo`, a packed file with any number of motions. 
 | `--range A,B` | everything | Only this part, in seconds |
 | `--loop` | off | Look for a part that repeats, and close the seam. Not needed for a motion that is one round from its first to its last frame |
 | `--bones FILE` | – | TOML file that assigns bones when the names are not recognised, for example `hips = "MyPelvis"` |
+| `--beast` | off | The skeleton is an animal, even if its bones are called like those of a human |
+| `--human` | off | The skeleton is a human, even if it stands on four feet |
 | `--credit TEXT` | – | Origin and licence. Stays in the file. |
 
 Bones are recognised by name: Mixamo, Unreal mannequin, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, VRM (also its animations), CMU, Rokoko, Xsens and similar. Capitals, prefixes, `.` and `_` do not matter. The size of the source does not matter either: centimetres, inches and actors of any height are brought to the same leg length.
@@ -82,6 +84,8 @@ If there is a walk or a run that repeats, the import also writes [`moves/<librar
 The graph is written again with every import into the library, until you delete its first line. Then it is yours. Existing clips stay as they are, and a character only gets the one line `moves`.
 
 A skeleton that is not human keeps its own bones, and its motions only work for characters whose model has the same bones: [animals](beasts.md#an-animal-from-an-asset-pack) and [free-body creatures](scene-format.md#free-body-creatures). They become clips, there is no graph for them: `moves`, `mirror`, `mask` and `e:overlay` need a human.
+
+In such a skeleton bones also slide: a lip, an eyelid or a brow that a recording moves away from its parent does so in the game. Less than a thousandth of the size of the skeleton counts as noise and is left out. Scaling of bones is not taken over. A human keeps one turn for each bone and the way of the hips, nothing else slides, and the import says so if the file has more. Its face moves with [shapes](faces.md).
 
 ### Recipes
 
