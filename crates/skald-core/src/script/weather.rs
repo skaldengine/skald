@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     weather::{SkyDesc, Weather},
-    world::World,
+    world::{SKY, WET, World},
 };
 use anyhow::{Context, Result, ensure};
 use mlua::{BorrowedStr, Lua, LuaSerdeExt, UserData, UserDataMethods, Value};
@@ -23,6 +23,7 @@ impl UserData for WeatherU {
             if k == "wind" {
                 return with(lua, |w| V3(w.wind()))?.into_lua_value(lua);
             }
+            with(lua, |w| w.asked.reads(WET))?;
             let short = attempt(lua, |w| w.weather_desc().map(|_| reading(&w.weather, &k)).map_err(err))?;
             if let Some(v) = short {
                 return Ok(Value::Number(v.into()));
@@ -39,6 +40,7 @@ pub(super) struct SkyU;
 impl UserData for SkyU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_meta_method("__index", |lua, _, k: BorrowedStr| {
+            with(lua, |w| w.asked.reads(SKY))?;
             if k == "sun" {
                 let dir = attempt(lua, |w| w.sun().map_err(err))?;
                 return V3(dir).into_lua_value(lua);
@@ -51,6 +53,7 @@ impl UserData for SkyU {
             pick(lua, &j, &k, "world.sky")
         });
         m.add_meta_method("__newindex", |lua, _, (k, v): (BorrowedStr, Value)| {
+            with(lua, |w| w.asked.reads(SKY))?;
             if let Some(v) = given(&v)
                 && with(lua, |w| {
                     let x = w.scene.sky.as_mut().and_then(|s| number_of(s, &k));
@@ -111,6 +114,7 @@ pub fn readings(w: &Weather) -> Json {
 impl World {
     fn set_ground(&mut self, k: &str, v: f32) -> Result<()> {
         self.weather_desc()?;
+        self.asked.reads(SKY);
         ensure!(v.is_finite(), "world.weather.{k} has to be a number, not {v}");
         let w = &mut self.weather;
         match k {

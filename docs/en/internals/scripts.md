@@ -88,6 +88,7 @@ This is how one idea fell: `[profile.fast]` takes over from `release` that a few
 |---|---|
 | `scripts/setup.sh`, `scripts/setup.ps1` | Fetches the shader compiler to `tools/slang`. No Vulkan SDK is needed |
 | `scripts/upscalers.sh`, `scripts/upscalers.ps1` | Says which upscalers of others are here and where the missing ones are. Downloads nothing and agrees to no licence, both is for a human |
+| `python scripts/reload_times.py SKALD GAME [--rounds 3]` | How long a saved file takes until it is in the picture: hour, fog, color of a fire, place of a bowl in the demo *Klamm*, there and back. GAME is a copy that has been started once, its files are put back. Starts a dev mode without a window, needs a graphics card and prints the lines of the log that explain the times |
 | `python scripts/build_times.py [CRATE …]` | Time and memory per crate, the slowest first. With names it changes a line there, builds and takes it back. `--sizes`: only sizes. `--env NAME=VALUE` tries another profile, everything after `--` goes to cargo |
 | `python scripts/imports.py FOLDER_OR_FILE` | Reads which libraries the Windows programs in it need, and stops if a fresh Windows lacks one of them. Starts nothing, works on Linux too. `pack_engine.py` calls it at the end |
 | `python scripts/pack_engine.py [OUT]` | Packs the engine for people who build games. `--zip`, `--servers=FOLDER`, `--no-build`, `--draft` (a test, contains folders of this computer). `--programs=FOLDER` packs what `programs.py` built, also on other machines, and stops if a file is not from this commit |

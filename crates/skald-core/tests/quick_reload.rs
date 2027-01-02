@@ -176,3 +176,123 @@ fn a_replay_that_is_stopped_tells_how_far_it_came() {
     let long = e.downcast_ref::<skald_core::script::TooLong>().unwrap();
     assert_eq!((long.frames, g.frames_to_replay()), (0, 5));
 }
+
+const ROOM: &str = "[env]\nfog = 0.1\n[sky]\ntime = 8.0\n[camera]\npos = [0, 9, 0]\n\
+    [[entity]]\nname = \"lamp\"\npos = [4, 2, 1]\nlight = { power = 20.0 }\n\
+    [[entity]]\npos = [9, 0, 3]\ntint = [1, 1, 1, 0.5]\nfire = { power = 24.0 }\n\
+    [[entity]]\nname = \"box\"\npos = [8, 0.3, 8]\nglow = 0.5\n\
+    collider = { shape = \"box\", size = [0.3, 0.3, 0.3] }\n";
+const MORE: &str = "[[entity]]\nname = \"far\"\npos = [1, 1, 1]\nlight = { power = 2.0 }\n";
+
+fn room(name: &str, script: &str) -> (Assets, Game) {
+    let files = [("scenes/s.toml", ROOM), ("scenes/s/more.toml", MORE), ("scripts/s.luau", script)];
+    let a = known(game(name, &files));
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 5);
+    (a, g)
+}
+fn all(g: &Game) -> Vec<String> {
+    let mut w = g.world.borrow_mut();
+    let one = |e: &skald_core::world::Entity| {
+        let look = (e.tint, e.glow, e.snow, &e.light, &e.fire);
+        format!("{} {:?} {:?} {look:?} {:?}", e.id, e.name, (e.pos, e.rot, e.scale), w.whence(e))
+    };
+    let mut all: Vec<String> = w.entities.iter().map(one).collect();
+    all.extend([format!("{:?}", w.env()), format!("{:?}", w.scene.sky), format!("{:?}", w.kept(true))]);
+    all
+}
+fn renewed(a: &Assets, g: &Game) -> Option<skald_core::world::Former> {
+    g.world.borrow_mut().renew_things(a, &|id| g.script.has_given(id)).unwrap()
+}
+#[test]
+fn what_one_sees_of_a_thing_and_the_sky_go_into_the_running_world() {
+    let name = "quick_things";
+    let (a, g) = room(name, "");
+    let changes = [
+        ("time = 8.0", "time = 19.4"),
+        ("power = 20.0", "power = 5.0, color = [1, 0, 0]"),
+        ("pos = [4, 2, 1]", "pos = [1, 2, 4]"),
+        ("pos = [9, 0, 3]", "pos = [2, 0, 3]\nrot = [90, 0, 0]\nscale = 2"),
+        ("[1, 1, 1, 0.5]", "[1, 0.5, 0, 1]\nglow = 2.0"),
+        ("power = 24.0", "power = 3.0, tint = [0.1, 0.5, 1]"),
+        ("glow = 0.5", "glow = 1.5"),
+    ];
+    for (from, to) in changes {
+        write(name, "scenes/s.toml", ROOM.replace(from, to));
+        assert!(renewed(&a, &g).is_some(), "{to}: {:?}", g.world.borrow_mut().why_anew());
+        assert_eq!(all(&g), all(&anew(name).1), "{to}");
+        let back = g.resimulate(&a, 5, std::time::Duration::MAX).unwrap();
+        assert_eq!(all(&g), all(&back), "{to}, after going back");
+    }
+    write(name, "scenes/s/more.toml", MORE.replace("2.0", "7.0"));
+    let mut former = renewed(&a, &g).unwrap();
+    let new = all(&g);
+    assert_eq!(new, all(&anew(name).1));
+    let power = |g: &Game| {
+        let w = g.world.borrow();
+        w.get(w.find("far").unwrap()).unwrap().light.as_ref().unwrap().power
+    };
+    g.world.borrow_mut().trade_looks(&mut former);
+    assert_eq!(power(&g), Some(2.0), "as it was, for the picture before");
+    g.world.borrow_mut().trade_looks(&mut former);
+    assert_eq!((power(&g), all(&g)), (Some(7.0), new));
+}
+#[test]
+fn a_day_that_runs_and_wet_ground_take_a_new_hour() {
+    for (k, script) in ["", "local w = world.weather.wet"].into_iter().enumerate() {
+        let name = format!("quick_day_{k}");
+        room(&name, "");
+        write(&name, "scripts/s.luau", script);
+        let day = ROOM.replace("time = 8.0", "time = 8.0\nspeed = 60.0\n[weather]\nstate = \"rain\"");
+        write(&name, "scenes/s.toml", &day);
+        let (a, g) = anew(&name);
+        write(&name, "scenes/s.toml", day.replace("time = 8.0", "time = 23.95"));
+        assert_eq!(renewed(&a, &g).is_some(), k == 0, "{script}");
+        let hour = |g: &Game| g.world.borrow().scene.sky.as_ref().unwrap().time;
+        if k == 0 {
+            let back = g.resimulate(&a, 5, std::time::Duration::MAX).unwrap();
+            assert!((hour(&g) - hour(&back)).abs() < 1e-4 && hour(&g) < 1.0, "{} {}", hour(&g), hour(&back));
+        }
+    }
+}
+#[test]
+fn what_a_script_or_the_physics_hold_needs_a_new_world() {
+    let (light, place) = (("power = 20.0", "power = 5.0"), ("pos = [4, 2, 1]", "pos = [1, 2, 4]"));
+    let time = ("time = 8.0", "time = 19.4");
+    let cases = [
+        ("local l = world:find('lamp')", light, time),
+        ("local t = world.sky.time", time, light),
+        ("world.sky.time = 9", time, light),
+        ("world:near(v3(0, 0, 0), 50, 'mill')", place, light),
+        ("", ("time = 8.0", "time = 7.0\nspeed = 2.0"), light),
+        ("", ("pos = [8, 0.3, 8]", "pos = [7, 0.3, 8]"), light),
+        ("", ("[0.3, 0.3, 0.3]", "[0.3, 0.4, 0.3]"), place),
+        ("", ("[camera]", "[[light]]\npos = [0, 3, 0]\n[camera]"), time),
+        ("", ("name = \"lamp\"", "name = \"lantern\""), time),
+    ];
+    for (k, (script, bad, good)) in cases.into_iter().enumerate() {
+        let name = format!("quick_held_{k}");
+        let (a, g) = room(&name, script);
+        let before = all(&g);
+        write(&name, "scenes/s.toml", ROOM.replace(bad.0, bad.1));
+        assert!(renewed(&a, &g).is_none(), "{script}: {}", bad.1);
+        assert!(g.world.borrow_mut().why_anew().is_some(), "{script}: the log says why");
+        assert_eq!(all(&g), before, "{script}: nothing has changed halfway");
+        write(&name, "scenes/s.toml", ROOM.replace(good.0, good.1));
+        assert!(renewed(&a, &g).is_some(), "{script}: {}", good.1);
+    }
+}
+#[test]
+fn a_game_that_has_gone_on_can_show_an_earlier_moment() {
+    let (a, mut g) = room("quick_earlier", "");
+    g.eval("world:find('box').glow = 3").unwrap();
+    let (then, at) = (all(&g), [g.replay.frames.len(), g.replay.evals.len()]);
+    g.eval("world:find('lamp').pos = v3(7, 2, 3)").unwrap();
+    run(&mut g, &a, 10);
+    let (now, later) = (all(&g), [g.replay.frames.len(), g.replay.evals.len()]);
+    assert_ne!(then, now);
+    let old = g.as_it_was(&a, at, std::time::Duration::MAX).unwrap();
+    assert_eq!(all(&old), then);
+    assert_eq!((all(&g), [g.replay.frames.len(), g.replay.evals.len()]), (now, later), "the game itself goes on");
+    assert!(g.as_it_was(&a, [later[0] + 1, 0], std::time::Duration::MAX).is_err());
+}

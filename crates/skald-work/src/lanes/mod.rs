@@ -48,6 +48,9 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+pub fn worked() -> Duration {
+    Duration::from_nanos(sys::burned())
+}
 #[inline]
 pub fn on() -> bool {
     ON.load(Relaxed)

@@ -100,6 +100,16 @@ impl Game {
         g.world.borrow_mut().cut = true;
         Ok(g)
     }
+    pub fn as_it_was(&mut self, a: &Assets, [frames, evals]: [usize; 2], limit: Duration) -> Result<Game> {
+        anyhow::ensure!(
+            !self.is_online() && frames <= self.replay.frames.len() && evals <= self.replay.evals.len(),
+            "the game cannot go back to that moment"
+        );
+        let later = self.replay.evals.split_off(evals);
+        let g = self.resimulate(a, frames, limit);
+        self.replay.evals.extend(later);
+        g
+    }
     pub fn frames_to_replay(&self) -> usize {
         self.replay.frames.len().saturating_sub(self.mark.frame)
     }

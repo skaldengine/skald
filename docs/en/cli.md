@@ -1025,7 +1025,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | Command | Options | |
 |---|---|---|
 | `look` | view, `--out`, `--ui`, `--reset`, `--frames` (32) | Picture of this moment, in `cache/dev/look.png`. The view stays active for `change`. `--reset` returns to the game camera. |
-| `change` | | Waits until saved files have loaded and reports the last change: before, after and a map of the visible difference, its strength, places and probable cause, errors with line numbers, GPU time and memory before and after |
+| `change` | | Waits until saved files have loaded and reports the last change: before, after and a map of the visible difference, its strength, places and probable cause, errors with line numbers, GPU time and memory before and after. The pictures are made when this command asks for them, and they show the moment of the change, also if the game has gone on |
 | `describe` | view, `--budget` (500), `--around`, `--only`, `--full`, `--picture`, `--frames` (12) | The picture in words: what is visible, how large, where, how bright and what hides it. Then the surroundings. See [Seeing](seeing.md#skald-describe). |
 | `inspect` | view, `--only`, `--radius` (60), `--hero`, `--reach`, `--seconds`, `--move`, `--picture`, `--accepted`, `--most` (20) | Finds mistakes, each with a number, its limit and a fix. See [Seeing](seeing.md#skald-inspect). |
 | `variants KEY VALUES` | view, `--cols`, `--out` | Tries several values for one key and shows them on one labelled sheet, then restores the old value |
@@ -1037,7 +1037,7 @@ What comes back, beside `scene` and `time`:
 | Command | Fields |
 |---|---|
 | `look` | `images`, `camera` with `pos`, `target`, `fov`, `gpu_ms`, `error`, `note` |
-| `change` | `id`, `files`, `errors`, `ms`, `changed_percent`, `difference`, `gpu_ms` and `vram_mb` with `before` and `after`, `warnings`, `images`. If nothing was saved: `{"id":0,"note":"No file has changed since the start"}` |
+| `change` | `id`, `files`, `errors`, `ms`, `changed_percent`, `difference`, `gpu_ms` and `vram_mb` with `before` and `after`, `warnings`, `images`. `note` while the scripts stand still at a line: then there are no pictures yet. If nothing was saved: `{"id":0,"note":"No file has changed since the start"}` |
 | `describe` | `sky_percent`, `camera`, `looking_at`, `visible`, `around`, `hidden`, `fade`, `left_out`: how many things did not fit into the budget. In 2D `background_percent` |
 | `inspect` | `findings`, `count`, `accepted`, `checked` with how much was looked at, `not_listed`. `--only list` names the kinds of findings |
 | `variants` | `images`, `key`, `restored`. Two columns up to four pictures, then three |

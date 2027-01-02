@@ -7,9 +7,11 @@ mod hold;
 mod install;
 mod link;
 mod lock;
+mod photos;
 mod quick;
 mod reload;
 mod server;
+mod took;
 mod world;
 
 pub use acts::{running, seen};
@@ -31,6 +33,7 @@ use serde_json::Value;
 use skald_core::files::Workspace;
 use skald_edit::Project;
 use skald_render::MaterialDesc;
+use skald_work::Steps;
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
@@ -68,6 +71,11 @@ pub struct Dev {
     slow: Option<usize>,
     game: String,
     project: Option<Project>,
+    steps: Steps,
+    keeps: bool,
+    anew: Option<String>,
+    former: Option<photos::Before>,
+    photo: Option<photos::Photo>,
 }
 
 impl Dev {
@@ -113,6 +121,11 @@ impl Dev {
             slow: None,
             game: game.into(),
             project: None,
+            steps: Steps::new(),
+            keeps: false,
+            anew: None,
+            former: None,
+            photo: None,
         })
     }
     pub fn hold_materials(&mut self, late: Duration) {

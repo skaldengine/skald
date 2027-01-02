@@ -17,5 +17,6 @@ fn change(d: &mut Dev, s: &mut Session, _: &Args) -> Result<Value> {
     if let Some(waiting) = d.waiting() {
         return Ok(json!({"waiting": waiting}));
     }
+    d.develop(s)?;
     Ok(d.last.clone().unwrap_or(json!({"id": 0, "note": "No file has changed since the start"})))
 }

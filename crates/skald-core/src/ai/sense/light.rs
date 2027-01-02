@@ -1,7 +1,10 @@
 use super::sight::clear;
 use crate::{weather::Day, world::World};
 use glam::Vec3;
-use std::collections::{BTreeMap, HashMap};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::atomic::Ordering::Relaxed,
+};
 
 #[derive(Clone, Default)]
 pub(super) struct Lamps {
@@ -15,6 +18,7 @@ fn lum(c: Vec3) -> f32 {
 }
 impl Lamps {
     pub fn at(&mut self, w: &World, p: Vec3, id: Option<u32>) -> f32 {
+        w.asked.sensed.store(true, Relaxed);
         if !self.time.is_some_and(|t| (0.0..=0.1).contains(&(w.time - t))) {
             (self.time, self.day) = (Some(w.time), w.day());
             let edge = |c: Option<[f32; 2]>| c.map_or(-1.0, |c| c[1].to_radians().cos());

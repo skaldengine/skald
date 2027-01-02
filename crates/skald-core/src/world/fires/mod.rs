@@ -86,6 +86,9 @@ pub(super) fn kinds(mats: &[(String, MaterialDesc)], effects: &Library) -> Resul
     Ok(Arc::new(all))
 }
 impl Fires {
+    pub(super) fn can_spread(&self) -> bool {
+        !self.kinds.is_empty()
+    }
     pub(super) fn new(kinds: Kinds) -> Self {
         Self { kinds, list: BTreeMap::new() }
     }

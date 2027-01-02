@@ -107,6 +107,7 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
         noted(lua, "near", || {
             let ids = with(lua, |w| {
                 if what.is_some() {
+                    w.asked.around = true;
                     w.entities.asked();
                 }
                 w.near(at.0, far, what.as_deref())

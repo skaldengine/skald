@@ -59,7 +59,7 @@ $ skald change
 | `shaders_s` | How long the graphics driver worked on new shaders before the change could go in. The game ran on meanwhile |
 | `warnings` | For example that the change is expensive, or that nothing visible changed because the view points elsewhere |
 
-After a change to a scene or a script, the engine rebuilds the world and replays the recorded inputs up to the same moment. The before and after pictures therefore show the same situation. If the replay would take longer than five seconds, the scene starts again from the beginning.
+After a change to a scene or a script, the engine rebuilds the world and replays the recorded inputs up to the same moment. Simple values, such as the hour or the place and color of a thing that no script uses, go straight into the running world, see [Hot reload](architecture.md#hot-reload). The before and after pictures therefore show the same situation. If the replay would take longer than five seconds, the scene starts again from the beginning.
 
 A new or changed shader can keep the graphics driver busy for minutes. The game runs on as it was, and `look`, `state` and all other commands answer, with `waiting` in the answer as long as they show the state before the change. Only `skald perf` waits up to 90 seconds before it [measures](performance.md#reading-skald-perf). If the shader has a mistake, `look` and `perf` say in a warning that the one from before is still drawn. If `skald change` has waited for 45 seconds, it answers with nothing but `waiting`: the files, the programs that are still missing and the seconds so far. Run it again until `id` is there.
 
@@ -80,7 +80,7 @@ The shape of the answer:
 }
 ```
 
-The numbers are made up. `id` counts the changes since the start, `ms` is how long the loading took. A file that cannot be seen, such as a sound, answers without a comparison. Two warnings belong to this command alone: `This change costs … ms more per frame (… → …)` when it is more than 12 percent and more than 0.4 ms, and `Nothing visible has changed in the picture. Is it the right view? 'skald look --at <entity>' sets it`.
+The numbers are made up. `id` counts the changes since the start, `ms` is how long the loading took, without the pictures. They are made when `skald change` asks for them, so `cache/dev/change.json` has the comparison only after that. A file that cannot be seen, such as a sound, answers without a comparison. Two warnings belong to this command alone: `This change costs … ms more per frame (… → …)` when it is more than 12 percent and more than 0.4 ms, and `Nothing visible has changed in the picture. Is it the right view? 'skald look --at <entity>' sets it`.
 
 ## Before you look
 

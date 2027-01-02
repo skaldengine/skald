@@ -12,9 +12,9 @@ use crate::{
 };
 use glam::Vec3;
 use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
-use std::collections::BTreeMap;
+use std::{cell::RefCell, collections::BTreeMap};
 
-struct Handles(Table);
+struct Handles(Table, RefCell<Vec<u64>>);
 
 #[derive(Clone, Copy)]
 pub struct Ent(pub u32);
@@ -31,7 +31,7 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     weak.set("__mode", "v")?;
     all.set_metatable(Some(weak))?;
     quick::register(lua, &all)?;
-    lua.set_app_data(Handles(all));
+    lua.set_app_data(Handles(all, RefCell::default()));
     Ok(())
 }
 pub(super) fn handle(lua: &Lua, id: u32) -> R<Value> {
@@ -43,7 +43,19 @@ pub(super) fn handle(lua: &Lua, id: u32) -> R<Value> {
     let u = lua.create_userdata(Ent(id))?;
     t.raw_set(id, &u)?;
     quick::remember(lua, &u, id)?;
+    note(&mut lua.app_data_ref::<Handles>().unwrap().1.borrow_mut(), id);
     Ok(Value::UserData(u))
+}
+fn note(given: &mut Vec<u64>, id: u32) {
+    let at = id as usize / 64;
+    if given.len() <= at {
+        given.resize(at + 1, 0);
+    }
+    given[at] |= 1 << (id % 64);
+}
+pub(super) fn has_given(lua: &Lua, id: u32) -> bool {
+    let bits = lua.app_data_ref::<Handles>().and_then(|h| h.1.borrow().get(id as usize / 64).copied());
+    bits.is_some_and(|b| b & (1 << (id % 64)) != 0)
 }
 
 pub(super) fn count(lua: &Lua) -> R<usize> {

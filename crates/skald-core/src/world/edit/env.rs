@@ -14,13 +14,17 @@ impl World {
         let was = SceneDesc::head_in(&file, &self.scene.text)?.env;
         let new = SceneDesc::head_in(&file, &text)?.env;
         if new.sky_image != was.sky_image || new.contact.is_some() != was.contact.is_some() {
+            self.asked.why = Some("the picture of the sky or the contact shadows are new".into());
             return Ok(false);
         }
         let [was, now, mut next] = [&was, &self.scene.env, &new].map(|e| serde_json::to_value(e).unwrap_or_default());
         let (saved, moved) = (differing(&was, &next), differing(&was, &now));
         let (asked, pinned) = (&self.asked, |p: &String| self.moods.is_pinned(head(p)));
-        let bound = saved.iter().any(|p| asked.read.contains(head(p)) || asked.has_written(p));
-        if bound || asked.wrote.iter().any(pinned) || moved.iter().any(|p| !pinned(p) && !asked.has_written(p)) {
+        let bound = saved.iter().find(|p| asked.read.contains(head(p)) || asked.has_written(p));
+        let other = || asked.wrote.iter().find(|p| pinned(p));
+        let loose = || moved.iter().find(|p| !pinned(p) && !asked.has_written(p));
+        if let Some(p) = bound.or_else(other).or_else(loose) {
+            self.asked.why = Some(format!("a script reads or changes env.{}", p.replace('/', ".")));
             return Ok(false);
         }
         for p in moved.iter().filter(|p| !pinned(p)).map(|p| format!("/{p}")) {
@@ -33,7 +37,7 @@ impl World {
         }
         self.moods.unpin();
         (self.scene.env, self.scene.text) = (new, text.into());
-        self.watch_env();
+        self.watch_part("env");
         self.scene.env = own;
         Ok(true)
     }

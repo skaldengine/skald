@@ -73,6 +73,8 @@ pub struct Files {
     changed: Receiver<PathBuf>,
     _watch: notify::RecommendedWatcher,
     open: BTreeMap<PathBuf, Instant>,
+    since: Option<Instant>,
+    pub rested: f32,
     pub late: Duration,
 }
 impl Files {
@@ -106,11 +108,22 @@ impl Files {
             std::fs::create_dir_all(&d)?;
             w.watch(&d, RecursiveMode::NonRecursive)?;
         }
-        Ok(Self { game, packages, named, changed, _watch: w, open: BTreeMap::new(), late: Duration::ZERO })
+        Ok(Self {
+            game,
+            packages,
+            named,
+            changed,
+            _watch: w,
+            open: BTreeMap::new(),
+            since: None,
+            rested: 0.0,
+            late: Duration::ZERO,
+        })
     }
     pub fn collect(&mut self) {
         while let Ok(p) = self.changed.try_recv() {
             if self.kind(&p).is_some() {
+                self.since.get_or_insert_with(Instant::now);
                 self.open.insert(p, Instant::now());
             }
         }
@@ -135,6 +148,9 @@ impl Files {
         };
         if self.open.iter().any(|(p, t)| t.elapsed() < wait(p)) {
             return None;
+        }
+        if let Some(t) = self.since.take() {
+            self.rested = t.elapsed().as_secs_f32();
         }
         Some(std::mem::take(&mut self.open).into_keys().collect())
     }

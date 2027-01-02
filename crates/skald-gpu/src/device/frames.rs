@@ -95,6 +95,7 @@ impl Gpu {
                 u64::MAX,
             ))?;
             self.waited.store(t.elapsed().as_micros() as u64, Ordering::Relaxed);
+            self.has_waited(t);
             if let Some(t) = f.timings(self) {
                 (*self.timings.lock(), *self.parts.lock()) = (t.passes, t.parts);
                 self.span.store((t.span * 1000.0) as u64, Ordering::Relaxed);

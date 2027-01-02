@@ -107,6 +107,7 @@ pub struct Gpu {
     pub(crate) apart: AtomicBool,
     pub(crate) span: AtomicU64,
     pub waited: AtomicU64,
+    pub waits: AtomicU64,
     pub(crate) rest: Rest,
     imm_pool: Mutex<vk::CommandPool>,
     known: Mutex<able::Known>,
@@ -213,6 +214,7 @@ impl Gpu {
             apart: AtomicBool::new(false),
             span: AtomicU64::new(0),
             waited: AtomicU64::new(0),
+            waits: AtomicU64::new(0),
             rest: Rest::new(),
             known: Default::default(),
             asked: Mutex::new(None),
@@ -245,10 +247,15 @@ impl Gpu {
         self.accel.as_ref().with_context(|| format!("{} was started without ray tracing.", self.limits.name))
     }
     pub fn wait_idle(&self) {
+        let t = Instant::now();
         unsafe {
             let (_q, _s) = (self.queue_lock.lock(), self.side_lock.lock());
             let _ = self.dev.device_wait_idle();
         }
+        self.has_waited(t);
+    }
+    pub(crate) fn has_waited(&self, since: Instant) {
+        self.waits.fetch_add(since.elapsed().as_micros() as u64, std::sync::atomic::Ordering::Relaxed);
     }
     pub fn name(&self, _n: &str) -> CString {
         CString::new(_n).unwrap_or_default()

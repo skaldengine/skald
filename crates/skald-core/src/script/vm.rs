@@ -186,6 +186,9 @@ impl Script {
         self.ready()?;
         self.run(code).map_err(clean)
     }
+    pub fn has_given(&self, id: u32) -> bool {
+        super::entity::has_given(&self.lua, id)
+    }
     pub fn json(&self, code: &str) -> Result<serde_json::Value> {
         self.ready()?;
         let _call = self.watch.call();

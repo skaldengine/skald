@@ -114,6 +114,14 @@ impl Weather {
             self.change(&name, to, 20.0);
         }
     }
+    pub fn is_dry(&self) -> bool {
+        let falls = |o: &Outlook| o.rain + o.snow + o.hail;
+        let ground = self.wet + self.puddles + self.snow_depth + self.drip;
+        self.wish.is_none() && ground == 0.0 && [&self.from, &self.to, &self.now].into_iter().all(|o| falls(o) == 0.0)
+    }
+    pub fn has_snow(&self) -> bool {
+        self.snow_depth > 0.0 || [&self.from, &self.to, &self.now].into_iter().any(|o| o.snow > 0.0)
+    }
     pub fn go_on(&mut self, old: &Weather) {
         self.drift = old.drift;
     }
