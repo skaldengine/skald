@@ -1,0 +1,73 @@
+name: Measure the speed
+on:
+  push:
+    branches: [speed-lab]
+permissions:
+  contents: read
+concurrency:
+  group: speed-lab
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 1
+  CARGO_TERM_COLOR: never
+jobs:
+  try:
+    name: ${{ matrix.way }}
+    strategy:
+      fail-fast: false
+      matrix:
+        way: [warm, bundle, opt1, cold]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      WAY: ${{ matrix.way }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: tools
+        uses: ./.github/actions/setup
+      - uses: actions/cache/restore@v6
+        if: matrix.way != 'cold'
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+      - name: Where the room goes
+        if: matrix.way == 'warm'
+        run: bash lab/where.sh
+      - name: Bundle
+        if: matrix.way == 'bundle'
+        run: python3 scripts/ci/bundle.py
+      - name: Compile after a change in skald-work
+        run: |
+          nproc; free -m; df -h .
+          python3 scripts/ci/stamp.py restore
+          echo 'pub const SPEED_LAB: u32 = 1;' >> crates/skald-work/src/lib.rs
+          [ "$WAY" = opt1 ] && echo "MORE=--config profile.fast.opt-level=1 --config profile.fast.package.\"*\".opt-level=3" >> "$GITHUB_ENV"
+          [ "$WAY" = opt1 ] && MORE='--config profile.fast.opt-level=1 --config profile.fast.package."*".opt-level=3'
+          mkdir -p out
+          time cargo test --no-run --locked --profile fast --workspace --timings ${MORE:-} 2>&1 | tail -3
+          cp target/cargo-timings/cargo-timing.html out/work.html
+      - name: Compile after a change in skald-core
+        run: |
+          echo 'pub const SPEED_LAB: u32 = 1;' >> crates/skald-core/src/lib.rs
+          time cargo test --no-run --locked --profile fast --workspace --timings ${MORE:-} 2>&1 | tail -3
+          cp target/cargo-timings/cargo-timing.html out/core.html
+      - name: Links
+        if: matrix.way == 'warm'
+        run: PACKAGES=--workspace bash lab/link.sh
+      - name: Tests
+        if: matrix.way == 'bundle' || matrix.way == 'opt1'
+        run: python3 scripts/ci/tests.py -- cargo test --locked --profile fast --workspace ${MORE:-} > out/tests.txt; tail -14 out/tests.txt
+      - name: Room afterwards
+        if: matrix.way == 'cold' || matrix.way == 'bundle'
+        run: bash lab/where.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.way }}
+          path: out
+          retention-days: 3
