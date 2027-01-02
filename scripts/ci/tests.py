@@ -1,4 +1,5 @@
-import argparse, json, os, re, subprocess, sys, threading, time
+import argparse, json, os, re, subprocess, sys, tempfile, threading, time
+from bundle import NAME
 from forgive import red, verdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -6,6 +7,15 @@ from pathlib import Path
 SLOWEST_FIRST = ("skald", "net", "skald_land", "skald_props", "skald_tones", "skald_matter", "skald_asset")
 TIMED = re.compile(r"^test (.+?)(?: - should panic)? \.\.\. \w+.* <([\d.]+)s>$", re.M)
 MOST = 10
+
+
+def bundled(exe):
+    said = subprocess.run([exe, "--list", "--format", "terse"], check=True, capture_output=True).stdout.decode("utf8")
+    found = {}
+    for line in said.splitlines():
+        if line.endswith(": test"):
+            found.setdefault(line.partition("::")[0], []).append(line.removesuffix(": test"))
+    return found
 
 
 def programs(cargo):
@@ -20,7 +30,10 @@ def programs(cargo):
         home, target = Path(note["manifest_path"]).parent, note["target"]
         kind = target["kind"][0]
         which = f"--{kind} {target['name']}" if kind in ("bin", "test", "example", "bench") else "--lib"
-        found.append((target["name"], home, f"-p {home.name} {which}", note["executable"]))
+        inside = bundled(note["executable"]) if target["name"] == NAME else {"": []}
+        for name, tests in inside.items():
+            as_one = f"--test {name}" if name else which
+            found.append((name or target["name"], home, f"-p {home.name} {as_one}", note["executable"], tests))
     order = {name: i for i, name in enumerate(SLOWEST_FIRST)}
     return sorted(found, key=lambda p: order.get(p[0], len(order)))
 
@@ -38,17 +51,15 @@ def main():
     env = os.environ | {"RUSTC_BOOTSTRAP": "1", "RUST_TEST_THREADS": str(args.threads)}
 
     def run(program):
-        name, home, which, exe = program
+        name, home, which, exe, tests = program
         start = time.monotonic()
-        call = [exe, "-Zunstable-options", "--report-time"]
-        done = subprocess.run(
-            call,
-            cwd=home,
-            env=env | {"CARGO_MANIFEST_DIR": str(home)},
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-        )
+        call = [exe, "-Zunstable-options", "--report-time", *(["--exact", *tests] if tests else [])]
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as own:
+            place = {"CARGO_MANIFEST_DIR": str(home)} | ({"TMPDIR": own, "TEMP": own, "TMP": own} if tests else {})
+            done = subprocess.run(call, cwd=home, env=env | place, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         text = done.stdout.decode("utf8", "replace")
+        if tests:
+            text = re.sub(rf"^(test |    |---- ){name}::", r"\1", text, flags=re.M)
         with talk:
             print(f"     Running {which} ({time.monotonic() - start:.1f} s)\n{text}")
             slow.extend((float(seconds), which, test) for test, seconds in TIMED.findall(text))
