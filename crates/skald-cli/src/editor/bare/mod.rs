@@ -73,11 +73,13 @@ impl Bare {
         let Some((root, game)) = project else {
             let mut page = Projects::new(self.shelf.clone());
             page.watch();
+            page.bar.own = self.o.bar;
             self.front = Some(page);
             return self.frames(10);
         };
         let mut t = Table::new(&root, &game, self.o.scene.as_deref())?;
         t.shell.ed.projects.shelf = self.shelf.clone();
+        t.shell.wins[0].bar.own = self.o.bar;
         self.table = Some(t);
         self.frames(40)
     }

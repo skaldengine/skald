@@ -1,0 +1,8 @@
+[
+  {"wait": 20},
+  {"check": {"element": "Minimize", "kind": "button"}},
+  {"check": {"element": "Close window", "kind": "button"}},
+  {"project": "."},
+  {"check": {"element": "Maximize", "kind": "button"}},
+  {"check": {"element": "crate", "kind": "row", "inside": "Hierarchy"}}
+]

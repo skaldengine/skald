@@ -1,4 +1,4 @@
-use super::{Shell, focus};
+use super::{Shell, bar::Press, focus};
 use crate::wake;
 use std::time::{Duration, Instant};
 
@@ -40,6 +40,16 @@ impl Shell {
     }
     pub fn closing(&self) -> Option<usize> {
         self.wins.iter().position(|w| w.closing && !w.owes)
+    }
+    pub(super) fn pressed(&mut self, win: usize) {
+        if self.wins[win].bar.press.take_if(|p| *p == Press::Close).is_none() {
+            return;
+        }
+        if win == 0 {
+            return self.quit();
+        }
+        self.may_close(win);
+        self.wins[win].closing = true;
     }
     pub(super) fn handed_over(&mut self, win: usize) {
         self.wins[win].owes = false;

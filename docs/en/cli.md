@@ -353,6 +353,7 @@ Opens the [editor](editor.md) on the game chosen with `--game`: the running game
 | `--paper` | off | With `--script`: without a graphics card, but every model, material and pass is made as if there were one. Slower than `--no-gpu`, and it finds more |
 | `--accept` | off | With `--script`: write the files that `tree` and `file` compare with instead of comparing |
 | `--size WxH`, `--scale N` | 1920x1080, 1 | Without a window: size of the picture and scale of the interface |
+| `--bar` | off | Without a window: with the three buttons that the top bar [has on Windows](editor.md#windows) |
 
 ```sh
 skald edit --scene arena

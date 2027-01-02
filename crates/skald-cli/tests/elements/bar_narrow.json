@@ -1,0 +1,12 @@
+[
+  {"settle": 60},
+  {"check": {"element": "Close window", "kind": "button"}},
+  {"check": {"element": "Search everything", "kind": "button"}},
+  {"miss": "Component"},
+  {"click": {"element": "Menu", "kind": "button"}},
+  {"wait": 10},
+  {"see": "Component"},
+  {"hover": "File"},
+  {"wait": 10},
+  {"see": "Quit"}
+]

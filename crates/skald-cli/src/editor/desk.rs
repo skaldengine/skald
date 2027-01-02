@@ -114,6 +114,7 @@ impl Desk {
             last: Instant::now(),
             gpu,
         };
+        d.shell.wins[0].bar.own = o.bar;
         d.load();
         Ok(d)
     }

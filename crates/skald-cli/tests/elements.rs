@@ -221,6 +221,12 @@ fn a_project_is_made_renamed_and_closed() {
     Project::cellar("project").run("../editor/project.json", &["--projects"]);
 }
 #[test]
+fn the_bar_of_the_editor_closes_the_window_and_asks_what_to_do_with_changes() {
+    Project::cellar("bar").run("bar.json", &["--bar", "--size", "1366x768"]);
+    Project::cellar("bar_narrow").run("bar_narrow.json", &["--bar", "--size", "800x600"]);
+    Project::cellar("bar_front").run("bar_front.json", &["--bar", "--projects", "--size", "1240x800"]);
+}
+#[test]
 fn frames_at_rest_are_counted() {
     let said = Project::cellar("rest").run("rest.json", &[]);
     let v: serde_json::Value = serde_json::from_str(&said).unwrap();

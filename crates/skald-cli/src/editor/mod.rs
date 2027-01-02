@@ -7,6 +7,7 @@ mod checks;
 mod cost;
 mod desk;
 mod draw;
+mod frame;
 mod front;
 mod glance;
 mod halt;
@@ -91,6 +92,8 @@ pub struct Opts {
     pub size: [u32; 2],
     #[arg(long, default_value_t = 1.0, help = "Scale of the interface without a window")]
     pub scale: f32,
+    #[arg(long, help = "Without a window: with the bar and the three buttons that the editor draws itself on Windows")]
+    pub bar: bool,
 }
 
 pub fn open(home: &Path, found: Result<Project>, named: bool, validate: bool, o: Opts) -> Result<()> {

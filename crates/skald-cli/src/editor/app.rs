@@ -1,3 +1,4 @@
+mod begin;
 mod end;
 
 use super::{
@@ -7,12 +8,11 @@ use super::{
     input::Pad,
     pace::{GLANCE, Pace, Watch},
     wake::Wake,
-    windows::{Pane, screen, title},
+    windows::{Pane, title},
 };
 use crate::boot;
 use anyhow::Result;
 use raw_window_handle::HasDisplayHandle;
-use skald_core::files::Workspace;
 use skald_core::input::Input;
 use skald_editor::projects::Shelf;
 use std::{
@@ -77,55 +77,6 @@ impl App {
         self.front = Some(f);
         Ok(())
     }
-    fn begin(&mut self, el: &ActiveEventLoop) -> Result<()> {
-        let Some(f) = &mut self.front else { return Ok(()) };
-        if self.panes.is_empty() {
-            let k = screen(el, None).map_or(1.0, |m| m.scale_factor());
-            let mut place = f.page.place.clone();
-            place.size = place.size.map(|s| (s as f64 * k) as u32);
-            self.panes.push(Pane::open(el, &self.bell, &f.gpu, &f.page.ctx, &place, "Skald")?);
-        }
-        let (p, now) = (&mut self.panes[0], Instant::now());
-        if self.watch.news(false) {
-            p.due = p.due.min(now);
-        }
-        if p.due <= now {
-            match p.fit()? {
-                None => p.due = now + HIDDEN,
-                Some(size) => {
-                    let raw = p.input();
-                    let r = f.frame(raw, size, &mut p.canvas, Some(&p.swap))?;
-                    p.stale |= r.stale;
-                    p.due = Instant::now() + r.again.min(Duration::from_secs(3600));
-                    p.state.handle_platform_output(&p.win, r.platform);
-                }
-            }
-        }
-        el.set_control_flow(ControlFlow::WaitUntil(p.due));
-        let dir = f.page.chosen();
-        if self.leaving && (dir.is_some() || !f.page.creating()) {
-            dir.iter().for_each(|d| Shelf::default().remember(d));
-            el.exit();
-            return Ok(());
-        }
-        let Some(dir) = dir else { return Ok(()) };
-        let (root, game) = Workspace::of(&self.home, &dir);
-        match Desk::new(f.gpu.clone(), &root, &game, &self.o, false) {
-            Ok(d) => {
-                Shelf::default().remember(&dir);
-                f.gpu.wait_idle();
-                self.panes.clear();
-                (self.front, self.desk, self.project) = (None, Some(d), Some((root, game)));
-                el.set_control_flow(ControlFlow::Poll);
-            }
-            Err(e) => {
-                log::error!("{e:#}");
-                f.page.problem = Some(format!("{game} could not be opened: {e:#}"));
-                p.due = Instant::now();
-            }
-        }
-        Ok(())
-    }
     fn windows(&mut self, el: &ActiveEventLoop) -> Result<()> {
         let Some(d) = &mut self.desk else { return Ok(()) };
         while self.panes.len() < d.shell.wins.len() {
@@ -164,6 +115,7 @@ impl App {
             let soon = self.last + GLANCE;
             self.panes.iter_mut().for_each(|p| p.due = p.due.min(soon));
         }
+        self.panes.iter_mut().filter(|p| p.stirred()).for_each(|p| p.due = now);
         let (keys_before, mut main, mut others) = (d.views.keys(), false, false);
         for i in d.shell.order() {
             let p = &mut self.panes[i];
@@ -182,6 +134,7 @@ impl App {
                 self.last = now;
             }
             (main, others) = (main || i == 0, others || i > 0);
+            d.shell.wins.get_mut(i).into_iter().for_each(|w| p.before(&mut w.bar));
             let raw = p.input();
             let r = d.frame(i, raw, size, &mut p.canvas, Some(&p.swap), keys)?;
             p.stale |= r.stale;
@@ -189,6 +142,7 @@ impl App {
             p.state.handle_platform_output(&p.win, r.platform);
             if let Some(w) = d.shell.wins.get_mut(i) {
                 p.place(&mut w.place);
+                p.after(&mut w.bar);
             }
         }
         let changed = d.views.keys() != keys_before;
@@ -242,11 +196,7 @@ impl ApplicationHandler<Wake> for App {
         let Some(i) = self.panes.iter().position(|p| p.win.id() == id) else { return };
         let Some(d) = &mut self.desk else {
             if matches!(e, WindowEvent::CloseRequested) {
-                self.leaving = self.front.as_ref().is_some_and(|f| f.page.creating());
-                if !self.leaving {
-                    el.exit();
-                }
-                return;
+                return drop(self.turn_away(el));
             }
             let p = &mut self.panes[i];
             if p.state.on_window_event(&p.win, &e).repaint {

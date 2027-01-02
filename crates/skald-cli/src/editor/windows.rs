@@ -1,4 +1,4 @@
-use super::wake::Wake;
+use super::{frame::Frame, wake::Wake};
 use anyhow::Result;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use skald_editor::{
@@ -25,6 +25,7 @@ pub struct Pane {
     pub swap: Swapchain,
     pub state: State,
     pub win: Window,
+    pub frame: Option<Frame>,
     pub stale: bool,
     pub grabbed: bool,
     pub due: Instant,
@@ -45,12 +46,15 @@ impl Pane {
             .with_inner_size(PhysicalSize::new(p.size[0].min(most[0]).max(480), p.size[1].min(most[1]).max(320)))
             .with_min_inner_size(PhysicalSize::new(480, 320))
             .with_theme(Some(Theme::Dark))
-            .with_maximized(p.maximized)
             .with_visible(false);
         if let Some([x, y]) = p.pos.filter(|p| el.available_monitors().any(|m| shows(&m, *p))) {
             w = w.with_position(PhysicalPosition::new(x, y));
         }
         let win = el.create_window(crate::window::dress(w))?;
+        let frame = Frame::over(&win);
+        if p.maximized {
+            win.set_maximized(true);
+        }
         let scale = Some(win.scale_factor() as f32);
         let mut state = State::new(ctx.clone(), ViewportId::ROOT, &win, scale, Some(Theme::Dark), Some(TEXTURE));
         state.init_accesskit(el, &win, bell.clone());
@@ -60,7 +64,7 @@ impl Pane {
         let swap = Swapchain::new(gpu, display, handle, (z.width, z.height), skald_gpu::Sync::On, false)?;
         let canvas = Canvas::new(gpu);
         skald_editor::wake::watch(ctx);
-        Ok(Self { canvas, swap, state, win, stale: false, grabbed: false, due: Instant::now() })
+        Ok(Self { canvas, swap, state, win, frame, stale: false, grabbed: false, due: Instant::now() })
     }
     pub fn fit(&mut self) -> Result<Option<[u32; 2]>> {
         if self.is_hidden() {

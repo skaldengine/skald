@@ -97,6 +97,7 @@ impl Stage {
         let Some((root, game)) = project else {
             let mut f = Front::new(self.gpu.clone(), &self.home, self.shelf.clone())?;
             f.page.watch();
+            f.page.bar.own = self.o.bar;
             self.front = Some(f);
             return self.frames(10);
         };

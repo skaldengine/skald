@@ -15,7 +15,11 @@ pub use recent::Shelf;
 use crate::{
     elements::Elements,
     pictures::Pictures,
-    shell::{Place, Shown, texts::Texts},
+    shell::{
+        Place, Shown,
+        bar::{self, Bar},
+        texts::Texts,
+    },
     start::main_button,
     theme::{self, icons, logo, strong},
 };
@@ -43,6 +47,7 @@ enum Page {
 pub struct Projects {
     pub ctx: Context,
     pub place: Place,
+    pub bar: Bar,
     shelf: Shelf,
     page: Page,
     form: Form,
@@ -67,6 +72,7 @@ impl Projects {
         Self {
             ctx,
             place: Place { size: [1240, 800], ..Default::default() },
+            bar: Bar::default(),
             form: Form::new(&shelf),
             page,
             shelf,
@@ -135,14 +141,15 @@ impl Projects {
         self.read = Instant::now();
     }
     fn ui(&mut self, ui: &mut Ui) {
-        let side = Frame::new().fill(theme::GAP).inner_margin(Margin { left: 22, right: 18, top: 24, bottom: 16 });
+        let top = if self.bar.own { 42 } else { 24 };
+        let side = Frame::new().fill(theme::GAP).inner_margin(Margin { left: 22, right: 18, top, bottom: 16 });
         Panel::left("projects side")
             .exact_size(248.0)
             .resizable(false)
             .show_separator_line(false)
             .frame(side)
             .show(ui, |ui| self.side(ui));
-        let f = Frame::new().fill(theme::PANEL).inner_margin(Margin { left: 26, right: 22, top: 24, bottom: 16 });
+        let f = Frame::new().fill(theme::PANEL).inner_margin(Margin { left: 26, right: 22, top, bottom: 16 });
         CentralPanel::no_frame().frame(f).show(ui, |ui| {
             let title = if self.page == Page::New { "New project" } else { "Projects" };
             ui.label(strong(title).size(22.0).color(theme::BRIGHT));
@@ -167,6 +174,7 @@ impl Projects {
                 Page::Recent => self.recent(ui),
             }
         });
+        self.bar.whole(ui.ctx(), bar::LOW);
         self.form.over(ui.ctx());
         if let Some(d) = folder::ui(ui.ctx(), &mut self.pick) {
             self.choose(d);

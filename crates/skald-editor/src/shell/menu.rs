@@ -4,6 +4,7 @@ use crate::{
     buttons::{Target, targets},
     editor::Cx,
     inspector::{names, objects::order},
+    named::Named,
     panel::{Home, PANELS, PanelInfo},
     theme::{self, icons},
 };
@@ -13,25 +14,34 @@ const MENUS: &[&str] = &["File", "Edit", "Object", "Component", "View", "Tools",
 
 pub fn bar(ui: &mut Ui, cx: &mut Cx) {
     for name in MENUS {
-        ui.menu_button(*name, |ui| {
-            let high = (ui.ctx().content_rect().height() - 64.0).max(120.0);
-            ui.set_width(300.0);
-            ui.set_max_height(high);
-            let own = targets().map(|t| (t.menu().into_owned(), t));
-            let mut list: Vec<(String, Target)> = own.filter(|(m, _)| m.split('/').next() == Some(*name)).collect();
-            if *name == "Object" {
-                list.sort_by_key(|(_, t)| t.rank());
-            }
-            ScrollArea::vertical().max_height(high).show(ui, |ui| {
-                items(ui, cx, name, &list);
-                match *name {
-                    "Component" => components(ui, cx),
-                    "Window" => windows(ui, cx),
-                    _ => {}
-                }
-            });
-        });
+        ui.menu_button(*name, |ui| menu(ui, cx, name));
     }
+}
+pub fn one(ui: &mut Ui, cx: &mut Cx) {
+    let b = ui.menu_button(RichText::new(icons::LIST).size(15.0), |ui| {
+        for name in MENUS {
+            ui.menu_button(*name, |ui| menu(ui, cx, name));
+        }
+    });
+    b.response.named(egui::Role::Button, "Menu");
+}
+fn menu(ui: &mut Ui, cx: &mut Cx, name: &str) {
+    let high = (ui.ctx().content_rect().height() - 64.0).max(120.0);
+    ui.set_width(300.0);
+    ui.set_max_height(high);
+    let own = targets().map(|t| (t.menu().into_owned(), t));
+    let mut list: Vec<(String, Target)> = own.filter(|(m, _)| m.split('/').next() == Some(name)).collect();
+    if name == "Object" {
+        list.sort_by_key(|(_, t)| t.rank());
+    }
+    ScrollArea::vertical().max_height(high).show(ui, |ui| {
+        items(ui, cx, name, &list);
+        match name {
+            "Component" => components(ui, cx),
+            "Window" => windows(ui, cx),
+            _ => {}
+        }
+    });
 }
 fn items(ui: &mut Ui, cx: &mut Cx, at: &str, list: &[(String, Target)]) {
     let mut done: Vec<&str> = vec![];

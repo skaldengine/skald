@@ -744,7 +744,7 @@ F5 plays the scene, Alt+F5 starts at the camera. Pressed while the game is still
 
 ### Scene and Game
 
-There are two views of the same world. *Scene* is yours: fly around, select and move things, also while the game runs. *Game* shows what the player sees, through the camera of the scene. F5 brings *Game* to the front and stopping goes back to *Scene*. Whoever wants both at once drags the tab of *Game* beside *Scene*, or into a [window of its own](#windows): then F5 leaves everything where it is. An orange frame lies around both pictures while the game runs, it is paler while the game is paused, and the title of the window says *Playing*.
+There are two views of the same world. *Scene* is yours: fly around, select and move things, also while the game runs. *Game* shows what the player sees, through the camera of the scene. F5 brings *Game* to the front and stopping goes back to *Scene*. Whoever wants both at once drags the tab of *Game* beside *Scene*, or into a [window of its own](#windows): then F5 leaves everything where it is. An orange frame lies around both pictures while the game runs, it is paler while the game is paused, and the line at the bottom says *Playing*.
 
 The menu at the top right of *Game* sets the size of its picture: free, as large as the panel, or that of a certain screen, from a small laptop to a phone, or your own numbers. The game then calculates exactly this many points, and the panel shows them in the right shape. That is how you see whether a menu fits a phone, and how fast the game is at 1920 × 1080.
 
@@ -852,6 +852,8 @@ Nothing is uploaded. What you do with the folder is up to you, see [Shipping a g
 
 ## Windows
 
+On Windows the editor has no bar of the system above it. Its own top bar does that work: the three buttons at the right make the window small, large or close it, and every free place in the bar moves the window. A double click there makes it large and back, a right click opens the menu of the window. Resting on the middle button offers the places of Windows 11, and dragging to the edge of the screen and the Windows key with the arrows work as in every other window. Beside the menus stand the scene and the project. In a window too narrow for all menus they wait behind one button. On Linux the window keeps the bar of the desktop.
+
 Drag a tab to dock its panel somewhere else. Right click a tab to open it in a window of its own, for example on a second monitor. Close that window and its panels return. Shift+Space fills the window with the panel under the mouse, and again brings the others back.
 
 | Go to | With |
@@ -882,7 +884,7 @@ The same key can do different things in different windows: Ctrl+Shift+F aligns w
 
 ## Without hands
 
-`skald edit --script steps.json` runs the editor without a window (with `--projects` it begins in the window with the projects; its list and the default folder are then empty ones of their own, deleted at the end), performs the steps and exits with an error if one fails. `--shot out.png` saves a picture of the whole editor at the end. `--size 1920x1080` and `--scale 1.5` set the size and the scale of the interface.
+`skald edit --script steps.json` runs the editor without a window (with `--projects` it begins in the window with the projects; its list and the default folder are then empty ones of their own, deleted at the end), performs the steps and exits with an error if one fails. `--shot out.png` saves a picture of the whole editor at the end. `--size 1920x1080` and `--scale 1.5` set the size and the scale of the interface. `--bar` adds the three buttons of the window, as the editor looks on Windows.
 
 ```json
 [
