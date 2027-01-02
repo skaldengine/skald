@@ -9,7 +9,7 @@ use egui::{Align2, Color32, ComboBox, Painter, Ui, vec2};
 use glam::Vec3;
 use skald_core::world::{Figure, Puppet};
 
-pub const INK: Color32 = theme::AGENT;
+pub const INK: Color32 = theme::picture::AGENT;
 
 #[derive(Clone, Default, Debug)]
 pub struct Other {
@@ -68,7 +68,7 @@ pub fn show(g: &Painter, cx: &mut Cx, l: &Lens, p: &Puppet, all: &[Clip], c: &Cl
     let mut y = 6.0;
     for (n, far, place) in apart(p, &a, &b) {
         let text = format!("{n}  {:.0} cm", far * 100.0);
-        let strong = if far > 0.1 * p.unit() { theme::WARN } else { theme::WEAK };
+        let strong = if far > 0.1 * p.unit() { theme::warn() } else { theme::weak() };
         doll::label(g, l.rect.right_top() + vec2(-6.0, y), Align2::RIGHT_TOP, &text, strong);
         if far > 0.02 {
             doll::stroke(g, l, place.0, place.1, (1.0, INK.gamma_multiply(0.7)));

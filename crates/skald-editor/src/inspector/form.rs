@@ -158,15 +158,15 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         let (r, resp) = ui.allocate_exact_size(vec2(slots.name, ROW), Sense::CLICK);
-        let ink = if own { theme::BRIGHT } else { theme::WEAK };
-        let name = widgets::cut(ui, &f.title, 12.0, ink, slots.name - 14.0);
+        let ink = if own { theme::text() } else { theme::weak() };
+        let name = widgets::cut(ui, &f.title, 12.5, ink, slots.name - 14.0);
         ui.painter().galley(r.left_center() + vec2(10.0, -name.size().y / 2.0), name, ink);
         let resp = resp.on_hover_ui(|ui| tip(ui, f));
         resp.says(&f.title);
         let resp = match &by {
             Some(Told { by, was, .. }) => {
                 let bar = Rect::from_min_size(r.min + vec2(1.0, 3.0), vec2(3.0, ROW - 6.0));
-                ui.painter().rect_filled(bar, 1.0, theme::AGENT);
+                ui.painter().rect_filled(bar, 1.0, theme::agent());
                 resp.by(by).was(was);
                 resp.on_hover_text(format!("{} changed this, it was {was}", by.title()))
             }
@@ -184,7 +184,7 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
             let r = Slots::at(slots.back, r.min);
             let b = ui.interact(r, ui.scope_id().with((&f.path, "reset")), Sense::CLICK);
             b.named(egui::Role::Button, &format!("Reset {}", f.title));
-            let c = if b.hovered() { theme::ACCENT } else { theme::FAINT };
+            let c = if b.hovered() { theme::accent() } else { theme::faint() };
             let font = egui::FontId::proportional(12.5);
             ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, icons::ARROW_U_UP_LEFT, font, c);
             if b.on_hover_text(format!("Back to the default: {}", short(&f.default))).clicked() {
@@ -203,7 +203,7 @@ fn tip(ui: &mut Ui, f: &Field) {
         ui.label(f.help);
     }
     let default = if f.default.is_null() { "not set".into() } else { short(&f.default) };
-    ui.label(RichText::new(format!("{} = {default}", f.path)).monospace().size(11.0).color(theme::FAINT));
+    ui.label(RichText::new(format!("{} = {default}", f.path)).monospace().size(11.0).color(theme::faint()));
 }
 pub fn short(v: &Value) -> String {
     let n = |v: &Value| v.as_f64().map_or_else(|| v.to_string(), |x| format!("{}", x as f32));

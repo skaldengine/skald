@@ -61,7 +61,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, id: ThingId) {
     let mut more = false;
     ui.horizontal(|ui| {
         ui.label(theme::strong("Layers on top"));
-        ui.label(RichText::new(format!("{} of {MOST_LAYERS}", all.len())).size(11.0).color(theme::FAINT));
+        ui.label(RichText::new(format!("{} of {MOST_LAYERS}", all.len())).size(11.0).color(theme::faint()));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let room = all.len() < MOST_LAYERS;
             more = ui.add_enabled_ui(room, |ui| widgets::mini(ui, icons::PLUS, "Another layer on top")).inner.clicked();
@@ -70,7 +70,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, id: ThingId) {
     if all.is_empty() {
         let t =
             "Moss from the foot up, plaster in patches, dirt in the joints: each layer has a texture and conditions";
-        ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
+        ui.label(RichText::new(t).size(11.5).color(theme::faint()));
     }
     let mut what = None;
     for (i, l) in all.iter().enumerate().rev() {
@@ -126,7 +126,7 @@ fn layer(ui: &mut Ui, cx: &mut Cx, id: ThingId, i: usize, n: usize, l: &Value) -
     ui.horizontal(|ui| {
         ui.add_space(10.0);
         let t = if terms.is_empty() { "Lies everywhere" } else { "Lies where all of this is true" };
-        ui.label(RichText::new(t).size(12.0).color(theme::WEAK));
+        ui.label(RichText::new(t).size(12.0).color(theme::weak()));
         if terms.len() < MOST_TERMS {
             add(ui, cx, id, &at, terms.len());
         }
@@ -178,7 +178,7 @@ fn one(ui: &mut Ui, cx: &mut Cx, id: ThingId, at: &str, t: &Value) {
             }
         };
         number(ui, "from", unit, "Here the layer is absent");
-        ui.label(RichText::new(icons::ARROW_RIGHT).size(11.0).color(theme::FAINT));
+        ui.label(RichText::new(icons::ARROW_RIGHT).size(11.0).color(theme::faint()));
         number(ui, "to", unit, "Here it is complete. May be smaller than the first number");
         if by == "noise" {
             number(ui, "size", " m", "Size of the patches");

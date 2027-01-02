@@ -35,17 +35,18 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
     let area =
         egui::Area::new(Id::unique("question")).order(Order::Tooltip).anchor(Align2::CENTER_CENTER, vec2(0.0, -60.0));
     area.show(ctx, |ui| {
-        let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
+        let f = Frame::new().fill(theme::popup()).corner_radius(12).stroke(Stroke::new(1.0, theme::rim()));
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(18)).show(ui, |ui| {
             ui.set_width(430.0);
-            ui.label(strong(&q.title).size(15.0).color(theme::BRIGHT));
+            ui.label(strong(&q.title).size(15.0).color(theme::bright()));
             ui.add_space(4.0);
-            ui.label(RichText::new(&q.text).color(theme::TEXT));
+            ui.label(RichText::new(&q.text).color(theme::text()));
             ui.add_space(12.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 for (n, (t, f)) in q.answers.iter().enumerate() {
-                    let b = Button::new(RichText::new(*t).color(if n == 0 { theme::ON_ACCENT } else { theme::TEXT }));
-                    let b = if n == 0 { b.fill(theme::ACCENT) } else { b };
+                    let b =
+                        Button::new(RichText::new(*t).color(if n == 0 { theme::on_accent() } else { theme::text() }));
+                    let b = if n == 0 { b.fill(theme::accent()) } else { b };
                     if ui.add(b.min_size(vec2(92.0, 28.0))).clicked() {
                         hit = Some(*f);
                     }

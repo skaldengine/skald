@@ -1,7 +1,7 @@
 use super::Line;
 use crate::{
     docs::Docs,
-    theme::{ACCENT, GOOD, LINK, WARN},
+    theme::picture::{ACCENT, GOOD, LINK, WARN},
     viewport::dots::turned,
 };
 use egui::Color32;

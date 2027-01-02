@@ -30,7 +30,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, art: Option<&Art>) {
             match laid(cx) {
                 Ok(l) => trial::ui(ui, cx, s, t, &l),
                 Err(e) => {
-                    ui.label(RichText::new(e).size(11.5).color(theme::WARN));
+                    ui.label(RichText::new(e).size(11.5).color(theme::warn()));
                 }
             }
             ui.add_space(6.0);

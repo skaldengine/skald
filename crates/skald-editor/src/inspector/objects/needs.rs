@@ -67,7 +67,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line, now: &Value, sam
         let w = ui.available_width() - if lost.is_some() { 47.0 } else { 25.0 };
         ui.allocate_ui(vec2(w, ROW), |ui| out = list::ui(ui, now, same));
         if let Some(name) = lost {
-            let mark = Button::new(RichText::new(icons::WARNING).size(12.5).color(theme::BAD)).frame(false);
+            let mark = Button::new(RichText::new(icons::WARNING).size(12.5).color(theme::bad())).frame(false);
             let mark = ui.add(mark);
             mark.named(Role::Button, &format!("Make '{name}' a signal"));
             let tip = format!("Nothing is called '{name}'. A click makes it a signal of this scene");
@@ -159,8 +159,8 @@ fn new_one(ui: &mut Ui) -> Option<String> {
 }
 fn title(ui: &mut Ui, text: &str) {
     ui.add_space(4.0);
-    ui.label(theme::strong(text).size(11.5).color(theme::WEAK));
+    ui.label(theme::strong(text).size(11.5).color(theme::weak()));
 }
 fn note(ui: &mut Ui, text: &str) {
-    ui.label(RichText::new(text).size(11.5).color(theme::FAINT));
+    ui.label(RichText::new(text).size(11.5).color(theme::faint()));
 }

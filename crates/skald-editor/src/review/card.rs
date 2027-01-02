@@ -18,19 +18,19 @@ const WHOLE: [&str; 2] = ["rows", "text"];
 pub fn show(ui: &mut Ui, cx: &mut Cx, task: u64, f: &Foreign) {
     let pick: Pick = (task, f.thing);
     let (word, color, icon) = match (f.added(), f.removed()) {
-        (true, _) => ("new", theme::GOOD, icons::PLUS_CIRCLE),
-        (_, true) => ("deleted", theme::BAD, icons::MINUS_CIRCLE),
-        _ => ("changed", theme::AGENT, icons::PENCIL_SIMPLE),
+        (true, _) => ("new", theme::good(), icons::PLUS_CIRCLE),
+        (_, true) => ("deleted", theme::bad(), icons::MINUS_CIRCLE),
+        _ => ("changed", theme::agent(), icons::PENCIL_SIMPLE),
     };
     let name =
         if f.removed() { f.name().unwrap_or_else(|| format!("[{}]", f.key)) } else { cx.ed.docs.name(f.thing.into()) };
     let here = cx.ed.select.primary().is_some_and(|i| i.thing == f.thing);
-    let line = Stroke::new(1.0, if here { theme::AGENT } else { theme::LINE });
-    let look = Frame::new().fill(theme::RAISED).stroke(line).corner_radius(6).inner_margin(Margin::same(8));
+    let line = Stroke::new(1.0, if here { theme::agent() } else { theme::line() });
+    let look = Frame::new().fill(theme::raised()).stroke(line).corner_radius(9).inner_margin(Margin::same(8));
     look.outer_margin(Margin::symmetric(0, 2)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
-            let title = Label::new(theme::strong(&name).color(theme::BRIGHT)).truncate().sense(Sense::click());
+            let title = Label::new(theme::strong(&name).color(theme::bright())).truncate().sense(Sense::click());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if small(ui, icons::X, &format!("Reject {name}"), "Reject. Only this goes back, your work stays") {
                     reject(cx, vec![pick], None);
@@ -64,15 +64,15 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, task: u64, f: &Foreign) {
                         reject(cx, vec![pick], Some(key));
                     }
                 }
-                ui.label(text(key.clone(), theme::WEAK));
+                ui.label(text(key.clone(), theme::weak()));
                 if !f.added() {
-                    ui.label(text(short(was), theme::FAINT));
+                    ui.label(text(short(was), theme::faint()));
                 }
                 if !whole {
-                    ui.label(text(icons::ARROW_RIGHT.into(), theme::FAINT));
+                    ui.label(text(icons::ARROW_RIGHT.into(), theme::faint()));
                 }
                 if !f.removed() {
-                    ui.label(text(short(is), theme::CODE));
+                    ui.label(text(short(is), theme::code()));
                 }
             });
         }
@@ -96,7 +96,7 @@ pub fn under(ui: &mut Ui, cx: &mut Cx, told: &super::Told, path: &str) {
             }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 let text = RichText::new(format!("{}: was {}", told.by.title(), told.was)).size(11.0);
-                ui.add(Label::new(text.color(theme::AGENT)).truncate());
+                ui.add(Label::new(text.color(theme::agent())).truncate());
             });
         });
     });

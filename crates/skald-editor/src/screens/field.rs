@@ -18,7 +18,7 @@ fn all(c: Change) -> Value {
 fn from_script(ui: &mut Ui, name: &str) -> Option<Option<Value>> {
     let id = ui.scope_id().with("from the script");
     let mut on = ui.data(|d| d.get_temp(id)).unwrap_or(false);
-    let sign = theme::icon(icons::BRACKETS_CURLY).color(if on { theme::ACCENT } else { theme::FAINT });
+    let sign = theme::icon(icons::BRACKETS_CURLY).color(if on { theme::accent() } else { theme::faint() });
     let tip = format!("Take {name} from the script  (write a name in braces, such as {{poor}})");
     if widgets::tool(ui, true, on, sign, &tip, 22.0).clicked() {
         on = !on;
@@ -107,9 +107,9 @@ fn color(ui: &mut Ui, cx: &Cx, r: &Row) -> Option<Value> {
     if let Some(live) = &cx.live {
         let known = &live.a.kit.desc.color;
         let seen = now.and_then(|v| shade(known, v)).unwrap_or(egui::Color32::TRANSPARENT);
-        let menu = ui.menu_button(RichText::new(icons::PALETTE).color(theme::BRIGHT).background_color(seen), |ui| {
+        let menu = ui.menu_button(RichText::new(icons::PALETTE).color(theme::bright()).background_color(seen), |ui| {
             for (name, c) in known {
-                let sign = RichText::new(icons::SQUARE).color(theme::BRIGHT).background_color(ink(*c));
+                let sign = RichText::new(icons::SQUARE).color(theme::bright()).background_color(ink(*c));
                 ui.horizontal(|ui| {
                     ui.label(sign);
                     if ui.button(name.as_str()).clicked() {

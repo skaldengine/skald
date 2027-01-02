@@ -239,7 +239,7 @@ impl Side {
                 ui.menu_button(format!("{}  Use it", icons::PAINT_BUCKET), |ui| assign::menu(ui, cx, &it));
             }
             if cx.ed.shaders.proof.busy() {
-                ui.add(egui::Spinner::new().size(14.0).color(theme::WEAK));
+                ui.add(egui::Spinner::new().size(14.0).color(theme::weak()));
             }
         });
         ui.add_space(3.0);
@@ -249,7 +249,7 @@ impl Side {
         if all.is_empty() {
             let t = "It has no values yet. Every line in `struct Values { … }` becomes one, `// 0 to 1` behind it \
                      gives it limits";
-            ui.label(RichText::new(t).size(12.0).color(theme::FAINT));
+            ui.label(RichText::new(t).size(12.0).color(theme::faint()));
             return;
         }
         let items: Vec<Item> = user.iter().map(|u| u.id.into()).collect();

@@ -75,10 +75,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Screen) {
 }
 fn title(ui: &mut Ui, sign: &str, name: &str, help: &str) {
     ui.horizontal(|ui| {
-        ui.label(theme::icon(sign).color(theme::ACCENT));
-        ui.label(theme::strong(name).size(13.5).color(theme::BRIGHT));
+        ui.label(theme::icon(sign).color(theme::accent()));
+        ui.label(theme::strong(name).size(13.5).color(theme::bright()));
     });
-    ui.label(RichText::new(help).size(11.5).color(theme::WEAK));
+    ui.label(RichText::new(help).size(11.5).color(theme::weak()));
     ui.add_space(4.0);
 }
 fn of_screen(ui: &mut Ui, cx: &mut Cx, s: &Screen) {
@@ -123,7 +123,7 @@ fn of_block(ui: &mut Ui, cx: &mut Cx, b: &Block) {
             let set = mine.iter().filter(|r| r.own.is_some()).count();
             let open = widgets::section(ui, name, sign, nr < OPEN, |ui| {
                 if set > 0 {
-                    ui.label(RichText::new(set.to_string()).size(11.0).color(theme::FAINT));
+                    ui.label(RichText::new(set.to_string()).size(11.0).color(theme::faint()));
                 }
             });
             if open {
@@ -140,7 +140,7 @@ fn line(ui: &mut Ui, name: &str, help: &str, own: bool, f: impl FnOnce(&mut Ui) 
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             let wide = ui.available_width();
-            let ink = if own { theme::BRIGHT } else { theme::WEAK };
+            let ink = if own { theme::bright() } else { theme::weak() };
             let shown = widgets::cut(ui, name, 12.0, ink, wide * 0.36);
             let (r, a) = ui.allocate_exact_size(vec2(wide * 0.36, theme::ROW), Sense::hover());
             let at = egui::pos2(r.left(), r.center().y - shown.size().y / 2.0);

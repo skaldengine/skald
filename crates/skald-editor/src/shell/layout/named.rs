@@ -2,7 +2,10 @@ use super::{
     Place,
     plan::{self, DEFAULT},
 };
-use crate::{panel, shell::dock::Pane};
+use crate::{
+    panel,
+    shell::dock::{self, Pane},
+};
 use anyhow::{Context, Result, bail};
 use egui_tiles::Tree;
 use serde::{Deserialize, Serialize};
@@ -112,9 +115,10 @@ impl Shelf {
 pub fn tidy(mut s: Stored) -> Option<Stored> {
     for id in super::ids(&s.tree) {
         if panel::find(&id).is_none() {
-            crate::shell::dock::take(&mut s.tree, &id);
+            dock::take(&mut s.tree, &id);
         }
     }
+    dock::place::flatten(&mut s.tree, None);
     (!super::ids(&s.tree).is_empty()).then_some(s)
 }
 pub fn title(id: &str) -> String {

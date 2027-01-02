@@ -1,4 +1,4 @@
-use super::{fields, row, sheet::Sheet};
+use super::{fields, forms, row, sheet::Sheet, titles};
 use crate::{
     editor::Cx,
     inspector::{form::Change, hints::Hint, schema::Field, value},
@@ -32,17 +32,19 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, filter: &str) {
     if !open && filter.is_empty() {
         return;
     }
-    ui.spacing_mut().item_spacing.y = 1.0;
+    ui.spacing_mut().item_spacing.y = 2.0;
     let read = || sheet.items.iter().map(|i| cx.ed.docs.p.world_place(*i)).collect::<Option<Vec<WorldPlace>>>();
     let of = if world { read() } else { None };
     if let Some(places) = &of {
         if places.iter().any(|p| p.carried) {
-            ui.label(RichText::new("It hangs on a figure, its place follows from the movement").color(theme::WEAK));
+            ui.label(RichText::new("It hangs on a figure, its place follows from the movement").color(theme::weak()));
         } else {
             ROWS.iter().for_each(|one| in_world(ui, cx, sheet, places, one));
         }
     }
-    for line in sheet.place.iter().filter(|l| fields::hit(l, filter)) {
+    let flat = cx.ed.look.flat;
+    let suits = |l: &&forms::Line| titles::suits(&l.path, flat) || sheet.is_written(&l.path);
+    for line in sheet.place.iter().filter(|l| fields::hit(l, filter)).filter(suits) {
         if of.is_none() || !ROWS.iter().any(|r| r.0 == line.path) {
             fields::line(ui, cx, sheet, line);
         }

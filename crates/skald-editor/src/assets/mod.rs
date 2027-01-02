@@ -38,7 +38,7 @@ impl Assets {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         head(ui, "Models, surfaces and skies");
         ui.horizontal_wrapped(|ui| {
-            note(ui, theme::WEAK, "Free for every use, also in games that are sold.");
+            note(ui, theme::weak(), "Free for every use, also in games that are sold.");
             if ui.link(RichText::new("From Poly Haven").size(11.5)).clicked() {
                 ui.ctx().open_url(OpenUrl::new_tab("https://polyhaven.com"));
             }
@@ -79,7 +79,8 @@ impl Assets {
             }
         }
         let Some(last) = self.last.take() else { return };
-        let (icon, ink) = if last.good { (icons::CHECK_CIRCLE, theme::GOOD) } else { (icons::X_CIRCLE, theme::BAD) };
+        let (icon, ink) =
+            if last.good { (icons::CHECK_CIRCLE, theme::good()) } else { (icons::X_CIRCLE, theme::bad()) };
         ui.add_space(6.0);
         ui.add(Label::new(RichText::new(format!("{icon}  {}", last.text)).color(ink)).wrap());
         if last.good {
@@ -107,20 +108,20 @@ impl Assets {
         }
         if let Some(why) = &self.wrong {
             ui.add_space(6.0);
-            ui.add(Label::new(RichText::new(why).color(theme::BAD)).wrap());
+            ui.add(Label::new(RichText::new(why).color(theme::bad())).wrap());
         }
         let Some(told) = self.found.take() else {
             if self.wrong.is_none() && !self.is_searching() {
                 ui.add_space(6.0);
                 let text = "Search without a word to see what is loaded most. Skald asks polyhaven.com only when you \
                             search or take something, and says nothing about you or your game.";
-                note(ui, theme::WEAK, text);
+                note(ui, theme::weak(), text);
             }
             return;
         };
         ui.add_space(8.0);
         for w in &told.warnings {
-            note(ui, theme::WARN, w);
+            note(ui, theme::warn(), w);
         }
         self.tiles(ui, &told.found);
         let shown = told.found.len();
@@ -129,7 +130,7 @@ impl Assets {
                 self.seek((shown + PAGE).min(MOST));
             }
         } else if told.more > 0 {
-            note(ui, theme::WEAK, &format!("{} more. Another word finds them", told.more));
+            note(ui, theme::weak(), &format!("{} more. Another word finds them", told.more));
         }
         if self.found.is_none() {
             self.found = Some(told);

@@ -51,7 +51,7 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>, fla
     let round = move |v: f64| (v * fine).round() / fine;
     let font = egui::TextStyle::Body.resolve(ui.style());
     let gap = if k > 1 { 3.0 } else { ui.spacing().button_padding.x };
-    let fits = |t: &str| ui.painter().layout_no_wrap(t.into(), font.clone(), theme::TEXT).size().x <= w - 2.0 * gap;
+    let fits = |t: &str| ui.painter().layout_no_wrap(t.into(), font.clone(), theme::text()).size().x <= w - 2.0 * gap;
     let end = if which.clone().all(|i| fits(&(trim(round(get(&vals[0], i))) + unit))) { unit } else { "" };
     let digits: Vec<Option<usize>> =
         which.clone().map(|i| fit(round(get(&vals[0], i)), |t| fits(&format!("{t}{end}")))).collect();
@@ -78,7 +78,7 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>, fla
             let full = trim(round(one));
             let resp = if same && shown(one) != full { resp.on_hover_text(full + unit) } else { resp };
             if (2..=3).contains(&k) && h != Hint::Auto {
-                let c = theme::AXES[if k == 3 || flat { i } else { i * 2 }];
+                let c = theme::axes()[if k == 3 || flat { i } else { i * 2 }];
                 let bar = egui::Rect::from_min_size(r.min + vec2(1.0, 4.0), vec2(2.0, r.height() - 8.0));
                 ui.painter().rect_filled(bar, 1.0, c.gamma_multiply(0.85));
             }

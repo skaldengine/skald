@@ -234,7 +234,7 @@ impl Sheet {
         let about: Vec<&str> =
             text.lines().take_while(|l| l.starts_with('#')).map(|l| l.trim_matches(['#', ' '])).collect();
         if !about.is_empty() {
-            ui.label(RichText::new(about.join(" ")).size(11.5).color(theme::WEAK));
+            ui.label(RichText::new(about.join(" ")).size(11.5).color(theme::weak()));
         }
         used::ui(ui, cx, asset);
         let own = cx.ed.effects.own;

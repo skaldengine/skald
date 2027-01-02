@@ -74,7 +74,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
         }
         if cx.ed.play.on() {
             let t = "The green column is the running game. Changing it does not change the file";
-            ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+            ui.label(RichText::new(t).size(11.5).color(theme::weak()));
         }
     });
     ui.add_space(3.0);
@@ -94,7 +94,7 @@ fn row(ui: &mut Ui, cx: &mut Cx, f: &Fact, nr: usize) {
     let (all, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 3.0), Sense::click());
     back.named(egui::Role::Row, &f.name);
     if nr % 2 == 1 {
-        ui.painter().rect_filled(all, 0.0, theme::STRIPE);
+        ui.painter().rect_filled(all, 0.0, theme::stripe());
     }
     let play = cx.ed.play.on();
     let w = all.width();
@@ -102,7 +102,7 @@ fn row(ui: &mut Ui, cx: &mut Cx, f: &Fact, nr: usize) {
     let cell = |from: f32, wide: f32| Rect::from_min_size(all.min + vec2(from, 1.5), vec2(wide, ROW));
     let now = cx.ed.story.now.facts.get(&f.name).cloned();
     let changed = now.as_ref().is_some_and(|v| *v != f.value);
-    let ink = if changed { theme::GOOD } else { theme::BRIGHT };
+    let ink = if changed { theme::good() } else { theme::bright() };
     let t = widgets::cut(ui, &f.name, 12.5, ink, name - 16.0);
     ui.painter().galley(all.left_center() + vec2(12.0, -t.size().y / 2.0), t, ink);
     let value = 130.0;
@@ -116,13 +116,13 @@ fn row(ui: &mut Ui, cx: &mut Cx, f: &Fact, nr: usize) {
             let r = cell(at, value);
             match now {
                 Some(v) => {
-                    ui.painter().rect_filled(r.with_max_x(r.left() + 2.0), 1.0, theme::GOOD);
+                    ui.painter().rect_filled(r.with_max_x(r.left() + 2.0), 1.0, theme::good());
                     if let Some(v) = field(ui, r.with_min_x(r.left() + 7.0), "now", f, &v) {
                         live::set(cx, &f.name, &v);
                     }
                 }
                 None => {
-                    ui.painter().text(r.left_center(), Align2::LEFT_CENTER, "–", FontId::default(), theme::FAINT);
+                    ui.painter().text(r.left_center(), Align2::LEFT_CENTER, "–", FontId::default(), theme::faint());
                 }
             }
             at += value + 10.0;
@@ -156,8 +156,11 @@ fn field(ui: &mut Ui, r: Rect, salt: &str, f: &Fact, v: &Value) -> Option<Value>
     ui.scope_builder(UiBuilder::new().max_rect(r).id_salt(salt), |ui| match v {
         Value::Bool(b) => {
             let mut on = *b;
-            let t =
-                RichText::new(if on { "true" } else { "false" }).color(if on { theme::BRIGHT } else { theme::WEAK });
+            let t = RichText::new(if on { "true" } else { "false" }).color(if on {
+                theme::bright()
+            } else {
+                theme::weak()
+            });
             ui.checkbox(&mut on, t).changed().then(|| json!(on))
         }
         Value::Number(n) => {

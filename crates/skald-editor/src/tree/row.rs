@@ -40,7 +40,7 @@ const MENU: &[&str] = &[
     "edit.lock",
 ];
 
-pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
+pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node) -> Option<Act> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click_and_drag());
     let item = n.item();
     let on = item.is_some_and(|i| cx.ed.select.has(i));
@@ -56,22 +56,18 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
     let g = ui.painter();
     let over = resp.hovered() || item.is_some() && cx.ed.select.hover == item;
     let fill = match (on, over) {
-        (true, _) => theme::SELECT,
-        (_, true) => theme::HOVER,
-        _ if k % 2 == 1 => theme::STRIPE,
+        (true, _) => theme::select(),
+        (_, true) => theme::raised(),
         _ => Color32::TRANSPARENT,
     };
-    g.rect_filled(r, 0.0, fill);
-    if item.is_some() && cx.ed.select.primary() == item {
-        g.rect_filled(r.with_max_x(r.left() + 2.0), 0.0, theme::ACCENT);
-    }
+    theme::back(g, r, fill);
     for d in 0..n.depth {
         let x = r.left() + 13.0 + d as f32 * 14.0;
-        g.vline(x, r.y_range(), Stroke::new(1.0, theme::LINE));
+        g.vline(x, r.y_range(), Stroke::new(1.0, theme::line()));
     }
     if let Some(open) = n.open {
         let c = if open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
-        g.text(pos2(left + 7.0, r.center().y), Align2::CENTER_CENTER, c, FontId::proportional(10.5), theme::WEAK);
+        g.text(pos2(left + 7.0, r.center().y), Align2::CENTER_CENTER, c, FontId::proportional(10.5), theme::weak());
     }
     let foreign = item.is_some_and(|i| cx.ed.review.has(i.thing) || cx.ed.sync.foreign.contains_key(&i.thing));
     if let Some(by) = item.and_then(|i| cx.ed.review.by(i.thing).next()) {
@@ -79,18 +75,18 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
     }
     let gone = item.is_some_and(|i| cx.ed.select.is_hidden(i));
     let ink = match (gone, foreign, on) {
-        (true, ..) => theme::FAINT,
-        (_, true, _) => theme::AGENT,
-        (_, _, true) => theme::BRIGHT,
-        _ => theme::TEXT,
+        (true, ..) => theme::faint(),
+        (_, true, _) => theme::agent(),
+        (_, _, true) => theme::on_select(),
+        _ => theme::text(),
     };
-    let tint = n.tint.filter(|_| !gone).unwrap_or(if on || foreign { ink } else { theme::WEAK });
-    g.text(pos2(left + 23.0, r.center().y), Align2::CENTER_CENTER, n.icon, FontId::proportional(14.5), tint);
+    let tint = n.tint.filter(|_| !gone).unwrap_or(if on || foreign { ink } else { theme::weak() });
+    g.text(pos2(left + 23.0, r.center().y), Align2::CENTER_CENTER, n.icon, FontId::proportional(15.0), tint);
     let near = resp.contains_pointer() && !DragAndDrop::has_any_payload(ui.ctx());
     let kept = item.is_some_and(|i| cx.ed.select.hidden.contains(&i) || cx.ed.select.locked.contains(&i));
     let end = r.right() - if near || kept { 52.0 } else { 6.0 };
-    let cut =
-        words::pair(ui, pos2(left + 36.0, r.center().y), end, (&n.title, ink), (&n.more, theme::FAINT), [false; 2]);
+    let at = pos2(left + 36.0, r.center().y);
+    let cut = words::pair(ui, at, end, (&n.title, ink, on), (&n.more, theme::faint()), [false; 2]);
     let resp = if cut { resp.on_hover_text(format!("{}  {}", n.title, n.more)) } else { resp };
     let mut side = false;
     if let Some(i) =
@@ -136,7 +132,7 @@ fn drag(ui: &Ui, cx: &Cx, n: &Node, resp: &egui::Response, r: Rect) -> Option<Ac
         crate::viewport::label(&g, p + vec2(14.0, 10.0), &text);
     }
     if DragAndDrop::has_payload_of_type::<Dragged>(ui.ctx()) && ui.rect_contains_pointer(r) {
-        let line = Stroke::new(1.5, theme::ACCENT);
+        let line = Stroke::new(1.5, theme::accent());
         match n.what {
             What::Folder => drop(ui.painter().rect_stroke(r.shrink(1.0), 4.0, line, egui::StrokeKind::Inside)),
             What::Thing(..) => drop(ui.painter().hline(r.x_range(), r.bottom(), line)),
@@ -161,11 +157,11 @@ fn switch(ui: &mut Ui, cx: &mut Cx, t: ThingId, r: Rect, k: usize, over: bool, t
     let hot = hit.contains_pointer();
     let icon = [[icons::EYE, icons::EYE_SLASH], [icons::LOCK_SIMPLE_OPEN, icons::LOCK_SIMPLE]][k][on as usize];
     let c = if hot {
-        theme::BRIGHT
+        theme::bright()
     } else if on {
-        theme::ACCENT
+        theme::accent()
     } else {
-        theme::FAINT
+        theme::faint()
     };
     ui.painter().text(at.center(), Align2::CENTER_CENTER, icon, FontId::proportional(13.0), c);
     if hit.clicked() {

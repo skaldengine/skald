@@ -83,7 +83,7 @@ fn screens(ui: &mut Ui, cx: &mut Cx) {
             }
         }
         ui.separator();
-        ui.label(RichText::new("New screen").size(11.5).color(theme::WEAK));
+        ui.label(RichText::new("New screen").size(11.5).color(theme::weak()));
         for (like, help, _) in READY {
             let r = ui.selectable_label(false, format!("{}  {} …", icons::PLUS, large(like)));
             if r.on_hover_text(*help).clicked() {
@@ -142,7 +142,7 @@ fn words(ui: &mut Ui, cx: &mut Cx) {
     let Some(live) = &cx.live else { return };
     let (texts, s) = (&live.a.texts, &mut cx.ed.screens);
     let own = s.tongue == Tongue::Own && s.text == 100;
-    let sign = theme::icon(icons::TRANSLATE).color(if own { theme::WEAK } else { theme::ACCENT });
+    let sign = theme::icon(icons::TRANSLATE).color(if own { theme::weak() } else { theme::accent() });
     let menu = ui.menu_button(sign, |ui| {
         ui.set_min_width(180.0);
         for t in Tongue::all(texts) {

@@ -1,6 +1,7 @@
+use super::titles;
 use crate::{
     asset::AssetKind,
-    inspector::{hints::Hint, names, schema},
+    inspector::{hints::Hint, schema},
 };
 use skald_core::scene::object::{Field, Want};
 use skald_edit::Value;
@@ -87,7 +88,7 @@ fn line(path: String, field: &Field, level: usize) -> Line {
     let (look, hint) = shape(&path, field);
     let shown = schema::Field {
         path: if path.contains('.') { format!("={path}") } else { path.clone() },
-        title: if ["pos", "rot"].contains(&path.as_str()) { names::title(&path) } else { names::plain(&path) },
+        title: titles::of(&path),
         section: "",
         part: None,
         default: field.default.clone().unwrap_or_default(),

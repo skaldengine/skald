@@ -47,12 +47,12 @@ fn below(cx: &mut Cx, kind: &str) {
 }
 pub fn list(ui: &mut Ui, cx: &mut Cx, child: bool) {
     ui.add_enabled_ui(!cx.ed.look.flat, |ui| {
-        ui.menu_button(format!("{}   {TITLE}", icons::DOTS_THREE), |ui| {
+        ui.menu_button((menu::sign(icons::DOTS_THREE), TITLE), |ui| {
             ui.set_min_width(160.0);
             for a in ACTIONS {
                 match a.id.strip_prefix("make.").filter(|_| child) {
                     Some(kind) => {
-                        if ui.button(format!("{}   {}", a.icon, a.title)).clicked() {
+                        if menu::entry(ui, a.icon, a.title, "").clicked() {
                             below(cx, kind);
                             ui.close();
                         }

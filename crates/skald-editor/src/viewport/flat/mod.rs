@@ -52,7 +52,7 @@ pub fn grid(g: &egui::Painter, p: &Proj) {
         if per * step < 9.0 {
             continue;
         }
-        let color = theme::BRIGHT.gamma_multiply(strong);
+        let color = theme::bright().gamma_multiply(strong);
         let w = Wire { g, p, stroke: Stroke::new(1.0, color) };
         for x in (lo.x / step).ceil() as i32..=(hi.x / step).floor() as i32 {
             let x = x as f32 * step;

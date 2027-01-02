@@ -1,4 +1,4 @@
-use super::Owner;
+use super::{Owner, Side};
 use crate::{Editor, panel};
 
 #[derive(Clone, PartialEq, Debug)]
@@ -7,13 +7,24 @@ pub enum Order {
     KeepLayout(Owner, String),
     Full,
     Quit,
+    Move(String, Side),
+    Beside(String, String),
+    Fill(String),
+    Close(String),
 }
 #[derive(Default)]
 pub struct Wishes {
     panels: Vec<String>,
     orders: Vec<Order>,
+    open: Vec<String>,
 }
 impl Wishes {
+    pub fn is_open(&self, panel: &str) -> bool {
+        self.open.iter().any(|p| p == panel)
+    }
+    pub(super) fn note_open(&mut self, open: Vec<String>) {
+        self.open = open;
+    }
     pub fn push(&mut self, panel: String) {
         self.panels.push(panel);
     }

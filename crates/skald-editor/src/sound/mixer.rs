@@ -55,13 +55,13 @@ fn strip(ui: &mut Ui, cx: &mut Cx, files: &[String], n: &str, high: f32) {
     let on = cx.ed.sound.bus == n;
     let (r, back) = ui.allocate_exact_size(vec2(78.0, high), Sense::click());
     back.named(egui::Role::Cell, n).on(on);
-    ui.painter().rect_filled(r, 4.0, if on { theme::SELECT } else { theme::RAISED });
+    ui.painter().rect_filled(r, theme::ROUND, if on { theme::select() } else { theme::raised() });
     if back.clicked() {
         cx.ed.sound.bus = if on { String::new() } else { n.into() };
     }
     let own = find(&cx.ed.docs.p, files, "bus", n);
     let v = own.and_then(|i| cx.ed.docs.p.get(i, &quoted(n))).unwrap_or_default();
-    let ink = if BUILT_IN.contains(&n) { theme::TEXT } else { theme::BRIGHT };
+    let ink = if BUILT_IN.contains(&n) { theme::text() } else { theme::bright() };
     let t = widgets::cut(ui, n, 12.0, ink, 70.0);
     ui.painter().galley(pos2(r.center().x - t.size().x / 2.0, r.top() + 5.0), t, ink);
     let mut db = v["volume"].as_f64().unwrap_or(0.0) as f32;
@@ -84,16 +84,16 @@ fn strip(ui: &mut Ui, cx: &mut Cx, files: &[String], n: &str, high: f32) {
     let used: String = more.iter().filter(|m| !v[m.0].is_null()).map(|m| m.1).collect();
     let (g, font) = (ui.painter(), FontId::proportional(11.5));
     let y = r.bottom() - 11.0;
-    g.text(pos2(r.left() + 10.0, y), Align2::LEFT_CENTER, format!("{db:+.1}"), font.clone(), theme::WEAK);
-    g.text(pos2(r.right() - 8.0, y), Align2::RIGHT_CENTER, used, font, theme::ACCENT_DIM);
+    g.text(pos2(r.left() + 10.0, y), Align2::LEFT_CENTER, format!("{db:+.1}"), font.clone(), theme::weak());
+    g.text(pos2(r.right() - 8.0, y), Align2::RIGHT_CENTER, used, font, theme::accent_dim());
 }
 fn meter(ui: &Ui, cx: &Cx, n: &str, r: Rect) {
     let g = ui.painter();
-    g.rect_filled(r, 2.0, theme::WELL);
+    g.rect_filled(r, 2.0, theme::well());
     let Some(b) = cx.ed.sound.now.as_ref().map(|v| &v["buses"][n]).filter(|b| b.is_object()) else { return };
     let v = |k: &str| b[k].as_f64().unwrap_or(-100.0) as f32;
     let y = |db: f32| r.bottom() - ((db + 60.0) / 66.0).clamp(0.0, 1.0) * r.height();
-    let ink = |db: f32| if db > -1.0 { theme::BAD } else { theme::GOOD };
+    let ink = |db: f32| if db > -1.0 { theme::bad() } else { theme::good() };
     let level = v("level");
     g.rect_filled(r.with_min_y(y(level)), 2.0, ink(level).gamma_multiply(0.8));
     g.hline(r.x_range(), y(v("peak")), Stroke::new(1.5, ink(v("peak"))));

@@ -117,7 +117,7 @@ pub(super) fn reject(cx: &mut Cx, all: &[Batch]) {
     }
 }
 pub(super) fn show(ui: &mut Ui, cx: &mut Cx, b: &Batch) {
-    let look = Frame::new().fill(theme::RAISED).stroke(Stroke::new(1.0, theme::LINE)).corner_radius(6);
+    let look = Frame::new().fill(theme::raised()).stroke(Stroke::new(1.0, theme::line())).corner_radius(9);
     look.inner_margin(Margin::same(8)).outer_margin(Margin::symmetric(0, 2)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
@@ -135,21 +135,21 @@ pub(super) fn show(ui: &mut Ui, cx: &mut Cx, b: &Batch) {
                     accept(cx, std::slice::from_ref(b));
                 }
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    ui.label(RichText::new(icons::FILE_TEXT).size(15.0).color(theme::AGENT));
-                    ui.add(Label::new(theme::strong(&b.label).color(theme::BRIGHT)).truncate());
+                    ui.label(RichText::new(icons::FILE_TEXT).size(15.0).color(theme::agent()));
+                    ui.add(Label::new(theme::strong(&b.label).color(theme::bright())).truncate());
                 });
             });
         });
         for (file, how) in b.files.iter().take(LINES) {
             let (word, color) = match how {
-                How::New => ("new".into(), theme::GOOD),
-                How::Changed => ("changed".into(), theme::AGENT),
-                How::Gone => ("deleted".into(), theme::BAD),
-                How::Moved(to) => (format!("{} {to}", icons::ARROW_RIGHT), theme::AGENT),
+                How::New => ("new".into(), theme::good()),
+                How::Changed => ("changed".into(), theme::agent()),
+                How::Gone => ("deleted".into(), theme::bad()),
+                How::Moved(to) => (format!("{} {to}", icons::ARROW_RIGHT), theme::agent()),
             };
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 5.0;
-                ui.label(RichText::new(file).size(11.5).color(theme::TEXT));
+                ui.label(RichText::new(file).size(11.5).color(theme::text()));
                 ui.label(RichText::new(word).size(11.5).color(color));
             });
         }

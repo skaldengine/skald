@@ -93,7 +93,7 @@ impl Sides {
     }
     pub fn draw(&self, g: &Painter, p: &Proj) {
         for (k, at, n) in &self.hits {
-            let (b, wire) = (&self.near[*n], Wire { g, p, stroke: Stroke::new(1.4, theme::AXES[*k]) });
+            let (b, wire) = (&self.near[*n], Wire { g, p, stroke: Stroke::new(1.4, theme::axes()[*k]) });
             let on = |v: Vec3| {
                 let mut v = v;
                 v[*k] = *at;

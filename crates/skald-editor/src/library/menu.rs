@@ -23,7 +23,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card) {
     if let Some(pack) = c.pack() {
         ui.separator();
         let text = format!("From the package {pack}, read only");
-        ui.label(RichText::new(text).size(11.5).color(theme::FAINT));
+        ui.label(RichText::new(text).size(11.5).color(theme::faint()));
     }
     let Some(path) = c.path.as_deref() else { return };
     if !c.fixed() {

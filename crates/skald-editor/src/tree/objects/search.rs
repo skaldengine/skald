@@ -91,7 +91,7 @@ fn tags(values: &ObjectValues) -> Vec<String> {
 pub fn menu(ui: &mut Ui, cx: &mut Cx, search: &mut String) {
     let on = search.split_whitespace().any(|w| w.contains(':'));
     let icon = theme::icon(icons::FUNNEL);
-    let button = ui.menu_button(if on { icon.color(theme::ACCENT) } else { icon }, |ui| {
+    let button = ui.menu_button(if on { icon.color(theme::accent()) } else { icon }, |ui| {
         ui.set_min_width(210.0);
         PARTS.iter().for_each(|(word, title)| line(ui, search, &format!("has:{word}"), title, ""));
         let own = cx.ed.docs.p.components.iter().filter(|c| !c.file.is_empty()).map(|c| c.name.clone());

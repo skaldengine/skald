@@ -43,7 +43,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     match board(cx) {
         Ok(b) => palette(ui, cx, &b),
         Err(e) => {
-            ui.label(RichText::new(format!("{e:#}")).size(12.0).color(theme::WEAK));
+            ui.label(RichText::new(format!("{e:#}")).size(12.0).color(theme::weak()));
         }
     }
     layers::ui(ui, cx);
@@ -52,7 +52,7 @@ fn tip(ui: &mut Ui, cx: &mut Cx) {
     let s = &mut cx.ed.look.craft.tiles;
     if let Some(size) = s.stamp.as_ref().map(|i| i.size) {
         let t = format!("{}  {} × {}", icons::STAMP, size[0], size[1]);
-        let b = ui.button(RichText::new(t).size(12.0).color(theme::LINK));
+        let b = ui.button(RichText::new(t).size(12.0).color(theme::link()));
         if b.on_hover_text("Painting with a piece of the map. Click to go back to single tiles").clicked() {
             s.stamp = None;
         }
@@ -143,12 +143,12 @@ fn palette(ui: &mut Ui, cx: &mut Cx, b: &Board) {
             let mut field = |ui: &mut Ui, sign: char, tip: String, draw: &dyn Fn(&Ui, Rect)| {
                 let (r, a) = ui.allocate_exact_size(vec2(FIELD, FIELD), Sense::click());
                 a.named(egui::Role::Cell, &tip).on(now == Some(sign));
-                ui.painter().rect_filled(r, 4.0, theme::WELL);
+                ui.painter().rect_filled(r, 4.0, theme::well());
                 draw(ui, r.shrink(3.0));
                 let edge = match (now == Some(sign), a.hovered()) {
-                    (true, _) => Stroke::new(2.0, theme::ACCENT),
-                    (_, true) => Stroke::new(1.0, theme::BRIGHT),
-                    _ => Stroke::new(1.0, theme::LINE),
+                    (true, _) => Stroke::new(2.0, theme::accent()),
+                    (_, true) => Stroke::new(1.0, theme::bright()),
+                    _ => Stroke::new(1.0, theme::line()),
                 };
                 ui.painter().rect_stroke(r, 4.0, edge, StrokeKind::Inside);
                 if a.on_hover_text(tip).clicked() {
@@ -157,7 +157,7 @@ fn palette(ui: &mut Ui, cx: &mut Cx, b: &Board) {
             };
             let sign = |ui: &Ui, r: Rect, t: &str| {
                 let p = ui.painter();
-                p.text(r.center(), Align2::CENTER_CENTER, t, FontId::proportional(17.0), theme::TEXT);
+                p.text(r.center(), Align2::CENTER_CENTER, t, FontId::proportional(17.0), theme::text());
             };
             field(ui, EMPTY, "Nothing: erases".into(), &|ui, r| sign(ui, r, icons::ERASER));
             for (i, t) in set.tiles.iter().enumerate() {
@@ -186,7 +186,7 @@ fn palette(ui: &mut Ui, cx: &mut Cx, b: &Board) {
     let ([w, h], m) = (b.field.size, b.field.extent());
     let (wide, high) = (short(m.x), short(m.y));
     let t = format!("{w} × {h} tiles, {wide} × {high} m. Painting beyond the edge makes it larger.");
-    ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+    ui.label(RichText::new(t).size(11.5).color(theme::weak()));
 }
 fn sheet(ui: &Ui, set: &Arc<TileSet>) -> TextureHandle {
     let (id, key) = (Id::unique("tile_sheet"), Arc::downgrade(set));

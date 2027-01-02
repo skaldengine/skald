@@ -247,7 +247,7 @@ fn rub(cx: &mut Cx, l: &mut Line, at: Vec3, r: f32) -> Result<()> {
 fn ring(g: &Painter, p: &Proj, h: &surface::Hit, set: &Set, erase: bool) {
     let (u, v) = plane(h.normal);
     let steep = h.normal.y < set.slope.to_radians().cos() - 1e-4;
-    let c = if erase || steep { theme::BAD } else { theme::ACCENT };
+    let c = if erase || steep { theme::bad() } else { theme::accent() };
     let at = h.pos + h.normal * 0.02;
     for (w, c) in [(3.5, theme::shade(120)), (1.7, c)] {
         let w = Wire { g, p, stroke: Stroke::new(w, c) };

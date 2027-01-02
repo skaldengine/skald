@@ -160,7 +160,7 @@ fn head(ui: &mut Ui, cx: &mut Cx) {
     if !worn.is_empty() {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            ui.label(RichText::new("Selected:").size(11.5).color(theme::FAINT));
+            ui.label(RichText::new("Selected:").size(11.5).color(theme::faint()));
             for m in &worn {
                 let on = *m == cx.ed.material.name;
                 if ui.selectable_label(on, RichText::new(m).size(12.0)).clicked() {
@@ -183,7 +183,7 @@ fn used(ui: &mut Ui, cx: &mut Cx, a: &Asset) {
             0 => "Nothing in this scene uses it".to_string(),
             n => format!("Used by {} in this scene", crate::edits::count(n)),
         };
-        ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+        ui.label(RichText::new(t).size(11.5).color(theme::weak()));
         if n > 0 && widgets::mini(ui, icons::SELECTION_ALL, "Select them").clicked() {
             let all = uses(cx, a);
             cx.ed.select.set(all);

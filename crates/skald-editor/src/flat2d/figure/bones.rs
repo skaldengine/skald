@@ -50,7 +50,7 @@ pub fn ui(ui: &Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, art: &Art, (v, r, g): (&Sc
     }
     g.add(Shape::mesh(m));
     if let Some(q) = frame {
-        g.add(Shape::closed_line(q.to_vec(), Stroke::new(1.6, theme::ACCENT)));
+        g.add(Shape::closed_line(q.to_vec(), Stroke::new(1.6, theme::accent())));
     }
     if cx.ed.flat.figs.bare {
         if r.clicked() {
@@ -64,9 +64,9 @@ pub fn ui(ui: &Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, art: &Art, (v, r, g): (&Sc
     let own = pick.filter(|k| k.0 == Sort::Bone).and_then(|k| p.bone(&k.1));
     for (i, e) in ends.iter().enumerate() {
         let ink = match (own == Some(i), over == Some(i)) {
-            (true, _) => theme::ACCENT,
-            (_, true) => theme::BRIGHT,
-            _ => theme::WEAK.gamma_multiply(0.75),
+            (true, _) => theme::accent(),
+            (_, true) => theme::bright(),
+            _ => theme::weak().gamma_multiply(0.75),
         };
         bone(g, *e, ink, own == Some(i));
     }
@@ -79,7 +79,7 @@ pub fn ui(ui: &Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, art: &Art, (v, r, g): (&Sc
             FontId::proportional(12.0),
             theme::shade(220),
         );
-        g.text(at, Align2::LEFT_BOTTOM, &p.bones[i].name, FontId::proportional(12.0), theme::BRIGHT);
+        g.text(at, Align2::LEFT_BOTTOM, &p.bones[i].name, FontId::proportional(12.0), theme::bright());
     }
     if r.clicked() {
         match over {
@@ -132,10 +132,10 @@ fn turn(ui: &Ui, cx: &mut Cx, doc: &Doc, p: &Puppet, i: usize, (v, g, places): (
         ui.scope_id().with("turn"),
         Sense::drag(),
     );
-    let ink = if r.hovered() || r.dragged() { theme::BRIGHT } else { theme::ACCENT };
+    let ink = if r.hovered() || r.dragged() { theme::bright() } else { theme::accent() };
     r.named(egui::Role::GraphicsSymbol, &format!("Turn {name}"));
     if let Some(o) = p.reaches.iter().find(|o| o.goal.is_some() && o.bones.contains(&i)) {
-        g.circle_stroke(r.rect.center(), 5.0, Stroke::new(1.5, theme::FAINT));
+        g.circle_stroke(r.rect.center(), 5.0, Stroke::new(1.5, theme::faint()));
         r.on_hover_text(format!("[reach.{}] turns this bone towards its goal, move the goal instead", o.name));
         return;
     }

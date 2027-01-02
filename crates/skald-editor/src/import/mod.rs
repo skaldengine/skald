@@ -97,7 +97,7 @@ fn window<T>(ctx: &Context, id: &'static str, add: impl FnOnce(&mut Ui) -> T) ->
     let area = egui::Area::new(Id::unique(id)).order(Order::Foreground).anchor(Align2::CENTER_TOP, vec2(0.0, 90.0));
     area.show(ctx, |ui| {
         crate::named::Named::named(&*ui, egui::Role::Dialog, id);
-        let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
+        let f = Frame::new().fill(theme::popup()).corner_radius(12).stroke(Stroke::new(1.0, theme::rim()));
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(14)).show(ui, add).inner
     })
     .inner
@@ -124,7 +124,7 @@ pub fn drops(ctx: &Context, cx: &mut Cx) {
         let g = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::unique("import drop")));
         g.rect_filled(all, 0.0, theme::shade(150));
         let text = format!("{}  Drop to import into the game", icons::DOWNLOAD_SIMPLE);
-        g.text(all.center(), Align2::CENTER_CENTER, text, FontId::proportional(20.0), theme::BRIGHT);
+        g.text(all.center(), Align2::CENTER_CENTER, text, FontId::proportional(20.0), theme::bright());
     }
     for f in dropped {
         let p = f.path();

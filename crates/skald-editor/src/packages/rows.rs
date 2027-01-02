@@ -54,25 +54,25 @@ fn uses(one: &One) -> Option<String> {
     }
 }
 pub fn card(ui: &mut Ui, one: &One) {
-    let frame = Frame::new().fill(theme::WELL).corner_radius(5).inner_margin(Margin::same(8));
+    let frame = Frame::new().fill(theme::well()).corner_radius(8).inner_margin(Margin::same(8));
     ui.add_space(4.0);
     frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = 3.0;
-        ui.label(theme::strong(&title(one)).size(13.0).color(theme::BRIGHT));
+        ui.label(theme::strong(&title(one)).size(13.0).color(theme::bright()));
         if !one.because.is_empty() {
-            note(ui, theme::WEAK, &format!("It comes along: {}", one.because));
+            note(ui, theme::weak(), &format!("It comes along: {}", one.because));
         }
-        note(ui, if one.official { theme::TEXT } else { theme::WARN }, &source(one));
-        note(ui, theme::TEXT, &brings(one));
+        note(ui, if one.official { theme::text() } else { theme::warn() }, &source(one));
+        note(ui, theme::text(), &brings(one));
         match uses(one) {
-            Some(uses) => note(ui, theme::WARN, &uses),
-            None => note(ui, theme::TEXT, "Uses nothing outside the game"),
+            Some(uses) => note(ui, theme::warn(), &uses),
+            None => note(ui, theme::text(), "Uses nothing outside the game"),
         }
         if !one.native.is_empty() {
-            note(ui, theme::TEXT, &format!("Switches on in the engine: {}", one.native.join(", ")));
+            note(ui, theme::text(), &format!("Switches on in the engine: {}", one.native.join(", ")));
         }
-        note(ui, theme::TEXT, &licence(one));
+        note(ui, theme::text(), &licence(one));
     });
 }
 
@@ -102,15 +102,15 @@ impl Packages {
         });
     }
     pub fn of_game(&mut self, ui: &mut Ui, cx: &mut Cx, one: &One) {
-        note(ui, theme::WEAK, &source(one));
+        note(ui, theme::weak(), &source(one));
         if !one.needed_by.is_empty() {
-            note(ui, theme::WEAK, &format!("Needed by {}", one.needed_by.join(", ")));
+            note(ui, theme::weak(), &format!("Needed by {}", one.needed_by.join(", ")));
         }
         self.folder(ui, cx, one);
         let newer = one.newer.split_once(" exists, ");
         if let Some((version, why)) = newer {
             let text = if is_free(one) { format!("{version} is there") } else { format!("{version} is there, {why}") };
-            note(ui, theme::TEXT, &text);
+            note(ui, theme::text(), &text);
         }
         ui.horizontal_wrapped(|ui| {
             if newer.is_some() && is_free(one) && self.button(ui, "Take the new version") {
@@ -128,14 +128,14 @@ impl Packages {
         });
     }
     pub fn hit(&mut self, ui: &mut Ui, one: &One) {
-        let ink = if one.official { theme::WEAK } else { theme::WARN };
+        let ink = if one.official { theme::weak() } else { theme::warn() };
         note(ui, ink, &source(one));
-        note(ui, theme::WEAK, &licence(one));
+        note(ui, theme::weak(), &licence(one));
         if one.in_game {
-            return note(ui, theme::GOOD, "It is in the game");
+            return note(ui, theme::good(), "It is in the game");
         }
         if !one.why_not.is_empty() {
-            return note(ui, theme::WARN, &one.why_not);
+            return note(ui, theme::warn(), &one.why_not);
         }
         if self.button(ui, "Take it into the game") {
             let order = Order::new("add", &one.name);

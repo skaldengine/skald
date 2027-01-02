@@ -116,15 +116,15 @@ fn canvas(ui: &mut Ui, p: &mut Vec<[f64; 2]>, names: &[&str]) -> Option<Change> 
     });
     if let Some(t) = words {
         let at = all.right_top() + vec2(-8.0, 5.0);
-        ui.painter().text(at, Align2::RIGHT_TOP, t, FontId::monospace(10.5), theme::BRIGHT);
+        ui.painter().text(at, Align2::RIGHT_TOP, t, FontId::monospace(10.5), theme::bright());
     }
     resp.on_hover_text_at_pointer("Drag a point. Double click adds one or takes it away");
     out
 }
 fn draw(ui: &Ui, all: Rect, r: Rect, see: See, p: &[[f64; 2]], over: Option<usize>) {
     let g = ui.painter().with_clip_rect(all);
-    g.rect(all, 4.0, theme::WELL, Stroke::new(1.0, theme::LINE), StrokeKind::Inside);
-    let faint = Stroke::new(1.0, theme::LINE.gamma_multiply(0.6));
+    g.rect(all, 8.0, theme::well(), Stroke::new(1.0, theme::line()), StrokeKind::Inside);
+    let faint = Stroke::new(1.0, theme::line().gamma_multiply(0.6));
     for i in 1..4 {
         let k = i as f32 / 4.0;
         g.vline(r.left() + r.width() * k, all.y_range(), faint);
@@ -136,10 +136,10 @@ fn draw(ui: &Ui, all: Rect, r: Rect, see: See, p: &[[f64; 2]], over: Option<usiz
         line.insert(0, pos2(all.left(), a.y));
         line.push(pos2(all.right(), b.y));
     }
-    g.line(line, Stroke::new(1.6, theme::ACCENT));
+    g.line(line, Stroke::new(1.6, theme::accent()));
     for (k, d) in dots.into_iter().enumerate() {
-        let (size, ink) = if over == Some(k) { (5.0, theme::BRIGHT) } else { (3.6, theme::ACCENT) };
-        g.circle(d, size, ink, Stroke::new(1.0, theme::WELL));
+        let (size, ink) = if over == Some(k) { (5.0, theme::bright()) } else { (3.6, theme::accent()) };
+        g.circle(d, size, ink, Stroke::new(1.0, theme::well()));
     }
 }
 

@@ -52,7 +52,7 @@ fn picture(ui: &mut Ui, cx: &mut Cx, all: &[Clip], c: &Clip, (secs, who): (f32, 
     let lens = preview::posed(ui, cx, &Asset { kind: AssetKind::Character, name: who }, pose, two, r);
     let g = ui.painter_at(r);
     let mut low = r.left_bottom() + vec2(4.0, -4.0);
-    doll::label(&g, low, Align2::LEFT_BOTTOM, &format!("{t:.2} / {secs:.2} s"), theme::WEAK);
+    doll::label(&g, low, Align2::LEFT_BOTTOM, &format!("{t:.2} / {secs:.2} s"), theme::weak());
     if let Some(o) = &cx.ed.clips.other {
         low.y -= 14.0;
         doll::label(&g, low, Align2::LEFT_BOTTOM, &format!("and {}", o.name), compare::INK);

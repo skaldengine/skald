@@ -81,7 +81,7 @@ fn quoted(name: &str) -> String {
 fn list(ui: &Ui, part: f32) -> (Rect, Rect) {
     let all = ui.available_rect_before_wrap();
     let (a, b) = all.split_left_right_at_x(all.right() - (all.width() * part).clamp(230.0, 440.0));
-    ui.painter().vline(b.left(), all.y_range(), egui::Stroke::new(1.0, theme::LINE));
+    ui.painter().vline(b.left(), all.y_range(), egui::Stroke::new(1.0, theme::line()));
     (a, b.shrink2(vec2(6.0, 4.0)))
 }
 fn within(ui: &mut Ui, r: Rect, f: impl FnOnce(&mut Ui)) {
@@ -136,5 +136,5 @@ fn loudness(ui: &mut Ui, cx: &mut Cx) {
         }
         None => "Play the scene to see levels".into(),
     };
-    ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+    ui.label(RichText::new(t).size(11.5).color(theme::weak()));
 }

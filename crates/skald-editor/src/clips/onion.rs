@@ -7,8 +7,8 @@ use egui::{Color32, Painter, Shape, Stroke};
 use glam::Vec3;
 use skald_core::world::{Figure, Puppet};
 
-pub const BEFORE: Color32 = theme::LINK;
-pub const AFTER: Color32 = theme::ACCENT;
+pub const BEFORE: Color32 = theme::picture::LINK;
+pub const AFTER: Color32 = theme::picture::ACCENT;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Over {
@@ -56,7 +56,7 @@ pub fn show(g: &Painter, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip, (secs, t):
     }
 }
 const LINES: [(&str, Color32); 5] =
-    [("", theme::BRIGHT), ("hand_r", AFTER), ("hand_l", BEFORE), ("foot_r", AFTER), ("foot_l", BEFORE)];
+    [("", theme::picture::BRIGHT), ("hand_r", AFTER), ("hand_l", BEFORE), ("foot_r", AFTER), ("foot_l", BEFORE)];
 
 fn trails(g: &Painter, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip, secs: f32) {
     let n = ((secs * 30.0) as usize).clamp(8, 72);
@@ -89,7 +89,7 @@ pub fn sweep(g: &Painter, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip) {
         for s in all.windows(2) {
             let [(a, b), (d, e)] = [s[0], s[1]];
             for t in [vec![a, b, e], vec![a, e, d]] {
-                g.add(Shape::convex_polygon(t, theme::BAD.gamma_multiply(0.22), Stroke::NONE));
+                g.add(Shape::convex_polygon(t, theme::bad().gamma_multiply(0.22), Stroke::NONE));
             }
         }
     }

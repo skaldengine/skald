@@ -132,17 +132,17 @@ impl Settings {
         if now.is_empty() {
             if all.len() == 1 {
                 let t = "Put a square PNG or JPG of at least 256×256 pixels next to game.toml, then choose it here";
-                note(ui, theme::WEAK, t);
+                note(ui, theme::weak(), t);
             }
             return;
         }
         let path = dir.join(&now);
         let size = self.pictures.iter().find(|p| p.0 == now).map(|p| p.1).or_else(|| edges(&path));
         match size {
-            None => note(ui, theme::BAD, &format!("{now} is missing or is not a picture")),
+            None => note(ui, theme::bad(), &format!("{now} is missing or is not a picture")),
             Some(z) if !fit(&z) => {
                 let t = format!("{now} has {}×{} pixels, it has to be square and at least 256×256", z[0], z[1]);
-                note(ui, theme::BAD, &t);
+                note(ui, theme::bad(), &t);
             }
             Some(_) => {
                 let (r, _) = ui.allocate_exact_size(vec2(72.0, 72.0), Sense::hover());
@@ -194,7 +194,7 @@ fn window(ui: &mut Ui, cx: &mut Cx) {
         let v = (v != usual).then(|| json!(v));
         cx.ed.edit("Window of the game", |p| player::choose(p, key, v));
     }
-    note(ui, theme::WEAK, "Players can change both in the menu of the game. While you develop it stays a window");
+    note(ui, theme::weak(), "Players can change both in the menu of the game. While you develop it stays a window");
 }
 pub fn set_build(p: &mut Project, key: &str, value: Option<Value>) -> Result<()> {
     match (p.table(FILE, "build"), value) {
@@ -209,7 +209,7 @@ fn set_icon(p: &mut Project, name: &str) -> Result<()> {
 }
 pub fn head(ui: &mut Ui, t: &str) {
     ui.add_space(10.0);
-    ui.label(strong(t).size(13.5).color(theme::BRIGHT));
+    ui.label(strong(t).size(13.5).color(theme::bright()));
     ui.add_space(3.0);
 }
 pub fn note(ui: &mut Ui, ink: egui::Color32, t: &str) {
@@ -221,8 +221,8 @@ pub fn choice<'a>(ui: &mut Ui, title: &str, help: &str, all: &[&'a str], now: &s
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             let (r, resp) = ui.allocate_exact_size(vec2(left, ROW), Sense::hover());
-            let name = widgets::cut(ui, title, 12.0, theme::BRIGHT, left - 14.0);
-            ui.painter().galley(r.left_center() + vec2(10.0, -name.size().y / 2.0), name, theme::BRIGHT);
+            let name = widgets::cut(ui, title, 12.0, theme::bright(), left - 14.0);
+            ui.painter().galley(r.left_center() + vec2(10.0, -name.size().y / 2.0), name, theme::bright());
             resp.says(title);
             let label = resp.on_hover_text(help).id;
             ui.label_inputs_by(label, |ui| value::choice(ui, all, now, true))

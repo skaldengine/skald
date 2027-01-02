@@ -166,7 +166,7 @@ impl Tiles {
         c: Spot,
         by: Vec2,
     ) {
-        let color = if *ink == Ink::one(EMPTY) { theme::BAD } else { theme::ACCENT };
+        let color = if *ink == Ink::one(EMPTY) { theme::bad() } else { theme::accent() };
         let (map, at) = (b.map, cx.ed.docs.p.revision());
         let key = match &self.line {
             Some(l) => Key { map, at, mode: l.mode, from: l.from, to: c, ink: l.ink.clone(), tip: l.tip },
@@ -200,7 +200,7 @@ impl Tiles {
             return self.taken.is_some();
         };
         let from = self.taken.unwrap_or(c);
-        mark(g, p, &b.field.marks(from, c), by, theme::LINK);
+        mark(g, p, &b.field.marks(from, c), by, theme::link());
         if m.press {
             self.taken = Some(c);
         } else if self.taken.is_some() && (m.up || !m.down) {
@@ -239,7 +239,7 @@ fn frame(g: &Painter, p: &Proj, b: &Board, by: Vec2) {
     let wire = |c: Color32| Wire { g, p, stroke: Stroke::new(1.0, c) };
     let [lo, hi] = [p.rect.left_bottom(), p.rect.right_top()].map(|q| flat_at(p, q).unwrap_or_default());
     if f.net.cell.min_element() / p.metre(Vec3::ZERO) > 7.0 {
-        let fine = wire(theme::BRIGHT.gamma_multiply(0.12));
+        let fine = wire(theme::bright().gamma_multiply(0.12));
         let [x0, y0, x1, y1] = f.seen(lo, hi);
         if f.net.is_square() {
             let at = |x: i32, y: i32| (f.base + Vec2::new(x as f32, y as f32) * f.net.cell).extend(0.0);
@@ -249,5 +249,5 @@ fn frame(g: &Painter, p: &Proj, b: &Board, by: Vec2) {
             (y0..y1).flat_map(|y| (x0..x1).map(move |x| (x, y))).for_each(|c| fine.path(f.ring(c)));
         }
     }
-    wire(theme::LINK).path(f.rim());
+    wire(theme::link()).path(f.rim());
 }

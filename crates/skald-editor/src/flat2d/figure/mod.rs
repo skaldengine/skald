@@ -135,12 +135,12 @@ impl Panel for Panels {
         let area = ui.available_rect_before_wrap();
         let (left, rest) = area.split_left_right_at_x(area.left() + 162.0);
         let (mid, right) = rest.split_left_right_at_x(rest.right() - (rest.width() * 0.32).clamp(240.0, 400.0));
-        let line = Stroke::new(1.0, theme::LINE);
+        let line = Stroke::new(1.0, theme::line());
         ui.painter().vline(left.right(), area.y_range(), line);
         ui.painter().vline(right.left(), area.y_range(), line);
         part(ui, right.shrink2(vec2(8.0, 6.0)), |ui| {
             if let Some(e) = &bad {
-                ui.label(RichText::new(e).size(11.5).color(theme::WARN));
+                ui.label(RichText::new(e).size(11.5).color(theme::warn()));
                 ui.add_space(4.0);
             }
             details::ui(ui, cx, &doc);

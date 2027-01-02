@@ -159,13 +159,13 @@ fn bundle(ui: &mut Ui, cx: &mut Cx, task: &Task, all: &[Foreign], room: usize) {
             }
         });
         let by = if task.by.task.is_some() { format!("{}, ", task.by.title()) } else { String::new() };
-        ui.label(RichText::new(format!("{by}{}", count(all.len() + whole.len()))).size(11.5).color(theme::AGENT));
+        ui.label(RichText::new(format!("{by}{}", count(all.len() + whole.len()))).size(11.5).color(theme::agent()));
         let mut file = "";
         for f in all.iter().take(room) {
             if f.file != file {
                 file = &f.file;
                 ui.add_space(2.0);
-                ui.label(RichText::new(format!("{}  {file}", icons::FILE_TEXT)).size(11.5).color(theme::FAINT));
+                ui.label(RichText::new(format!("{}  {file}", icons::FILE_TEXT)).size(11.5).color(theme::faint()));
             }
             card::show(ui, cx, task.nr, f);
         }

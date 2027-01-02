@@ -29,11 +29,11 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet, art: &Art) {
                     continue;
                 }
                 let g = ui.painter_at(r);
-                g.rect_filled(r, 2.0, if a.hovered() { theme::HOVER } else { theme::WELL });
+                g.rect_filled(r, 2.0, if a.hovered() { theme::hover() } else { theme::well() });
                 strip::cell(&g, s, art, c, r.shrink(2.0));
-                g.text(r.left_top() + vec2(3.0, 1.0), Align2::LEFT_TOP, c, FontId::proportional(9.0), theme::WEAK);
+                g.text(r.left_top() + vec2(3.0, 1.0), Align2::LEFT_TOP, c, FontId::proportional(9.0), theme::weak());
                 let own = cx.ed.flat.figs.cell == Some(c) && name.is_empty();
-                let ink = if own || used(c) { theme::ACCENT } else { theme::LINE };
+                let ink = if own || used(c) { theme::accent() } else { theme::line() };
                 g.rect_stroke(r, 2.0, Stroke::new(1.0, ink), StrokeKind::Inside);
                 if a.clicked() {
                     match grows {

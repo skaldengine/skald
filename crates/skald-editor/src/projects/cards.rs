@@ -25,28 +25,29 @@ pub fn tile(ui: &mut Ui, wide: f32, t: &Tile, picture: impl FnOnce(&Ui) -> Optio
         return resp;
     }
     let img = Rect::from_min_size(r.min, pic);
-    ui.painter().rect_filled(r, 7.0, if resp.hovered() || t.on { theme::HOVER } else { theme::RAISED });
+    ui.painter().rect_filled(r, 7.0, if resp.hovered() || t.on { theme::hover() } else { theme::raised() });
     match picture(ui) {
         Some(p) => pictures::cover_round(ui, &p, img, CornerRadius { nw: 7, ne: 7, sw: 0, se: 0 }),
         None => {
-            ui.painter().rect_filled(img, CornerRadius { nw: 7, ne: 7, sw: 0, se: 0 }, theme::WELL);
+            ui.painter().rect_filled(img, CornerRadius { nw: 7, ne: 7, sw: 0, se: 0 }, theme::well());
             let font = FontId::proportional(38.0);
-            ui.painter().text(img.center(), Align2::CENTER_CENTER, t.icon, font, theme::ACCENT_DIM);
+            ui.painter().text(img.center(), Align2::CENTER_CENTER, t.icon, font, theme::accent_dim());
         }
     }
     let (line, w) = match (t.on, resp.hovered()) {
-        (true, _) => (theme::ACCENT, 2.0),
-        (_, true) => (theme::EDGE, 1.0),
-        _ => (theme::LINE, 1.0),
+        (true, _) => (theme::accent(), 2.0),
+        (_, true) => (theme::edge(), 1.0),
+        _ => (theme::line(), 1.0),
     };
     ui.painter().rect_stroke(r, 7.0, Stroke::new(w, line), egui::StrokeKind::Inside);
     let at = img.left_bottom() + vec2(10.0, 7.0);
-    let title = widgets::cut(ui, t.title, 13.5, theme::BRIGHT, wide - 20.0);
-    ui.painter().galley(at, title, theme::BRIGHT);
-    let mut job = egui::text::LayoutJob::simple(capital(t.about), FontId::proportional(11.0), theme::WEAK, wide - 20.0);
+    let title = widgets::cut(ui, t.title, 13.5, theme::bright(), wide - 20.0);
+    ui.painter().galley(at, title, theme::bright());
+    let mut job =
+        egui::text::LayoutJob::simple(capital(t.about), FontId::proportional(11.0), theme::weak(), wide - 20.0);
     job.wrap.max_rows = 2;
     let about = ui.painter().layout_job(job);
-    ui.painter().galley(at + vec2(0.0, 19.0), about, theme::WEAK);
+    ui.painter().galley(at + vec2(0.0, 19.0), about, theme::weak());
     resp.on_hover_text(capital(t.about))
 }
 fn capital(t: &str) -> String {
@@ -76,16 +77,16 @@ pub fn project(ui: &mut Ui, wide: f32, k: &Known, all: &mut Pictures) -> Option<
     let t = Tile { title: &k.title, about: &path, icon: icons::GAME_CONTROLLER, on: false };
     let r = tile(ui, wide, &t, |ui| k.picture.as_ref().and_then(|p| all.get(ui.ctx(), p, 512)));
     let font = FontId::proportional(11.0);
-    let galley = ui.painter().layout_no_wrap(when, font, if k.here { theme::TEXT } else { theme::BAD });
+    let galley = ui.painter().layout_no_wrap(when, font, if k.here { theme::text() } else { theme::bad() });
     let back = Rect::from_min_size(r.rect.min + vec2(8.0, 8.0), galley.size() + vec2(12.0, 6.0));
     ui.painter().rect_filled(back, 4.0, theme::shade(170));
-    ui.painter().galley(back.min + vec2(6.0, 3.0), galley, theme::TEXT);
+    ui.painter().galley(back.min + vec2(6.0, 3.0), galley, theme::text());
     let cross = Rect::from_min_size(r.rect.right_top() + vec2(-32.0, 8.0), vec2(24.0, 24.0));
     let x = ui.interact(cross, r.id.with("forget"), Sense::click());
     x.named(egui::Role::Button, &format!("Take {} off the list", k.title));
     if r.hovered() || x.hovered() || !k.here {
-        ui.painter().rect_filled(cross, 4.0, if x.hovered() { theme::PRESSED } else { theme::shade(170) });
-        ui.painter().text(cross.center(), Align2::CENTER_CENTER, icons::X, FontId::proportional(13.0), theme::BRIGHT);
+        ui.painter().rect_filled(cross, 4.0, if x.hovered() { theme::pressed() } else { theme::shade(170) });
+        ui.painter().text(cross.center(), Align2::CENTER_CENTER, icons::X, FontId::proportional(13.0), theme::bright());
     }
     let x = x.on_hover_text("Take it off this list. The folder stays as it is");
     if x.clicked() {

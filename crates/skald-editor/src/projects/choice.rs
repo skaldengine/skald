@@ -58,16 +58,16 @@ pub fn ui(ui: &mut Ui, choice: &mut Choice, examples: &mut Examples, pictures: &
         return;
     }
     head(ui, "Examples");
-    note(ui, theme::WEAK, "Whole games to look at and to change. They are loaded once from the internet.");
+    note(ui, theme::weak(), "Whole games to look at and to change. They are loaded once from the internet.");
     if let Some(why) = &seen.wrong {
-        note(ui, theme::WARN, &format!("They cannot be shown now: {why}"));
+        note(ui, theme::warn(), &format!("They cannot be shown now: {why}"));
         if ui.button("Try again").clicked() {
             examples.again();
         }
         return;
     }
     if seen.all.is_empty() {
-        note(ui, theme::WEAK, "Loading the list …");
+        note(ui, theme::weak(), "Loading the list …");
         return;
     }
     grid.show(ui, &seen.all, |ui, wide, _, e| {

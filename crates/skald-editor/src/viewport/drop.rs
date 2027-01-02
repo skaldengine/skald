@@ -17,6 +17,9 @@ use glam::{Quat, Vec3};
 use skald_edit::{Item, ThingId, ThingKind, Value, json};
 use std::collections::HashSet;
 
+const CLOSE: f32 = 15.0;
+const AHEAD: f32 = 7.0;
+
 #[derive(Default)]
 pub struct Drop {
     ghost: Option<(Asset, ThingId)>,
@@ -147,17 +150,24 @@ impl Drop {
 pub fn ahead(cx: &Cx) -> Vec3 {
     let p = cx.ed.look.proj();
     let (o, d) = p.ray(p.rect.center());
-    facing(cx).map_or(o + d * 6.0, |h| h.pos)
+    close(cx).map_or(o + d * AHEAD, |h| h.pos)
 }
 pub fn floor(cx: &Cx) -> (Vec3, bool) {
-    if let Some(hit) = facing(cx) {
+    if let Some(hit) = close(cx) {
         return (hit.pos, true);
     }
     let p = cx.ed.look.proj();
     let (o, d) = p.ray(p.rect.center());
+    let at = o + d * AHEAD;
+    let below = surface::ray(cx, at, -Vec3::Y, &HashSet::new()).filter(|h| !cx.ed.look.flat && h.dist < CLOSE);
+    if let Some(hit) = below {
+        return (hit.pos, true);
+    }
     let far = -o.y / d.y;
-    let far = if far.is_finite() && far > 0.0 && far < 60.0 { far } else { 6.0 };
-    (o + d * far, false)
+    (if far.is_finite() && far > 0.0 && far < CLOSE { o + d * far } else { at }, false)
+}
+fn close(cx: &Cx) -> Option<surface::Hit> {
+    facing(cx).filter(|h| cx.ed.look.flat || h.dist < CLOSE)
 }
 pub(super) fn facing(cx: &Cx) -> Option<surface::Hit> {
     let p = cx.ed.look.proj();
@@ -169,7 +179,7 @@ pub fn place(cx: &mut Cx, a: &Asset) {
         cx.ed.toasts.add(Tone::Info, t);
         return;
     }
-    let at = spot(cx, ahead(cx));
+    let at = spot(cx, floor(cx).0);
     cx.ed.docs.p.begin(&format!("Place {}", a.name));
     let r = create(cx, a).and_then(|id| {
         cx.ed.docs.p.set(id, "pos", at)?;
@@ -257,8 +267,8 @@ pub fn put_on(cx: &mut Cx, i: Item, name: &str) -> Result<()> {
     })
 }
 pub fn label(g: &egui::Painter, at: Pos2, text: &str) {
-    let job = g.layout_no_wrap(text.into(), FontId::proportional(12.5), theme::BRIGHT);
+    let job = g.layout_no_wrap(text.into(), FontId::proportional(12.5), theme::bright());
     let r = Align2::LEFT_TOP.anchor_size(at, job.size() + egui::vec2(16.0, 8.0));
-    g.rect(r, 5.0, theme::POPUP, Stroke::new(1.0, theme::EDGE), egui::StrokeKind::Inside);
-    g.galley(r.min + egui::vec2(8.0, 4.0), job, theme::BRIGHT);
+    g.rect(r, 5.0, theme::popup(), Stroke::new(1.0, theme::edge()), egui::StrokeKind::Inside);
+    g.galley(r.min + egui::vec2(8.0, 4.0), job, theme::bright());
 }

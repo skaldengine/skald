@@ -24,7 +24,7 @@ enum Act {
 
 pub fn beside(ui: &mut Ui, cx: &mut Cx, all: Rect) -> Rect {
     let Some(stop) = cx.ed.debug.seen.stop.clone() else { return all };
-    let line = Stroke::new(1.0, theme::LINE);
+    let line = Stroke::new(1.0, theme::line());
     let (wide, high) = (all.width(), all.height());
     let (code, side) = if wide > WIDE || high < wide * 0.6 {
         let x = all.right() - (wide * 0.36).clamp(260.0, 440.0).min(wide * 0.5);
@@ -55,7 +55,7 @@ fn head(ui: &mut Ui, cx: &mut Cx, stop: &Stop) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         let go = format!("Go on  ({})", cx.ed.keys.text_of("play.pause"));
-        if widgets::tool(ui, true, false, theme::solid(icons::PLAY).color(theme::GOOD), &go, 28.0).clicked() {
+        if widgets::tool(ui, true, false, theme::solid(icons::PLAY).color(theme::good()), &go, 28.0).clicked() {
             cx.ed.ask(Ask::Go(Go::On));
         }
         for id in ["debug.over", "debug.into", "debug.out"] {
@@ -67,11 +67,11 @@ fn head(ui: &mut Ui, cx: &mut Cx, stop: &Stop) {
         }
         ui.add_space(6.0);
         let short = stop.file.rsplit('/').next().unwrap_or_default();
-        let text = RichText::new(format!("{title}   {short}:{}", stop.line)).size(12.0).color(theme::WEAK);
+        let text = RichText::new(format!("{title}   {short}:{}", stop.line)).size(12.0).color(theme::weak());
         ui.add(Label::new(text).truncate());
     });
     if !stop.text.is_empty() {
-        ui.add(Label::new(RichText::new(&stop.text).size(12.0).color(theme::BAD)).wrap());
+        ui.add(Label::new(RichText::new(&stop.text).size(12.0).color(theme::bad())).wrap());
     }
     ui.add_space(3.0);
 }
@@ -90,7 +90,7 @@ fn ask(ui: &mut Ui, cx: &mut Cx) {
     match d.seen.said.clone() {
         Some(Ok(item)) => tree(ui, cx, &[item], 0),
         Some(Err(e)) => {
-            ui.add(Label::new(RichText::new(e).size(12.0).color(theme::BAD)).wrap());
+            ui.add(Label::new(RichText::new(e).size(12.0).color(theme::bad())).wrap());
         }
         None => {}
     }
@@ -155,7 +155,7 @@ fn left(depth: u32) -> f32 {
 fn note(ui: &mut Ui, depth: u32, text: &str) {
     ui.horizontal(|ui| {
         ui.add_space(left(depth) + 14.0);
-        ui.label(theme::small(text).color(theme::FAINT));
+        ui.label(theme::small(text).color(theme::faint()));
     });
 }
 fn value(ui: &mut Ui, i: &Item, depth: u32, open: Option<bool>) -> egui::Response {
@@ -168,23 +168,23 @@ fn value(ui: &mut Ui, i: &Item, depth: u32, open: Option<bool>) -> egui::Respons
         return resp;
     }
     if resp.hovered() {
-        ui.painter().rect_filled(r, 3.0, theme::HOVER);
+        ui.painter().rect_filled(r, theme::ROUND, theme::hover());
     }
     let (x, y) = (r.left() + left(depth), r.center().y);
     if let Some(open) = open {
         let caret = if open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
-        ui.painter().text(pos2(x, y), Align2::LEFT_CENTER, caret, FontId::proportional(10.0), theme::WEAK);
+        ui.painter().text(pos2(x, y), Align2::LEFT_CENTER, caret, FontId::proportional(10.0), theme::weak());
     }
     let scope = i.kind == "scope";
-    let ink = if scope { theme::BRIGHT } else { theme::TEXT };
+    let ink = if scope { theme::bright() } else { theme::text() };
     let name = widgets::cut(ui, &i.name, 12.5, ink, (r.right() - x) * if scope { 0.9 } else { 0.45 });
     let next = x + 14.0 + name.size().x + 10.0;
     ui.painter().galley(pos2(x + 14.0, y - name.size().y / 2.0), name, ink);
     if i.text.is_empty() {
         return resp;
     }
-    let text = widgets::cut(ui, &i.text, 12.5, theme::CODE, r.right() - next - 6.0);
-    ui.painter().galley(pos2(next, y - text.size().y / 2.0), text, theme::CODE);
+    let text = widgets::cut(ui, &i.text, 12.5, theme::code(), r.right() - next - 6.0);
+    ui.painter().galley(pos2(next, y - text.size().y / 2.0), text, theme::code());
     resp.on_hover_text(format!("{}  ({})\n{}", i.name, i.kind, i.text))
 }
 fn frames(ui: &mut Ui, cx: &mut Cx) {

@@ -35,7 +35,7 @@ impl Files {
                     ui.spacing_mut().slider_width = 84.0;
                     let s = Slider::new(&mut self.size, 64.0..=180.0).show_value(false);
                     ui.add(s).on_hover_text("Size of the pictures");
-                    ui.label(RichText::new(icons::IMAGE).size(12.0).color(theme::FAINT));
+                    ui.label(RichText::new(icons::IMAGE).size(12.0).color(theme::faint()));
                 });
             });
         });
@@ -91,18 +91,18 @@ impl Files {
                 for step in steps {
                     let text = if step.is_empty() { TOP } else { last(step) };
                     let here = file.is_empty() && step == dir;
-                    let ink = if here { theme::BRIGHT } else { theme::WEAK };
+                    let ink = if here { theme::bright() } else { theme::weak() };
                     let r = ui.add(Button::new(RichText::new(text).size(12.0).color(ink)).frame(false));
                     if r.clicked() {
                         cx.ed.library.desk.go = Some(Spot::Folder(step.into()));
                     }
                     carry::target(ui, cx, r.rect, step);
                     if step != dir || !file.is_empty() {
-                        ui.label(RichText::new(icons::CARET_RIGHT).size(9.0).color(theme::FAINT));
+                        ui.label(RichText::new(icons::CARET_RIGHT).size(9.0).color(theme::faint()));
                     }
                 }
                 if !file.is_empty() {
-                    ui.label(RichText::new(last(&file)).size(12.0).color(theme::BRIGHT));
+                    ui.label(RichText::new(last(&file)).size(12.0).color(theme::bright()));
                     if widgets::mini(ui, icons::X, "Back to the files").clicked() {
                         cx.ed.data.file.clear();
                     }
@@ -117,8 +117,8 @@ fn pack(ui: &mut Ui, cx: &Cx, name: &str) {
     let about = if about.is_empty() { String::new() } else { format!("{about}. ") };
     Frame::new().inner_margin(Margin { left: 8, right: 8, top: 2, bottom: 3 }).show(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.label(RichText::new(format!("{} {}", p.name, p.version)).size(12.0).color(theme::BRIGHT));
-            let text = RichText::new(format!("{about}Read only")).size(12.0).color(theme::WEAK);
+            ui.label(RichText::new(format!("{} {}", p.name, p.version)).size(12.0).color(theme::bright()));
+            let text = RichText::new(format!("{about}Read only")).size(12.0).color(theme::weak());
             ui.add(Label::new(text).truncate());
         });
     });

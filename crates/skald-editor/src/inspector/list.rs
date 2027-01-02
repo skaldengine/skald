@@ -126,7 +126,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, i: Item, f: &Field, kind: &'static str) {
         "junction" => ("junction", "Another junction"),
         _ => ("fastening", "Another fastening"),
     };
-    if ui.button(RichText::new(format!("{}  {more}", icons::PLUS)).size(12.0).color(theme::WEAK)).clicked() {
+    if ui.button(RichText::new(format!("{}  {more}", icons::PLUS)).size(12.0).color(theme::weak())).clicked() {
         cx.ed.edit(&format!("Add a {name}"), |p| p.insert_table(i.thing, &f.path, all.len(), fresh(kind, &all)));
     }
     if let Some(k) = gone {

@@ -78,7 +78,7 @@ impl Panel for Start {
                     keys(ui, cx, wide);
                     ui.add_space(18.0);
                     let v = format!("Skald {}  ·  games are text files", env!("CARGO_PKG_VERSION"));
-                    ui.label(RichText::new(v).size(11.5).color(theme::FAINT));
+                    ui.label(RichText::new(v).size(11.5).color(theme::faint()));
                     ui.add_space(24.0);
                 });
             });
@@ -86,7 +86,7 @@ impl Panel for Start {
     }
 }
 fn head_line(ui: &mut Ui, t: &str) {
-    ui.label(theme::strong(t).size(15.0).color(theme::BRIGHT));
+    ui.label(theme::strong(t).size(15.0).color(theme::bright()));
     ui.add_space(6.0);
 }
 impl Start {
@@ -99,10 +99,10 @@ impl Start {
         let files = std::fs::read_dir(dir.join("scenes")).into_iter().flatten().flatten().map(|f| f.path());
         let read = |p: PathBuf, name: String| {
             let text = std::fs::read_to_string(&p).unwrap_or_default();
-            let about = text.lines().next().and_then(|l| l.strip_prefix('#')).unwrap_or_default();
+            let about = text.parse::<toml::Table>().ok().and_then(|t| Some(t.get("title")?.as_str()?.to_string()));
             let shot = shots.get(&name).map(|s| dir.join("pictures").join(format!("{s}.png")));
             let picture = [Some(own.join(format!("{name}.png"))), shot].into_iter().flatten().find(|p| p.is_file());
-            Scene { about: about.trim().into(), picture, written: pictures::written(&p), name }
+            Scene { about: about.unwrap_or_default(), picture, written: pictures::written(&p), name }
         };
         let mut all: Vec<Scene> = files
             .filter(|p| p.extension().is_some_and(|e| e == "toml"))
@@ -121,11 +121,11 @@ impl Start {
             ui.add_space(12.0);
             ui.vertical(|ui| {
                 ui.add_space(8.0);
-                ui.label(theme::strong(&self.title).size(28.0).color(theme::BRIGHT));
+                ui.label(theme::strong(&self.title).size(28.0).color(theme::bright()));
                 let dir = cx.ed.root.game(&self.game);
                 let short = dir.strip_prefix(&*cx.ed.root).ok().filter(|p| !p.as_os_str().is_empty());
                 let at = short.unwrap_or(&dir).to_string_lossy().replace('\\', "/");
-                ui.label(RichText::new(at).size(12.0).color(theme::WEAK));
+                ui.label(RichText::new(at).size(12.0).color(theme::weak()));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     if main_button(ui, icons::FOOTPRINTS, "First steps", true).clicked() {
@@ -164,29 +164,29 @@ fn card(ui: &mut Ui, cx: &mut Cx, s: &Scene, size: egui::Vec2) {
     }
     let on = cx.ed.docs.scene == s.name;
     let line = match (on, resp.hovered()) {
-        (true, _) => theme::ACCENT,
-        (_, true) => theme::EDGE,
-        _ => theme::LINE,
+        (true, _) => theme::accent(),
+        (_, true) => theme::edge(),
+        _ => theme::line(),
     };
     let pic = Rect::from_min_size(r.min, vec2(size.x, size.x * 9.0 / 16.0));
-    ui.painter().rect_filled(r, 7.0, if resp.hovered() { theme::HOVER } else { theme::RAISED });
+    ui.painter().rect_filled(r, 7.0, if resp.hovered() { theme::hover() } else { theme::raised() });
     let ctx = ui.ctx().clone();
     match s.picture.as_ref().and_then(|p| cx.ed.pictures.get(&ctx, p, 512)) {
         Some(t) => pictures::cover_round(ui, &t, pic, CornerRadius { nw: 7, ne: 7, sw: 0, se: 0 }),
         None => {
             let font = FontId::proportional(36.0);
-            ui.painter().text(pic.center(), Align2::CENTER_CENTER, icons::FILM_SLATE, font, theme::EDGE);
+            ui.painter().text(pic.center(), Align2::CENTER_CENTER, icons::FILM_SLATE, font, theme::edge());
         }
     }
     ui.painter().rect_stroke(r, 7.0, Stroke::new(1.0, line), egui::StrokeKind::Inside);
     let w = size.x - 20.0;
-    let name = widgets::cut(ui, &s.name, 13.5, theme::BRIGHT, w - 70.0);
-    ui.painter().galley(pic.left_bottom() + vec2(10.0, 6.0), name, theme::BRIGHT);
+    let name = widgets::cut(ui, &s.name, 13.5, theme::bright(), w - 70.0);
+    ui.painter().galley(pic.left_bottom() + vec2(10.0, 6.0), name, theme::bright());
     let when = s.written.and_then(|t| t.elapsed().ok()).map(|d| ago(d.as_secs())).unwrap_or_default();
     let (at, font) = (pic.right_bottom() + vec2(-10.0, 8.0), FontId::proportional(11.0));
-    ui.painter().text(at, Align2::RIGHT_TOP, if on { "open".into() } else { when }, font, theme::FAINT);
-    let about = widgets::cut(ui, &s.about, 11.0, theme::WEAK, w);
-    ui.painter().galley(pic.left_bottom() + vec2(10.0, 25.0), about, theme::WEAK);
+    ui.painter().text(at, Align2::RIGHT_TOP, if on { "open".into() } else { when }, font, theme::faint());
+    let about = widgets::cut(ui, &s.about, 11.0, theme::weak(), w);
+    ui.painter().galley(pic.left_bottom() + vec2(10.0, 25.0), about, theme::weak());
     let resp = if s.about.is_empty() { resp } else { resp.on_hover_text(&s.about) };
     if resp.clicked() {
         cx.ed.show.push("viewport".into());
@@ -205,20 +205,20 @@ fn keys(ui: &mut Ui, cx: &Cx, wide: f32) {
                 let key = action::find(key).map_or(key.to_string(), |a| cx.ed.keys.text(a));
                 let (r, resp) = ui.allocate_exact_size(vec2(w, 26.0), Sense::hover());
                 resp.says(&format!("{key}: {text}"));
-                let t = widgets::cut(ui, &key, 12.0, theme::CODE, 170.0);
+                let t = widgets::cut(ui, &key, 12.0, theme::code(), 170.0);
                 let cap = Rect::from_min_size(r.min + vec2(0.0, 2.0), vec2(t.size().x + 16.0, 22.0));
-                ui.painter().rect_filled(cap, 4.0, theme::RAISED);
-                ui.painter().galley(cap.min + vec2(8.0, 11.0 - t.size().y / 2.0), t, theme::CODE);
+                ui.painter().rect_filled(cap, 4.0, theme::raised());
+                ui.painter().galley(cap.min + vec2(8.0, 11.0 - t.size().y / 2.0), t, theme::code());
                 let at = r.left_center() + vec2(196.0, 0.0);
-                ui.painter().text(at, Align2::LEFT_CENTER, *text, FontId::proportional(12.5), theme::TEXT);
+                ui.painter().text(at, Align2::LEFT_CENTER, *text, FontId::proportional(12.5), theme::text());
             }
         });
     }
 }
 pub fn main_button(ui: &mut Ui, icon: &str, text: &str, first: bool) -> egui::Response {
-    let ink = if first { theme::ON_ACCENT } else { theme::TEXT };
+    let ink = if first { theme::on_accent() } else { theme::text() };
     let b = egui::Button::new(RichText::new(format!("{icon}   {text}")).size(13.5).color(ink));
-    let b = if first { b.fill(theme::ACCENT).stroke(Stroke::new(1.0, Color32::TRANSPARENT)) } else { b };
+    let b = if first { b.fill(theme::accent()).stroke(Stroke::new(1.0, Color32::TRANSPARENT)) } else { b };
     ui.add(b.min_size(vec2(0.0, 30.0)))
 }
 fn shots(t: &toml::Table) -> HashMap<String, String> {

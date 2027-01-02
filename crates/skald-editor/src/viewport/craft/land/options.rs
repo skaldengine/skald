@@ -64,7 +64,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     }
     ui.add_space(2.0);
     let t = "The land is computed again when you let go. Every stroke is a line per dab in the file of the land.";
-    ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+    ui.label(RichText::new(t).size(11.5).color(theme::weak()));
 }
 fn choose(ui: &mut Ui, id: &str, now: &mut String, all: &[String], none: &str) {
     let shown = |n: &str| if n.is_empty() { none.to_string() } else { n.to_string() };

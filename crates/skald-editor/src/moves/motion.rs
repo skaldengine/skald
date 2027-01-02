@@ -31,7 +31,7 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, now: &str, many: bool, width: f32) -> Optio
         _ => all.iter().any(|a| a == n) as usize,
     };
     let n = hits(now);
-    let ink = if now.is_empty() || all.is_empty() || n > 0 { theme::TEXT } else { theme::BAD };
+    let ink = if now.is_empty() || all.is_empty() || n > 0 { theme::text() } else { theme::bad() };
     let shown = match (now.is_empty(), now.ends_with('*')) {
         (true, _) => "Choose a recording".to_string(),
         (_, true) => format!("{now}   ({n})"),
@@ -39,7 +39,7 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, now: &str, many: bool, width: f32) -> Optio
     };
     let text = RichText::new(format!("{}  {shown}", icons::FILM_STRIP)).size(12.0).color(ink);
     let b = ui.add(Button::new(text).truncate().min_size(vec2(width, theme::ROW)));
-    let b = if ink == theme::BAD { b.on_hover_text("No library in motions/ has this") } else { b };
+    let b = if ink == theme::bad() { b.on_hover_text("No library in motions/ has this") } else { b };
     let mut out = None;
     Popup::menu(&b).width(300.0).show(|ui| {
         let id = ui.scope_id().with("find");

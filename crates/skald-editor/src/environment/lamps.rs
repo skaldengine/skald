@@ -65,22 +65,22 @@ impl Lamps {
 fn row(ui: &mut Ui, l: &Lamp, on: bool) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     let fill = match (on, resp.hovered()) {
-        (true, _) => theme::SELECT,
-        (_, true) => theme::HOVER,
+        (true, _) => theme::select(),
+        (_, true) => theme::hover(),
         _ => Color32::TRANSPARENT,
     };
     let (g, small) = (ui.painter(), FontId::proportional(11.5));
-    g.rect_filled(r, 3.0, fill);
+    g.rect_filled(r, theme::ROUND, fill);
     g.circle_filled(r.left_center() + vec2(14.0, 0.0), 5.0, l.ink);
-    let name = widgets::cut(ui, &l.name, 12.5, theme::TEXT, (r.width() - 190.0).max(40.0));
-    g.galley(r.left_center() + vec2(28.0, -name.size().y / 2.0), name, theme::TEXT);
+    let name = widgets::cut(ui, &l.name, 12.5, theme::text(), (r.width() - 190.0).max(40.0));
+    g.galley(r.left_center() + vec2(28.0, -name.size().y / 2.0), name, theme::text());
     let right = |x: f32, text: String, ink: Color32| {
         g.text(r.right_center() - vec2(x, 0.0), Align2::RIGHT_CENTER, text, small.clone(), ink)
     };
-    right(126.0, format!("{}", l.power), theme::TEXT);
-    right(78.0, format!("{} m", l.range), theme::WEAK);
-    right(32.0, format!("{} {}", icons::CUBE, l.reach), theme::WEAK);
-    right(8.0, icons::DROP_HALF.into(), if l.shadow { theme::BRIGHT } else { theme::LINE });
+    right(126.0, format!("{}", l.power), theme::text());
+    right(78.0, format!("{} m", l.range), theme::weak());
+    right(32.0, format!("{} {}", icons::CUBE, l.reach), theme::weak());
+    right(8.0, icons::DROP_HALF.into(), if l.shadow { theme::bright() } else { theme::line() });
     let shadow = if l.shadow { "with shadow" } else { "without shadow" };
     let tip = format!("Power {}, range {} m, reaches {} objects, {shadow}", l.power, l.range, l.reach);
     resp.named(egui::Role::Row, &l.name).on(on).holds(&tip);

@@ -46,21 +46,21 @@ fn row(ui: &mut Ui, sign: &str, name: &str, more: &str, level: usize, chosen: bo
         a.holds(more);
     }
     let back = match (chosen, a.hovered()) {
-        (true, _) => theme::SELECT,
-        (_, true) => theme::HOVER,
+        (true, _) => theme::select(),
+        (_, true) => theme::hover(),
         _ => Color32::TRANSPARENT,
     };
     let g = ui.painter_at(r);
-    g.rect_filled(r, 0.0, back);
+    theme::back(&g, r, back);
     let left = r.left() + 8.0 + level as f32 * 12.0;
-    let ink = if chosen { theme::ACCENT } else { theme::WEAK };
+    let ink = if chosen { theme::accent() } else { theme::weak() };
     g.text(pos2(left, r.center().y), Align2::LEFT_CENTER, sign, FontId::proportional(13.0), ink);
-    let title = widgets::cut(ui, name, 12.5, theme::TEXT, r.right() - left - 24.0);
+    let title = widgets::cut(ui, name, 12.5, theme::text(), r.right() - left - 24.0);
     let end = left + 24.0 + title.size().x;
-    g.galley(pos2(left + 18.0, r.center().y - title.size().y / 2.0), title, theme::TEXT);
+    g.galley(pos2(left + 18.0, r.center().y - title.size().y / 2.0), title, theme::text());
     if !more.is_empty() && r.right() - end > 30.0 {
-        let more = widgets::cut(ui, more, 11.0, theme::FAINT, r.right() - end - 6.0);
-        g.galley(pos2(end, r.center().y - more.size().y / 2.0), more, theme::FAINT);
+        let more = widgets::cut(ui, more, 11.0, theme::faint(), r.right() - end - 6.0);
+        g.galley(pos2(end, r.center().y - more.size().y / 2.0), more, theme::faint());
     }
     a
 }

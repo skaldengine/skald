@@ -21,10 +21,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet) {
             cx.ed.act_on("object.set", &sheet.items, json!({ "key": "active", "value": on }));
         }
         let icon = sheet.full.last().map_or(icons::CUBE, order::strongest);
-        ui.label(theme::icon(icon).size(20.0).color(theme::ACCENT));
+        ui.label(theme::icon(icon).size(20.0).color(theme::accent()));
         let title = if many { edits::count(sheet.items.len()) } else { objects::title(all, i) };
         if many || all.is_root(i) {
-            ui.add(Label::new(theme::strong(title).size(14.0).color(theme::BRIGHT)).truncate());
+            ui.add(Label::new(theme::strong(title).size(14.0).color(theme::bright())).truncate());
             return;
         }
         let name = if all.is_named(i) { all.name(i) } else { "" };
@@ -41,11 +41,11 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet) {
         }
     });
     if !many {
-        ui.label(RichText::new(whereabouts(sheet, i)).size(11.0).color(theme::WEAK));
+        ui.label(RichText::new(whereabouts(sheet, i)).size(11.0).color(theme::weak()));
     }
     let p = &cx.ed.docs.p;
     let Some(at) = p.info(last.thing).map(|info| format!("{}:{}", info.file, info.line)) else { return };
-    let text = RichText::new(&at).monospace().size(11.0).color(theme::FAINT);
+    let text = RichText::new(&at).monospace().size(11.0).color(theme::faint());
     let link = ui.add(Label::new(text).truncate().sense(Sense::click()));
     if link.on_hover_text("Open the file at this line").clicked() {
         cx.ed.open_file(&at);

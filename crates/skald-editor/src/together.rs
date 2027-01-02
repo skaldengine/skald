@@ -81,7 +81,7 @@ pub const ACTIONS: &[Action] = &[Action::new("play.next_player", "Look at the ne
 
 pub fn button(ui: &mut Ui, cx: &mut Cx) {
     let n = cx.ed.prefs.players.clamp(1, most(cx).max(1));
-    let ink = if n > 1 { theme::ACCENT } else { theme::TEXT };
+    let ink = if n > 1 { theme::accent() } else { theme::text() };
     let text = RichText::new(format!("{} {n}", icons::USERS)).size(13.0).color(ink);
     ui.add_enabled_ui(!cx.ed.play.on() && cx.live.is_some(), |ui| {
         let stay = MenuConfig::new().close_behavior(PopupCloseBehavior::CloseOnClickOutside);
@@ -128,7 +128,7 @@ fn choose(ui: &mut Ui, cx: &mut Cx) {
 }
 fn head(ui: &mut Ui, t: &str) {
     ui.add_space(4.0);
-    ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+    ui.label(RichText::new(t).size(11.5).color(theme::weak()));
 }
 fn lines(ui: &mut Ui, now: &mut String) -> bool {
     let mut new = false;
@@ -146,8 +146,8 @@ pub fn seats(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     if !cx.ed.play.captured {
         let size = vec2((58.0 + n as f32 * 82.0 + 40.0).min(r.width() - 24.0), 34.0);
         let at = Rect::from_min_size(pos2(r.center().x - size.x / 2.0, r.top() + 10.0), size);
-        let line = Stroke::new(1.0, theme::LINE);
-        ui.painter().rect(at, 8.0, theme::POPUP.gamma_multiply(0.96), line, StrokeKind::Inside);
+        let line = Stroke::new(1.0, theme::line());
+        ui.painter().rect(at, 8.0, theme::popup().gamma_multiply(0.96), line, StrokeKind::Inside);
         ui.interact(at, ui.scope_id().with("seats"), Sense::click_and_drag());
         let row = UiBuilder::new().max_rect(at.shrink2(vec2(6.0, 4.0))).layout(Layout::left_to_right(Align::Center));
         let mut ui = ui.new_child(row);
@@ -182,10 +182,10 @@ fn seat(ui: &mut Ui, k: usize, s: &Seat, on: bool) -> bool {
     let (icon, name) = if k == 0 { (icons::HARD_DRIVES, "Server".into()) } else { (icons::USER, k.to_string()) };
     let slow = if k > 0 { format!("  {:.0} ms", s.ping) } else { String::new() };
     let ink = match s.ping {
-        _ if on => theme::BRIGHT,
-        p if p > 180.0 => theme::BAD,
-        p if p > 90.0 => theme::WARN,
-        _ => theme::TEXT,
+        _ if on => theme::bright(),
+        p if p > 180.0 => theme::bad(),
+        p if p > 90.0 => theme::warn(),
+        _ => theme::text(),
     };
     let text = RichText::new(format!("{icon} {name}{slow}")).size(12.0).color(ink);
     let r = ui.add_sized(vec2(79.0, 24.0), egui::Button::selectable(on, text));
@@ -204,5 +204,5 @@ fn tip(s: &Seat) -> String {
 pub const WIDTH: f32 = 54.0;
 pub fn rule(ui: &mut Ui) {
     let (r, _) = ui.allocate_exact_size(vec2(9.0, 16.0), Sense::hover());
-    ui.painter().vline(r.center().x, r.y_range(), Stroke::new(1.0, theme::LINE));
+    ui.painter().vline(r.center().x, r.y_range(), Stroke::new(1.0, theme::line()));
 }

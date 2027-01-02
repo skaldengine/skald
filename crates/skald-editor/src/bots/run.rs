@@ -1,7 +1,7 @@
 use crate::job::Job;
 use egui::Context;
 use serde::{Deserialize, Serialize};
-use std::path::Path;
+use skald_core::files::Workspace;
 
 pub const CHECK: &str = "";
 
@@ -18,7 +18,7 @@ pub struct Running {
     job: Job,
 }
 impl Running {
-    pub fn start(root: &Path, game: &str, name: &str, ctx: &Context) -> anyhow::Result<Self> {
+    pub fn start(root: &Workspace, game: &str, name: &str, ctx: &Context) -> anyhow::Result<Self> {
         let args: &[&str] = if name == CHECK { &["check"] } else { &["test", name, "--jobs", "1"] };
         Ok(Self { name: name.into(), job: Job::start(root, game, args, ctx)? })
     }

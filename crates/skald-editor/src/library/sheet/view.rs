@@ -19,7 +19,7 @@ impl Sheet {
             Way::Move(_) => "Move",
             Way::Delete => "Delete",
         };
-        ui.add(Label::new(strong(&self.title).size(15.0).color(theme::BRIGHT)).truncate());
+        ui.add(Label::new(strong(&self.title).size(15.0).color(theme::bright())).truncate());
         ui.add_space(6.0);
         let enter = match self.way {
             Way::Rename => self.name(ui),
@@ -34,17 +34,17 @@ impl Sheet {
         self.remarks(ui);
         let wrong = self.wrong();
         if let Some(t) = wrong.as_deref().or(Some(self.error.as_str()).filter(|e| !e.is_empty())) {
-            note(ui, theme::BAD, t);
+            note(ui, theme::bad(), t);
         }
         let end = "The project is saved with it, also what was not saved before";
         let begin =
             if self.way == Way::Delete { "It goes to the trash, undo brings it back" } else { "Undo takes it back" };
-        note(ui, theme::FAINT, &format!("{begin}. {end}"));
+        note(ui, theme::faint(), &format!("{begin}. {end}"));
         ui.add_space(6.0);
         let ready = self.is_ready();
         let mut out = (enter && !self.is_same()).then_some(true);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let b = Button::new(RichText::new(verb).color(theme::ON_ACCENT)).fill(theme::ACCENT);
+            let b = Button::new(RichText::new(verb).color(theme::on_accent())).fill(theme::accent());
             if ui.add_enabled(ready, b.min_size(vec2(92.0, 28.0))).clicked() {
                 out = Some(true);
             }
@@ -71,7 +71,7 @@ impl Sheet {
             _ if self.nested => "Letters, digits, _ and -. With a / it goes into a folder: walls/gate",
             _ => "Letters, digits, _ and -",
         };
-        ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+        ui.label(RichText::new(t).size(11.5).color(theme::weak()));
         r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter))
     }
     fn instead(&mut self, ui: &mut Ui) {
@@ -110,13 +110,13 @@ impl Sheet {
         let sure = self.plan.sure().count();
         if all == 0 {
             if self.plan.refusals.is_empty() {
-                note(ui, theme::WEAK, "Nothing else in the game names it");
+                note(ui, theme::weak(), "Nothing else in the game names it");
             }
             return;
         }
         let change = self.way != Way::Delete || !self.instead.is_empty();
         let (places, ticks) = (&mut self.plan.places, &mut self.ticks);
-        Frame::new().fill(theme::WELL).corner_radius(5).inner_margin(Margin::same(8)).show(ui, |ui| {
+        Frame::new().fill(theme::well()).corner_radius(8).inner_margin(Margin::same(8)).show(ui, |ui| {
             ScrollArea::vertical().max_height(260.0).auto_shrink([false, true]).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
                 for (is_sure, count) in [(true, sure), (false, all - sure)] {
@@ -130,7 +130,7 @@ impl Sheet {
                         (false, true) => "The same word, it may mean something else. Tick what shall change".into(),
                         (false, false) => "The same word, it may mean something else".into(),
                     };
-                    ui.label(strong(t).size(12.0).color(theme::BRIGHT));
+                    ui.label(strong(t).size(12.0).color(theme::bright()));
                     let own = places.iter_mut().enumerate().filter(|p| p.1.found.sure == is_sure);
                     for (nr, p) in own.take(SHOWN) {
                         let before = p.on;
@@ -140,7 +140,7 @@ impl Sheet {
                         }
                     }
                     if count > SHOWN {
-                        note(ui, theme::WEAK, &format!("and {} more", count - SHOWN));
+                        note(ui, theme::weak(), &format!("and {} more", count - SHOWN));
                     }
                     ui.add_space(4.0);
                 }
@@ -152,24 +152,24 @@ impl Sheet {
         let along: Vec<&str> =
             self.plan.moves.iter().map(|m| m.0.as_str()).filter(|m| !self.files.iter().any(|f| f == m)).collect();
         if !along.is_empty() {
-            note(ui, theme::WEAK, &format!("Goes with it: {}", few(&along)));
+            note(ui, theme::weak(), &format!("Goes with it: {}", few(&along)));
         }
         if !self.plan.guesses.is_empty() {
             let t = "A script puts names together here and may mean it. That is not changed, look at it yourself:";
-            note(ui, theme::WARN, t);
+            note(ui, theme::warn(), t);
             for g in self.plan.guesses.iter().take(FEW) {
-                note(ui, theme::WEAK, &format!("{}:{}  {}", g.file, g.line, g.text));
+                note(ui, theme::weak(), &format!("{}:{}  {}", g.file, g.line, g.text));
             }
             if self.plan.guesses.len() > FEW {
-                note(ui, theme::WEAK, &format!("and {} more", self.plan.guesses.len() - FEW));
+                note(ui, theme::weak(), &format!("and {} more", self.plan.guesses.len() - FEW));
             }
         }
         for t in self.plan.notes.iter().take(FEW) {
-            note(ui, theme::WARN, t);
+            note(ui, theme::warn(), t);
         }
         if !self.plan.unread.is_empty() {
             let all: Vec<&str> = self.plan.unread.iter().map(String::as_str).collect();
-            note(ui, theme::WARN, &format!("Cannot be read right now, look at it yourself: {}", few(&all)));
+            note(ui, theme::warn(), &format!("Cannot be read right now, look at it yourself: {}", few(&all)));
         }
     }
 }

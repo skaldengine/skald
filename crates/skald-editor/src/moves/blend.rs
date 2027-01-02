@@ -24,20 +24,20 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &State, now: Option<[f32; 2]>) {
     let (r, back) = ui.allocate_exact_size(vec2(side, if flat { side * 0.8 } else { 64.0 }), Sense::click());
     back.named(egui::Role::Canvas, "Blend");
     let g = ui.painter().with_clip_rect(r);
-    g.rect(r, 5.0, theme::WELL, Stroke::new(1.0, theme::LINE), egui::StrokeKind::Inside);
+    g.rect(r, 5.0, theme::well(), Stroke::new(1.0, theme::line()), egui::StrokeKind::Inside);
     let inner = r.shrink(16.0);
     let k = vec2(inner.width() / 2.0 / far[0], inner.height() / 2.0 / far[1]);
     let to = |p: [f32; 2]| pos2(r.center().x + p[0] * k.x, r.center().y - p[1] * k.y);
-    let thin = Stroke::new(1.0, theme::LINE);
+    let thin = Stroke::new(1.0, theme::line());
     g.hline(r.x_range(), r.center().y, thin);
     if flat {
         g.vline(r.center().x, r.y_range(), thin);
     }
     let small = FontId::proportional(10.5);
     let name = |i: usize| axes.get(i).copied().unwrap_or("");
-    g.text(r.right_center() - vec2(5.0, 9.0), Align2::RIGHT_CENTER, name(0), small.clone(), theme::FAINT);
+    g.text(r.right_center() - vec2(5.0, 9.0), Align2::RIGHT_CENTER, name(0), small.clone(), theme::faint());
     if flat {
-        g.text(r.center_top() + vec2(5.0, 9.0), Align2::LEFT_CENTER, name(1), small.clone(), theme::FAINT);
+        g.text(r.center_top() + vec2(5.0, 9.0), Align2::LEFT_CENTER, name(1), small.clone(), theme::faint());
     }
     for (i, v) in all.iter().enumerate() {
         let c = to(at(v));
@@ -54,8 +54,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &State, now: Option<[f32; 2]>) {
             cx.ed.step(ui.ctx(), "Move a recording", |p| p.set(s.thing, &path, json!(new)));
         }
         let on = i == pick;
-        let ink = if on { theme::ACCENT } else { theme::LINK };
-        g.circle(c, if on || hit.hovered() { 6.0 } else { 4.5 }, ink, Stroke::new(1.0, theme::BRIGHT));
+        let ink = if on { theme::accent() } else { theme::link() };
+        g.circle(c, if on || hit.hovered() { 6.0 } else { 4.5 }, ink, Stroke::new(1.0, theme::bright()));
         let n = v["motion"].as_str().unwrap_or_default();
         let n = n.rsplit('/').next().unwrap_or(n);
         g.text(
@@ -63,14 +63,14 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &State, now: Option<[f32; 2]>) {
             Align2::CENTER_CENTER,
             n,
             small.clone(),
-            if on { theme::BRIGHT } else { theme::WEAK },
+            if on { theme::bright() } else { theme::weak() },
         );
         hit.on_hover_text(v["motion"].as_str().unwrap_or_default());
     }
     if let Some(n) = now {
         let c = to(n);
-        g.circle_stroke(c, 7.0, Stroke::new(2.0, theme::GOOD));
-        g.circle_filled(c, 2.5, theme::GOOD);
+        g.circle_stroke(c, 7.0, Stroke::new(2.0, theme::good()));
+        g.circle_filled(c, 2.5, theme::good());
     }
     if back.double_clicked()
         && let Some(m) = back.interact_pointer_pos()
@@ -83,7 +83,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &State, now: Option<[f32; 2]>) {
         pick = all.len();
     }
     if all.len() < 2 {
-        ui.label(RichText::new("Double click puts another recording there").size(11.0).color(theme::FAINT));
+        ui.label(RichText::new("Double click puts another recording there").size(11.0).color(theme::faint()));
     }
     if let Some(v) = all.get(pick) {
         let path = |k: &str| s.at(&format!("blend.motions.{pick}.{k}"));
@@ -107,7 +107,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &State, now: Option<[f32; 2]>) {
         });
         ui.horizontal(|ui| {
             for (i, a) in axes.iter().enumerate() {
-                ui.label(RichText::new(*a).size(11.5).color(theme::WEAK));
+                ui.label(RichText::new(*a).size(11.5).color(theme::weak()));
                 let old = v["at"][i].as_f64().unwrap_or(0.0);
                 let mut x = old;
                 if ui.add(DragValue::new(&mut x).speed(0.01).max_decimals(3)).changed() && x != old {

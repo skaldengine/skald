@@ -142,27 +142,27 @@ impl Projects {
     }
     fn ui(&mut self, ui: &mut Ui) {
         let top = if self.bar.own { 42 } else { 24 };
-        let side = Frame::new().fill(theme::GAP).inner_margin(Margin { left: 22, right: 18, top, bottom: 16 });
+        let side = Frame::new().fill(theme::gap()).inner_margin(Margin { left: 22, right: 18, top, bottom: 16 });
         Panel::left("projects side")
             .exact_size(248.0)
             .resizable(false)
             .show_separator_line(false)
             .frame(side)
             .show(ui, |ui| self.side(ui));
-        let f = Frame::new().fill(theme::PANEL).inner_margin(Margin { left: 26, right: 22, top, bottom: 16 });
+        let f = Frame::new().fill(theme::panel()).inner_margin(Margin { left: 26, right: 22, top, bottom: 16 });
         CentralPanel::no_frame().frame(f).show(ui, |ui| {
             let title = if self.page == Page::New { "New project" } else { "Projects" };
-            ui.label(strong(title).size(22.0).color(theme::BRIGHT));
+            ui.label(strong(title).size(22.0).color(theme::bright()));
             ui.add_space(4.0);
             if let Some(p) = &self.problem {
-                let t = RichText::new(format!("{}  {p}", icons::WARNING)).color(theme::BAD);
+                let t = RichText::new(format!("{}  {p}", icons::WARNING)).color(theme::bad());
                 ui.add(egui::Label::new(t).wrap());
             } else {
                 let t = match self.page {
                     Page::New => "Pick the kind that comes closest. It is small, playable at once and all yours",
                     Page::Recent => "What you worked on last. A project is a folder with a game.toml",
                 };
-                ui.label(RichText::new(t).size(12.5).color(theme::WEAK));
+                ui.label(RichText::new(t).size(12.5).color(theme::weak()));
             }
             ui.add_space(14.0);
             match self.page {
@@ -190,9 +190,9 @@ impl Projects {
             ui.add_space(4.0);
             ui.vertical(|ui| {
                 ui.add_space(8.0);
-                ui.label(strong("Skald").size(24.0).color(theme::BRIGHT));
+                ui.label(strong("Skald").size(24.0).color(theme::bright()));
                 let v = format!("Version {}", env!("CARGO_PKG_VERSION"));
-                ui.label(RichText::new(v).size(11.5).color(theme::FAINT));
+                ui.label(RichText::new(v).size(11.5).color(theme::faint()));
             });
         });
         ui.add_space(24.0);
@@ -218,12 +218,12 @@ impl Projects {
         });
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
             let t = "Everything in a project is a text file or a file you can open with other programs";
-            ui.add(egui::Label::new(RichText::new(t).size(11.0).color(theme::FAINT)).wrap());
+            ui.add(egui::Label::new(RichText::new(t).size(11.0).color(theme::faint())).wrap());
         });
     }
     fn recent(&mut self, ui: &mut Ui) {
         if self.seen.is_empty() {
-            ui.label(RichText::new("Nothing here yet. Projects appear once they have been open").color(theme::WEAK));
+            ui.label(RichText::new("Nothing here yet. Projects appear once they have been open").color(theme::weak()));
             return;
         }
         let gone = self.seen.iter().any(|k| !k.here);
@@ -264,7 +264,7 @@ fn opening(ctx: &Context, title: &str) {
     let p = ctx.layer_painter(layer);
     p.rect_filled(r, 0.0, theme::shade(190));
     let font = FontId::proportional(20.0);
-    p.text(r.center(), Align2::CENTER_CENTER, format!("Opening {title} …"), font, theme::BRIGHT);
+    p.text(r.center(), Align2::CENTER_CENTER, format!("Opening {title} …"), font, theme::bright());
 }
 
 #[cfg(test)]

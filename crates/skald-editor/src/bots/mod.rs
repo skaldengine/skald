@@ -134,7 +134,7 @@ impl Panel for Panels {
             });
         });
         if let Some(b) = all.iter().find(|b| b.name == cx.ed.bots.pick) {
-            ui.painter().vline(more.left(), more.y_range(), egui::Stroke::new(1.0, theme::LINE));
+            ui.painter().vline(more.left(), more.y_range(), egui::Stroke::new(1.0, theme::line()));
             ui.scope_builder(UiBuilder::new().max_rect(more.shrink2(vec2(10.0, 6.0))), |ui| details(ui, cx, b));
         }
     }
@@ -158,15 +158,15 @@ fn head(ui: &mut Ui, cx: &mut Cx, all: &[Bot]) {
         let done = cx.ed.bots.done.as_ref();
         let bad = all.iter().filter(|b| done.and_then(|d| d.get(&b.name)).is_some_and(|v| !v.ok)).count();
         let (t, ink) = match (busy, bad) {
-            (true, _) => (format!("{} waiting", cx.ed.bots.queue.len()), theme::WEAK),
-            (_, 0) => (String::new(), theme::WEAK),
-            (_, n) => (format!("{n} failed"), theme::BAD),
+            (true, _) => (format!("{} waiting", cx.ed.bots.queue.len()), theme::weak()),
+            (_, 0) => (String::new(), theme::weak()),
+            (_, n) => (format!("{n} failed"), theme::bad()),
         };
         ui.label(RichText::new(t).size(12.0).color(ink));
         let open = cx.ed.docs.p.unsaved_files().len();
         if open > 0 {
             let t = format!("Tests read the saved files, {open} changed");
-            ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
+            ui.label(RichText::new(t).size(11.5).color(theme::faint()));
             if ui.small_button("Save").clicked() {
                 cx.ed.save();
             }
@@ -178,19 +178,19 @@ fn row(ui: &mut Ui, cx: &mut Cx, id: &str, title: &str, about: &str) {
     let (r, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 5.0), Sense::click());
     back.named(egui::Role::Row, title).on(cx.ed.bots.pick == id && id != CHECK);
     if cx.ed.bots.pick == id && id != CHECK {
-        ui.painter().rect_filled(r, 0.0, theme::SELECT);
+        theme::back(ui.painter(), r, theme::select());
     } else if back.hovered() {
-        ui.painter().rect_filled(r, 0.0, theme::HOVER);
+        theme::back(ui.painter(), r, theme::hover());
     }
     let v = cx.ed.bots.done.as_ref().and_then(|d| d.get(id)).cloned();
     let runs = cx.ed.bots.now.as_ref().filter(|n| n.name == id).map(|n| n.secs() as u64);
     let waits = cx.ed.bots.queue.iter().any(|n| n == id);
     let (icon, ink) = match (&v, runs, waits) {
-        (_, Some(_), _) => (icons::CIRCLE_NOTCH, theme::ACCENT),
-        (_, _, true) => (icons::HOURGLASS, theme::WEAK),
-        (Some(v), ..) if v.ok => (icons::CHECK_CIRCLE, theme::GOOD),
-        (Some(_), ..) => (icons::X_CIRCLE, theme::BAD),
-        _ => (icons::CIRCLE, theme::FAINT),
+        (_, Some(_), _) => (icons::CIRCLE_NOTCH, theme::accent()),
+        (_, _, true) => (icons::HOURGLASS, theme::weak()),
+        (Some(v), ..) if v.ok => (icons::CHECK_CIRCLE, theme::good()),
+        (Some(_), ..) => (icons::X_CIRCLE, theme::bad()),
+        _ => (icons::CIRCLE, theme::faint()),
     };
     ui.scope_builder(UiBuilder::new().max_rect(r.shrink2(vec2(8.0, 1.0))).id_salt(id), |ui| {
         ui.horizontal_centered(|ui| {
@@ -198,7 +198,7 @@ fn row(ui: &mut Ui, cx: &mut Cx, id: &str, title: &str, about: &str) {
             if widgets::mini(ui, icons::PLAY, "Run it without a picture").clicked() && runs.is_none() && !waits {
                 cx.ed.bots.queue.push_back(id.into());
             }
-            ui.label(RichText::new(title).size(12.5).color(theme::BRIGHT));
+            ui.label(RichText::new(title).size(12.5).color(theme::bright()));
             let t = match (&v, runs) {
                 (_, Some(s)) => {
                     ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
@@ -207,7 +207,7 @@ fn row(ui: &mut Ui, cx: &mut Cx, id: &str, title: &str, about: &str) {
                 (Some(v), _) => v.text.lines().next().unwrap_or_default().into(),
                 _ => about.into(),
             };
-            let ink = if v.is_some_and(|v| !v.ok) && runs.is_none() { theme::BAD } else { theme::WEAK };
+            let ink = if v.is_some_and(|v| !v.ok) && runs.is_none() { theme::bad() } else { theme::weak() };
             let t = widgets::cut(ui, &t, 11.5, ink, ui.available_width() - 4.0);
             ui.label(t);
         });
@@ -220,10 +220,10 @@ fn details(ui: &mut Ui, cx: &mut Cx, b: &Bot) {
     ui.horizontal(|ui| {
         ui.label(theme::strong(&b.name));
         if let Some(s) = &b.scene {
-            ui.label(RichText::new(format!("in {s}")).size(12.0).color(theme::WEAK));
+            ui.label(RichText::new(format!("in {s}")).size(12.0).color(theme::weak()));
         }
     });
-    ui.label(RichText::new(&b.about).size(12.0).color(theme::TEXT));
+    ui.label(RichText::new(&b.about).size(12.0).color(theme::text()));
     ui.add_space(6.0);
     ui.horizontal(|ui| {
         let here = !cx.ed.play.on() && cx.live.is_some();
@@ -241,10 +241,10 @@ fn details(ui: &mut Ui, cx: &mut Cx, b: &Bot) {
     });
     let Some(v) = cx.ed.bots.done.as_ref().and_then(|d| d.get(&b.name)).cloned() else { return };
     ui.add_space(8.0);
-    let ink = if v.ok { theme::GOOD } else { theme::BAD };
+    let ink = if v.ok { theme::good() } else { theme::bad() };
     let t = format!("{}, {:.0} s of play in {:.1} s", if v.ok { "Passed" } else { "Failed" }, v.game, v.took);
     ui.label(RichText::new(t).size(12.0).color(ink));
     ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-        ui.add(egui::Label::new(RichText::new(&v.text).size(12.0).color(theme::TEXT)).selectable(true).wrap());
+        ui.add(egui::Label::new(RichText::new(&v.text).size(12.0).color(theme::text())).selectable(true).wrap());
     });
 }

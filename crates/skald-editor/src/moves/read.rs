@@ -92,7 +92,7 @@ pub fn graph(m: &Machine) -> Graph {
             let (to, when) = (w["state"].as_str().unwrap_or_default(), w["when"].as_str().unwrap_or_default());
             let known = find(to);
             edges.extend(known.map(|to| Edge { from, to, row: Some(first + i), into: None, maybe: false }));
-            let ink = if known.is_some() { theme::CODE } else { theme::BAD };
+            let ink = if known.is_some() { theme::code() } else { theme::bad() };
             let end = if known.is_some() { String::new() } else { format!("  (there is no {to})") };
             Row { icon: icons::ARROW_BEND_DOWN_RIGHT, text: format!("{when}{end}"), ink }
         };
@@ -105,9 +105,9 @@ pub fn graph(m: &Machine) -> Graph {
     }
     for (i, s) in m.states.iter().enumerate() {
         let (_, icon, text) = body(&s.v);
-        let mut rows = vec![Row { icon, text, ink: theme::TEXT }];
+        let mut rows = vec![Row { icon, text, ink: theme::text() }];
         if let Some(u) = s.v["upper"].as_str() {
-            rows.push(Row { icon: icons::PERSON, text: format!("{u} on the upper body"), ink: theme::WEAK });
+            rows.push(Row { icon: icons::PERSON, text: format!("{u} on the upper body"), ink: theme::weak() });
         }
         let first = rows.len();
         rows.extend(ways(i + any, first, s.ways()));

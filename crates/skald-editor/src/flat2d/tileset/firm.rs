@@ -37,7 +37,7 @@ pub fn draw(g: &Painter, s: &Set, d: &TileDesc, r: Rect, strong: bool) {
     }
     let (mid, k) = cell(s, r);
     let at = |v: Vec2| mid + vec2(v.x, -v.y) * k;
-    let ink = if d.one_way { theme::GOOD } else { theme::LINK };
+    let ink = if d.one_way { theme::good() } else { theme::link() };
     let line = Stroke::new(if strong { 2.0 } else { 1.0 }, ink);
     if d.one_way {
         let top = match d.solid {
@@ -82,7 +82,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, art: Option<&Art>) {
     let (all, _) = ui.allocate_exact_size(vec2(ui.available_width(), SIDE), Sense::hover());
     let field = Rect::from_min_size(all.min, vec2(SIDE, SIDE));
     let g = ui.painter_at(field);
-    g.rect_filled(field, 5.0, theme::WELL);
+    g.rect_filled(field, 5.0, theme::well());
     let size = s.rect([0, 0, 1, 1]).size();
     let k = (SIDE - 22.0) / size.max_elem();
     let r = Rect::from_center_size(field.center(), size * k);
@@ -109,8 +109,8 @@ fn grips(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, r: Rect) {
         let resp = ui.interact(hit, ui.scope_id().with(("height", i)), Sense::drag());
         resp.named(egui::Role::GraphicsSymbol, ["Height on the left", "Height on the right"][i])
             .holds(&now[i].to_string());
-        let ink = if resp.hovered() || resp.dragged() { theme::BRIGHT } else { theme::ACCENT };
-        ui.painter().circle(q, 5.0, ink, Stroke::new(1.5, theme::WELL));
+        let ink = if resp.hovered() || resp.dragged() { theme::bright() } else { theme::accent() };
+        ui.painter().circle(q, 5.0, ink, Stroke::new(1.5, theme::well()));
         if let Some(m) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
             let h = ((y(0.0) - m.y) / (s.grid.cell.y * k)).clamp(0.0, 1.0);
             let free = ui.input(|i| i.modifiers.alt);
@@ -128,7 +128,7 @@ fn grips(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, r: Rect) {
 fn buttons(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One) {
     let now = t.d.solid;
     let mut new = None;
-    ui.label(RichText::new("Solid").size(11.5).color(theme::WEAK));
+    ui.label(RichText::new("Solid").size(11.5).color(theme::weak()));
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         let mut all = vec![

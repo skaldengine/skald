@@ -12,8 +12,10 @@ mod part;
 mod place;
 mod row;
 mod sheet;
+mod titles;
 
 pub use object::dragged;
+pub use titles::is_usual;
 
 use crate::{
     editor::Cx,
@@ -23,6 +25,8 @@ use egui::{Context, Id, RichText, ScrollArea, Ui};
 use sheet::Sheet;
 use skald_edit::Item;
 use std::sync::Arc;
+
+const FEW: usize = 3;
 
 fn asked() -> Id {
     Id::unique("a component to add")
@@ -76,7 +80,7 @@ impl Form {
         group(ui, cx, sheet, ("Object", icons::CUBE), &sheet.rest, filter);
         if !sheet.some.is_empty() && filter.is_empty() {
             let text = format!("Only some of them have: {}", sheet.some.join(", "));
-            ui.add(egui::Label::new(RichText::new(text).size(11.5).color(theme::WEAK)).wrap());
+            ui.add(egui::Label::new(RichText::new(text).size(11.5).color(theme::weak())).wrap());
         }
         if filter.is_empty() {
             add::ui(ui, cx, sheet, &mut self.draft);
@@ -85,15 +89,30 @@ impl Form {
     }
 }
 fn group(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, title: (&str, &str), lines: &[forms::Line], filter: &str) {
-    let hits: Vec<&forms::Line> = lines.iter().filter(|l| fields::hit(l, filter)).collect();
+    let flat = cx.ed.look.flat;
+    let suits = |l: &&forms::Line| titles::suits(&l.path, flat) || sheet.is_written(&l.path);
+    let hits: Vec<&forms::Line> = lines.iter().filter(|l| fields::hit(l, filter)).filter(suits).collect();
     if hits.is_empty() {
         return;
     }
     let written = lines.iter().any(|l| sheet.is_written(&l.path));
     let open = widgets::section(ui, title.0, title.1, written, |_| {});
     if open || !filter.is_empty() {
-        ui.spacing_mut().item_spacing.y = 1.0;
-        hits.into_iter().for_each(|l| fields::line(ui, cx, sheet, l));
-        ui.add_space(5.0);
+        rows(ui, cx, sheet, title.0, hits, filter);
     }
+}
+fn rows(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, title: &str, lines: Vec<&forms::Line>, filter: &str) {
+    let first = |l: &&forms::Line| l.must || sheet.is_written(&l.path) || titles::is_main(&l.path);
+    let some: Vec<&forms::Line> = lines.iter().copied().filter(first).collect();
+    let rest = lines.len() - some.len();
+    let id = ui.make_persistent_id(("more", title));
+    let open = ui.data_mut(|d| *d.get_persisted_mut_or(id, false));
+    let whole = !filter.is_empty() || some.is_empty() || rest < FEW;
+    ui.spacing_mut().item_spacing.y = 2.0;
+    let shown = if whole || open { lines } else { some };
+    shown.into_iter().for_each(|l| fields::line(ui, cx, sheet, l));
+    if !whole && widgets::more(ui, &format!("More of {title}"), rest, open) {
+        ui.data_mut(|d| d.insert_persisted(id, !open));
+    }
+    ui.add_space(6.0);
 }

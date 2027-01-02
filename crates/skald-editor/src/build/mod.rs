@@ -112,11 +112,11 @@ impl Panel for Window {
             match &builds.last {
                 Some(Ended::Built(built)) => ready(ui, cx, built),
                 Some(Ended::Fine(hints)) => {
-                    title(ui, theme::GOOD, icons::CHECK_CIRCLE, "Everything is fine");
+                    title(ui, theme::good(), icons::CHECK_CIRCLE, "Everything is fine");
                     lines(ui, cx, hints);
                 }
                 Some(Ended::Wrong(why, said)) => {
-                    title(ui, theme::BAD, icons::X_CIRCLE, why);
+                    title(ui, theme::bad(), icons::X_CIRCLE, why);
                     lines(ui, cx, said);
                 }
                 None => {}
@@ -132,7 +132,7 @@ pub fn short(ui: &mut Ui, cx: &mut Cx) {
     }
     ui.add_space(4.0);
     let text = "Checks everything, then packs the game with its program into dist. Players need nothing else";
-    note(ui, theme::WEAK, text);
+    note(ui, theme::weak(), text);
 }
 fn choose(ui: &mut Ui, cx: &mut Cx, builds: &mut Builds) {
     head(ui, "What to build");
@@ -141,7 +141,7 @@ fn choose(ui: &mut Ui, cx: &mut Cx, builds: &mut Builds) {
         builds.target = titles.iter().position(|t| *t == title).unwrap_or_default();
     }
     let target = &TARGETS[builds.target];
-    note(ui, theme::WEAK, target.about);
+    note(ui, theme::weak(), target.about);
     let page = builds.target == WEB;
     let game = builds.target == GAME;
     let possible = match builds.target {
@@ -151,7 +151,7 @@ fn choose(ui: &mut Ui, cx: &mut Cx, builds: &mut Builds) {
     };
     if game {
         packed(ui, cx);
-        note(ui, theme::WEAK, &how_long(cx));
+        note(ui, theme::weak(), &how_long(cx));
     }
     ui.add_space(8.0);
     let idle = builds.now.is_none();
@@ -180,7 +180,7 @@ fn choose(ui: &mut Ui, cx: &mut Cx, builds: &mut Builds) {
 }
 fn server(ui: &mut Ui, cx: &mut Cx, program: &mut String) -> bool {
     if !has_net(cx) {
-        note(ui, theme::WARN, "This game has no net.toml, so a server has nothing to do");
+        note(ui, theme::warn(), "This game has no net.toml, so a server has nothing to do");
         if ui.link("How a game is made for several players").clicked() {
             cx.ed.explain("networking");
         }
@@ -203,7 +203,7 @@ fn packed(ui: &mut Ui, cx: &mut Cx) {
         });
     }
     let about = WAYS.iter().find(|w| w.0 == way).map_or("", |w| w.1);
-    note(ui, theme::WEAK, about);
+    note(ui, theme::weak(), about);
     let mut edges = EDGES.to_vec();
     if !edges.contains(&edge.as_str()) {
         edges.push(&edge);
@@ -226,10 +226,10 @@ fn running(ui: &mut Ui, cx: &mut Cx, builds: &mut Builds) {
     let secs = run.job.since.elapsed().as_secs();
     let mut stop = false;
     ui.horizontal(|ui| {
-        ui.label(RichText::new(format!("{}:{:02} min", secs / 60, secs % 60)).size(11.5).color(theme::WEAK));
+        ui.label(RichText::new(format!("{}:{:02} min", secs / 60, secs % 60)).size(11.5).color(theme::weak()));
         stop = ui.button("Stop").clicked();
     });
-    note(ui, theme::FAINT, "You can work on. What you change now is not in it");
+    note(ui, theme::faint(), "You can work on. What you change now is not in it");
     if stop {
         let text = match run.work {
             Work::Check => "The check was stopped",
@@ -246,9 +246,9 @@ fn steps(ui: &mut Ui, part: usize) {
         let left = r.left() + wide * n as f32;
         let one = egui::Rect::from_min_max(pos2(left, r.top()), pos2(left + wide - 3.0, r.bottom()));
         let color = match n.cmp(&part) {
-            std::cmp::Ordering::Less => theme::ACCENT,
-            std::cmp::Ordering::Equal => theme::ACCENT_DIM,
-            std::cmp::Ordering::Greater => theme::WELL,
+            std::cmp::Ordering::Less => theme::accent(),
+            std::cmp::Ordering::Equal => theme::accent_dim(),
+            std::cmp::Ordering::Greater => theme::well(),
         };
         ui.painter().rect_filled(one, 2.0, color);
     }
@@ -261,7 +261,7 @@ pub fn lines(ui: &mut Ui, cx: &mut Cx, said: &[Said]) {
     for s in said {
         let text = RichText::new(&s.text).size(12.0);
         match &s.place {
-            None => drop(ui.add(egui::Label::new(text.color(theme::TEXT)).selectable(true).wrap())),
+            None => drop(ui.add(egui::Label::new(text.color(theme::text())).selectable(true).wrap())),
             Some(at) => {
                 if ui.link(text).on_hover_text(format!("Open {at}")).clicked() {
                     show(cx, s);
@@ -275,11 +275,11 @@ fn ready(ui: &mut Ui, cx: &mut Cx, built: &Built) {
         Some(_) => "The page is ready. It is this folder, and the same as one file",
         None => "It is ready. This folder is all that others need",
     };
-    title(ui, theme::GOOD, icons::CHECK_CIRCLE, text);
-    note(ui, theme::TEXT, &built.dir.display().to_string());
-    note(ui, theme::WEAK, &built.about);
+    title(ui, theme::good(), icons::CHECK_CIRCLE, text);
+    note(ui, theme::text(), &built.dir.display().to_string());
+    note(ui, theme::weak(), &built.about);
     if !built.inside.is_empty() {
-        note(ui, theme::WEAK, &built.inside);
+        note(ui, theme::weak(), &built.inside);
     }
     web::upload(ui, cx, built);
     ui.horizontal(|ui| {

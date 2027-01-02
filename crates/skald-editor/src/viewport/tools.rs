@@ -1,5 +1,5 @@
 use super::{Tool, craft::Craft, dots::Dots, drop::Drop, flat::grips::Grips, gizmo, marks, shapes, signs::Signs};
-use crate::{editor::Cx, theme::ACCENT};
+use crate::{editor::Cx, theme::picture::ACCENT};
 use egui::{Key, PointerButton, Pos2, Rect, Response, Stroke, StrokeKind, Ui};
 use skald_render::Pick;
 

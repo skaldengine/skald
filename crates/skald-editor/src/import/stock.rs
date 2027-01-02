@@ -122,7 +122,7 @@ impl Stock {
             Kind::Surface(_) => ("New material from stock", "Search: brick, wood, roof …"),
         };
         ui.set_width(520.0);
-        ui.label(strong(title).size(14.0).color(theme::BRIGHT));
+        ui.label(strong(title).size(14.0).color(theme::bright()));
         ui.add_space(4.0);
         ui.add(field(&mut self.search).hint_text(hint));
         ui.add_space(4.0);
@@ -134,8 +134,8 @@ impl Stock {
             for k in self.kind.all().into_iter().filter(fits) {
                 let on = k.name() == self.kind.name();
                 let text = RichText::new(format!("{}   {}", k.name(), k.about())).size(12.5);
-                let ink = if on { theme::BRIGHT } else { theme::TEXT };
-                let fill = if on { theme::SELECT } else { Color32::TRANSPARENT };
+                let ink = if on { theme::bright() } else { theme::text() };
+                let fill = if on { theme::select() } else { Color32::TRANSPARENT };
                 if ui.add(Button::new(text.color(ink)).fill(fill).truncate()).clicked() {
                     self.choose(k, game);
                 }
@@ -160,7 +160,7 @@ impl Stock {
         }
         ui.add_space(6.0);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let make = Button::new(RichText::new("Make it").color(theme::ON_ACCENT)).fill(theme::ACCENT);
+            let make = Button::new(RichText::new("Make it").color(theme::on_accent())).fill(theme::accent());
             let good = skald_start::name_ok(&self.name);
             let tip = "Allowed in a name: letters a–z, digits, _ and -";
             if ui.add_enabled(good, make.min_size(vec2(110.0, 26.0))).on_disabled_hover_text(tip).clicked() {
@@ -213,7 +213,7 @@ impl Stock {
     }
 }
 fn label(ui: &mut Ui, text: &str) {
-    ui.label(RichText::new(text).size(12.0).color(theme::WEAK));
+    ui.label(RichText::new(text).size(12.0).color(theme::weak()));
 }
 pub fn ui(ctx: &Context, cx: &mut Cx) {
     let Some(mut s) = cx.ed.import.stock.take() else { return };

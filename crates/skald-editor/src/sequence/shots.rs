@@ -29,18 +29,18 @@ pub fn shots(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis) {
         resp.named(egui::Role::Cell, &format!("Shot {shown}")).on(on).holds(&format!("{} s", s.secs));
         let g = ui.painter_at(area);
         let fill =
-            if s.desc.is_err() { theme::BAD.gamma_multiply(0.35) } else { theme::ACCENT_DIM.gamma_multiply(0.45) };
+            if s.desc.is_err() { theme::bad().gamma_multiply(0.35) } else { theme::accent_dim().gamma_multiply(0.45) };
         let fill = if on {
-            theme::ACCENT_DIM
+            theme::accent_dim()
         } else if resp.hovered() {
             fill.gamma_multiply(1.4)
         } else {
             fill
         };
-        g.rect(b, 4.0, fill, Stroke::new(1.0, theme::EDGE), egui::StrokeKind::Inside);
+        g.rect(b, 4.0, fill, Stroke::new(1.0, theme::edge()), egui::StrokeKind::Inside);
         let title = if s.name.is_empty() { format!("{}", i + 1) } else { format!("{}  {}", i + 1, s.name) };
         let clip = ui.painter_at(seen.shrink(2.0));
-        clip.text(b.left_top() + vec2(6.0, 4.0), Align2::LEFT_TOP, title, FontId::proportional(11.5), theme::BRIGHT);
+        clip.text(b.left_top() + vec2(6.0, 4.0), Align2::LEFT_TOP, title, FontId::proportional(11.5), theme::bright());
         if s.tail > 0.0 {
             let dark = Rect::from_x_y_ranges(b.right()..=ax.x(s.end()), b.y_range());
             g.rect_filled(dark, 0.0, Color32::from_black_alpha(170));
@@ -92,7 +92,7 @@ fn edge(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis, base: Id, id: ThingId, b: R
     let resp = ui.interact(r, base.with("edge"), Sense::drag()).on_hover_cursor(CursorIcon::ResizeHorizontal);
     resp.named(egui::Role::GraphicsSymbol, "End of the shot");
     if resp.hovered() || resp.dragged() {
-        ui.painter_at(ax.rect).vline(b.right() - 1.0, b.y_range(), Stroke::new(2.0, theme::ACCENT));
+        ui.painter_at(ax.rect).vline(b.right() - 1.0, b.y_range(), Stroke::new(2.0, theme::accent()));
     }
     if let Some(m) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
         edit::stretch(cx.ed, ui.ctx(), c, id, snap(ui, ax.t(m.x)));

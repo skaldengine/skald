@@ -81,7 +81,7 @@ fn has_sides(cx: &Cx, items: &[Item]) -> bool {
     items.iter().all(of)
 }
 fn missing(ui: &mut Ui, start: &str) -> Option<Change> {
-    let b = Button::new(RichText::new("not set").size(12.0).color(theme::FAINT)).fill(theme::WELL);
+    let b = Button::new(RichText::new("not set").size(12.0).color(theme::faint())).fill(theme::stripe());
     let r = ui.add_sized(vec2(ui.available_width(), theme::ROW - 2.0), b).on_hover_text("Click to give a value");
     r.node(|n| {
         n.clear_label();
@@ -90,16 +90,16 @@ fn missing(ui: &mut Ui, start: &str) -> Option<Change> {
     r.clicked().then(|| Change::All(typed(start)))
 }
 fn toggle(ui: &mut Ui, on: bool, same: bool) -> Option<Change> {
-    let (r, resp) = ui.allocate_exact_size(vec2(30.0, theme::ROW), egui::Sense::click());
+    let (r, resp) = ui.allocate_exact_size(vec2(32.0, theme::ROW), egui::Sense::click());
     resp.named(egui::Role::Switch, "").on(on);
     let k = if same { ui.ctx().animate_bool_responsive(resp.id, on) } else { 0.5 };
-    let pill = egui::Rect::from_center_size(r.center(), vec2(28.0, 15.0));
-    let fill = theme::WELL.lerp_to_gamma(if same { theme::ACCENT_DIM } else { theme::EDGE }, k);
-    let line = if resp.hovered() { theme::EDGE } else { theme::LINE };
-    ui.painter().rect(pill, 7.5, fill, egui::Stroke::new(1.0, line), egui::StrokeKind::Inside);
-    let x = egui::lerp(pill.left() + 7.5..=pill.right() - 7.5, k);
-    let knob = if on && same { theme::ACCENT } else { theme::WEAK };
-    ui.painter().circle_filled(egui::pos2(x, pill.center().y), 5.0, knob);
+    let pill = egui::Rect::from_center_size(r.center(), vec2(32.0, 18.0));
+    let off = if resp.hovered() { theme::edge() } else { theme::pressed() };
+    let fill = off.lerp_to_gamma(if same { theme::accent() } else { theme::edge() }, k);
+    ui.painter().rect_filled(pill, 9.0, fill);
+    let x = egui::lerp(pill.left() + 9.0..=pill.right() - 9.0, k);
+    let knob = if on && same { theme::on_accent() } else { theme::bright() };
+    ui.painter().circle_filled(egui::pos2(x, pill.center().y), 6.5, knob);
     resp.clicked().then(|| Change::All(json!(!on || !same)))
 }
 pub(super) fn n(v: &Value) -> f64 {
@@ -118,12 +118,12 @@ fn color(ui: &mut Ui, v: &Value, same: bool, strength: bool) -> Option<Change> {
         let mut unit = c.map(|x| x / top);
         let room = ui.available_width() - if same { 0.0 } else { MIXED };
         let w = if strength { room * 0.5 } else { room - 4.0 };
-        ui.spacing_mut().interact_size = vec2(w.max(30.0), 18.0);
+        ui.spacing_mut().interact_size = vec2(w.max(30.0), 22.0);
         if egui::color_picker::color_edit_button_rgb(ui, &mut unit).changed() {
             c = unit.map(|x| x * top);
         }
         if strength {
-            ui.spacing_mut().interact_size = vec2(40.0, 20.0);
+            ui.spacing_mut().interact_size = vec2(40.0, 22.0);
             let d = DragValue::new(&mut a).range(0.0..=1.0).speed(0.005).max_decimals(3);
             ui.add(d.clamp_existing_to_range(false)).on_hover_text("How strongly it applies");
         }
@@ -170,8 +170,8 @@ fn channels(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
         let w = (ui.available_width() / 8.0 - 2.0).max(8.0);
         for n in 1..=8 {
             let is = on.contains(&n) && same;
-            let t = RichText::new(n.to_string()).size(11.0).color(if is { theme::BRIGHT } else { theme::WEAK });
-            let b = Button::new(t).fill(if is { theme::ACCENT_DIM } else { theme::WELL }).min_size(vec2(w, 18.0));
+            let t = RichText::new(n.to_string()).size(11.0).color(if is { theme::on_accent() } else { theme::weak() });
+            let b = Button::new(t).fill(if is { theme::accent() } else { theme::field() }).min_size(vec2(w, 22.0));
             if ui.add(b).clicked() {
                 if is {
                     on.retain(|k| *k != n)

@@ -14,12 +14,12 @@ pub struct Input {
 }
 impl Input {
     pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
-        let f = Frame::new().fill(theme::WELL).stroke(Stroke::new(1.0, theme::LINE)).corner_radius(4);
+        let f = Frame::new().fill(theme::well()).stroke(Stroke::new(1.0, theme::line())).corner_radius(4);
         f.outer_margin(Margin { left: 8, right: 8, top: 2, bottom: 5 }).inner_margin(Margin::symmetric(7, 2)).show(
             ui,
             |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(icons::CARET_RIGHT).color(theme::ACCENT_DIM));
+                    ui.label(RichText::new(icons::CARET_RIGHT).color(theme::accent_dim()));
                     let e = TextEdit::singleline(&mut self.text).frame(Frame::NONE).font(FontId::monospace(12.0));
                     let long = "Luau, for example: return world:find('hero').pos";
                     let hint = if ui.available_width() > 360.0 { long } else { "Luau, for example: return 1 + 2" };

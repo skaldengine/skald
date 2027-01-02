@@ -97,7 +97,7 @@ pub(super) fn aside(ui: &mut Ui, cx: &mut Cx) {
     }
     ui.horizontal_wrapped(|ui| {
         let text = if n == 1 { "1 open change now counts".into() } else { format!("{n} open changes now count") };
-        ui.label(RichText::new(text).color(theme::WEAK));
+        ui.label(RichText::new(text).color(theme::weak()));
         if ui.button("Bring the list back").clicked() {
             cx.ed.review.bring_back();
             keep(cx);
@@ -117,7 +117,7 @@ pub(super) fn nothing(ui: &mut Ui, review: &Pending) {
     widgets::empty(ui, icons::ROBOT, "Nothing to look at", more);
 }
 pub(super) fn small(ui: &mut Ui, icon: &str, name: &str, tip: &str) -> bool {
-    let b = widgets::tool(ui, true, false, theme::icon(icon).size(12.0).color(theme::WEAK), tip, 20.0);
+    let b = widgets::tool(ui, true, false, theme::icon(icon).size(12.0).color(theme::weak()), tip, 20.0);
     b.named(Role::Button, name);
     b.clicked()
 }

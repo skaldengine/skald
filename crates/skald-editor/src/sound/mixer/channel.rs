@@ -29,7 +29,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, files: &[String], all: &[String]) {
     });
     if name != "master" {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Runs into").size(12.0).color(theme::WEAK));
+            ui.label(RichText::new("Runs into").size(12.0).color(theme::weak()));
             let now = c.own.and_then(|i| cx.ed.docs.p.get(i, &format!("{}.parent", c.at)));
             let now = now.and_then(|v| v.as_str().map(String::from)).unwrap_or("master".into());
             if let Some(to) = other(ui, "parent", &c, &now) {
@@ -63,7 +63,7 @@ fn filter(ui: &mut Ui, cx: &mut Cx, c: &Channel, i: ThingId, k: usize) {
 fn duck(ui: &mut Ui, cx: &mut Cx, c: &Channel, i: ThingId, k: usize) {
     let path = format!("{}.duck.{k}", c.at);
     ui.horizontal(|ui| {
-        ui.label(RichText::new("  While this plays").size(12.0).color(theme::WEAK));
+        ui.label(RichText::new("  While this plays").size(12.0).color(theme::weak()));
         let now = cx.ed.docs.p.get(i, &format!("{path}.by")).and_then(|v| v.as_str().map(String::from));
         if let Some(to) = other(ui, &path, c, &now.unwrap_or_default()) {
             cx.ed.edit("Which channel comes first", |p| p.set(i, &format!("{path}.by"), json!(to)));

@@ -65,10 +65,10 @@ pub fn target(ui: &Ui, cx: &mut Cx, r: Rect, dir: &str) -> bool {
     };
     let place = if dir.is_empty() { "the top folder" } else { dir };
     let (text, ink) = match &wish {
-        Wish::Move(all) if all.len() == 1 => (format!("Move {} to {place}", last(&all[0].0)), theme::ACCENT),
-        Wish::Move(all) => (format!("Move {} files to {place}", all.len()), theme::ACCENT),
-        Wish::Prefab(all) => (format!("Make a prefab of {}", crate::edits::count(all.len())), theme::ACCENT),
-        Wish::No(why) => (why.clone(), theme::BAD),
+        Wish::Move(all) if all.len() == 1 => (format!("Move {} to {place}", last(&all[0].0)), theme::accent()),
+        Wish::Move(all) => (format!("Move {} files to {place}", all.len()), theme::accent()),
+        Wish::Prefab(all) => (format!("Make a prefab of {}", crate::edits::count(all.len())), theme::accent()),
+        Wish::No(why) => (why.clone(), theme::bad()),
     };
     ui.painter().rect_stroke(r.shrink(1.0), 4.0, Stroke::new(1.5, ink), StrokeKind::Inside);
     if let Some(m) = ui.ctx().pointer_latest_pos() {

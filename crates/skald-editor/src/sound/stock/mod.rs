@@ -86,7 +86,7 @@ impl Stock {
     fn ui(&mut self, ui: &mut Ui, game: &Path, busy: bool) -> Option<Hit> {
         let mut hit = None;
         ui.set_width(540.0);
-        ui.label(strong("New sound from stock").size(14.0).color(theme::BRIGHT));
+        ui.label(strong("New sound from stock").size(14.0).color(theme::bright()));
         ui.add_space(4.0);
         ui.add(field(&mut self.search).desired_width(f32::INFINITY).hint_text("Search: door, rain, music …"));
         ui.add_space(4.0);
@@ -101,8 +101,8 @@ impl Stock {
                     continue;
                 }
                 let on = p.name == self.item.name;
-                let ink = if on { theme::BRIGHT } else { theme::TEXT };
-                let fill = if on { theme::SELECT } else { Color32::TRANSPARENT };
+                let ink = if on { theme::bright() } else { theme::text() };
+                let fill = if on { theme::select() } else { Color32::TRANSPARENT };
                 let text = RichText::new(text).size(12.5).color(ink);
                 if ui.add(Button::new(text).fill(fill).truncate()).clicked() {
                     self.choose(p, game);
@@ -142,7 +142,7 @@ impl Stock {
         });
         ui.add_space(6.0);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let make = Button::new(RichText::new("Make it").color(theme::ON_ACCENT)).fill(theme::ACCENT);
+            let make = Button::new(RichText::new("Make it").color(theme::on_accent())).fill(theme::accent());
             let tip = if busy {
                 "The last one is still being made"
             } else {
@@ -163,7 +163,7 @@ fn field(t: &mut String) -> TextEdit<'_> {
     TextEdit::singleline(t).margin(Margin::symmetric(8, 5))
 }
 fn label(ui: &mut Ui, text: &str) {
-    ui.label(RichText::new(text).size(12.0).color(theme::WEAK));
+    ui.label(RichText::new(text).size(12.0).color(theme::weak()));
 }
 pub fn show(cx: &mut Cx) {
     cx.ed.sound.stock.open = Some(Stock::open(&cx.ed.root.game(&cx.ed.game)));
@@ -189,7 +189,7 @@ fn window(ctx: &Context, cx: &mut Cx) {
     let hit = area
         .anchor(Align2::CENTER_TOP, vec2(0.0, 90.0))
         .show(ctx, |ui| {
-            let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
+            let f = Frame::new().fill(theme::popup()).corner_radius(12).stroke(Stroke::new(1.0, theme::rim()));
             f.shadow(ui.visuals().window_shadow)
                 .inner_margin(Margin::same(14))
                 .show(ui, |ui| s.ui(ui, &game, busy))

@@ -16,8 +16,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     }
     let size = vec2((r.width() - 32.0).min(980.0), HIGH);
     let at = Rect::from_center_size(pos2(r.center().x, r.bottom() - 14.0 - HIGH / 2.0), size);
-    let line = Stroke::new(1.0, theme::LINE);
-    ui.painter().rect(at, 8.0, theme::POPUP.gamma_multiply(0.96), line, StrokeKind::Inside);
+    let line = Stroke::new(1.0, theme::line());
+    ui.painter().rect(at, 8.0, theme::popup().gamma_multiply(0.96), line, StrokeKind::Inside);
     ui.interact(at, ui.scope_id().with("timeline"), Sense::click_and_drag());
     let row = UiBuilder::new().max_rect(at.shrink2(vec2(8.0, 4.0))).layout(Layout::left_to_right(Align::Center));
     ui.scope_builder(row, |ui| {
@@ -50,7 +50,7 @@ fn track(ui: &mut Ui, cx: &mut Cx) {
     let p = &cx.ed.play;
     let all = ui.available_rect_before_wrap();
     let longest = format!("{0} / {0}", clock(p.length));
-    let longest = ui.painter().layout_no_wrap(longest, FontId::monospace(11.5), theme::TEXT).size().x;
+    let longest = ui.painter().layout_no_wrap(longest, FontId::monospace(11.5), theme::text()).size().x;
     let (r, text) = all.split_left_right_at_x(all.right() - longest - 16.0);
     let resp =
         ui.interact(r, ui.scope_id().with("track"), Sense::click_and_drag()).on_hover_cursor(CursorIcon::PointingHand);
@@ -61,19 +61,19 @@ fn track(ui: &mut Ui, cx: &mut Cx) {
     resp.named(egui::Role::Slider, "Recording").holds(&format!("{} / {}", clock(shown), clock(p.length)));
     let g = ui.painter();
     let bar = Rect::from_center_size(r.center(), vec2(r.width(), 6.0));
-    g.rect_filled(bar, 3.0, theme::WELL);
+    g.rect_filled(bar, 3.0, theme::well());
     let here = p.winding.map_or(p.at, |w| w[0]);
-    g.rect_filled(bar.with_max_x(x(here).max(bar.left() + 1.0)), 3.0, theme::ACCENT_DIM);
-    let color = if held.is_some() || p.winding.is_some() { theme::WARN } else { theme::ACCENT };
+    g.rect_filled(bar.with_max_x(x(here).max(bar.left() + 1.0)), 3.0, theme::accent_dim());
+    let color = if held.is_some() || p.winding.is_some() { theme::warn() } else { theme::accent() };
     g.circle_filled(pos2(x(shown), r.center().y), if resp.hovered() || held.is_some() { 7.0 } else { 5.5 }, color);
     let label = format!("{} / {}", clock(shown), clock(p.length));
-    g.text(text.right_center(), Align2::RIGHT_CENTER, label, FontId::monospace(11.5), theme::TEXT);
+    g.text(text.right_center(), Align2::RIGHT_CENTER, label, FontId::monospace(11.5), theme::text());
     if let Some(m) = resp.hover_pos().or(held) {
         let (t, at) = (time(m.x), pos2(m.x.clamp(r.left(), r.right()), r.top() - 12.0));
-        let job = g.layout_no_wrap(clock(t), FontId::monospace(11.0), theme::BRIGHT);
+        let job = g.layout_no_wrap(clock(t), FontId::monospace(11.0), theme::bright());
         let plate = Rect::from_center_size(at, job.size() + vec2(10.0, 4.0));
-        g.rect_filled(plate, 4.0, theme::POPUP);
-        g.galley(plate.min + vec2(5.0, 2.0), job, theme::BRIGHT);
+        g.rect_filled(plate, 4.0, theme::popup());
+        g.galley(plate.min + vec2(5.0, 2.0), job, theme::bright());
     }
     let go = (resp.drag_stopped() || resp.clicked()).then(|| ui.input(|i| i.pointer.latest_pos())).flatten();
     if let Some(m) = go {

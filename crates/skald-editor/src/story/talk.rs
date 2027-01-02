@@ -73,31 +73,31 @@ fn scan(text: &str) -> (Vec<Row>, Vec<Way>) {
             '*' | '+' => {
                 let (cond, short) = answer(body);
                 let icon = if t.starts_with('+') { icons::ARROW_CLOCKWISE } else { icons::HAND_POINTING };
-                let k = row(icon, short, theme::ACCENT);
+                let k = row(icon, short, theme::accent());
                 if !cond.is_empty() {
-                    row(icons::KEY, format!("only if {cond}"), theme::CODE);
+                    row(icons::KEY, format!("only if {cond}"), theme::code());
                 }
                 Some(k)
             }
             '-' if t.starts_with("->") => None,
             '-' => from,
             '~' => {
-                row(icons::LIGHTNING, t[1..].trim().into(), theme::CODE);
+                row(icons::LIGHTNING, t[1..].trim().into(), theme::code());
                 None
             }
             '@' => {
                 let name = body.trim_start_matches('@').trim();
-                Some(row(icons::FILM_SLATE, name.into(), theme::LINK))
+                Some(row(icons::FILM_SLATE, name.into(), theme::link()))
             }
             _ if t == "<-" => {
-                row(icons::ARROW_U_UP_LEFT, "back to where it came from".into(), theme::WEAK);
+                row(icons::ARROW_U_UP_LEFT, "back to where it came from".into(), theme::weak());
                 None
             }
-            _ if condition(t) => Some(row(icons::GIT_BRANCH, body.trim_end_matches(':').into(), theme::CODE)),
+            _ if condition(t) => Some(row(icons::GIT_BRANCH, body.trim_end_matches(':').into(), theme::code())),
             _ => {
                 spoken += 1;
                 if spoken <= SPOKEN {
-                    last_spoken = row(icons::CHAT_CIRCLE, speech(t), theme::TEXT);
+                    last_spoken = row(icons::CHAT_CIRCLE, speech(t), theme::text());
                 } else {
                     more += 1;
                 }
@@ -107,7 +107,7 @@ fn scan(text: &str) -> (Vec<Row>, Vec<Way>) {
         if let Some(to) = to {
             if to == "end" {
                 if new.is_none() && from.is_none() {
-                    row(icons::STOP_CIRCLE, "ends the conversation".into(), theme::WEAK);
+                    row(icons::STOP_CIRCLE, "ends the conversation".into(), theme::weak());
                 }
             } else {
                 ways.push((new.or(from), to.into()));

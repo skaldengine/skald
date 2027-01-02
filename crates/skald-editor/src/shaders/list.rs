@@ -81,7 +81,7 @@ impl List {
                 let (title, icon) = GROUPS[own[0].group];
                 let shown = widgets::section(ui, title, icon, true, |ui| {
                     ui.add_space(6.0);
-                    ui.label(theme::small(own.len().to_string()).color(theme::FAINT));
+                    ui.label(theme::small(own.len().to_string()).color(theme::faint()));
                 });
                 for e in own.iter().filter(|_| shown) {
                     let more = if changed.contains(&e.label) { "●" } else { "" };

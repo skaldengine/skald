@@ -41,7 +41,7 @@ impl Target {
             return Cow::Borrowed(NEW_FILE);
         }
         let moved = |from: &str, to: &str| menu.strip_prefix(from).map(|rest| format!("{to}{rest}"));
-        moved("Create", "Object").or_else(|| moved("Play", "Tools/Play")).map_or(Cow::Borrowed(menu), Cow::Owned)
+        moved("Create", "Object").or_else(|| moved("Play", "Game")).map_or(Cow::Borrowed(menu), Cow::Owned)
     }
     pub fn rank(&self) -> u8 {
         match self.id() {

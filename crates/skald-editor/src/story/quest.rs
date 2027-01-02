@@ -30,9 +30,9 @@ fn yes(v: &Value, k: &str) -> bool {
 pub fn graph(all: &[Part]) -> Graph {
     let Some((_, _, q)) = all.first() else { return Graph::default() };
     let row = |icon, ink, t: String| Row { icon, text: t, ink };
-    let mut first = vec![row(icons::KEY, theme::CODE, start(q))];
+    let mut first = vec![row(icons::KEY, theme::code(), start(q))];
     if !text(q, "fail").is_empty() {
-        first.push(row(icons::X_CIRCLE, theme::BAD, format!("fails if {}", text(q, "fail"))));
+        first.push(row(icons::X_CIRCLE, theme::bad(), format!("fails if {}", text(q, "fail"))));
     }
     let head = |key: &str, icon, title: &str, rows| Node {
         key: key.into(),
@@ -43,26 +43,26 @@ pub fn graph(all: &[Part]) -> Graph {
     };
     let mut nodes = vec![head("", icons::FLAG, text(q, "title"), first)];
     for (id, _, v) in &all[1..] {
-        let mut rows = vec![row(icons::TEXT_ALIGN_LEFT, theme::TEXT, text(v, "text").into())];
+        let mut rows = vec![row(icons::TEXT_ALIGN_LEFT, theme::text(), text(v, "text").into())];
         let done = match (text(v, "done"), text(v, "count"), v["of"].as_f64()) {
             ("", c, Some(of)) if !c.is_empty() => format!("done when {c} reaches {of}"),
             ("", ..) => "a script reports it".into(),
             (d, ..) => format!("done when {d}"),
         };
-        rows.push(row(icons::CHECK, theme::CODE, done));
+        rows.push(row(icons::CHECK, theme::code(), done));
         if !v["mark"].is_null() {
             let at = v["mark"].as_str().map_or_else(|| "a place".into(), String::from);
-            rows.push(row(icons::MAP_PIN, theme::LINK, format!("shows the way to {at}")));
+            rows.push(row(icons::MAP_PIN, theme::link(), format!("shows the way to {at}")));
         }
         if !text(v, "run").is_empty() {
-            rows.push(row(icons::LIGHTNING, theme::CODE, text(v, "run").into()));
+            rows.push(row(icons::LIGHTNING, theme::code(), text(v, "run").into()));
         }
         let mut n = head(id, icons::CIRCLE_DASHED, id, rows);
         n.tail = if yes(v, "optional") { "optional" } else { "" }.into();
         nodes.push(n);
     }
     let reward = text(q, "reward");
-    let end = if reward.is_empty() { vec![] } else { vec![row(icons::GIFT, theme::CODE, reward.into())] };
+    let end = if reward.is_empty() { vec![] } else { vec![row(icons::GIFT, theme::code(), reward.into())] };
     nodes.push(head("*end", icons::CHECK_CIRCLE, "Done", end));
     let edges = ways(all, &nodes);
     Graph::new(nodes, edges)

@@ -126,7 +126,7 @@ impl Panel for Files {
         if !slim && !reads || area.width() > NARROW {
             let side = area.with_max_x(area.left() + wide);
             ui.scope_builder(UiBuilder::new().max_rect(side), |ui| self.side(ui, cx));
-            ui.painter().vline(side.right(), side.y_range(), egui::Stroke::new(1.0, theme::LINE));
+            ui.painter().vline(side.right(), side.y_range(), egui::Stroke::new(1.0, theme::line()));
             area.set_left(side.right() + 1.0);
         }
         ui.scope_builder(UiBuilder::new().max_rect(area), |ui| {
@@ -176,15 +176,15 @@ impl Files {
         }
         let r = area.with_min_x(area.right() - side - 16.0);
         area.set_right(r.left());
-        ui.painter().vline(r.left(), r.y_range(), egui::Stroke::new(1.0, theme::LINE));
+        ui.painter().vline(r.left(), r.y_range(), egui::Stroke::new(1.0, theme::line()));
         let head = r.with_max_y(r.top() + 26.0).shrink2(vec2(9.0, 0.0));
         let text = format!("{}  {}", a.kind.icon(), a.name);
         let left = egui::Align2::LEFT_CENTER;
-        ui.painter().text(head.left_center(), left, text, FontId::proportional(12.5), theme::BRIGHT);
+        ui.painter().text(head.left_center(), left, text, FontId::proportional(12.5), theme::bright());
         let close = Rect::from_center_size(head.right_center() - vec2(6.0, 0.0), vec2(20.0, 20.0));
         let x = ui.interact(close, ui.scope_id().with("close"), Sense::click());
         x.named(egui::Role::Button, "Close the preview");
-        let ink = if x.hovered() { theme::BRIGHT } else { theme::FAINT };
+        let ink = if x.hovered() { theme::bright() } else { theme::faint() };
         ui.painter().text(close.center(), egui::Align2::CENTER_CENTER, icons::X, FontId::proportional(12.0), ink);
         if x.clicked() {
             cx.ed.library.desk.picked.clear();

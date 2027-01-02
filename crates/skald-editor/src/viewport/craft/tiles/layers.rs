@@ -17,7 +17,7 @@ const NEW: [New; 3] = [
 pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        ui.label(theme::strong("Layers, the front one first").size(12.5).color(theme::BRIGHT));
+        ui.label(theme::strong("Layers, the front one first").size(12.5).color(theme::bright()));
         let menu = ui.menu_button(icons::PLUS, |ui| {
             for n in NEW {
                 if ui.button(n.0).clicked() {
@@ -32,7 +32,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     let all = board::all(cx, "layer");
     let on = board::map(cx).map(|m| board::layer_of(cx, m));
     if !all.iter().any(|l| l.name == "main") {
-        ui.label(RichText::new("main is there without being written").size(11.5).color(theme::FAINT));
+        ui.label(RichText::new("main is there without being written").size(11.5).color(theme::faint()));
     }
     ui.spacing_mut().item_spacing.y = 1.0;
     for (i, l) in all.iter().enumerate().rev() {

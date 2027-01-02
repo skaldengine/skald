@@ -69,7 +69,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, q: &Piece) {
     let x = |t: f32| area.left() + t / secs * area.width();
     let t_of = |x: f32| ((x - area.left()) / area.width() * secs).clamp(0.0, secs);
     let g = ui.painter_at(all);
-    g.rect_filled(all.with_min_x(all.left() + LEFT), 0.0, theme::WELL);
+    g.rect_filled(all.with_min_x(all.left() + LEFT), 0.0, theme::well());
     clock(&g, all, secs, &x);
     let top = Rect::from_x_y_ranges(area.x_range(), all.top()..=all.top() + HEAD);
     let r = ui.interact(top, ui.scope_id().with("clock"), Sense::click_and_drag());
@@ -91,7 +91,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, q: &Piece) {
         for k in row.keys.iter().filter(|_| !row.of.is_empty()) {
             let at = x(keys::time(k));
             if let Some(l) = last {
-                g.hline(l..=at, line.center().y, Stroke::new(2.0, theme::ACCENT_DIM.gamma_multiply(0.6)));
+                g.hline(l..=at, line.center().y, Stroke::new(2.0, theme::accent_dim().gamma_multiply(0.6)));
             }
             last = Some(at);
         }
@@ -100,10 +100,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, q: &Piece) {
         }
     }
     let now = x(cx.ed.flat.figs.run.time().min(secs));
-    g.vline(now, all.y_range(), Stroke::new(1.5, theme::ACCENT));
+    g.vline(now, all.y_range(), Stroke::new(1.5, theme::accent()));
     let tip = pos2(now, all.top() + HEAD);
     let three = vec![tip, tip - vec2(5.0, 8.0), tip + vec2(5.0, -8.0)];
-    g.add(Shape::convex_polygon(three, theme::ACCENT, Stroke::NONE));
+    g.add(Shape::convex_polygon(three, theme::accent(), Stroke::NONE));
 }
 fn clock(g: &Painter, all: Rect, secs: f32, x: &dyn Fn(f32) -> f32) {
     let wide = x(secs) - x(0.0);
@@ -111,30 +111,30 @@ fn clock(g: &Painter, all: Rect, secs: f32, x: &dyn Fn(f32) -> f32) {
     let step = steps.into_iter().find(|s| s / secs * wide > 42.0).unwrap_or(30.0);
     for i in 0..=(secs / step + 1e-3) as i32 {
         let t = i as f32 * step;
-        g.vline(x(t), all.y_range(), Stroke::new(1.0, theme::LINE));
+        g.vline(x(t), all.y_range(), Stroke::new(1.0, theme::line()));
         let text = format!("{}", keys::round(t));
         let at = pos2(x(t) + 3.0, all.top() + HEAD / 2.0);
-        g.text(at, Align2::LEFT_CENTER, text, FontId::proportional(10.5), theme::WEAK);
+        g.text(at, Align2::LEFT_CENTER, text, FontId::proportional(10.5), theme::weak());
     }
 }
 fn title(ui: &Ui, cx: &mut Cx, g: &Painter, row: &Row, line: Rect) {
-    g.hline(line.x_range(), line.top(), Stroke::new(1.0, theme::LINE));
+    g.hline(line.x_range(), line.top(), Stroke::new(1.0, theme::line()));
     let r = line.with_max_x(line.left() + LEFT);
     let resp = ui.interact(r, ui.scope_id().with(("row", row.path())), Sense::click());
     let sort = if row.table == "show" { Sort::Part } else { Sort::Bone };
     let on = !row.of.is_empty() && cx.ed.flat.figs.pick.as_ref().is_some_and(|k| k.0 == sort && k.1 == row.of);
     resp.named(egui::Role::Row, if row.of.is_empty() { "Events" } else { &row.of }).on(on);
     let back = match (on, resp.hovered()) {
-        (true, _) => theme::SELECT,
-        (_, true) => theme::HOVER,
+        (true, _) => theme::select(),
+        (_, true) => theme::hover(),
         _ => Color32::TRANSPARENT,
     };
     g.rect_filled(r, 0.0, back);
     let at = r.left_center() + vec2(8.0, 0.0);
-    g.text(at, Align2::LEFT_CENTER, row.icon(), FontId::proportional(12.0), theme::FAINT);
+    g.text(at, Align2::LEFT_CENTER, row.icon(), FontId::proportional(12.0), theme::faint());
     let text = if row.of.is_empty() { "Events" } else { row.of.as_str() };
-    let t = crate::theme::widgets::cut(ui, text, 11.5, theme::TEXT, LEFT - 34.0);
-    g.galley(at + vec2(18.0, -t.size().y / 2.0), t, theme::TEXT);
+    let t = crate::theme::widgets::cut(ui, text, 11.5, theme::text(), LEFT - 34.0);
+    g.galley(at + vec2(18.0, -t.size().y / 2.0), t, theme::text());
     if resp.clicked() && !row.of.is_empty() {
         stage::choose(cx, sort, &row.of);
     }
@@ -155,11 +155,11 @@ fn key(ui: &Ui, cx: &mut Cx, q: &Piece, row: &Row, nr: usize, (g, line, secs, x,
     let r = ui.interact(hit, ui.scope_id().with(("key", row.path(), nr)), Sense::click_and_drag());
     r.named(egui::Role::GraphicsSymbol, &format!("Key of {}", row.path())).holds(&format!("{t} s"));
     let s = if r.hovered() || r.dragged() { 6.0 } else { 4.5 };
-    let ink = if row.of.is_empty() { theme::CODE } else { theme::ACCENT };
+    let ink = if row.of.is_empty() { theme::code() } else { theme::accent() };
     let four = vec![at - vec2(s, 0.0), at - vec2(0.0, s), at + vec2(s, 0.0), at + vec2(0.0, s)];
-    g.add(Shape::convex_polygon(four, ink, Stroke::new(1.0, theme::WELL)));
+    g.add(Shape::convex_polygon(four, ink, Stroke::new(1.0, theme::well())));
     if let Some(n) = k[1].as_str() {
-        g.text(at + vec2(8.0, 0.0), Align2::LEFT_CENTER, n, FontId::proportional(10.5), theme::WEAK);
+        g.text(at + vec2(8.0, 0.0), Align2::LEFT_CENTER, n, FontId::proportional(10.5), theme::weak());
     }
     if r.clicked() || r.drag_started() {
         cx.ed.flat.figs.run.hold(t);

@@ -2,7 +2,7 @@ use super::Wire;
 use crate::{
     inside::View,
     pose::{self, Pose},
-    theme::{ACCENT, GOOD, LINK},
+    theme::picture::{ACCENT, GOOD, LINK},
     viewport::dots,
 };
 use egui::{Color32, Stroke};

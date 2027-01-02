@@ -95,7 +95,7 @@ impl Bag<'_> {
     }
 }
 fn hit(kind: Kind, icon: &'static str, title: impl Into<String>, act: Act) -> Hit {
-    Hit { kind, icon, tint: theme::WEAK, title: title.into(), more: String::new(), tail: String::new(), act }
+    Hit { kind, icon, tint: theme::weak(), title: title.into(), more: String::new(), tail: String::new(), act }
 }
 
 pub fn find(cx: &mut Cx, src: &Sources, q: &str, only: Option<Kind>) -> Vec<Hit> {
@@ -197,7 +197,7 @@ fn written(q: &str) -> Option<Hit> {
     };
     let mut h = hit(Kind::Command, icons::TERMINAL, q.trim(), line.map_or(Act::Nothing, Act::Line));
     if let Some(fault) = fault {
-        (h.more, h.tint, h.act) = (fault, theme::WARN, Act::Nothing);
+        (h.more, h.tint, h.act) = (fault, theme::warn(), Act::Nothing);
     } else {
         (h.more, h.tail) = (known.help.into(), "Enter".into());
     }
@@ -232,7 +232,7 @@ fn things(cx: &mut Cx, b: &mut Bag, filter: &Filter, unsaved: &[String]) {
     for i in list.iter().filter(|i| filter.fits(|k, w| filter::object(cx, unsaved, i, k, w))) {
         let s = tree::describe(i, cx.ed.docs.p.values(i.id));
         let mut h = hit(Kind::Thing, s.icon, s.title, Act::Thing(i.id.into()));
-        h.tint = s.tint.unwrap_or(theme::WEAK);
+        h.tint = s.tint.unwrap_or(theme::weak());
         h.more = s.more;
         h.tail = if i.group.is_empty() { i.key.clone() } else { i.group.clone() };
         let also = format!("{} {} {} {}", i.key, i.group, i.file, h.more);

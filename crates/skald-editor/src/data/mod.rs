@@ -77,7 +77,7 @@ pub use tiles::all as tile_sets;
 const NARROW: f32 = 480.0;
 
 fn line(ui: &Ui, r: Rect) {
-    ui.painter().vline(r.right(), r.y_range(), egui::Stroke::new(1.0, theme::LINE));
+    ui.painter().vline(r.right(), r.y_range(), egui::Stroke::new(1.0, theme::line()));
 }
 fn part<T>(ui: &mut Ui, r: Rect, f: impl FnOnce(&mut Ui) -> T) -> T {
     ui.scope_builder(UiBuilder::new().max_rect(r.shrink2(vec2(6.0, 5.0))), f).inner
@@ -107,7 +107,7 @@ pub(crate) fn ui(ui: &mut Ui, cx: &mut Cx) {
     };
     if !few {
         if narrow {
-            ui.painter().hline(tables.x_range(), tables.bottom(), egui::Stroke::new(1.0, theme::LINE));
+            ui.painter().hline(tables.x_range(), tables.bottom(), egui::Stroke::new(1.0, theme::line()));
         } else {
             line(ui, tables);
         }
@@ -137,7 +137,7 @@ fn values(ui: &mut Ui, cx: &mut Cx, all: &[Entry], e: &Entry, i: &Info) {
     ScrollArea::vertical().auto_shrink(false).id_salt(("values", e.id, &e.at)).show(ui, |ui| {
         ui.push_id((e.id, &e.at), |ui| {
             if !f.said.is_empty() {
-                ui.label(RichText::new(&f.said).size(12.0).color(theme::WEAK));
+                ui.label(RichText::new(&f.said).size(12.0).color(theme::weak()));
                 ui.add_space(3.0);
             }
             if f.all.is_empty() {
@@ -164,10 +164,10 @@ fn head(ui: &mut Ui, cx: &mut Cx, all: &[Entry], e: &Entry, i: &Info) {
         ui.spacing_mut().item_spacing.x = 1.0;
         let shown = if i.key.is_empty() { &i.file } else { &e.title };
         let room = ui.available_width() - 190.0;
-        let t = widgets::cut(ui, shown, 13.5, theme::BRIGHT, room.max(60.0));
+        let t = widgets::cut(ui, shown, 13.5, theme::bright(), room.max(60.0));
         let (r, resp) = ui.allocate_exact_size(vec2(t.size().x + 8.0, 26.0), egui::Sense::hover());
         resp.says(shown);
-        ui.painter().galley(r.left_center() + vec2(2.0, -t.size().y / 2.0), t, theme::BRIGHT);
+        ui.painter().galley(r.left_center() + vec2(2.0, -t.size().y / 2.0), t, theme::bright());
         resp.on_hover_text(format!("{}, line {}", i.file, i.line));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if widgets::mini(ui, icons::QUESTION, "What the manual says about this file").clicked() {

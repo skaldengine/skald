@@ -105,7 +105,7 @@ impl Sculpt {
         let Some(live) = &cx.live else { return false };
         let w = live.game.world.borrow();
         if let Some(h) = hit {
-            let c = if m.mods.shift { theme::BAD } else { theme::ACCENT };
+            let c = if m.mods.shift { theme::bad() } else { theme::accent() };
             for (wide, c) in [(3.5, theme::shade(120)), (1.7, c)] {
                 ring(&Wire { g, p, stroke: Stroke::new(wide, c) }, &w, h, set.radius);
             }
@@ -210,13 +210,13 @@ fn pieces(row: impl Iterator<Item = Option<Vec3>>) -> Vec<Vec<Vec3>> {
 }
 fn show(g: &Painter, p: &Proj, w: &World, l: &Line, mode: Mode) {
     let wire = |c: Color32| Wire { g, p, stroke: Stroke::new(1.0, c) };
-    let net = wire(theme::ACCENT.gamma_multiply(0.7));
+    let net = wire(theme::accent().gamma_multiply(0.7));
     l.net.iter().for_each(|r| net.path(r.iter().copied()));
     if l.net.is_empty() {
         let c = match mode {
-            Mode::Paint => theme::ACCENT,
-            Mode::Plants => theme::GOOD,
-            _ => theme::LINK,
+            Mode::Paint => theme::accent(),
+            Mode::Plants => theme::good(),
+            _ => theme::link(),
         };
         for d in &l.dabs {
             ring(&wire(c.gamma_multiply(0.6)), w, Vec3::new(d.x, 0.0, d.z), d.radius);

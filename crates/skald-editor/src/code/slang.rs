@@ -48,9 +48,9 @@ pub(super) fn pieces(text: &str, put: &mut impl FnMut(&str, Color32)) {
             continue;
         };
         fresh = false;
-        if ink != theme::TEXT {
+        if ink != theme::text() {
             if plain < at {
-                put(&text[plain..at], theme::TEXT);
+                put(&text[plain..at], theme::text());
             }
             put(&text[at..at + n], ink);
             plain = at + n;
@@ -58,7 +58,7 @@ pub(super) fn pieces(text: &str, put: &mut impl FnMut(&str, Color32)) {
         at += n;
     }
     if plain < text.len() {
-        put(&text[plain..], theme::TEXT);
+        put(&text[plain..], theme::text());
     }
 }
 fn token(t: &str, fresh: bool, before: Option<char>) -> Option<(usize, Color32)> {
@@ -66,21 +66,21 @@ fn token(t: &str, fresh: bool, before: Option<char>) -> Option<(usize, Color32)>
     let line = t.find('\n').unwrap_or(t.len());
     let run = |ok: fn(char) -> bool| t.find(|c: char| !ok(c)).unwrap_or(t.len());
     if t.starts_with("//") {
-        return Some((line, theme::FAINT));
+        return Some((line, theme::faint()));
     }
     if let Some(rest) = t.strip_prefix("/*") {
-        return Some((rest.find("*/").map_or(t.len(), |n| n + 4), theme::FAINT));
+        return Some((rest.find("*/").map_or(t.len(), |n| n + 4), theme::faint()));
     }
     if fresh && c == '#' {
-        return Some((t[..line].find("//").unwrap_or(line), theme::WEAK));
+        return Some((t[..line].find("//").unwrap_or(line), theme::weak()));
     }
     if let Some(rest) = t.strip_prefix('"') {
         let end = rest.find(['"', '\n']).map_or(t.len(), |n| n + 1 + usize::from(rest[n..].starts_with('"')));
-        return Some((end, theme::GOOD));
+        return Some((end, theme::good()));
     }
     let digit = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit());
     if c.is_ascii_digit() || c == '.' && digit(t[1..].chars().next()) && !before.is_some_and(letter) {
-        return Some((run(|c| letter(c) || c == '.'), theme::CODE));
+        return Some((run(|c| letter(c) || c == '.'), theme::code()));
     }
     if !letter(c) {
         return None;
@@ -88,11 +88,11 @@ fn token(t: &str, fresh: bool, before: Option<char>) -> Option<(usize, Color32)>
     let n = run(letter);
     let w = &t[..n];
     let ink = match () {
-        _ if before == Some('.') => theme::TEXT,
-        _ if WORDS.contains(&w) => theme::ACCENT,
-        _ if KINDS.contains(&w) => theme::LINK,
-        _ if t[n..].starts_with('(') => theme::BRIGHT,
-        _ => theme::TEXT,
+        _ if before == Some('.') => theme::text(),
+        _ if WORDS.contains(&w) => theme::accent(),
+        _ if KINDS.contains(&w) => theme::link(),
+        _ if t[n..].starts_with('(') => theme::bright(),
+        _ => theme::text(),
     };
     Some((n, ink))
 }
@@ -116,12 +116,12 @@ mod tests {
     fn words_have_their_colours() {
         let p = all("  #if MOSS // why\nfloat3 c = noise(p.world * .5) + v.light(2.0);\nreturn c; // done");
         let of = |w: &str| p.iter().find(|p| p.0 == w).map(|p| p.1);
-        assert_eq!(of("#if MOSS "), Some(theme::WEAK));
-        assert_eq!(of("// why"), Some(theme::FAINT));
-        assert_eq!(of("float3"), Some(theme::LINK));
-        assert_eq!(of("noise"), Some(theme::BRIGHT));
-        assert_eq!((of(".5"), of("2.0")), (Some(theme::CODE), Some(theme::CODE)));
-        assert_eq!(of("return"), Some(theme::ACCENT));
+        assert_eq!(of("#if MOSS "), Some(theme::weak()));
+        assert_eq!(of("// why"), Some(theme::faint()));
+        assert_eq!(of("float3"), Some(theme::link()));
+        assert_eq!(of("noise"), Some(theme::bright()));
+        assert_eq!((of(".5"), of("2.0")), (Some(theme::code()), Some(theme::code())));
+        assert_eq!(of("return"), Some(theme::accent()));
         assert_eq!(of("light"), None);
     }
 }

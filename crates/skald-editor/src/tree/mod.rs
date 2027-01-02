@@ -31,6 +31,8 @@ pub const PANEL: PanelInfo = PanelInfo {
     make: || Box::new(Tree::default()),
 };
 
+const SEARCH: &str = "Name, model, tag, kind:light …";
+
 #[derive(Default)]
 struct Tree {
     model: Model,
@@ -56,13 +58,14 @@ impl Panel for Tree {
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let all = objects::of(cx);
-        egui::Frame::new().inner_margin(egui::Margin { left: 6, right: 6, top: 6, bottom: 4 }).show(ui, |ui| {
+        egui::Frame::new().inner_margin(egui::Margin { left: 8, right: 6, top: 8, bottom: 6 }).show(ui, |ui| {
             ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                menu::add(ui, cx);
                 ui.scope(|ui| {
-                    ui.set_width(ui.available_width() - if all.is_some() { 74.0 } else { 106.0 });
-                    let wide = ui.available_width() > 200.0;
-                    let hint = if wide { "Name, model, tag, kind:light …" } else { "Search" };
-                    widgets::search(ui, &mut self.model.search, hint);
+                    ui.set_width(ui.available_width() - if all.is_some() { 64.0 } else { 92.0 });
+                    let hint = if ui.available_width() > 220.0 { SEARCH } else { "Search" };
+                    widgets::search_as(ui, &mut self.model.search, hint, SEARCH);
                 });
                 ui.spacing_mut().item_spacing.x = 2.0;
                 if all.is_some() {
@@ -139,7 +142,7 @@ impl Tree {
         let mut act = None;
         let out = area.show_rows(ui, ROW, n, |ui, range| {
             for k in range {
-                let r = row::ui(ui, cx, &self.model.nodes[k], k);
+                let r = row::ui(ui, cx, &self.model.nodes[k]);
                 act = r.map(|a| (k, a)).or(act.take());
             }
         });

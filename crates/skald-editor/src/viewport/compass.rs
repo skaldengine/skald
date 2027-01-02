@@ -21,7 +21,7 @@ pub fn ends(rot: glam::Quat) -> [(Side, Vec2, f32); 6] {
     })
 }
 pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
-    let all = Rect::from_min_size(r.right_top() + vec2(-SIZE - 8.0, 46.0), Vec2::splat(SIZE));
+    let all = Rect::from_min_size(r.right_top() + vec2(-SIZE - 8.0, super::bar::TOP + 14.0), Vec2::splat(SIZE));
     if cx.ed.look.flat || r.height() < 220.0 {
         return;
     }
@@ -41,7 +41,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     for (side, at, _) in list {
         draw(ui, mid, mid + at, side, over == Some(side));
     }
-    ui.painter().circle_filled(mid, 4.0, if over.is_none() && near(mid) { theme::ACCENT } else { theme::WEAK });
+    ui.painter().circle_filled(mid, 4.0, if over.is_none() && near(mid) { theme::accent() } else { theme::weak() });
     let tip = over.map_or("Click an axis to look along it, the middle for perspective".into(), |s| format!("{s:?}"));
     if whole.on_hover_text(tip).clicked() {
         match over {
@@ -52,7 +52,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
 }
 fn draw(ui: &Ui, mid: Pos2, at: Pos2, side: Side, over: bool) {
     let axis = side.axis();
-    let ink = if over { theme::ACCENT } else { theme::AXES[axis] };
+    let ink = if over { theme::accent() } else { theme::axes()[axis] };
     let g = ui.painter();
     if matches!(side, Side::Right | Side::Top | Side::Front) {
         g.line_segment([mid, at], Stroke::new(2.0, ink));

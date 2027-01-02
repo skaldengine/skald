@@ -35,7 +35,7 @@ impl Gutter {
             cx.ed.keep_marks();
         }
         let d = &mut cx.ed.debug;
-        let color = if d.seen.is_innermost() { theme::ACCENT } else { theme::LINK };
+        let color = if d.seen.is_innermost() { theme::accent() } else { theme::link() };
         let line = d.seen.now().filter(|f| f.file == file).map(|f| f.line);
         let go = d.arrive.take_if(|a| a.0 == file).map(|a| a.1);
         let here = line.map(|n| (cx.ed.line_in_text(file, n), color));
@@ -64,19 +64,19 @@ impl Gutter {
         let at = edge.left_center() + vec2(9.0, 0.0);
         let resp = match mark {
             Some(b) => {
-                let color = if b.log.is_some() { theme::AGENT } else { theme::BAD };
+                let color = if b.log.is_some() { theme::agent() } else { theme::bad() };
                 if self.late {
                     ui.painter().circle_stroke(at, DOT, Stroke::new(1.5, color));
                 } else {
                     ui.painter().circle_filled(at, DOT, color);
                 }
                 if b.condition.is_some() || b.hits.is_some() {
-                    ui.painter().circle_filled(at, 1.7, theme::WELL);
+                    ui.painter().circle_filled(at, 1.7, theme::well());
                 }
                 resp.on_hover_text(words(b, self.late))
             }
             None if resp.hovered() => {
-                ui.painter().circle_filled(at, DOT, theme::BAD.gamma_multiply(0.35));
+                ui.painter().circle_filled(at, DOT, theme::bad().gamma_multiply(0.35));
                 resp.on_hover_text(&self.tip)
             }
             None => resp,

@@ -85,10 +85,10 @@ impl Sheet {
             ui.spacing_mut().item_spacing.x = 2.0;
             let room = (ui.available_width() - 290.0).max(60.0);
             let name = if dirty { format!("{file}  ●") } else { file.to_string() };
-            let t = widgets::cut(ui, &name, 13.0, theme::BRIGHT, room);
+            let t = widgets::cut(ui, &name, 13.0, theme::bright(), room);
             let (r, resp) = ui.allocate_exact_size(vec2(t.size().x + 6.0, 26.0), Sense::hover());
             resp.says(file);
-            ui.painter().galley(r.left_center() + vec2(2.0, -t.size().y / 2.0), t, theme::BRIGHT);
+            ui.painter().galley(r.left_center() + vec2(2.0, -t.size().y / 2.0), t, theme::bright());
             if dirty {
                 let more = if self.ink.slang { "The picture shows it already" } else { "The game reads scripts then" };
                 resp.on_hover_text(format!("Not saved yet. {more}"));
@@ -130,7 +130,7 @@ impl Sheet {
     fn wrong(&mut self, ui: &mut Ui, text: &str) {
         let mut go = None;
         for (n, t) in self.errors.all.iter().take(3) {
-            let t = RichText::new(format!("{}  line {n}: {t}", icons::WARNING)).size(12.0).color(theme::BAD);
+            let t = RichText::new(format!("{}  line {n}: {t}", icons::WARNING)).size(12.0).color(theme::bad());
             if ui.add(Label::new(t).truncate().sense(Sense::click())).clicked() {
                 go = Some(*n);
             }
@@ -165,7 +165,7 @@ impl Sheet {
                 let (a, b) = (at(a), at(b));
                 let end = if b.top() > a.top() { out.response.rect.right() } else { b.left() };
                 let r = Rect::from_min_max(a.min, pos2(end.max(a.left() + 3.0), a.bottom()));
-                ui.painter().rect_filled(r, 2.0, theme::ACCENT.gamma_multiply(0.22));
+                ui.painter().rect_filled(r, 2.0, theme::accent().gamma_multiply(0.22));
             }
             if let Some(g) = &go {
                 ui.scroll_to_rect(at(g.from).union(at(g.to)), Some(Align::Center));
@@ -181,11 +181,11 @@ impl Sheet {
                     gutter.row(ui, id, whole, f32::from(GUTTER), n);
                     let bad = self.errors.all.iter().find(|e| e.0 == n);
                     let place = pos2(left + f32::from(GUTTER) - 14.0, r.center().y);
-                    let color = if bad.is_some() { theme::BAD } else { theme::FAINT };
+                    let color = if bad.is_some() { theme::bad() } else { theme::faint() };
                     let font = FontId::monospace(11.0);
                     ui.painter().text(place, Align2::RIGHT_CENTER, n.to_string(), font, color);
                     if let Some((_, t)) = bad {
-                        ui.painter().rect_filled(whole, 0.0, theme::BAD.gamma_multiply(0.12));
+                        ui.painter().rect_filled(whole, 0.0, theme::bad().gamma_multiply(0.12));
                         let edge = whole.with_max_x(left + f32::from(GUTTER));
                         ui.interact(edge, id.with(n), Sense::hover()).on_hover_text(t);
                     }

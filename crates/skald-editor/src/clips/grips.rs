@@ -21,9 +21,9 @@ pub struct Grip {
     pub act: Act,
     pub ink: Color32,
 }
-const RIGHT: Color32 = theme::ACCENT;
-const LEFT: Color32 = theme::LINK;
-const MIDDLE: Color32 = theme::GOOD;
+const RIGHT: Color32 = theme::picture::ACCENT;
+const LEFT: Color32 = theme::picture::LINK;
+const MIDDLE: Color32 = theme::picture::GOOD;
 
 fn covers(c: &Clip) -> [bool; 5] {
     let mask = c.v["mask"].as_str().unwrap_or(if c.v["upper"] == true { "upper" } else { "full" });
@@ -65,7 +65,7 @@ fn human(p: &Puppet, f: &Figure, c: &Clip, t: f32) -> Vec<Grip> {
         let edge = p.blade(f).filter(|_| k == 1).map_or(0.25 * u, |b| palm.distance(b.1));
         let tip = palm + f.weapon[k].x_axis.truncate() * edge;
         let free = k == 1 || !two;
-        add(on && free, hand.1, "Point it", Some(tip), Act::Aim(palm), theme::BRIGHT);
+        add(on && free, hand.1, "Point it", Some(tip), Act::Aim(palm), theme::bright());
         add(on && free, hand.0, "Move the hand", place(["hand_l", "hand_r"][k]), Act::Move(Quat::IDENTITY), ink);
     }
     for (k, side) in [(0, -1.0), (1, 1.0)] {
@@ -94,8 +94,8 @@ fn beast(plan: &Plan, f: &Figure, u: f32) -> Vec<Grip> {
     };
     let free = || Act::Turn(Quat::IDENTITY);
     let (tail, fore, mid) = (plan.spine.first(), plan.spine.last(), plan.spine.get(plan.spine.len() / 2));
-    add("turn", "Turn the whole body", mid, 0.45, free(), theme::BRIGHT);
-    add("shift", "Move the whole body", mid, 0.25, Act::Move(Quat::IDENTITY), theme::BRIGHT);
+    add("turn", "Turn the whole body", mid, 0.45, free(), theme::bright());
+    add("shift", "Move the whole body", mid, 0.25, Act::Move(Quat::IDENTITY), theme::bright());
     add("hips_rot", "Turn the hindquarters", tail, 0.3, free(), LEFT);
     add("chest_rot", "Turn the forequarters", fore, 0.3, free(), RIGHT);
     add("hips", "Move the hindquarters", tail, 0.0, Act::Move(Quat::IDENTITY), LEFT);
@@ -162,7 +162,7 @@ pub fn handle(ui: &mut Ui, cx: &mut Cx, g: &Painter, (l, u): (&Lens, f32), grip:
         pull.moved(by, ui.input(|i| i.modifiers.shift));
         let v = pull.value(l, u);
         let text = format!("{}  {}", grip.key, pull::text(&v));
-        doll::label(g, at + vec2(12.0, 0.0), Align2::LEFT_CENTER, &text, theme::BRIGHT);
+        doll::label(g, at + vec2(12.0, 0.0), Align2::LEFT_CENTER, &text, theme::bright());
         did.value = Some(v).filter(|_| by != Vec2::ZERO);
         return did;
     }
@@ -180,7 +180,7 @@ fn draw(g: &Painter, l: &Lens, grip: &Grip, at: Pos2, lit: bool) {
     let r = |dark: f32, light: f32| if lit { light } else { dark };
     match grip.act {
         Act::Move(_) => {
-            g.circle(at, r(5.0, 6.5), grip.ink.gamma_multiply(r(0.55, 0.9)), (1.0, theme::GAP));
+            g.circle(at, r(5.0, 6.5), grip.ink.gamma_multiply(r(0.55, 0.9)), (1.0, theme::gap()));
         }
         Act::Turn(_) => {
             g.circle_stroke(at, r(7.5, 9.0), edge);

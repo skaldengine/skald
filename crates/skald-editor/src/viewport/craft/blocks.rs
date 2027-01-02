@@ -47,7 +47,7 @@ impl Draft {
             (None, _) => {
                 let Some(h) = m.at.and_then(|at| under(cx, p, at)) else { return false };
                 let at = Vec3::new(snap(h.pos.x), tidy(h.pos.y), snap(h.pos.z));
-                let w = Wire { g, p, stroke: Stroke::new(1.5, theme::ACCENT) };
+                let w = Wire { g, p, stroke: Stroke::new(1.5, theme::accent()) };
                 [Vec3::X, Vec3::Z].iter().for_each(|a| w.line(at - *a * 0.3, at + *a * 0.3));
                 if m.press {
                     self.base = Some([at; 2]);
@@ -92,7 +92,7 @@ impl Draft {
         let Some([a, b]) = self.base else { return };
         let half = Vec3::new((b.x - a.x).abs(), h.abs(), (b.z - a.z).abs()) * 0.5;
         let mid = Vec3::new((a.x + b.x) * 0.5, a.y + h * 0.5, (a.z + b.z) * 0.5);
-        for (w, c) in [(4.0, theme::shade(120)), (1.8, theme::ACCENT)] {
+        for (w, c) in [(4.0, theme::shade(120)), (1.8, theme::accent())] {
             let x = Mat4::from_scale_rotation_translation(half, Quat::IDENTITY, mid);
             Wire { g, p, stroke: Stroke::new(w, c) }.cube(x);
         }

@@ -41,7 +41,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet) {
             if last != Some(l.sort.moves()) && s.puppet.is_some() {
                 let t = if l.sort.moves() { "Motions" } else { "Bones and parts" };
                 ui.add_space(6.0);
-                ui.label(RichText::new(format!("  {t}")).size(11.0).color(theme::FAINT));
+                ui.label(RichText::new(format!("  {t}")).size(11.0).color(theme::faint()));
             }
             last = Some(l.sort.moves());
             let figs = &cx.ed.flat.figs;
@@ -59,24 +59,24 @@ fn line(ui: &mut Ui, (name, icon): (&str, &str), deep: usize, more: &str, on: bo
     let (r, a) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::click());
     a.named(egui::Role::Row, name).on(on).level(deep);
     let back = match (on, a.hovered()) {
-        (true, _) => theme::SELECT,
-        (_, true) => theme::HOVER,
+        (true, _) => theme::select(),
+        (_, true) => theme::hover(),
         _ => Color32::TRANSPARENT,
     };
     let g = ui.painter_at(r);
-    g.rect_filled(r, 0.0, back);
+    theme::back(&g, r, back);
     let x = r.left() + 8.0 + (deep.min(6) * 9) as f32;
     let font = FontId::proportional(12.5);
-    g.text(pos2(x, r.center().y), egui::Align2::LEFT_CENTER, icon, font, theme::FAINT);
+    g.text(pos2(x, r.center().y), egui::Align2::LEFT_CENTER, icon, font, theme::faint());
     let end = g.text(
         r.right_center() - vec2(8.0, 0.0),
         egui::Align2::RIGHT_CENTER,
         more,
         FontId::proportional(10.5),
-        theme::FAINT,
+        theme::faint(),
     );
-    let t = widgets::cut(ui, name, 12.0, theme::TEXT, end.left() - x - 24.0);
-    g.galley(pos2(x + 19.0, r.center().y - t.size().y / 2.0), t, theme::TEXT);
+    let t = widgets::cut(ui, name, 12.0, theme::text(), end.left() - x - 24.0);
+    g.galley(pos2(x + 19.0, r.center().y - t.size().y / 2.0), t, theme::text());
     a.clicked()
 }
 fn lines(doc: &Doc, s: &Sheet) -> Vec<Line> {

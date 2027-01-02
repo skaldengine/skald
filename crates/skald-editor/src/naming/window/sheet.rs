@@ -19,7 +19,7 @@ impl Window {
             Way::Delete => "Delete",
         };
         let title = format!("{verb} the {} {}", self.what.title(), self.name);
-        ui.add(Label::new(strong(title).size(15.0).color(theme::BRIGHT)).truncate());
+        ui.add(Label::new(strong(title).size(15.0).color(theme::bright())).truncate());
         ui.add_space(6.0);
         let enter = match self.way {
             Way::Delete => self.instead(ui),
@@ -39,21 +39,21 @@ impl Window {
                  keeps asking for it",
                 self.models.iter().find(|m| !m.1).map_or("", |m| m.0.as_str())
             );
-            note(ui, theme::WARN, &t);
+            note(ui, theme::warn(), &t);
         }
         if !self.uses.unread.is_empty() {
             let t = format!("Cannot be read right now, look at it yourself: {}", self.uses.unread.join(", "));
-            note(ui, theme::WARN, &t);
+            note(ui, theme::warn(), &t);
         }
         let wrong = self.wrong();
         if let Some(t) = wrong.as_deref().or(Some(self.error.as_str()).filter(|e| !e.is_empty())) {
-            note(ui, theme::BAD, t);
+            note(ui, theme::bad(), t);
         }
-        note(ui, theme::FAINT, "Undo takes it back. The project is saved with it, also what was not saved before");
+        note(ui, theme::faint(), "Undo takes it back. The project is saved with it, also what was not saved before");
         ui.add_space(6.0);
         let mut out = (enter && wrong.is_none()).then_some(true);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let b = Button::new(RichText::new(verb).color(theme::ON_ACCENT)).fill(theme::ACCENT);
+            let b = Button::new(RichText::new(verb).color(theme::on_accent())).fill(theme::accent());
             if ui.add_enabled(wrong.is_none(), b.min_size(vec2(92.0, 28.0))).clicked() {
                 out = Some(true);
             }
@@ -78,7 +78,7 @@ impl Window {
             Named::Material => "Letters, digits, _ and -",
             Named::Script | Named::Prefab => "Letters, digits, _ and -. With a / it goes into a folder: walls/gate",
         };
-        ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+        ui.label(RichText::new(t).size(11.5).color(theme::weak()));
         r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter))
     }
     fn file(&mut self, ui: &mut Ui) {
@@ -97,7 +97,7 @@ impl Window {
             });
             crate::named::Named::named(&menu.response, egui::Role::Button, "Files with materials");
         });
-        note(ui, theme::WEAK, "materials.toml, or a file of your own like materials/walls.toml");
+        note(ui, theme::weak(), "materials.toml, or a file of your own like materials/walls.toml");
     }
     fn instead(&mut self, ui: &mut Ui) -> bool {
         ui.horizontal(|ui| {
@@ -124,11 +124,11 @@ impl Window {
         let n = self.uses.sure().count();
         let rest = self.uses.all.len() - n;
         if n + rest == 0 {
-            return note(ui, theme::WEAK, "Nothing else in the game names it");
+            return note(ui, theme::weak(), "Nothing else in the game names it");
         }
         let change = self.takes_part();
         let (uses, picked) = (&self.uses.all, &mut self.picked);
-        Frame::new().fill(theme::WELL).corner_radius(5).inner_margin(Margin::same(8)).show(ui, |ui| {
+        Frame::new().fill(theme::well()).corner_radius(8).inner_margin(Margin::same(8)).show(ui, |ui| {
             ScrollArea::vertical().max_height(260.0).auto_shrink([false, true]).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
                 let one = |n: usize| if n == 1 { "1 place".to_string() } else { format!("{n} places") };
@@ -143,13 +143,13 @@ impl Window {
                         (false, true) => "The same word, it may mean something else. Tick what shall change".into(),
                         (false, false) => "The same word, it may mean something else".into(),
                     };
-                    ui.label(strong(t).size(12.0).color(theme::BRIGHT));
+                    ui.label(strong(t).size(12.0).color(theme::bright()));
                     let own = uses.iter().zip(picked.iter_mut()).filter(|u| u.0.sure == sure);
                     for (u, on) in own.take(SHOWN) {
                         place(ui, u, on, change);
                     }
                     if count > SHOWN {
-                        note(ui, theme::WEAK, &format!("and {} more", count - SHOWN));
+                        note(ui, theme::weak(), &format!("and {} more", count - SHOWN));
                     }
                     ui.add_space(4.0);
                 }
@@ -165,9 +165,9 @@ pub(crate) fn place(ui: &mut Ui, u: &Use, on: &mut bool, change: bool) {
             let r = ui.add(Checkbox::without_text(on));
             crate::named::Named::named(&r, egui::Role::CheckBox, &format!("{}:{}", u.file, u.line));
         }
-        let at = RichText::new(format!("{}:{}", u.file, u.line)).size(11.5).color(theme::LINK);
+        let at = RichText::new(format!("{}:{}", u.file, u.line)).size(11.5).color(theme::link());
         ui.label(at);
-        let text = RichText::new(&u.text).monospace().size(11.0).color(theme::WEAK);
+        let text = RichText::new(&u.text).monospace().size(11.0).color(theme::weak());
         ui.add(Label::new(text).truncate());
     });
 }

@@ -67,8 +67,8 @@ impl Repair {
     }
     pub fn in_row(&self, ui: &mut Ui, row: Rect, nr: usize) -> bool {
         let side = UiBuilder::new().max_rect(row).id_salt(("repair", nr)).layout(Layout::right_to_left(Align::Center));
-        let text = RichText::new(&self.text).size(11.5).color(theme::ON_ACCENT);
-        let b = Button::new(text).small().fill(theme::ACCENT).min_size(vec2(0.0, row.height() - 2.0));
+        let text = RichText::new(&self.text).size(11.5).color(theme::on_accent());
+        let b = Button::new(text).small().fill(theme::accent()).min_size(vec2(0.0, row.height() - 2.0));
         ui.new_child(side).add(b).on_hover_text(self.tip()).clicked()
     }
 }
@@ -91,7 +91,7 @@ pub fn below(ui: &mut Ui, cx: &mut Cx, message: &str, all: Rect, y: f32) {
         (Some(repair), _) => repair.button(&mut ui.new_child(middle), cx),
         (None, Some(name)) => {
             let text = format!("The package {name} is in the game now. Start it again");
-            ui.new_child(middle).label(RichText::new(text).color(theme::GOOD));
+            ui.new_child(middle).label(RichText::new(text).color(theme::good()));
         }
         _ => {}
     }
@@ -100,9 +100,9 @@ pub fn note(ui: &mut Ui, cx: &mut Cx) {
     let packages = &cx.ed.projects.packages;
     let Some(text) = cx.ed.problem.clone().or(packages.hint().cloned()) else { return };
     let (Some(repair), is_hint) = (packages.repair(&text), cx.ed.problem.is_none()) else { return };
-    let line = Stroke::new(1.0, theme::BAD);
-    Frame::new().fill(theme::POPUP).stroke(line).corner_radius(6).inner_margin(12).show(ui, |ui| {
-        ui.add(Label::new(RichText::new(format!("{}  {text}", icons::WARNING)).color(theme::BRIGHT)).wrap());
+    let line = Stroke::new(1.0, theme::bad());
+    Frame::new().fill(theme::popup()).stroke(line).corner_radius(6).inner_margin(12).show(ui, |ui| {
+        ui.add(Label::new(RichText::new(format!("{}  {text}", icons::WARNING)).color(theme::bright())).wrap());
         ui.add_space(8.0);
         let size = vec2(ui.available_width().min(WIDE), HIGH);
         let (rect, _) = ui.allocate_exact_size(size, Sense::hover());

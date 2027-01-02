@@ -135,7 +135,7 @@ pub(super) fn bar(ctx: &Context, cx: &mut Cx) -> bool {
     let Some(l) = &cx.ed.review.look else { return false };
     let (all, title, after) = (l.all.clone(), l.title.clone(), l.after);
     above(ctx, below_tools(ctx, cx), "preview of a proposal", |ui| {
-        ui.label(RichText::new(icons::EYE).size(16.0).color(theme::AGENT));
+        ui.label(RichText::new(icons::EYE).size(16.0).color(theme::agent()));
         ui.label(theme::strong(title));
         ui.add_space(6.0);
         for (word, is, tip) in [
@@ -172,7 +172,7 @@ pub(super) fn below_tools(ctx: &Context, cx: &Cx) -> Pos2 {
 pub(super) fn above(ctx: &Context, at: Pos2, id: &str, inside: impl FnOnce(&mut Ui)) {
     let area = Area::new(Id::unique(id)).order(Order::Foreground);
     area.pivot(Align2::CENTER_TOP).fixed_pos(at).show(ctx, |ui| {
-        let look = Frame::new().fill(theme::POPUP).corner_radius(8).stroke(Stroke::new(1.0, theme::AGENT));
+        let look = Frame::new().fill(theme::popup()).corner_radius(8).stroke(Stroke::new(1.0, theme::agent()));
         look.inner_margin(Margin::symmetric(12, 8)).shadow(ui.visuals().window_shadow).show(ui, |ui| {
             ui.horizontal(inside);
         });

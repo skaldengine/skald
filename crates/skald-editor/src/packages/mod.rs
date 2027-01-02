@@ -73,7 +73,7 @@ impl Packages {
             }
             Some(Err(e)) => {
                 head(ui, "In this game");
-                ui.add(Label::new(RichText::new(&e).color(theme::BAD)).wrap());
+                ui.add(Label::new(RichText::new(&e).color(theme::bad())).wrap());
                 if ui.button("Look again").clicked() {
                     self.again();
                 }
@@ -113,7 +113,7 @@ impl Packages {
             _ => "Load these packages?",
         };
         head(ui, title);
-        note(ui, theme::WEAK, "Nothing has changed yet. Take only what comes from somebody you trust.");
+        note(ui, theme::weak(), "Nothing has changed yet. Take only what comes from somebody you trust.");
         for card in &cards {
             rows::card(ui, card);
         }
@@ -130,7 +130,8 @@ impl Packages {
         }
     }
     fn ended(&mut self, ui: &mut Ui, cx: &mut Cx, last: Ended) {
-        let (icon, ink) = if last.good { (icons::CHECK_CIRCLE, theme::GOOD) } else { (icons::X_CIRCLE, theme::BAD) };
+        let (icon, ink) =
+            if last.good { (icons::CHECK_CIRCLE, theme::good()) } else { (icons::X_CIRCLE, theme::bad()) };
         ui.add_space(6.0);
         ui.add(Label::new(RichText::new(format!("{icon}  {}", last.text)).color(ink)).wrap());
         lines(ui, cx, &last.lines);
@@ -153,7 +154,7 @@ impl Packages {
         } else if seen.packages.is_empty() {
             note(
                 ui,
-                theme::WEAK,
+                theme::weak(),
                 "The game uses no packages yet. A package brings parts, models, materials or scenes.",
             );
             if ui.link("What a package is").clicked() {
@@ -162,14 +163,14 @@ impl Packages {
         }
         match seen.packages.len() {
             0 => {}
-            1 => note(ui, theme::WEAK, "1 package"),
-            n => note(ui, theme::WEAK, &format!("{n} packages")),
+            1 => note(ui, theme::weak(), "1 package"),
+            n => note(ui, theme::weak(), &format!("{n} packages")),
         }
         for one in &seen.packages {
             self.row(ui, one, "game", |all, ui| all.of_game(ui, cx, one));
         }
         if seen.packages.iter().any(|p| p.folder.is_empty()) {
-            note(ui, theme::WARN, "Some packages are not on this computer yet.");
+            note(ui, theme::warn(), "Some packages are not on this computer yet.");
             if self.button(ui, "Load what is missing") {
                 self.wish(Order::all("fetch"));
             }
@@ -178,7 +179,7 @@ impl Packages {
             self.wish(Order::all("update"));
         }
         for w in &seen.warnings {
-            note(ui, theme::WARN, w);
+            note(ui, theme::warn(), w);
         }
     }
     fn beside(&mut self, ui: &mut Ui, cx: &mut Cx, seen: &Told) {
@@ -212,16 +213,16 @@ impl Packages {
         }
         let Some(found) = self.found.take() else { return };
         if found.found.is_empty() {
-            note(ui, theme::WEAK, "Nothing was found");
+            note(ui, theme::weak(), "Nothing was found");
         }
         for one in &found.found {
             self.row(ui, one, "found", |all, ui| all.hit(ui, one));
         }
         if let Some((left_out, _)) = found.left_out.split_once(", --") {
-            note(ui, theme::WEAK, left_out);
+            note(ui, theme::weak(), left_out);
         }
         for w in &found.warnings {
-            note(ui, theme::WARN, w);
+            note(ui, theme::warn(), w);
         }
         if found.found.is_empty() && ui.link("How to make one yourself").clicked() {
             cx.ed.explain("packages#your-first-package");

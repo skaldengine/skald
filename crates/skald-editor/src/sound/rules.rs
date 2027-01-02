@@ -51,16 +51,16 @@ fn row(ui: &mut Ui, cx: &mut Cx, n: &str, ruled: bool) {
     let (r, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 1.0), Sense::click());
     back.named(egui::Role::Row, n).on(cx.ed.sound.sound == n);
     if cx.ed.sound.sound == n {
-        ui.painter().rect_filled(r, 0.0, theme::SELECT);
+        theme::back(ui.painter(), r, theme::select());
     } else if back.hovered() {
-        ui.painter().rect_filled(r, 0.0, theme::HOVER);
+        theme::back(ui.painter(), r, theme::hover());
     }
     ui.scope_builder(UiBuilder::new().max_rect(r.shrink2(vec2(8.0, 0.0))).id_salt(n), |ui| {
         ui.horizontal_centered(|ui| {
             if widgets::mini(ui, icons::PLAY, "Listen").clicked() {
                 cx.ed.ask(Ask::Listen(n.into()));
             }
-            ui.label(RichText::new(n).size(12.5).color(if ruled { theme::BRIGHT } else { theme::TEXT }));
+            ui.label(RichText::new(n).size(12.5).color(if ruled { theme::bright() } else { theme::text() }));
         });
     });
     if back.clicked() {
@@ -78,7 +78,7 @@ fn rule(ui: &mut Ui, cx: &mut Cx, files: &[String], n: &str) {
         }
     });
     let Some(i) = own else {
-        ui.label(RichText::new("It plays as recorded.").size(12.0).color(theme::WEAK));
+        ui.label(RichText::new("It plays as recorded.").size(12.0).color(theme::weak()));
         if ui.button("Set rules").clicked() {
             cx.ed.edit(&format!("Rules of {n}"), |p| set(p, files, "sound", n, "volume", json!(0)));
         }

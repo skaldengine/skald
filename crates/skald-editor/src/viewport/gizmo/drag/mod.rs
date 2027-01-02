@@ -176,7 +176,7 @@ impl Drag {
             s.draw(g, p);
         }
         let own = self.corner.map(|c| c + self.change.shift);
-        for (at, color) in [(self.onto, theme::GOOD), (own.filter(|_| corner), theme::ACCENT)] {
+        for (at, color) in [(self.onto, theme::good()), (own.filter(|_| corner), theme::accent())] {
             if let Some(s) = at.and_then(|a| p.at(a)) {
                 g.circle(s, 5.0, color.gamma_multiply(0.35), Stroke::new(1.6, color));
             }

@@ -125,3 +125,8 @@ pub fn lone(name: &str, p: Pane) -> Tree<Pane> {
     let root = t.insert_tab_tile(vec![p]);
     Tree::new(egui::Id::unique(name), root, t)
 }
+
+#[cfg(test)]
+pub fn usual() -> Tree<Pane> {
+    plan::tree(&plan::ALL[0].plan, "test")
+}

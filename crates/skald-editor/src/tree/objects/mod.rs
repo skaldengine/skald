@@ -74,7 +74,7 @@ impl Tree {
         let out = area.show_rows(ui, ROW, n, |ui, range| {
             for k in range {
                 let line = self.lines.list[k];
-                let new = self.line(ui, cx, all, &line, k);
+                let new = self.line(ui, cx, all, &line);
                 act = new.map(|a| (line, a)).or(act.take());
             }
         });
@@ -98,18 +98,18 @@ impl Tree {
             aim::put(cx, held, aim, ui.input(|i| i.modifiers.alt));
         }
     }
-    fn line(&self, ui: &mut Ui, cx: &mut Cx, all: &Objects, line: &Line, k: usize) -> Option<row::Act> {
+    fn line(&self, ui: &mut Ui, cx: &mut Cx, all: &Objects, line: &Line) -> Option<row::Act> {
         let node = match line.what {
-            What::Object(i) => return row::ui(ui, cx, all, i, line, k),
-            What::Made => return row::made(ui, line, k),
-            What::Live(id) => return row::running(ui, cx, id, line, k),
+            What::Object(i) => return row::ui(ui, cx, all, i, line),
+            What::Made => return row::made(ui, line),
+            What::Live(id) => return row::running(ui, cx, id, line),
             What::Around(n) => nodes::node(cx, self.lines.around.get(n)?, line.depth, line.open),
             What::Row(item, n) => {
                 let info = self.lines.around.iter().find(|i| i.id == item.thing)?;
                 nodes::row_node(cx, info, item, n as usize, line.depth)
             }
         };
-        match plain::ui(ui, cx, &node, k)? {
+        match plain::ui(ui, cx, &node)? {
             plain::Act::Fold => Some(row::Act::Fold),
             plain::Act::Click => Some(row::Act::Click),
             plain::Act::Focus => Some(row::Act::Focus),

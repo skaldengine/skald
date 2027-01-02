@@ -20,7 +20,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, art: &Art) {
     let all = Rect::from_min_size(Pos2::ZERO, art.size);
     let v = cx.ed.flat.sets.view.run(ui, &r, all);
     let g = ui.painter_at(area);
-    g.rect_filled(area, 0.0, theme::WELL);
+    g.rect_filled(area, 0.0, theme::well());
     g.rect_filled(v.rect(all), 0.0, Color32::from_white_alpha(9));
     let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
     g.image(art.tex.id(), v.rect(all), whole, Color32::WHITE);
@@ -48,7 +48,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, art: &Art) {
             }
             if role == Role::Own && t.name != now {
                 g.rect_stroke(v.rect(s.rect(b)), 1.0, Stroke::new(1.0, theme::shade(150)), StrokeKind::Outside);
-                g.rect_stroke(v.rect(s.rect(b)), 1.0, Stroke::new(1.0, theme::WEAK), StrokeKind::Inside);
+                g.rect_stroke(v.rect(s.rect(b)), 1.0, Stroke::new(1.0, theme::weak()), StrokeKind::Inside);
             }
         }
     }
@@ -60,7 +60,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, art: &Art) {
         g.rect_filled(place(at), 0.0, Color32::from_white_alpha(28));
     }
     if let Some(at) = cx.ed.flat.sets.cell.filter(|c| c[0] < columns && c[1] < rows) {
-        g.rect_stroke(place(at), 0.0, Stroke::new(1.5, theme::BRIGHT), StrokeKind::Inside);
+        g.rect_stroke(place(at), 0.0, Stroke::new(1.5, theme::bright()), StrokeKind::Inside);
     }
     act(&r, cx, s, over);
     let Some(at) = over else { return };
@@ -70,10 +70,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, art: &Art) {
 }
 fn mark(g: &Painter, r: Rect, role: Role) {
     let ink = match role {
-        Role::Own => theme::ACCENT,
-        Role::Fill => theme::GOOD,
-        Role::Deco => theme::CODE,
-        _ => theme::LINK,
+        Role::Own => theme::accent(),
+        Role::Fill => theme::good(),
+        Role::Deco => theme::code(),
+        _ => theme::link(),
     };
     g.rect_stroke(r, 1.0, Stroke::new(3.5, theme::shade(140)), StrokeKind::Middle);
     g.rect_stroke(r, 1.0, Stroke::new(1.7, ink), StrokeKind::Middle);

@@ -47,11 +47,11 @@ pub fn missing(home: &Path) -> Option<String> {
 }
 pub fn possible(ui: &mut Ui, cx: &mut Cx) -> bool {
     if let Some(why) = missing(&cx.ed.root.home) {
-        note(ui, theme::WARN, &why);
+        note(ui, theme::warn(), &why);
         return false;
     }
     if !cx.ed.look.flat {
-        note(ui, theme::WARN, "The scene you have open is 3D. With a 3D scene in the game there is no page");
+        note(ui, theme::warn(), "The scene you have open is 3D. With a 3D scene in the game there is no page");
     }
     if ui.link("What works in a browser, and what does not").clicked() {
         cx.ed.explain("browser");
@@ -85,11 +85,11 @@ pub fn served(ui: &mut Ui, cx: &mut Cx, builds: &mut Builds) {
 }
 pub fn upload(ui: &mut Ui, cx: &mut Cx, built: &Built) {
     let Some(zip) = &built.zip else { return };
-    note(ui, theme::TEXT, &zip.display().to_string());
+    note(ui, theme::text(), &zip.display().to_string());
     let text = "Upload the file to a place for games such as itch.io, or put the folder on a web server of your own, \
                 then send the address. A double click on index.html shows no game: a page has to come from a server. \
                 To see it here, use Try it in the browser";
-    note(ui, theme::WEAK, text);
+    note(ui, theme::weak(), text);
     if ui.link("More about the page").clicked() {
         cx.ed.explain("browser");
     }

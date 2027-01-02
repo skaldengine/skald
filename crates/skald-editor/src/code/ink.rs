@@ -34,16 +34,16 @@ fn pieces(t: &str, put: &mut impl FnMut(&str, Color32)) {
     while i < b.len() {
         let c = b[i];
         let (end, ink) = match c {
-            b'-' if b[i..].starts_with(b"--") => (long(t, i + 2).unwrap_or_else(|| line_end(t, i)), theme::FAINT),
-            b'"' | b'\'' | b'`' => (string_end(b, i), theme::GOOD),
-            b'[' if let Some(end) = long(t, i) => (end, theme::GOOD),
-            b'0'..=b'9' => (run(b, i, |c| c.is_ascii_alphanumeric() || c == b'.' || c == b'_'), theme::CODE),
+            b'-' if b[i..].starts_with(b"--") => (long(t, i + 2).unwrap_or_else(|| line_end(t, i)), theme::faint()),
+            b'"' | b'\'' | b'`' => (string_end(b, i), theme::good()),
+            b'[' if let Some(end) = long(t, i) => (end, theme::good()),
+            b'0'..=b'9' => (run(b, i, |c| c.is_ascii_alphanumeric() || c == b'.' || c == b'_'), theme::code()),
             _ if c.is_ascii_alphabetic() || c == b'_' => {
                 let end = run(b, i, |c| c.is_ascii_alphanumeric() || c == b'_');
                 let ink = match &t[i..end] {
-                    w if WORDS.contains(&w) => theme::ACCENT,
-                    _ if t[end..].starts_with(['(', '{']) => theme::LINK,
-                    _ => theme::TEXT,
+                    w if WORDS.contains(&w) => theme::accent(),
+                    _ if t[end..].starts_with(['(', '{']) => theme::link(),
+                    _ => theme::text(),
                 };
                 (end, ink)
             }
@@ -52,9 +52,9 @@ fn pieces(t: &str, put: &mut impl FnMut(&str, Color32)) {
                 continue;
             }
         };
-        if ink != theme::TEXT {
+        if ink != theme::text() {
             if from < i {
-                put(&t[from..i], theme::TEXT);
+                put(&t[from..i], theme::text());
             }
             put(&t[i..end], ink);
             from = end;
@@ -62,7 +62,7 @@ fn pieces(t: &str, put: &mut impl FnMut(&str, Color32)) {
         i = end;
     }
     if from < t.len() {
-        put(&t[from..], theme::TEXT);
+        put(&t[from..], theme::text());
     }
 }
 fn run(b: &[u8], from: usize, fits: impl Fn(u8) -> bool) -> usize {
@@ -117,9 +117,9 @@ mod tests {
     fn words_and_calls_have_their_colours() {
         let p = all("local t = f(2) -- end");
         let has = |t: &str, c: Color32| assert!(p.contains(&(t.to_string(), c)), "{t} {p:?}");
-        has("local", theme::ACCENT);
-        has("f", theme::LINK);
-        has("2", theme::CODE);
-        has("-- end", theme::FAINT);
+        has("local", theme::accent());
+        has("f", theme::link());
+        has("2", theme::code());
+        has("-- end", theme::faint());
     }
 }

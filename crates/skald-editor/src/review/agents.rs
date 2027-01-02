@@ -4,7 +4,7 @@ use crate::{
     named::Named,
     theme::{self, icons},
 };
-use egui::{Align2, FontId, Role, Sense, Stroke, StrokeKind, Ui, vec2};
+use egui::{Align2, FontId, Role, Sense, Ui, vec2};
 use std::collections::BTreeSet;
 
 const WIDE: f32 = 150.0;
@@ -35,16 +35,15 @@ pub fn button(ui: &mut Ui, cx: &mut Cx, width: f32) {
     };
     let (waits, paused) = (r.waits(), r.news.paused);
     let count = if waits > 0 { waits.to_string() } else { String::new() };
-    let (area, resp) = ui.allocate_exact_size(vec2(width - 6.0, 26.0), Sense::click());
+    let (area, resp) = ui.allocate_exact_size(vec2(width - 6.0, 30.0), Sense::click());
     resp.named(Role::Button, &who).holds(if paused { "paused" } else { &count });
-    let ink = if paused { theme::WEAK } else { theme::AGENT };
-    let fill = ink.gamma_multiply(if resp.hovered() { 0.28 } else { 0.16 });
+    let ink = if paused { theme::weak() } else { theme::agent() };
     let p = ui.painter().with_clip_rect(area);
-    p.rect(area, 5.0, fill, Stroke::new(1.0, ink.gamma_multiply(0.6)), StrokeKind::Inside);
+    p.rect_filled(area, 8.0, if resp.hovered() { theme::hover() } else { theme::raised() });
     let icon = if paused { icons::PAUSE } else { icons::ROBOT };
-    let font = FontId::proportional(12.0);
+    let font = FontId::proportional(12.5);
     let text = if width < WIDE { icon.to_string() } else { format!("{icon}  {who}") };
-    let end = p.text(area.right_center() - vec2(8.0, 0.0), Align2::RIGHT_CENTER, &count, font.clone(), theme::BRIGHT);
+    let end = p.text(area.right_center() - vec2(8.0, 0.0), Align2::RIGHT_CENTER, &count, font.clone(), theme::bright());
     let room = p.with_clip_rect(area.with_max_x(end.left() - 4.0));
     room.text(area.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, text, font, ink);
     resp.context_menu(|ui| menu(ui, cx));

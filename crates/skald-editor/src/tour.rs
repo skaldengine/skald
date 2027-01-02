@@ -116,8 +116,8 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
     let at = if r.width() > 100.0 { r.left_bottom() + vec2(16.0, -16.0) } else { ctx.content_rect().left_bottom() };
     let area = egui::Area::new(Id::unique("tour")).order(Order::Foreground).pivot(Align2::LEFT_BOTTOM).fixed_pos(at);
     area.show(ctx, |ui| {
-        let line = if t.done.is_some() { theme::GOOD } else { theme::ACCENT_DIM };
-        let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, line));
+        let line = if t.done.is_some() { theme::good() } else { theme::accent_dim() };
+        let f = Frame::new().fill(theme::popup()).corner_radius(10).stroke(Stroke::new(1.0, line));
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(16)).show(ui, |ui| {
             ui.set_width(380.0);
             end = card(ui, cx, &mut t);
@@ -132,29 +132,29 @@ fn card(ui: &mut egui::Ui, cx: &mut Cx, t: &mut Tour) -> bool {
     let mut end = false;
     ui.horizontal(|ui| {
         let (i, c) =
-            if t.done.is_some() { (icons::CHECK_CIRCLE, theme::GOOD) } else { (icons::FOOTPRINTS, theme::ACCENT) };
+            if t.done.is_some() { (icons::CHECK_CIRCLE, theme::good()) } else { (icons::FOOTPRINTS, theme::accent()) };
         ui.label(theme::solid(i).size(20.0).color(c));
-        ui.label(theme::strong(s.title).size(16.0).color(theme::BRIGHT));
+        ui.label(theme::strong(s.title).size(16.0).color(theme::bright()));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let n = format!("{} of {}", t.step + 1, STEPS.len());
-            ui.label(RichText::new(n).size(11.5).color(theme::FAINT));
+            ui.label(RichText::new(n).size(11.5).color(theme::faint()));
         });
     });
     ui.add_space(4.0);
-    ui.label(RichText::new(s.text).size(13.0).color(theme::TEXT));
+    ui.label(RichText::new(s.text).size(13.0).color(theme::text()));
     if let Some(a) = action::find(s.key) {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
-            let f = Frame::new().fill(theme::RAISED).corner_radius(4).inner_margin(Margin::symmetric(8, 3));
-            f.show(ui, |ui| ui.label(RichText::new(cx.ed.keys.text(a)).color(theme::CODE)));
-            ui.label(RichText::new(a.title).color(theme::WEAK));
+            let f = Frame::new().fill(theme::raised()).corner_radius(4).inner_margin(Margin::symmetric(8, 3));
+            f.show(ui, |ui| ui.label(RichText::new(cx.ed.keys.text(a)).color(theme::code())));
+            ui.label(RichText::new(a.title).color(theme::weak()));
         });
     }
     ui.add_space(8.0);
     ui.horizontal(|ui| {
         end = ui.button("End").clicked();
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let next = Button::new(RichText::new("Skip").color(theme::WEAK));
+            let next = Button::new(RichText::new("Skip").color(theme::weak()));
             if ui.add(next).clicked() {
                 *t = Tour { step: t.step + 1, before: before(cx), done: None };
             }

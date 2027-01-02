@@ -13,29 +13,29 @@ pub fn layout(ui: &Ui, text: &dyn TextBuffer, width: f32) -> Arc<egui::Galley> {
 fn line(l: &str, put: &mut impl FnMut(&str, Color32)) {
     let t = l.trim_start();
     if t.starts_with("//") {
-        return put(l, theme::FAINT);
+        return put(l, theme::faint());
     }
     if t.starts_with("==") {
-        return put(l, theme::ACCENT);
+        return put(l, theme::accent());
     }
     if t.starts_with(['~', '@']) || t.starts_with("if ") || t.starts_with("elif ") || t.starts_with("else:") {
         let (a, b) = l.split_at(l.find("->").unwrap_or(l.len()));
-        put(a, theme::CODE);
-        return put(b, theme::LINK);
+        put(a, theme::code());
+        return put(b, theme::link());
     }
     if t.starts_with("->") || t.starts_with("<-") {
-        return put(l, theme::LINK);
+        return put(l, theme::link());
     }
     if t.starts_with("* ") || t.starts_with("+ ") {
         let k = l.find(" | ").or(l.find("->")).or(l.find(" #")).unwrap_or(l.len());
-        put(&l[..k], theme::ACCENT);
-        return put(&l[k..], theme::TEXT);
+        put(&l[..k], theme::accent());
+        return put(&l[k..], theme::text());
     }
     let head = l.find(": ").filter(|k| *k < 48 && !l[..*k].contains(['.', '!', '?'])).map_or(0, |k| k + 1);
     let end = l.rfind(" #").filter(|k| *k >= head).unwrap_or(l.len());
-    put(&l[..head], theme::GOOD);
-    put(&l[head..end], theme::TEXT);
-    put(&l[end..], theme::FAINT);
+    put(&l[..head], theme::good());
+    put(&l[head..end], theme::text());
+    put(&l[end..], theme::faint());
 }
 
 #[cfg(test)]

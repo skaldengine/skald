@@ -37,7 +37,7 @@ impl Words {
         let area = Area::new(id.with("words")).order(Order::Foreground).fixed_pos(egui::pos2(x, y));
         let made = area.fade_in(false).show(ui.ctx(), |ui| {
             Named::named(&*ui, Role::ListBox, title);
-            let f = Frame::new().fill(theme::POPUP).corner_radius(6).stroke(Stroke::new(1.0, theme::EDGE));
+            let f = Frame::new().fill(theme::popup()).corner_radius(12).stroke(Stroke::new(1.0, theme::rim()));
             f.inner_margin(Margin::same(EDGE as i8)).show(ui, |ui| {
                 ui.set_width(wide);
                 ui.spacing_mut().item_spacing.y = 0.0;
@@ -46,7 +46,7 @@ impl Words {
                     ui.add_space(gap);
                     let (r, resp) = ui.allocate_exact_size(vec2(wide, t.size().y), Sense::hover());
                     resp.says(t.text());
-                    ui.painter().galley(r.min, t, theme::TEXT);
+                    ui.painter().galley(r.min, t, theme::text());
                 }
                 hit
             })
@@ -71,17 +71,17 @@ impl Words {
                 }
                 resp.named(Role::Row, &word.name).on(on);
                 if on || resp.hovered() {
-                    ui.painter().rect_filled(r, 3.0, if on { theme::SELECT } else { theme::HOVER });
+                    ui.painter().rect_filled(r, theme::ROUND, if on { theme::select() } else { theme::hover() });
                 }
-                let color = if word.is_call { theme::LINK } else { theme::BRIGHT };
+                let color = if word.is_call { theme::link() } else { theme::bright() };
                 let font = FontId::monospace(12.5);
                 let name = ui.painter().layout_no_wrap(word.name.clone(), font, color);
                 let left = r.left() + 6.0;
                 let room = r.right() - left - name.size().x - 14.0;
-                let kind = widgets::cut(ui, &word.kind, 11.5, theme::WEAK, room);
+                let kind = widgets::cut(ui, &word.kind, 11.5, theme::weak(), room);
                 let to = left + name.size().x + 8.0;
                 ui.painter().galley(egui::pos2(left, r.center().y - name.size().y / 2.0), name, color);
-                ui.painter().galley(egui::pos2(to, r.center().y - kind.size().y / 2.0), kind, theme::WEAK);
+                ui.painter().galley(egui::pos2(to, r.center().y - kind.size().y / 2.0), kind, theme::weak());
                 if resp.clicked() {
                     hit = Some(n);
                 }
@@ -96,20 +96,20 @@ fn told(ui: &Ui, word: &Word, nth: Option<usize>, wide: f32) -> Option<Arc<Galle
     let mut put = |t: &str, font, color: Color32| job.append(t, 0.0, TextFormat::simple(font, color));
     let code = || FontId::monospace(12.0);
     if word.is_call && !word.kind.is_empty() {
-        put(&word.name, code(), theme::LINK);
+        put(&word.name, code(), theme::link());
         let now = nth.and_then(|n| given(&word.kind).get(n).copied());
         match now.and_then(|now| Some((now, word.kind.find(now)?))) {
             Some((now, at)) => {
-                put(&word.kind[..at], code(), theme::WEAK);
-                put(now, code(), theme::BRIGHT);
-                put(&word.kind[at + now.len()..], code(), theme::WEAK);
+                put(&word.kind[..at], code(), theme::weak());
+                put(now, code(), theme::bright());
+                put(&word.kind[at + now.len()..], code(), theme::weak());
             }
-            None => put(&word.kind, code(), theme::WEAK),
+            None => put(&word.kind, code(), theme::weak()),
         }
     }
     if !word.help.is_empty() {
         let line = if word.is_call && !word.kind.is_empty() { "\n" } else { "" };
-        put(&format!("{line}{}", word.help), FontId::proportional(12.0), theme::TEXT);
+        put(&format!("{line}{}", word.help), FontId::proportional(12.0), theme::text());
     }
     (!job.is_empty()).then(|| ui.painter().layout_job(job))
 }

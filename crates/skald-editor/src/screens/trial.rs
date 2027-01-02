@@ -57,20 +57,20 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Shown, r: &Response, v: &Glass) {
     }
     let mut at = r.rect.min + vec2(8.0, 8.0);
     for (i, line) in shot.said.iter().rev().take(MOST).enumerate() {
-        let ink = if i == 0 { theme::BRIGHT } else { theme::FAINT };
+        let ink = if i == 0 { theme::bright() } else { theme::faint() };
         let text = widgets::cut(ui, &format!("{}  {line}", icons::FUNCTION), 12.0, ink, r.rect.width() - 30.0);
         let row = Rect::from_min_size(at, text.size() + vec2(12.0, 6.0));
-        ui.painter().rect_filled(row, 4.0, theme::PANEL);
+        ui.painter().rect_filled(row, 4.0, theme::panel());
         ui.painter().galley(row.min + vec2(6.0, 3.0), text, ink);
         ui.interact(row, ui.scope_id().with(("said", i)), Sense::hover()).named(egui::Role::Row, line);
         at.y = row.bottom() + 3.0;
     }
     if is_deaf(&s.screen) {
-        let text = widgets::cut(ui, &format!("{}  {DEAF}", icons::INFO), 12.0, theme::WEAK, r.rect.width() - 30.0);
+        let text = widgets::cut(ui, &format!("{}  {DEAF}", icons::INFO), 12.0, theme::weak(), r.rect.width() - 30.0);
         let size = text.size() + vec2(12.0, 6.0);
         let row = Rect::from_min_size(r.rect.left_bottom() + vec2(8.0, -8.0 - size.y), size);
-        ui.painter().rect_filled(row, 4.0, theme::PANEL);
-        ui.painter().galley(row.min + vec2(6.0, 3.0), text, theme::WEAK);
+        ui.painter().rect_filled(row, 4.0, theme::panel());
+        ui.painter().galley(row.min + vec2(6.0, 3.0), text, theme::weak());
         ui.interact(row, ui.scope_id().with("deaf"), Sense::hover()).named(egui::Role::Row, DEAF);
     }
     if s.frame.blocks.is_empty() {

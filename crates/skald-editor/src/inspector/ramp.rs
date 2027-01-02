@@ -114,10 +114,10 @@ fn draw(ui: &Ui, r: Rect, p: &[Stop], k: usize) {
         }
     }
     g.add(Shape::mesh(m));
-    g.rect_stroke(r, 2.0, Stroke::new(1.0, theme::LINE), StrokeKind::Outside);
+    g.rect_stroke(r, 2.0, Stroke::new(1.0, theme::line()), StrokeKind::Outside);
     for (i, s) in p.iter().enumerate() {
         let x = r.left() + r.width() * s[0];
-        let line = Stroke::new(if i == k { 2.0 } else { 1.0 }, if i == k { theme::ACCENT } else { theme::EDGE });
+        let line = Stroke::new(if i == k { 2.0 } else { 1.0 }, if i == k { theme::accent() } else { theme::edge() });
         let tip = [pos2(x, r.bottom() - 1.0), pos2(x + 5.0, r.bottom() + 9.0), pos2(x - 5.0, r.bottom() + 9.0)];
         g.add(Shape::convex_polygon(tip.into(), paint(s, 1.0), line));
     }

@@ -7,7 +7,7 @@ use egui::{
     Ui, emath::GuiRounding, pos2, vec2,
 };
 
-pub const HIGH: f32 = 38.0;
+pub const HIGH: f32 = 44.0;
 pub const LOW: f32 = 32.0;
 pub const BUTTON: f32 = 46.0;
 const RED: Color32 = Color32::from_rgb(0xc4, 0x2b, 0x1c);
@@ -35,14 +35,14 @@ impl Bar {
         if !self.own {
             return;
         }
-        Panel::top("bar").exact_size(LOW).show_separator_line(false).frame(Frame::new().fill(theme::GAP)).show(
+        Panel::top("bar").exact_size(LOW).show_separator_line(false).frame(Frame::new().fill(theme::gap())).show(
             ui,
             |ui| {
                 let r = ui.max_rect();
                 logo::paint(ui, Rect::from_center_size(r.left_center() + vec2(18.0, 0.0), vec2(16.0, 16.0)));
                 let wide = r.width() - 34.0 - self.room();
                 let text = theme::widgets::cut(ui, title, 12.0, ink(ui), wide);
-                ui.painter().galley(r.left_center() + vec2(34.0, -text.size().y / 2.0), text, theme::TEXT);
+                ui.painter().galley(r.left_center() + vec2(34.0, -text.size().y / 2.0), text, theme::text());
             },
         );
         self.whole(ui.ctx(), LOW);
@@ -82,15 +82,8 @@ impl Bar {
         ctx.move_to_top(shown.response.layer_id);
     }
 }
-pub(super) fn ink(ui: &Ui) -> Color32 {
-    if ui.input(|i| i.focused) { theme::WEAK } else { theme::FAINT }
-}
-pub(super) fn title(ui: &Ui, text: &str, room: Rangef, y: f32) {
-    if room.span() > 90.0 {
-        let p = ui.painter().with_clip_rect(ui.max_rect());
-        let text = theme::widgets::cut(ui, text, 12.0, ink(ui), room.span());
-        p.galley(pos2(room.min, y - text.size().y / 2.0), text, theme::WEAK);
-    }
+fn ink(ui: &Ui) -> Color32 {
+    if ui.input(|i| i.focused) { theme::weak() } else { theme::faint() }
 }
 
 fn button(ui: &mut Ui, press: Press, name: &str, size: egui::Vec2, told: Option<bool>, is_large: bool) -> Response {
@@ -101,16 +94,16 @@ fn button(ui: &mut Ui, press: Press, name: &str, size: egui::Vec2, told: Option<
     let fill = match (press, down, hot) {
         (Press::Close, true, _) => RED.gamma_multiply(0.85),
         (Press::Close, _, true) => RED,
-        (_, true, _) => theme::PRESSED,
-        (_, _, true) => theme::HOVER,
+        (_, true, _) => theme::pressed(),
+        (_, _, true) => theme::hover(),
         _ => Color32::TRANSPARENT,
     };
     ui.painter().rect_filled(r, 0.0, fill);
     let ink = match (press, down || hot) {
         (Press::Close, true) => Color32::WHITE,
-        (_, true) => theme::BRIGHT,
-        _ if ui.input(|i| i.focused) => theme::TEXT,
-        _ => theme::WEAK,
+        (_, true) => theme::bright(),
+        _ if ui.input(|i| i.focused) => theme::text(),
+        _ => theme::weak(),
     };
     sign(ui.painter(), press, r, ink, is_large);
     resp

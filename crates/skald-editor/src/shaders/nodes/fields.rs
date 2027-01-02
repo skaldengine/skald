@@ -24,7 +24,7 @@ impl Fields {
             self.name = (n.name.clone(), n.name.clone());
         }
         ui.horizontal(|ui| {
-            ui.label(theme::icon(n.kind.icon).color(theme::WEAK));
+            ui.label(theme::icon(n.kind.icon).color(theme::weak()));
             let w = ui.available_width() - 34.0;
             let r = ui.add(TextEdit::singleline(&mut self.name.1).desired_width(w));
             crate::shell::focus::hold(&r);
@@ -38,7 +38,7 @@ impl Fields {
                 remove(cx, name, &n.name);
             }
         });
-        ui.label(RichText::new(n.kind.help).size(11.5).color(theme::WEAK));
+        ui.label(RichText::new(n.kind.help).size(11.5).color(theme::weak()));
         ui.add_space(4.0);
         ScrollArea::vertical().auto_shrink(false).id_salt(&n.name).show(ui, |ui| {
             for i in n.kind.ins {
@@ -62,7 +62,7 @@ impl Fields {
     }
 }
 fn title(ui: &mut Ui, key: &str, help: &str) {
-    let r = ui.label(RichText::new(key).size(11.0).color(theme::FAINT));
+    let r = ui.label(RichText::new(key).size(11.0).color(theme::faint()));
     if !help.is_empty() {
         r.on_hover_text(help);
     }

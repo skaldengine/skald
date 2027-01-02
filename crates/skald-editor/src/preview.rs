@@ -150,13 +150,13 @@ fn show(ui: &mut Ui, cx: &mut Cx, want: Want, rect: Rect) -> Rect {
         ui.ctx().request_repaint();
     }
     cx.ed.preview.want = Some(want);
-    ui.painter().rect_filled(rect, 6.0, theme::WELL);
+    ui.painter().rect_filled(rect, 6.0, theme::well());
     if let Some(tex) = texture(ui, &cx.ed.preview, asset) {
         let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
         ui.painter().add(egui::epaint::RectShape::filled(rect, 6.0, Color32::WHITE).with_texture(tex, uv));
     } else {
         let at = Rect::from_center_size(rect.center(), vec2(22.0, 22.0));
-        egui::Spinner::new().color(theme::WEAK).paint_at(ui, at);
+        egui::Spinner::new().color(theme::weak()).paint_at(ui, at);
         ui.ctx().request_repaint();
     }
     r.on_hover_cursor(egui::CursorIcon::Grab);

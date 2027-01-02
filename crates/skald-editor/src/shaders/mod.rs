@@ -87,7 +87,7 @@ impl Panel for Bench {
         let all = ui.available_rect_before_wrap();
         let left = if all.width() > 820.0 { (all.width() * 0.16).clamp(170.0, 240.0) } else { 0.0 };
         let (shelves, rest) = all.split_left_right_at_x(all.left() + left);
-        let line = Stroke::new(1.0, theme::LINE);
+        let line = Stroke::new(1.0, theme::line());
         if left > 0.0 {
             ui.painter().vline(shelves.right(), shelves.y_range(), line);
             part(ui, shelves, |ui| self.list.ui(ui, cx));
@@ -120,7 +120,7 @@ impl Panel for Bench {
                 self.list.choose(ui, cx);
             }
             if fixed {
-                ui.label(theme::small("It belongs to a package, so it can only be read here").color(theme::WEAK));
+                ui.label(theme::small("It belongs to a package, so it can only be read here").color(theme::weak()));
             }
             let wrong = wrong(&shelf, &name);
             if drawn {
@@ -130,7 +130,7 @@ impl Panel for Bench {
                 });
                 if !self.text {
                     if let Some((n, t)) = wrong.first() {
-                        ui.label(theme::small(format!("{}  line {n}: {t}", icons::WARNING)).color(theme::BAD));
+                        ui.label(theme::small(format!("{}  line {n}: {t}", icons::WARNING)).color(theme::bad()));
                     }
                     return self.nodes.ui(ui, cx, &name);
                 }

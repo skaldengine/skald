@@ -64,36 +64,36 @@ fn part(ui: &mut Ui, p: &Part, hit: &mut Option<String>) {
         Part::Head(n, t) => {
             let size = [24.0, 18.0, 15.0, 13.5][(*n as usize - 1).min(3)];
             ui.add_space(if *n == 1 { 2.0 } else { 14.0 });
-            ui.label(theme::strong(t).size(size).color(theme::BRIGHT));
+            ui.label(theme::strong(t).size(size).color(theme::bright()));
             if *n < 3 {
                 let y = ui.cursor().top();
                 let x = ui.max_rect().x_range();
-                ui.painter().hline(x, y, Stroke::new(1.0, theme::LINE));
+                ui.painter().hline(x, y, Stroke::new(1.0, theme::line()));
             }
             ui.add_space(6.0);
         }
         Part::Text(b) => {
-            text(ui, b, w, theme::TEXT, false, hit);
+            text(ui, b, w, theme::text(), false, hit);
             ui.add_space(8.0);
         }
         Part::Point(depth, b) => {
             let x = 14.0 + *depth as f32 * 16.0;
             ui.horizontal_top(|ui| {
                 ui.add_space(x);
-                ui.painter().circle_filled(ui.cursor().min + vec2(-8.0, 9.0), 2.0, theme::ACCENT);
-                text(ui, b, w - x - 8.0, theme::TEXT, false, hit);
+                ui.painter().circle_filled(ui.cursor().min + vec2(-8.0, 9.0), 2.0, theme::accent());
+                text(ui, b, w - x - 8.0, theme::text(), false, hit);
             });
             ui.add_space(2.0);
         }
         Part::Code(_, t) => {
-            let f = Frame::new().fill(theme::WELL).stroke(Stroke::new(1.0, theme::LINE)).corner_radius(6);
+            let f = Frame::new().fill(theme::well()).stroke(Stroke::new(1.0, theme::line())).corner_radius(6);
             let r = f.inner_margin(Margin::symmetric(12, 9)).show(ui, |ui| {
                 ui.set_width(w - 26.0);
                 let job = |ui: &Ui| ui.fonts_mut(|f| f.layout_job(code(t, w - 60.0)));
                 let g = job(ui);
                 let (r, resp) = ui.allocate_exact_size(g.size(), Sense::hover());
                 resp.says(g.text());
-                ui.painter().galley(r.min, g, theme::TEXT);
+                ui.painter().galley(r.min, g, theme::text());
             });
             let at = Rect::from_min_size(r.response.rect.right_top() + vec2(-32.0, 5.0), vec2(26.0, 26.0));
             let copy = ui.put(at, |ui: &mut Ui| widgets::mini(ui, icons::COPY, "Copy"));
@@ -124,16 +124,16 @@ fn table(ui: &mut Ui, rows: &[Vec<Vec<Bit>>], w: f32, hit: &mut Option<String>) 
                     ui.add_space(5.0);
                     ui.horizontal_top(|ui| {
                         ui.add_space(8.0);
-                        text(ui, c, w - 16.0, if n == 0 { theme::WEAK } else { theme::TEXT }, n == 0, hit);
+                        text(ui, c, w - 16.0, if n == 0 { theme::weak() } else { theme::text() }, n == 0, hit);
                     });
                     ui.add_space(5.0);
                 });
             }
         });
         let r = Rect::from_min_size(r.response.rect.min, vec2(w, r.response.rect.height()));
-        let fill = if n == 0 { theme::RAISED } else { Color32::TRANSPARENT };
+        let fill = if n == 0 { theme::raised() } else { Color32::TRANSPARENT };
         ui.painter().set(bg, egui::Shape::rect_filled(r, 0.0, fill));
-        ui.painter().hline(r.x_range(), r.bottom(), Stroke::new(1.0, theme::LINE));
+        ui.painter().hline(r.x_range(), r.bottom(), Stroke::new(1.0, theme::line()));
     }
 }
 fn widths(rows: &[Vec<Vec<Bit>>], w: f32) -> Vec<f32> {
@@ -164,12 +164,12 @@ fn text(ui: &mut Ui, bits: &[Bit], w: f32, ink: Color32, head: bool, hit: &mut O
             Style::Plain => FontId::proportional(SIZE),
         };
         let color = match (&b.link, b.style) {
-            (Some(_), _) => theme::LINK,
-            (_, Style::Strong) => theme::BRIGHT,
-            (_, Style::Code) => theme::CODE,
+            (Some(_), _) => theme::link(),
+            (_, Style::Strong) => theme::bright(),
+            (_, Style::Code) => theme::code(),
             _ => ink,
         };
-        let background = if b.style == Style::Code { theme::RAISED } else { Color32::TRANSPARENT };
+        let background = if b.style == Style::Code { theme::raised() } else { Color32::TRANSPARENT };
         let f = TextFormat { font_id: font, color, background, line_height: Some(19.0), ..Default::default() };
         job.append(&b.text, 0.0, f);
     }
@@ -204,9 +204,9 @@ fn code(t: &str, w: f32) -> LayoutJob {
     };
     for l in t.lines() {
         let at = comment(l).unwrap_or(l.len());
-        let ink = if l.trim_start().starts_with('[') { theme::ACCENT } else { theme::TEXT };
+        let ink = if l.trim_start().starts_with('[') { theme::accent() } else { theme::text() };
         put(&l[..at], ink);
-        put(&l[at..], theme::FAINT);
+        put(&l[at..], theme::faint());
         put("\n", ink);
     }
     job

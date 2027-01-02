@@ -217,16 +217,26 @@ impl Look {
     pub fn world(&self) -> Proj {
         Proj::new(&self.view(), self.rect)
     }
-    pub fn hint(&self) -> String {
-        self.hint.clone().unwrap_or_else(|| {
-            let t = if self.flat {
-                "Right or middle mouse pan   Wheel zoom   F focus   W move   E rotate   R scale"
-            } else if self.flying {
-                "WASD fly   Q E down, up   Shift faster   Wheel changes the speed"
-            } else {
-                "Right mouse fly   Middle mouse pan   Alt + left mouse orbit   Wheel zoom   F focus"
-            };
-            t.into()
-        })
+    pub fn hands(&self) -> &'static [[&'static str; 2]] {
+        if self.flat {
+            &[
+                ["Right or middle mouse", "pan"],
+                ["Wheel", "zoom"],
+                ["F", "focus"],
+                ["W", "move"],
+                ["E", "rotate"],
+                ["R", "scale"],
+            ]
+        } else if self.flying {
+            &[["WASD", "fly"], ["Q E", "down, up"], ["Shift", "faster"], ["Wheel", "changes the speed"]]
+        } else {
+            &[
+                ["Right mouse", "fly"],
+                ["Middle mouse", "pan"],
+                ["Alt + left mouse", "orbit"],
+                ["Wheel", "zoom"],
+                ["F", "focus"],
+            ]
+        }
     }
 }

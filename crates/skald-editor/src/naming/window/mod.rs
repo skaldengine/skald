@@ -163,7 +163,7 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
     let area = egui::Area::new(Id::unique("naming")).order(Order::Foreground);
     area.anchor(Align2::CENTER_TOP, vec2(0.0, 90.0)).show(ctx, |ui| {
         crate::named::Named::named(&*ui, egui::Role::Dialog, "Names");
-        let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
+        let f = Frame::new().fill(theme::popup()).corner_radius(12).stroke(Stroke::new(1.0, theme::rim()));
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(18)).show(ui, |ui| {
             ui.set_width((ctx.content_rect().width() - 80.0).min(600.0));
             hit = hit.or(w.sheet(ui));

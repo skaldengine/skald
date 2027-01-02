@@ -12,7 +12,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, rect: Rect) -> bool {
     if cx.live.is_some() {
         return false;
     }
-    ui.painter().rect_filled(rect, 0.0, theme::WELL);
+    ui.painter().rect_filled(rect, 0.0, theme::well());
     if let Some(mut e) = cx.ed.play.error.clone() {
         let packages = &cx.ed.projects.packages;
         if let Some(hint) = packages.hint().filter(|_| packages.repair(&e).is_none()) {
@@ -31,20 +31,20 @@ fn failed(ui: &Ui, r: Rect, e: &str) -> f32 {
     let (p, wide) = (ui.painter().with_clip_rect(r), (r.width() - 60.0).clamp(80.0, 720.0));
     let text = |t: &str, size: f32, ink| p.layout(t.into(), FontId::proportional(size), ink, wide);
     let all = [
-        text(icons::WARNING, 30.0, theme::BAD),
-        text("The game could not be loaded", 15.0, theme::BRIGHT),
-        text(e, 12.5, theme::TEXT),
+        text(icons::WARNING, 30.0, theme::bad()),
+        text("The game could not be loaded", 15.0, theme::bright()),
+        text(e, 12.5, theme::text()),
         text(
             "As soon as a file of the game changes, it is tried again. The console has every message.",
             11.5,
-            theme::WEAK,
+            theme::weak(),
         ),
     ];
     let high: f32 = all.iter().map(|g| g.size().y + 10.0).sum();
     let mut y = (r.center().y - high / 2.0).max(r.top() + 10.0);
     for g in all {
         let (at, down) = (pos2(r.center().x - g.size().x / 2.0, y), g.size().y + 10.0);
-        p.galley(at, g, theme::TEXT);
+        p.galley(at, g, theme::text());
         y += down;
     }
     y

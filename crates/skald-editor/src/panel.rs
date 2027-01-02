@@ -91,6 +91,72 @@ const ALL: [&PanelInfo; COUNT] = {
 };
 pub const PANELS: &[&PanelInfo] = &ALL;
 
+type Topic = (&'static str, &'static [(&'static str, &'static str)]);
+pub const TOPICS: [Topic; 7] = [
+    (
+        "Scene",
+        &[
+            ("outline", "tree objects"),
+            ("inspector", "fields values components"),
+            ("environment", "light air time of day"),
+            ("viewport", "picture"),
+            ("game", "play"),
+            ("history", "undo steps"),
+        ],
+    ),
+    (
+        "Look",
+        &[
+            ("material", "surface texture"),
+            ("effects", "particles fire"),
+            ("shaders", ""),
+            ("sprites", "2d figure"),
+            ("tileset", "2d map"),
+        ],
+    ),
+    (
+        "Movement and sound",
+        &[
+            ("clips", "pose key"),
+            ("moves", "walk states"),
+            ("sequence", "cutscene camera film"),
+            ("sound", "music mixer volume"),
+        ],
+    ),
+    (
+        "Game",
+        &[
+            ("screens", "menu health bar interface"),
+            ("story", "dialogue quest facts"),
+            ("player", "input controls"),
+            ("changes", "keep"),
+            ("project", "title icon"),
+        ],
+    ),
+    (
+        "Code",
+        &[
+            ("scripts", "luau debugger"),
+            ("console", "log errors"),
+            ("find", "search replace"),
+            ("profile", "fps slow stutter"),
+            ("bots", "playtest"),
+        ],
+    ),
+    (
+        "Files",
+        &[
+            ("library", "assets models"),
+            ("assets", "poly haven download"),
+            ("packages", "addons"),
+            ("versions", "git"),
+            ("review", "agent"),
+            ("build", "export ship"),
+        ],
+    ),
+    ("Editor", &[("start", "projects"), ("manual", "help guide"), ("settings", "shortcuts preferences")]),
+];
+
 pub fn find(id: &str) -> Option<&'static PanelInfo> {
     PANELS.iter().copied().find(|p| p.id == id)
 }
@@ -107,5 +173,13 @@ mod tests {
         ids.dedup();
         assert_eq!(ids.len(), PANELS.len());
         assert!(["library", "scripts", "manual"].iter().all(|id| find(id).is_some()));
+    }
+    #[test]
+    fn every_panel_belongs_to_one_topic() {
+        let mut told: Vec<&str> = TOPICS.iter().flat_map(|t| t.1).map(|p| p.0).collect();
+        let mut all: Vec<&str> = PANELS.iter().map(|p| p.id).collect();
+        told.sort();
+        all.sort();
+        assert_eq!(told, all);
     }
 }

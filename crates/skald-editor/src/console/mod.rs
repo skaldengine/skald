@@ -129,10 +129,10 @@ impl Console {
     fn count(&mut self, ui: &mut Ui, level: Level, name: &str, icon: &str, n: usize) {
         let hidden = self.want.hide.iter().position(|l| *l == level);
         let ink = match level {
-            _ if n == 0 || hidden.is_some() => theme::FAINT,
-            Level::Error => theme::BAD,
-            Level::Warn => theme::WARN,
-            Level::Info => theme::TEXT,
+            _ if n == 0 || hidden.is_some() => theme::faint(),
+            Level::Error => theme::bad(),
+            Level::Warn => theme::warn(),
+            Level::Info => theme::text(),
         };
         let text = RichText::new(format!("{icon} {n}")).size(12.5).color(ink);
         let tip = format!("{} the {name}", if hidden.is_some() { "Show" } else { "Hide" });
@@ -176,29 +176,29 @@ pub fn watch(cx: &mut Cx) {
 fn row(ui: &mut Ui, l: &Line, times: u32, odd: bool) -> (Rect, Option<String>) {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     let (icon, ink, level) = match l.level {
-        Level::Error => (icons::X_CIRCLE, theme::BAD, "error"),
-        Level::Warn => (icons::WARNING, theme::WARN, "warning"),
-        Level::Info => (icons::INFO, theme::FAINT, "info"),
+        Level::Error => (icons::X_CIRCLE, theme::bad(), "error"),
+        Level::Warn => (icons::WARNING, theme::warn(), "warning"),
+        Level::Info => (icons::INFO, theme::faint(), "info"),
     };
     resp.named(egui::Role::Row, &l.text).holds(level);
     let g = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     let fill = match (resp.hovered(), l.level, odd) {
-        (true, ..) => theme::HOVER,
-        (_, Level::Error, _) => theme::BAD.gamma_multiply(0.08),
-        (_, _, true) => theme::STRIPE,
+        (true, ..) => theme::hover(),
+        (_, Level::Error, _) => theme::bad().gamma_multiply(0.08),
+        (_, _, true) => theme::stripe(),
         _ => Color32::TRANSPARENT,
     };
-    g.rect_filled(r, 0.0, fill);
+    theme::back(&g, r, fill);
     let s = l.at.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let time = format!("{:02}:{:02}:{:02}", s / 3600 % 24, s / 60 % 60, s % 60);
     let left = Align2::LEFT_CENTER;
     g.text(r.left_center() + vec2(8.0, 0.0), left, icon, FontId::proportional(12.5), ink);
     let from = if r.width() < NARROW { 28.0 } else { 92.0 };
     if from > 28.0 {
-        g.text(r.left_center() + vec2(28.0, 0.0), left, &time, FontId::monospace(11.0), theme::FAINT);
+        g.text(r.left_center() + vec2(28.0, 0.0), left, &time, FontId::monospace(11.0), theme::faint());
     }
     let place = place(&l.text);
-    let body = if l.level == Level::Info { theme::TEXT } else { ink };
+    let body = if l.level == Level::Info { theme::text() } else { ink };
     let t = ui.fonts_mut(|f| f.layout_job(job(l, times, place.as_deref(), body, r.width() - from - 8.0)));
     let whole = !t.elided && !l.text.contains('\n');
     g.galley(egui::pos2(r.left() + from, r.center().y - t.size().y / 2.0), t, body);
@@ -219,12 +219,12 @@ fn job(l: &Line, times: u32, place: Option<&str>, body: Color32, width: f32) -> 
     let mut job = LayoutJob::default();
     let form = |c| TextFormat { font_id: FontId::monospace(11.5), color: c, ..Default::default() };
     if times > 1 {
-        job.append(&format!("×{times}  "), 0.0, form(theme::ACCENT));
+        job.append(&format!("×{times}  "), 0.0, form(theme::accent()));
     }
     match place.and_then(|p| text.find(p).map(|i| (i, i + p.len()))) {
         Some((a, b)) => {
             job.append(&text[..a], 0.0, form(body));
-            job.append(&text[a..b], 0.0, form(theme::LINK));
+            job.append(&text[a..b], 0.0, form(theme::link()));
             job.append(&text[b..], 0.0, form(body));
         }
         None => job.append(&text, 0.0, form(body)),

@@ -2,7 +2,7 @@ use crate::{
     pose,
     theme::{self, icons, widgets},
 };
-use egui::{Color32, Pos2, Stroke, Ui, pos2, vec2};
+use egui::{Color32, FontId, Pos2, Stroke, Ui, pos2, vec2};
 use glam::Vec3;
 use skald_edit::{Info, Kind, ThingKind, Value};
 
@@ -18,19 +18,20 @@ pub fn describe(i: &Info, v: Option<&Value>) -> Words {
     let (title, icon) = crate::beside::look(i, v).unwrap_or_else(|| look(i, v));
     Words { more: more(i, v, &title), tint: tint(i, v), title, icon }
 }
-pub fn pair(ui: &Ui, at: Pos2, end: f32, title: (&str, Color32), more: (&str, Color32), dots: [bool; 2]) -> bool {
+pub fn pair(ui: &Ui, at: Pos2, end: f32, title: (&str, Color32, bool), more: (&str, Color32), dots: [bool; 2]) -> bool {
     let count = dots.iter().filter(|on| **on).count() as f32;
     let front = if count > 0.0 { count * DOT + 8.0 } else { 0.0 };
-    let name = widgets::cut(ui, title.0, 12.5, title.1, end - at.x - front);
+    let font = if title.2 { theme::bold(13.0) } else { FontId::proportional(13.0) };
+    let name = widgets::cut_as(ui, title.0, font, title.1, end - at.x - front);
     let (size, mut cut) = (name.size(), name.elided);
     ui.painter().galley(at - vec2(0.0, size.y / 2.0), name, title.1);
     let mut x = at.x + size.x + 8.0;
     if dots[0] {
-        ui.painter().circle_filled(pos2(x, at.y), 3.0, theme::ACCENT);
+        ui.painter().circle_filled(pos2(x, at.y), 3.0, theme::accent());
         x += DOT;
     }
     if dots[1] {
-        ui.painter().circle_stroke(pos2(x, at.y), 3.0, Stroke::new(1.2, theme::AGENT));
+        ui.painter().circle_stroke(pos2(x, at.y), 3.0, Stroke::new(1.2, theme::agent()));
         x += DOT;
     }
     if more.0.is_empty() {
@@ -39,7 +40,7 @@ pub fn pair(ui: &Ui, at: Pos2, end: f32, title: (&str, Color32), more: (&str, Co
     if end - x < 24.0 {
         return true;
     }
-    let text = widgets::cut(ui, more.0, 11.0, more.1, end - x);
+    let text = widgets::cut(ui, more.0, 11.5, more.1, end - x);
     cut |= text.elided;
     ui.painter().galley(pos2(x, at.y - text.size().y / 2.0), text, more.1);
     cut

@@ -11,7 +11,7 @@ use crate::{
 };
 use egui::{Align2, Color32, FontId, Frame, Margin, Response, Role, ScrollArea, Sense, Ui, pos2, vec2};
 
-const HIGH: f32 = 23.0;
+const HIGH: f32 = 25.0;
 const KINDS: &str = "Kinds";
 const SAVED: &str = "Saved searches";
 const FOLDERS: &str = "Folders";
@@ -167,7 +167,7 @@ fn head(ui: &mut Ui, title: &str, open: bool) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     resp.named(Role::DisclosureTriangle, title).unfolds(open);
     let caret = if open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
-    let ink = if resp.hovered() { theme::TEXT } else { theme::FAINT };
+    let ink = if resp.hovered() { theme::text() } else { theme::faint() };
     let (g, left) = (ui.painter(), Align2::LEFT_CENTER);
     g.text(r.left_center() + vec2(3.0, 0.0), left, caret, FontId::proportional(9.0), ink);
     g.text(r.left_center() + vec2(16.0, 0.0), left, title, FontId::proportional(11.5), ink);
@@ -186,26 +186,26 @@ fn row(ui: &mut Ui, look: &Look) -> Response {
         resp.unfolds(open);
     }
     let fill = match (look.on, resp.hovered()) {
-        (true, _) => theme::SELECT,
-        (_, true) => theme::HOVER,
+        (true, _) => theme::select(),
+        (_, true) => theme::hover(),
         _ => Color32::TRANSPARENT,
     };
     let g = ui.painter();
-    g.rect_filled(r, 4.0, fill);
+    g.rect_filled(r, theme::ROUND, fill);
     let left = Align2::LEFT_CENTER;
     let mut x = r.left() + 7.0 + look.depth as f32 * 12.0;
     if let Some(open) = look.open {
         let caret = if open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
-        g.text(pos2(x - 5.0, r.center().y), left, caret, FontId::proportional(9.0), theme::WEAK);
+        g.text(pos2(x - 5.0, r.center().y), left, caret, FontId::proportional(9.0), theme::weak());
     }
     x += if look.count.is_empty() { 8.0 } else { 0.0 };
-    let ink = if look.on { theme::ACCENT } else { theme::WEAK };
+    let ink = if look.on { theme::accent() } else { theme::weak() };
     g.text(pos2(x, r.center().y), left, look.icon, FontId::proportional(14.0), ink);
-    let ink = if look.on { theme::BRIGHT } else { theme::TEXT };
+    let ink = if look.on { theme::on_select() } else { theme::text() };
     let room = r.right() - x - 21.0 - if look.count.is_empty() { 4.0 } else { 34.0 };
     let t = widgets::cut(ui, look.text, 12.5, ink, room);
     g.galley(pos2(x + 21.0, r.center().y - t.size().y / 2.0), t, ink);
     let right = r.right_center() - vec2(6.0, 0.0);
-    g.text(right, Align2::RIGHT_CENTER, &look.count, FontId::proportional(10.5), theme::FAINT);
+    g.text(right, Align2::RIGHT_CENTER, &look.count, FontId::proportional(10.5), theme::faint());
     resp
 }

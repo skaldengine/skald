@@ -67,23 +67,23 @@ pub fn show(ui: &mut Ui, log: &Log) -> Option<String> {
     }
     let mut go = None;
     ui.add_space(4.0);
-    line(ui, "because", text(&j["because"]), theme::GOOD);
-    line(ui, "for", &format!("{:.2} s", num(&j["since"])), theme::TEXT);
+    line(ui, "because", text(&j["because"]), theme::good());
+    line(ui, "for", &format!("{:.2} s", num(&j["since"])), theme::text());
     for (k, v) in plays(&j["from"]) {
-        line(ui, k, &v, theme::TEXT);
+        line(ui, k, &v, theme::text());
     }
     if let Some(n) = j["clip"]["name"].as_str() {
         let c = &j["clip"];
         let t = format!("{n}, {}, {:.2} of {:.2} s", text(&c["covers"]), num(&c["at"]), num(&c["length"]));
-        line(ui, "clip", &t, theme::TEXT);
+        line(ui, "clip", &t, theme::text());
     }
     for l in list(&j["layers"]).iter().filter(|l| num(&l["weight"]) > 0.0) {
-        line(ui, "layer", &format!("{} {:.0} %", text(&l["name"]), num(&l["weight"]) * 100.0), theme::TEXT);
+        line(ui, "layer", &format!("{} {:.0} %", text(&l["name"]), num(&l["weight"]) * 100.0), theme::text());
     }
     let all = list(&j["waiting"]);
     if !all.is_empty() {
         ui.add_space(4.0);
-        ui.label(theme::small("It leaves as soon as nothing here is red").color(theme::FAINT));
+        ui.label(theme::small("It leaves as soon as nothing here is red").color(theme::faint()));
     }
     for w in all {
         ui.horizontal_wrapped(|ui| {
@@ -100,14 +100,14 @@ pub fn show(ui: &mut Ui, log: &Log) -> Option<String> {
     ui.add_space(4.0);
     ui.collapsing(RichText::new("Its numbers").size(12.0), |ui| {
         for (k, v) in j["numbers"].as_object().into_iter().flatten() {
-            line(ui, k, &format!("{:.2}", num(v)), theme::TEXT);
+            line(ui, k, &format!("{:.2}", num(v)), theme::text());
         }
     });
     if log.steps.len() > 1 {
         ui.collapsing(RichText::new("Where it was before").size(12.0), |ui| {
             for s in log.steps.iter().rev().skip(1) {
                 let t = format!("{:.2} s, because {}", s.lasted, s.because);
-                line(ui, &s.state, &t, theme::WEAK);
+                line(ui, &s.state, &t, theme::weak());
             }
         });
     }
@@ -134,7 +134,7 @@ fn plays(from: &Value) -> Vec<(&'static str, String)> {
 fn line(ui: &mut Ui, name: &str, t: &str, ink: Color32) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 5.0;
-        ui.label(RichText::new(name).size(11.5).color(theme::FAINT));
+        ui.label(RichText::new(name).size(11.5).color(theme::faint()));
         ui.label(RichText::new(t).size(12.0).color(ink));
     });
 }
@@ -145,13 +145,13 @@ fn terms(when: &str, missing: &[&str]) -> LayoutJob {
     };
     for (i, part) in when.split(" or ").enumerate() {
         if i > 0 {
-            put(" or ", theme::FAINT);
+            put(" or ", theme::faint());
         }
         for (k, t) in part.split(" and ").enumerate() {
             if k > 0 {
-                put(" and ", theme::FAINT);
+                put(" and ", theme::faint());
             }
-            put(t, if missing.contains(&t.trim()) { theme::BAD } else { theme::CODE });
+            put(t, if missing.contains(&t.trim()) { theme::bad() } else { theme::code() });
         }
     }
     out

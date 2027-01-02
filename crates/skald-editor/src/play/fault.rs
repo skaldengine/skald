@@ -22,7 +22,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) -> Option<Rect> {
     let mut job = LayoutJob::simple_singleline(
         format!("{}  {}", icons::WARNING, short(&text)),
         FontId::proportional(12.5),
-        theme::BRIGHT,
+        theme::bright(),
     );
     let room = (r.width() - 32.0).min(MOST) - CLOSE - 20.0;
     job.wrap = TextWrapping::truncate_at_width(room);
@@ -30,9 +30,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) -> Option<Rect> {
     let size = vec2(line.size().x + CLOSE + 20.0, HIGH);
     let at = Rect::from_min_size(pos2(r.center().x - size.x / 2.0, r.bottom() - FOOT - HIGH), size);
     let (body, close) = at.split_left_right_at_x(at.right() - CLOSE);
-    let edge = Stroke::new(1.0, theme::BAD);
-    ui.painter().rect(at, 6.0, theme::POPUP.gamma_multiply(0.96), edge, StrokeKind::Inside);
-    ui.painter().galley(pos2(body.left() + 12.0, body.center().y - line.size().y / 2.0), line, theme::BRIGHT);
+    let edge = Stroke::new(1.0, theme::bad());
+    ui.painter().rect(at, 6.0, theme::popup().gamma_multiply(0.96), edge, StrokeKind::Inside);
+    ui.painter().galley(pos2(body.left() + 12.0, body.center().y - line.size().y / 2.0), line, theme::bright());
     let hit = ui.interact(body, ui.scope_id().with("fault"), Sense::click());
     hit.named(Role::Alert, short(&text));
     let hit = hit.on_hover_text(format!("{text}\n\nClick to go there")).on_hover_cursor(CursorIcon::PointingHand);

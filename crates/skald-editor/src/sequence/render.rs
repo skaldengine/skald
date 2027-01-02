@@ -46,7 +46,7 @@ pub fn button(ui: &mut Ui, cx: &mut Cx, secs: f32) {
         let line = n.job.line();
         let done = line.split_once(" frames").and_then(|(k, _)| k.parse::<f32>().ok()).unwrap_or(0.0);
         let t = format!("Rendering {:.0} %", (done / n.frames).min(1.0) * 100.0);
-        ui.label(RichText::new(t).size(12.0).color(theme::ACCENT)).on_hover_text(format!("{}\n{line}", n.file));
+        ui.label(RichText::new(t).size(12.0).color(theme::accent())).on_hover_text(format!("{}\n{line}", n.file));
         if widgets::mini(ui, icons::X, "Stop rendering").clicked() {
             cx.ed.sequence.render.now = None;
         }
@@ -88,9 +88,9 @@ fn menu(ui: &mut Ui, cx: &mut Cx, secs: f32) {
     ui.weak(format!("cache/film/{}.mp4 with sound. Needs ffmpeg.", cx.ed.sequence.name()));
     let open = cx.ed.docs.p.unsaved_files().len();
     if open > 0 {
-        ui.label(RichText::new("The film shows what is saved. Save first (Ctrl+S).").color(theme::WARN).size(11.5));
+        ui.label(RichText::new("The film shows what is saved. Save first (Ctrl+S).").color(theme::warn()).size(11.5));
     }
-    let go = egui::Button::new(RichText::new("Render").color(theme::ON_ACCENT)).fill(theme::ACCENT);
+    let go = egui::Button::new(RichText::new("Render").color(theme::on_accent())).fill(theme::accent());
     if ui.add_enabled(open == 0 && secs > 0.0, go).clicked() {
         start(ui.ctx(), cx, secs);
         ui.close();

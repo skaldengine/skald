@@ -28,7 +28,7 @@ pub fn tables(ui: &mut Ui, cx: &mut Cx, kind: &'static kinds::Kind, all: &[Entry
                 head.says(group);
                 let title = crate::inspector::names::plain(group);
                 let font = FontId::proportional(11.5);
-                ui.painter().text(r.left_center() + vec2(6.0, 0.0), Align2::LEFT_CENTER, title, font, theme::FAINT);
+                ui.painter().text(r.left_center() + vec2(6.0, 0.0), Align2::LEFT_CENTER, title, font, theme::faint());
             }
             for e in own {
                 let on = cx.ed.data.pick.as_ref().is_some_and(|p| p.0 == e.id && p.1 == e.at);
@@ -52,21 +52,21 @@ pub fn row(ui: &mut Ui, on: bool, depth: f32, icon: &str, text: &str, more: &str
         return resp;
     }
     let fill = match (on, resp.hovered()) {
-        (true, _) => theme::SELECT,
-        (_, true) => theme::HOVER,
+        (true, _) => theme::select(),
+        (_, true) => theme::hover(),
         _ => Color32::TRANSPARENT,
     };
-    ui.painter().rect_filled(r, 3.0, fill);
-    let ink = if on { theme::BRIGHT } else { theme::TEXT };
+    ui.painter().rect_filled(r, theme::ROUND, fill);
+    let ink = if on { theme::bright() } else { theme::text() };
     let mut x = r.left() + depth;
     if !icon.is_empty() {
-        ui.painter().text(pos2(x, r.center().y), Align2::LEFT_CENTER, icon, FontId::proportional(13.0), theme::WEAK);
+        ui.painter().text(pos2(x, r.center().y), Align2::LEFT_CENTER, icon, FontId::proportional(13.0), theme::weak());
         x += 20.0;
     }
     let t = widgets::cut(ui, text, 12.5, ink, r.right() - x - 16.0);
     let long = t.elided;
     ui.painter().galley(pos2(x, r.center().y - t.size().y / 2.0), t, ink);
     let at = r.right_center() - vec2(6.0, 0.0);
-    ui.painter().text(at, Align2::RIGHT_CENTER, more, FontId::proportional(9.0), theme::ACCENT);
+    ui.painter().text(at, Align2::RIGHT_CENTER, more, FontId::proportional(9.0), theme::accent());
     if long { resp.on_hover_text(text) } else { resp }
 }

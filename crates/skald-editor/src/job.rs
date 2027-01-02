@@ -1,4 +1,5 @@
 use egui::Context;
+use skald_core::files::Workspace;
 use std::{
     ffi::OsStr,
     io::{BufRead, BufReader, Read},
@@ -36,11 +37,17 @@ pub struct Job {
     said: Arc<Mutex<String>>,
 }
 impl Job {
-    pub fn start(root: &Path, game: &str, args: &[&str], ctx: &Context) -> anyhow::Result<Self> {
-        Self::run(root, &[&["--game", game][..], args].concat(), ctx, true)
+    pub fn start(root: &Workspace, game: &str, args: &[&str], ctx: &Context) -> anyhow::Result<Self> {
+        Self::of_game(root, game, args, ctx, true)
     }
-    pub fn awaited(root: &Path, game: &str, args: &[&str], ctx: &Context) -> anyhow::Result<Self> {
-        Self::run(root, &[&["--game", game][..], args].concat(), ctx, false)
+    pub fn awaited(root: &Workspace, game: &str, args: &[&str], ctx: &Context) -> anyhow::Result<Self> {
+        Self::of_game(root, game, args, ctx, false)
+    }
+    fn of_game(root: &Workspace, game: &str, args: &[&str], ctx: &Context, behind: bool) -> anyhow::Result<Self> {
+        let (named, folder) = (OsStr::new("--game"), root.game(game));
+        let args = args.iter().map(OsStr::new);
+        let words: Vec<&OsStr> = [named, folder.as_os_str()].into_iter().chain(args).collect();
+        Self::run(root, &words, ctx, behind)
     }
     pub fn errand(at: &Path, words: &[String], by: &str, ctx: &Context) -> anyhow::Result<Self> {
         let named = [&["--as".to_string(), by.to_string()], words].concat();
@@ -110,7 +117,7 @@ mod tests {
             tell.send(()).ok();
             std::thread::sleep(Duration::from_millis(400));
         });
-        let mut job = Job::awaited(&std::env::temp_dir(), "none", &["package", "list"], &ctx).unwrap();
+        let mut job = Job::awaited(&Workspace::flat(std::env::temp_dir()), "none", &["package", "list"], &ctx).unwrap();
         told.recv_timeout(Duration::from_secs(120)).unwrap();
         let (good, out) = job.done().expect("woken before the answer was there");
         assert!(!good && out.contains("game"), "{out}");

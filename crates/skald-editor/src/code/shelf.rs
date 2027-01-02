@@ -59,7 +59,7 @@ impl Shelf {
                 let (title, icon) = GROUPS[own[0].0];
                 let shown = widgets::section(ui, title, icon, true, |ui| {
                     ui.add_space(6.0);
-                    ui.label(theme::small(own.len().to_string()).color(theme::FAINT));
+                    ui.label(theme::small(own.len().to_string()).color(theme::faint()));
                 });
                 for (_, f) in own.iter().filter(|_| shown) {
                     let more = if changed.contains(f) { "●" } else { "" };

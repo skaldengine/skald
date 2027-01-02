@@ -81,7 +81,7 @@ pub fn input(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line, vals: &[Value
     match line.look {
         Look::Group => None,
         Look::Script => {
-            ui.label(RichText::new("only a script gives this").size(12.0).color(theme::FAINT));
+            ui.label(RichText::new("only a script gives this").size(12.0).color(theme::faint()));
             None
         }
         Look::Object => object::one(ui, cx, sheet, text, same).map(|t| Change::All(t.into())),
@@ -91,6 +91,7 @@ pub fn input(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line, vals: &[Value
         Look::List if line.field.hint == Hint::Words || !vals.iter().all(numbers) => {
             list::ui(ui, first, same).map(Change::All)
         }
+        _ if cx.ed.look.flat && ["pos", "rot"].contains(&line.path.as_str()) => flat(ui, cx, sheet, line, vals),
         _ => {
             let mut field = line.field.clone();
             if field.hint == Hint::Color && first.as_array().is_some_and(|c| c.len() == 4) {
@@ -99,6 +100,19 @@ pub fn input(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line, vals: &[Value
             value::ui(ui, cx, &sheet.items, &field, vals)
         }
     }
+}
+fn flat(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line, vals: &[Value]) -> Option<Change> {
+    let turn = line.path == "rot";
+    let part = |v: &Value| match v.as_array().map(Vec::as_slice) {
+        Some([_, _, roll]) if turn => roll.clone(),
+        Some([x, y, z]) if z.as_f64() == Some(0.0) => json!([x, y]),
+        _ => v.clone(),
+    };
+    let (mut field, vals) = (line.field.clone(), vals.iter().map(part).collect::<Vec<_>>());
+    if turn {
+        (field.default, field.hint) = (0.into(), Hint::Step(0.5, "°"));
+    }
+    value::ui(ui, cx, &sheet.items, &field, &vals)
 }
 fn menu(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, line: &Line, back: bool) {
     let path = line.path.as_str();

@@ -1,14 +1,20 @@
+mod picker;
+pub(super) mod place;
+mod tabs;
+
 use crate::{
-    editor::{Ask, Cx},
+    editor::Cx,
     named::Named,
     panel::{self, Home, Panel},
     shell::Order,
     theme,
 };
 use egui::{
-    Align, Color32, CornerRadius, Frame, Layout, Margin, Rect, Response, Stroke, Ui, UiBuilder, WidgetText, vec2,
+    Align, Color32, CornerRadius, Frame, Id, Layout, Margin, Rect, Response, Stroke, Ui, UiBuilder, WidgetText, vec2,
 };
 use egui_tiles::{Behavior, Container, EditAction, TabState, Tile, TileId, Tiles, Tree, UiResponse};
+pub use picker::{ROOM, grid};
+pub use place::Side;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -54,11 +60,40 @@ pub struct Dock<'a, 'b> {
     pub main: bool,
     pub under: Option<String>,
     pub chosen: bool,
+    pub cards: Vec<(TileId, bool)>,
+}
+impl Dock<'_, '_> {
+    pub fn show(&mut self, t: &mut Tree<Pane>, ui: &mut Ui) {
+        let plays = self.cx.ed.play.on();
+        let card = |(i, x): (&TileId, &Tile<Pane>)| match x {
+            Tile::Container(Container::Tabs(tabs)) => {
+                let front = tabs.active.and_then(|a| t.tiles.get_pane(&a));
+                Some((*i, plays && front.is_some_and(|p| p.id == "game")))
+            }
+            _ => None,
+        };
+        self.cards = t.tiles.iter().filter_map(card).collect();
+        let moved = t.dragged_id(ui.ctx());
+        t.ui(self, ui);
+        if place::flatten(t, moved) {
+            ui.ctx().request_repaint();
+        }
+    }
+    fn watch(&mut self, ui: &Ui, r: Rect, id: &str) {
+        if ui.rect_contains_pointer(r) {
+            self.under = Some(id.into());
+            let (pressed, released) = ui.input(|i| (i.pointer.any_pressed(), i.pointer.any_released()));
+            if pressed || released && egui::DragAndDrop::has_any_payload(ui.ctx()) {
+                self.cx.ed.keys.focus(id);
+            }
+        }
+    }
 }
 impl Behavior<Pane> for Dock<'_, '_> {
     fn pane_ui(&mut self, ui: &mut Ui, _: TileId, pane: &mut Pane) -> UiResponse {
         let r = ui.max_rect();
-        ui.painter().rect_filled(r, CornerRadius { nw: 0, ne: 0, sw: 6, se: 6 }, theme::PANEL);
+        let round = tabs::ROUND as u8;
+        ui.painter().rect_filled(r, CornerRadius { nw: 0, ne: 0, sw: round, se: round }, theme::panel());
         let id = pane.id.clone();
         self.watch(ui, r, &id);
         ui.push_id(&id, |ui| match pane.panel() {
@@ -74,17 +109,18 @@ impl Behavior<Pane> for Dock<'_, '_> {
         UiResponse::None
     }
     fn tab_title_for_pane(&mut self, pane: &Pane) -> WidgetText {
-        let badge = crate::play::badge(self.cx.ed, &pane.id);
-        let title = |p: &panel::PanelInfo| format!("{}  {}{badge}", p.icon, p.title);
-        panel::find(&pane.id).map_or_else(|| pane.id.clone(), title).into()
+        panel::find(&pane.id).map_or(pane.id.as_str(), |p| p.title).into()
     }
-    fn is_tab_closable(&self, tiles: &Tiles<Pane>, tile: TileId) -> bool {
-        let up = tiles.parent_of(tile).and_then(|p| tiles.get(p));
-        let front = !matches!(up, Some(Tile::Container(Container::Tabs(t))) if t.active != Some(tile));
-        front && (!self.main || tiles.tiles().filter(|t| matches!(t, Tile::Pane(_))).count() > 1)
+    fn tab_title_for_tile(&mut self, tiles: &Tiles<Pane>, tile: TileId) -> WidgetText {
+        tabs::front(tiles, tile).map_or_else(WidgetText::default, |p| self.tab_title_for_pane(p))
     }
-    fn on_tab_button(&mut self, tiles: &mut Tiles<Pane>, tile: TileId, r: Response) -> Response {
-        let Some(id) = tiles.get_pane(&tile).map(|p| p.id.clone()) else { return r };
+    fn tab_ui(&mut self, tiles: &mut Tiles<Pane>, ui: &mut Ui, id: Id, tile: TileId, state: &TabState) -> Response {
+        let Some(pane) = tabs::front(tiles, tile).map(|p| p.id.clone()) else {
+            return ui.interact(Rect::NOTHING, id, egui::Sense::hover());
+        };
+        let badge = crate::play::badge(self.cx.ed, &pane);
+        let known = panel::find(&pane);
+        let r = tabs::tab(ui, id, known.map_or(&pane, |p| p.title), &badge, state);
         if let Some(Tile::Pane(p)) = tiles.get_mut(tile)
             && std::mem::take(&mut p.fresh)
         {
@@ -92,17 +128,19 @@ impl Behavior<Pane> for Dock<'_, '_> {
         }
         if r.clicked() {
             self.chosen = true;
-            self.cx.ed.keys.focus(&id);
+            self.cx.ed.keys.focus(&pane);
         }
-        r.context_menu(|ui| {
-            if ui.button(format!("{}  Open in its own window", theme::icons::ARROW_SQUARE_OUT)).clicked() {
-                self.cx.ed.ask(Ask::NewWindow(id.clone()));
-                ui.close();
-            }
-        });
-        match panel::find(&id) {
-            Some(p) => r.on_hover_text(p.help),
-            None => r,
+        let alone = self.is_alone(tiles);
+        if r.middle_clicked() && !alone {
+            self.cx.ed.order(Order::Close(pane.clone()));
+        }
+        r.context_menu(|ui| tabs::menu(ui, self.cx, &pane, alone));
+        r.on_hover_text(format!("{}\nDrag it to another place, or right click", known.map_or("", |p| p.help)))
+    }
+    fn tab_bar_trailing_ui(&mut self, tiles: &Tiles<Pane>, ui: &mut Ui, _: TileId, all: &egui_tiles::Tabs) {
+        let any = all.active.or(all.children.first().copied());
+        if let Some(pane) = any.and_then(|t| tabs::front(tiles, t)) {
+            tabs::plus(ui, self.cx, &pane.id);
         }
     }
     fn on_edit(&mut self, edit: EditAction) {
@@ -110,87 +148,59 @@ impl Behavior<Pane> for Dock<'_, '_> {
             self.cx.ed.prefs.layout_free = false;
         }
     }
-    fn top_bar_right_ui(&mut self, tiles: &Tiles<Pane>, ui: &mut Ui, _: TileId, tabs: &egui_tiles::Tabs, _: &mut f32) {
-        let front = tabs.active.and_then(|t| tiles.get_pane(&t));
+    fn top_bar_right_ui(&mut self, tiles: &Tiles<Pane>, ui: &mut Ui, _: TileId, all: &egui_tiles::Tabs, _: &mut f32) {
+        let r = ui.max_rect();
+        ui.painter().hline(r.x_range(), r.bottom() - 0.5, Stroke::new(1.0, theme::line()));
+        let front = all.active.and_then(|t| tiles.get_pane(&t));
         ui.named(egui::Role::Toolbar, front.and_then(|p| panel::find(&p.id)).map_or("", |p| p.title));
-        if let Some(p) = front.and_then(|p| p.panel.as_ref()) {
-            ui.add_space(4.0);
-            p.bar(ui, self.cx);
+        if let Some(p) = front {
+            ui.add_space(6.0);
+            tabs::dots(ui, self.cx, &p.id, self.is_alone(tiles));
+            if let Some(own) = &p.panel {
+                own.bar(ui, self.cx);
+            }
         }
     }
+    fn paint_on_top_of_tile(&self, g: &egui::Painter, _: &egui::Style, tile: TileId, r: Rect) {
+        if let Some((_, hot)) = self.cards.iter().find(|c| c.0 == tile) {
+            tabs::frame(g, r, Stroke::new(1.0, if *hot { theme::accent() } else { theme::line() }));
+        }
+    }
+    fn paint_drag_preview(&self, _: &egui::Visuals, g: &egui::Painter, _: Option<Rect>, r: Rect) {
+        let line = Stroke::new(2.0, theme::accent());
+        g.rect(r, tabs::ROUND, theme::accent().gamma_multiply(0.24), line, egui::StrokeKind::Inside);
+    }
     fn tab_bar_height(&self, _: &egui::Style) -> f32 {
-        29.0
+        tabs::HIGH
     }
     fn gap_width(&self, _: &egui::Style) -> f32 {
-        4.0
+        6.0
     }
     fn min_size(&self) -> f32 {
         90.0
     }
-    fn tab_title_spacing(&self, _: &egui::Visuals) -> f32 {
-        10.0
-    }
-    fn close_button_outer_size(&self) -> f32 {
-        15.0
-    }
-    fn close_button_inner_margin(&self) -> f32 {
-        4.0
-    }
     fn tab_bar_color(&self, _: &egui::Visuals) -> Color32 {
-        theme::GAP
+        theme::panel()
     }
-    fn tab_bg_color(&self, _: &egui::Visuals, _: &Tiles<Pane>, _: TileId, s: &TabState) -> Color32 {
-        if s.active { theme::PANEL } else { Color32::TRANSPARENT }
-    }
-    fn tab_outline_stroke(&self, _: &egui::Visuals, _: &Tiles<Pane>, _: TileId, _: &TabState) -> Stroke {
-        Stroke::NONE
-    }
-    fn tab_bar_hline_stroke(&self, _: &egui::Visuals) -> Stroke {
-        Stroke::NONE
-    }
-    fn tab_text_color(&self, _: &egui::Visuals, _: &Tiles<Pane>, _: TileId, s: &TabState) -> Color32 {
-        if s.active { theme::BRIGHT } else { theme::WEAK }
-    }
-    fn resize_stroke(&self, ui: &Ui, id: egui::Id, state: egui::HighlightState) -> Stroke {
-        ui.resize_line_stroke(id, state, Stroke::new(4.0, theme::GAP))
-    }
-    fn drag_preview_stroke(&self, _: &egui::Visuals) -> Stroke {
-        Stroke::new(1.5, theme::ACCENT)
-    }
-    fn drag_preview_color(&self, _: &egui::Visuals) -> Color32 {
-        theme::ACCENT.gamma_multiply(0.14)
+    fn resize_stroke(&self, ui: &Ui, id: Id, state: egui::HighlightState) -> Stroke {
+        ui.resize_line_stroke(id, state, Stroke::new(4.0, theme::gap()))
     }
     fn simplification_options(&self) -> egui_tiles::SimplificationOptions {
         egui_tiles::SimplificationOptions { all_panes_must_have_tabs: true, ..Default::default() }
     }
 }
-
-impl Dock<'_, '_> {
-    fn watch(&mut self, ui: &Ui, r: Rect, id: &str) {
-        if ui.rect_contains_pointer(r) {
-            self.under = Some(id.into());
-            let (pressed, released) = ui.input(|i| (i.pointer.any_pressed(), i.pointer.any_released()));
-            if pressed || released && egui::DragAndDrop::has_any_payload(ui.ctx()) {
-                self.cx.ed.keys.focus(id);
-            }
-        }
-        if self.cx.ed.keys.window == id {
-            ui.painter().hline(r.x_range().shrink(6.0), r.top(), Stroke::new(1.0, theme::ACCENT_DIM));
-        }
-    }
-}
 pub fn alone(t: &mut Tree<Pane>, id: &str, dock: &mut Dock, ui: &mut Ui) -> bool {
-    let Some(tile) = t.tiles.iter().find_map(|(i, x)| matches!(x, Tile::Pane(p) if p.id == id).then_some(*i)) else {
-        return false;
-    };
+    let Some(tile) = place::find(t, id) else { return false };
     let Some(Tile::Pane(pane)) = t.tiles.get_mut(tile) else { return false };
     let all = ui.max_rect();
-    let head = all.with_max_y(all.top() + 29.0);
-    ui.painter().rect_filled(head, CornerRadius { nw: 6, ne: 6, sw: 0, se: 0 }, theme::PANEL);
+    let head = all.with_max_y(all.top() + tabs::HIGH);
+    ui.painter().rect_filled(head, 0.0, theme::panel());
+    ui.painter().hline(head.x_range(), head.bottom() - 0.5, Stroke::new(1.0, theme::line()));
     let row = UiBuilder::new().max_rect(head.shrink2(vec2(10.0, 0.0))).layout(Layout::left_to_right(Align::Center));
     ui.scope_builder(row, |ui| {
-        ui.named(egui::Role::Toolbar, panel::find(id).map_or("", |p| p.title));
-        ui.label(dock.tab_title_for_pane(pane));
+        let title = panel::find(id).map_or("", |p| p.title);
+        ui.named(egui::Role::Toolbar, title);
+        ui.label(theme::strong(title).color(theme::bright()));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if theme::widgets::mini(ui, theme::icons::ARROWS_IN, "Show the other windows again").clicked() {
                 dock.cx.ed.order(Order::Full);
@@ -202,6 +212,7 @@ pub fn alone(t: &mut Tree<Pane>, id: &str, dock: &mut Dock, ui: &mut Ui) -> bool
     });
     let body = UiBuilder::new().max_rect(all.with_min_y(head.bottom()));
     ui.scope_builder(body, |ui| dock.pane_ui(ui, tile, pane));
+    tabs::frame(ui.painter(), all, Stroke::new(1.0, theme::line()));
     true
 }
 pub fn adopt(t: &mut Tree<Pane>, old: &mut HashMap<String, Pane>) {
@@ -241,7 +252,7 @@ pub fn open(t: &mut Tree<Pane>, pane: Pane) {
     focus(t, &id);
 }
 pub fn take(t: &mut Tree<Pane>, id: &str) -> Option<Pane> {
-    let tile = t.tiles.iter().find_map(|(i, x)| matches!(x, Tile::Pane(p) if p.id == id).then_some(*i))?;
+    let tile = place::find(t, id)?;
     match t.remove_recursively(tile).into_iter().next()? {
         Tile::Pane(p) => Some(p),
         Tile::Container(_) => None,

@@ -1,6 +1,9 @@
 use super::{Frame, Handle, SIZE, hit, sheet};
 use crate::{
-    theme::{self, ACCENT, AXES},
+    theme::{
+        self,
+        picture::{ACCENT, AXES},
+    },
     viewport::{Proj, Tool},
 };
 use egui::{Color32, Mesh, Painter, Pos2, Shape, Stroke, epaint::PathShape};
@@ -31,7 +34,7 @@ fn everything(g: &Painter, p: &Proj, f: &Frame, mid: Pos2, over: Option<Handle>,
             square(g, b, 10.0, tint(Handle::Scale(i), AXES[i], over));
         }
     }
-    square(g, mid, 12.0, tint(Handle::Grow, theme::BRIGHT, over));
+    square(g, mid, 12.0, tint(Handle::Grow, theme::bright(), over));
 }
 fn rectangle(g: &Painter, p: &Proj, f: &Frame, over: Option<Handle>) {
     let Some(s) = f.sheet else { return };
@@ -40,12 +43,12 @@ fn rectangle(g: &Painter, p: &Proj, f: &Frame, over: Option<Handle>) {
     let fill = if over == Some(Handle::Plane(s.normal)) { ACCENT.gamma_multiply(0.12) } else { Color32::TRANSPARENT };
     g.add(PathShape::convex_polygon(corners.clone(), fill, Stroke::new(3.4, theme::shade(90))));
     for i in 0..4 {
-        let c = tint(Handle::Edge(sheet::EDGES[4 + i]), theme::LINK, over);
+        let c = tint(Handle::Edge(sheet::EDGES[4 + i]), theme::link(), over);
         g.line_segment([corners[i], corners[(i + 1) % 4]], Stroke::new(1.6, c));
     }
     for (edge, at) in sheet::EDGES.into_iter().zip(all).filter(|_| f.can.scale) {
         if let Some(at) = at {
-            dot(g, at, if edge.contains(&0) { 3.0 } else { 4.6 }, tint(Handle::Edge(edge), theme::BRIGHT, over));
+            dot(g, at, if edge.contains(&0) { 3.0 } else { 4.6 }, tint(Handle::Edge(edge), theme::bright(), over));
         }
     }
 }
@@ -78,7 +81,7 @@ fn moving(g: &Painter, p: &Proj, f: &Frame, mid: Pos2, over: Option<Handle>, hel
         cone(g, a, b, c);
     }
     if f.tool == Tool::Move && show(Handle::Surface) {
-        dot(g, mid, 5.5, tint(Handle::Surface, theme::BRIGHT, over));
+        dot(g, mid, 5.5, tint(Handle::Surface, theme::bright(), over));
     }
 }
 fn scaling(g: &Painter, p: &Proj, f: &Frame, mid: Pos2, over: Option<Handle>) {
@@ -91,18 +94,18 @@ fn scaling(g: &Painter, p: &Proj, f: &Frame, mid: Pos2, over: Option<Handle>) {
         line(g, mid, b, c);
         square(g, b, 10.0, c);
     }
-    square(g, mid, 12.0, tint(Handle::Grow, theme::BRIGHT, over));
+    square(g, mid, 12.0, tint(Handle::Grow, theme::bright(), over));
 }
 fn turning(g: &Painter, p: &Proj, f: &Frame, mid: Pos2, over: Option<Handle>) {
     if !f.can.turn {
         return;
     }
     g.circle_filled(mid, SIZE, theme::shade(26));
-    let c = tint(Handle::Roll, theme::BRIGHT.gamma_multiply(0.55), over);
+    let c = tint(Handle::Roll, theme::bright().gamma_multiply(0.55), over);
     g.circle_stroke(mid, SIZE * 1.18, Stroke::new(3.4, theme::shade(70)));
     g.circle_stroke(mid, SIZE * 1.18, Stroke::new(1.6, c));
     rings(g, p, f, over);
-    dot(g, mid, 3.0, theme::BRIGHT);
+    dot(g, mid, 3.0, theme::bright());
 }
 fn rings(g: &Painter, p: &Proj, f: &Frame, over: Option<Handle>) {
     if !f.can.turn {

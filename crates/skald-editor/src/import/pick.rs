@@ -47,7 +47,7 @@ impl Pick {
     fn ui(&mut self, ui: &mut Ui) -> Option<Hit> {
         let mut hit = None;
         ui.set_width(520.0);
-        ui.label(strong("Import models").size(14.0).color(theme::BRIGHT));
+        ui.label(strong("Import models").size(14.0).color(theme::bright()));
         ui.add_space(4.0);
         let r = ui.add(field(&mut self.path));
         if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
@@ -59,34 +59,34 @@ impl Pick {
         ScrollArea::vertical().max_height(high).auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
             let up = self.dir.parent().map(Path::to_path_buf);
-            if let Some(up) = up.filter(|_| row(ui, icons::ARROW_UP, "..", theme::WEAK)) {
+            if let Some(up) = up.filter(|_| row(ui, icons::ARROW_UP, "..", theme::weak())) {
                 hit = Some(Hit::Go(up));
             }
             for n in &self.folders {
-                if row(ui, icons::FOLDER, n, theme::WEAK) {
+                if row(ui, icons::FOLDER, n, theme::weak()) {
                     hit = Some(Hit::Go(self.dir.join(n)));
                 }
             }
             for n in &self.files {
-                if row(ui, icons::CUBE, n, theme::ACCENT) {
+                if row(ui, icons::CUBE, n, theme::accent()) {
                     hit = Some(Hit::Take(self.dir.join(n)));
                 }
             }
             if self.files.is_empty() {
                 let t = format!("No models here. The import reads {}, .bvh and .vrma", skald_read::endings());
-                ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
+                ui.label(RichText::new(t).size(11.5).color(theme::faint()));
             }
         });
         ui.add_space(4.0);
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Options").size(12.0).color(theme::WEAK));
+            ui.label(RichText::new("Options").size(12.0).color(theme::weak()));
             ui.add(field(&mut self.options).hint_text("for example --scale 0.01 --split"));
         });
         ui.add_space(6.0);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let n = self.files.len();
-            let text = RichText::new("Import this folder").color(theme::ON_ACCENT);
-            let all = Button::new(text).fill(theme::ACCENT).min_size(vec2(140.0, 26.0));
+            let text = RichText::new("Import this folder").color(theme::on_accent());
+            let all = Button::new(text).fill(theme::accent()).min_size(vec2(140.0, 26.0));
             let tip = "Every model in it and in the folders below";
             if ui.add_enabled(n > 0 || !self.folders.is_empty(), all).on_hover_text(tip).clicked() {
                 hit = Some(Hit::Take(self.dir.clone()));
@@ -94,14 +94,17 @@ impl Pick {
             if ui.add(Button::new("Close").min_size(vec2(84.0, 26.0))).clicked() {
                 hit = Some(Hit::Close);
             }
-            ui.label(RichText::new("Files can also be dropped into the window").size(11.5).color(theme::FAINT));
+            ui.label(RichText::new("Files can also be dropped into the window").size(11.5).color(theme::faint()));
         });
         hit
     }
 }
 fn row(ui: &mut Ui, icon: &str, text: &str, ink: egui::Color32) -> bool {
-    let t =
-        RichText::new(format!("{icon}  {text}")).size(12.5).color(if ink == theme::ACCENT { ink } else { theme::TEXT });
+    let t = RichText::new(format!("{icon}  {text}")).size(12.5).color(if ink == theme::accent() {
+        ink
+    } else {
+        theme::text()
+    });
     ui.add(Button::new(t).frame(false).truncate()).clicked()
 }
 pub fn ui(ctx: &Context, cx: &mut Cx) {

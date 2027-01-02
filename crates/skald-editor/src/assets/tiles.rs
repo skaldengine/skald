@@ -63,7 +63,7 @@ impl Assets {
         resp.named(Role::Cell, &hit.title).on(on);
         if ui.is_rect_visible(r) {
             let g = ui.painter().clone();
-            g.rect_filled(r, CornerRadius::same(6), if resp.hovered() { theme::HOVER } else { theme::RAISED });
+            g.rect_filled(r, CornerRadius::same(6), if resp.hovered() { theme::hover() } else { theme::raised() });
             let picture = Some(&hit.picture).filter(|p| !p.is_empty());
             match picture.and_then(|p| self.pictures.get(ui.ctx(), Path::new(p), EDGE)) {
                 Some(t) => {
@@ -71,20 +71,20 @@ impl Assets {
                 }
                 None => {
                     let font = FontId::proportional(wide * 0.3);
-                    g.text(r.center(), Align2::CENTER_CENTER, icon(&hit.kind), font, theme::EDGE);
+                    g.text(r.center(), Align2::CENTER_CENTER, icon(&hit.kind), font, theme::edge());
                 }
             }
             if on || resp.hovered() {
-                let ink = if on { theme::ACCENT } else { theme::ACCENT_DIM };
+                let ink = if on { theme::accent() } else { theme::accent_dim() };
                 g.rect_stroke(r, 6.0, Stroke::new(1.0, ink), StrokeKind::Inside);
             }
         }
         if resp.clicked() {
             self.chosen = if on { String::new() } else { hit.name.clone() };
         }
-        let title = widgets::cut(ui, &hit.title, 12.0, theme::TEXT, wide);
+        let title = widgets::cut(ui, &hit.title, 12.0, theme::text(), wide);
         let (line, _) = ui.allocate_exact_size(vec2(wide, 16.0), Sense::hover());
-        ui.painter().galley(line.min, title, theme::TEXT);
+        ui.painter().galley(line.min, title, theme::text());
         let there = !hit.in_game.is_empty();
         let text = if there { format!("{} In the game", icons::CHECK) } else { format!("{} Take it", icons::PLUS) };
         let take = ui.add_enabled(!there && !self.is_busy(), Button::new(text).truncate());
@@ -95,22 +95,22 @@ impl Assets {
     }
     fn card(&mut self, ui: &mut Ui, hit: &Hit) {
         ui.add_space(4.0);
-        let frame = Frame::new().fill(theme::WELL).corner_radius(5).inner_margin(Margin::same(8));
+        let frame = Frame::new().fill(theme::well()).corner_radius(8).inner_margin(Margin::same(8));
         frame.show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = 3.0;
-            ui.label(theme::strong(&hit.title).size(13.0).color(theme::BRIGHT));
+            ui.label(theme::strong(&hit.title).size(13.0).color(theme::bright()));
             if !hit.about.is_empty() {
-                note(ui, theme::TEXT, &hit.about);
+                note(ui, theme::text(), &hit.about);
             }
             let by = if hit.by.is_empty() { String::new() } else { format!("By {}. ", hit.by.join(", ")) };
-            note(ui, theme::TEXT, &format!("{by}CC0: free for every use, also in games that are sold"));
+            note(ui, theme::text(), &format!("{by}CC0: free for every use, also in games that are sold"));
             let facts = facts(hit);
             if !facts.is_empty() {
-                note(ui, theme::WEAK, &facts);
+                note(ui, theme::weak(), &facts);
             }
             if !hit.in_game.is_empty() {
-                note(ui, theme::GOOD, &format!("In the game as {}", hit.in_game));
+                note(ui, theme::good(), &format!("In the game as {}", hit.in_game));
                 let text = format!("Load it again with pictures of {}", self.size);
                 if ui.add_enabled(!self.is_busy(), Button::new(text)).clicked() {
                     let name = Some(hit.in_game.clone());

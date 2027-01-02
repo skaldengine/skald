@@ -38,7 +38,7 @@ impl Grips {
     }
     pub fn ui(&mut self, ui: &Ui, g: &Painter, cx: &mut Cx, p: &Proj, mouse: Option<Pos2>, free: bool) -> bool {
         let Found { grips, lines } = found(cx);
-        let line = Wire { g, p, stroke: Stroke::new(1.3, theme::LINK) };
+        let line = Wire { g, p, stroke: Stroke::new(1.3, theme::link()) };
         lines.into_iter().for_each(|l| line.path(l.into_iter().map(|v| v.extend(0.0))));
         let grips = free_of_handles(grips, cx, p);
         let at = |v: Vec2| p.at(v.extend(0.0));
@@ -118,12 +118,12 @@ fn found(cx: &Cx) -> Found {
 fn draw(g: &Painter, at: Option<Pos2>, name: &str, over: bool) {
     let Some(at) = at else { return };
     let r = Rect::from_center_size(at, egui::Vec2::splat(if over { 12.0 } else { 8.0 }));
-    let fill = if over { theme::BRIGHT } else { theme::ACCENT };
-    g.rect(r, 2.0, fill, Stroke::new(1.5, theme::WELL), StrokeKind::Outside);
+    let fill = if over { theme::bright() } else { theme::accent() };
+    g.rect(r, 2.0, fill, Stroke::new(1.5, theme::well()), StrokeKind::Outside);
     if over {
-        let job = g.layout_no_wrap(name.into(), FontId::proportional(12.0), theme::BRIGHT);
+        let job = g.layout_no_wrap(name.into(), FontId::proportional(12.0), theme::bright());
         let b = Align2::LEFT_CENTER.anchor_size(at + vec2(12.0, 0.0), job.size() + vec2(10.0, 6.0));
-        g.rect_filled(b, 4.0, theme::POPUP.gamma_multiply(0.92));
-        g.galley(b.min + vec2(5.0, 3.0), job, theme::BRIGHT);
+        g.rect_filled(b, 4.0, theme::popup().gamma_multiply(0.92));
+        g.galley(b.min + vec2(5.0, 3.0), job, theme::bright());
     }
 }

@@ -17,7 +17,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, a: &Asset) {
             0 => "No thing of this scene has it".to_string(),
             n => format!("On {} in this scene", crate::edits::count(n)),
         };
-        ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
+        ui.label(RichText::new(t).size(11.5).color(theme::faint()));
         if n > 0 && widgets::mini(ui, icons::SELECTION_ALL, "Select them").clicked() {
             let all = uses(cx, a);
             cx.ed.select.set(all);

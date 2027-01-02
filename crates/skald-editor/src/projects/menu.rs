@@ -5,10 +5,12 @@ use super::{
     recent::title,
 };
 use crate::{
-    action::Action,
+    action::{self, Action},
     editor::{Ask, Cx, Editor},
+    named::Named,
     question::shade,
-    theme::{self, icons, strong},
+    shell::menu::{item, sign},
+    theme::{self, bold, icons, strong, widgets::cut_as},
     toast::Tone,
 };
 use egui::{Align, Align2, Button, Context, Frame, Id, Key, Layout, Margin, Order, RichText, Stroke, Ui, vec2};
@@ -62,13 +64,35 @@ pub const ACTIONS: &[Action] = &[
         .icon(icons::X)
         .menu("File"),
 ];
+pub fn button(ui: &mut Ui, cx: &mut Cx) {
+    let (id, stamp) = (Id::unique("title of the project"), cx.ed.docs.stamp());
+    let known = ui.data(|d| d.get_temp::<(u64, String)>(id)).filter(|k| k.0 == stamp).map(|k| k.1);
+    let name = known.unwrap_or_else(|| {
+        let name = title(&cx.ed.root.game(&cx.ed.game));
+        ui.data_mut(|d| d.insert_temp(id, (stamp, name.clone())));
+        name
+    });
+    let short = cut_as(ui, &name, bold(13.5), theme::bright(), 150.0);
+    let caret = RichText::new(icons::CARET_DOWN).size(11.0);
+    let b = ui.menu_button((short, caret), |ui| {
+        ui.set_min_width(240.0);
+        for id in ["project.settings", "project.new", "project.open"] {
+            action::find(id).into_iter().for_each(|a| item(ui, cx, a));
+        }
+        recent(ui, cx);
+        ui.separator();
+        action::find("project.close").into_iter().for_each(|a| item(ui, cx, a));
+    });
+    b.response.named(egui::Role::Button, "Project").holds(&name);
+    b.response.on_hover_text("This project, and other ones");
+}
 pub fn recent(ui: &mut Ui, cx: &mut Cx) {
-    ui.menu_button(format!("{}   Recent projects", icons::CLOCK_COUNTER_CLOCKWISE), |ui| {
+    ui.menu_button((sign(icons::CLOCK_COUNTER_CLOCKWISE), "Recent projects"), |ui| {
         ui.set_min_width(260.0);
         let now = cx.ed.root.game(&cx.ed.game);
         let all: Vec<_> = cx.ed.projects.list().into_iter().filter(|(p, _)| *p != now).collect();
         if all.is_empty() {
-            ui.label(RichText::new("No other project yet").color(theme::WEAK));
+            ui.label(RichText::new("No other project yet").color(theme::weak()));
         }
         for (p, title) in all {
             let at = p.display().to_string();
@@ -104,12 +128,12 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
     let size = vec2((all.x - 80.0).min(980.0), (all.y - 80.0).min(720.0));
     let area = egui::Area::new(Id::unique("new project")).order(Order::Tooltip);
     area.anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
-        let frame = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
+        let frame = Frame::new().fill(theme::popup()).corner_radius(12).stroke(Stroke::new(1.0, theme::rim()));
         frame.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(18)).show(ui, |ui| {
             ui.set_width(size.x - 36.0);
             ui.set_max_height(size.y - 36.0);
             ui.horizontal(|ui| {
-                ui.label(strong("New project").size(17.0).color(theme::BRIGHT));
+                ui.label(strong("New project").size(17.0).color(theme::bright()));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let b = Button::new("Cancel").min_size(vec2(84.0, 26.0));
                     close |= ui.add_enabled(!f.busy(), b).clicked();

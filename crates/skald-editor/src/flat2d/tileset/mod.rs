@@ -134,7 +134,7 @@ impl Panel for Panels {
         let area = ui.available_rect_before_wrap();
         let (left, rest) = area.split_left_right_at_x(area.left() + 150.0);
         let (mid, right) = rest.split_left_right_at_x(rest.right() - (rest.width() * 0.36).clamp(250.0, 400.0));
-        let line = Stroke::new(1.0, theme::LINE);
+        let line = Stroke::new(1.0, theme::line());
         ui.painter().vline(left.right(), area.y_range(), line);
         ui.painter().vline(right.left(), area.y_range(), line);
         let part = |ui: &mut Ui, r: Rect, f: &mut dyn FnMut(&mut Ui)| {
@@ -239,23 +239,23 @@ fn list(ui: &mut Ui, cx: &mut Cx, s: &Set, art: Option<&super::Art>) {
             let (r, a) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
             a.named(egui::Role::Row, shown).on(name == now);
             let back = match (name == now, a.hovered()) {
-                (true, _) => theme::SELECT,
-                (_, true) => theme::HOVER,
+                (true, _) => theme::select(),
+                (_, true) => theme::hover(),
                 _ => Color32::TRANSPARENT,
             };
-            ui.painter().rect_filled(r, 0.0, back);
+            theme::back(ui.painter(), r, back);
             draw(ui, Rect::from_center_size(pos2(r.left() + 19.0, r.center().y), vec2(20.0, 20.0)));
-            let t = widgets::cut(ui, shown, 12.0, theme::TEXT, r.width() - 58.0);
-            ui.painter().galley(pos2(r.left() + 35.0, r.center().y - t.size().y / 2.0), t, theme::TEXT);
+            let t = widgets::cut(ui, shown, 12.0, theme::text(), r.width() - 58.0);
+            ui.painter().galley(pos2(r.left() + 35.0, r.center().y - t.size().y / 2.0), t, theme::text());
             let end = r.right_center() - vec2(8.0, 0.0);
-            ui.painter().text(end, egui::Align2::RIGHT_CENTER, sign, FontId::monospace(12.0), theme::FAINT);
+            ui.painter().text(end, egui::Align2::RIGHT_CENTER, sign, FontId::monospace(12.0), theme::faint());
             if a.clicked() {
                 cx.ed.flat.sets.tile = name.into();
             }
         };
         row(ui, "", "The whole set", "", &|ui, r| {
             let font = FontId::proportional(14.0);
-            ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, icons::GRID_FOUR, font, theme::WEAK);
+            ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, icons::GRID_FOUR, font, theme::weak());
         });
         for t in s.tiles.iter().filter(|t| fuzzy::score(&q, &t.name).is_some()) {
             row(ui, &t.name, &t.name, &t.d.key, &|ui, r| {

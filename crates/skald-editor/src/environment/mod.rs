@@ -29,7 +29,9 @@ impl Panel for Environment {
         let Some(env) = table(&cx.ed.docs, "env") else {
             self.lamps.ui(ui, cx);
             ui.add_space(6.0);
-            ui.label(RichText::new("This scene has no light of its own yet, it uses the defaults.").color(theme::WEAK));
+            ui.label(
+                RichText::new("This scene has no light of its own yet, it uses the defaults.").color(theme::weak()),
+            );
             if ui.add(Button::new(format!("{}   Set light and weather here", icons::PLUS))).clicked() {
                 let main = cx.ed.docs.main();
                 cx.ed.edit("Add light and weather", |p| p.add_table(&main, "env", false, json!({})));

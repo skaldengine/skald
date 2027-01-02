@@ -90,7 +90,7 @@ fn row(ui: &mut Ui, cx: &mut Cx, l: &'static str, k: usize, v: &Value) {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 1.0), Sense::click());
     let on = cx.ed.sound.at == Some((l, k));
     if on || resp.hovered() {
-        ui.painter().rect_filled(r, 0.0, if on { theme::SELECT } else { theme::HOVER });
+        theme::back(ui.painter(), r, if on { theme::select() } else { theme::hover() });
     }
     let t = |k: &str| v[k].as_str().filter(|t| !t.is_empty());
     let name = t("name").or(t("sound")).unwrap_or("?");
@@ -102,8 +102,8 @@ fn row(ui: &mut Ui, cx: &mut Cx, l: &'static str, k: usize, v: &Value) {
         _ => String::new(),
     };
     let (g, left) = (ui.painter(), Align2::LEFT_CENTER);
-    let end = g.text(r.left_center() + vec2(26.0, 0.0), left, name, FontId::proportional(12.5), theme::TEXT);
-    g.text(end.right_center() + vec2(8.0, 0.0), left, more, FontId::proportional(11.5), theme::FAINT);
+    let end = g.text(r.left_center() + vec2(26.0, 0.0), left, name, FontId::proportional(12.5), theme::text());
+    g.text(end.right_center() + vec2(8.0, 0.0), left, more, FontId::proportional(11.5), theme::faint());
     if resp.clicked() {
         cx.ed.sound.at = if on { None } else { Some((l, k)) };
     }

@@ -18,7 +18,7 @@ pub struct Ask {
 impl Ask {
     pub fn ui(&self, ui: &mut Ui) -> Option<bool> {
         head(ui, "Load these packages?");
-        note(ui, theme::WEAK, WHY);
+        note(ui, theme::weak(), WHY);
         let high = (ui.available_height() - 52.0).max(120.0);
         ScrollArea::vertical().max_height(high).show(ui, |ui| self.all.iter().for_each(|one| card(ui, one)));
         ui.add_space(8.0);

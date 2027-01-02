@@ -6,6 +6,7 @@ mod layout;
 mod leave;
 pub(crate) mod menu;
 mod palette;
+mod panels;
 mod press;
 mod status;
 pub(crate) mod texts;
@@ -13,6 +14,7 @@ mod topbar;
 pub(crate) mod windows;
 mod wishes;
 
+pub use dock::Side;
 pub use layout::{Owner, Place};
 pub use palette::{Kind as Found, Palette};
 pub use wishes::{Order, Wishes};
@@ -74,6 +76,7 @@ impl Shell {
         if let Some(r) = raw.screen_rect.filter(|r| win == 0 && r.width() > 200.0) {
             self.fit(r.width());
         }
+        self.note_open();
         let Self { ed, wins, .. } = self;
         let (w, main) = (&mut wins[win], win == 0);
         w.ctx.set_zoom_factor(ed.prefs.zoom);
@@ -105,11 +108,16 @@ impl Shell {
             } else {
                 w.bar.strip(ui, &w.place.title);
             }
-            let f = Frame::new().fill(theme::GAP).inner_margin(Margin { left: 4, right: 4, top: 0, bottom: 4 });
-            let mut dock = Dock { cx: &mut cx, main, under: None, chosen: false };
+            let f = Frame::new().fill(theme::gap()).inner_margin(Margin {
+                left: 6,
+                right: 6,
+                top: 0,
+                bottom: if main { 0 } else { 6 },
+            });
+            let mut dock = Dock { cx: &mut cx, main, under: None, chosen: false, cards: vec![] };
             CentralPanel::no_frame().frame(f).show(ui, |ui| match &w.full {
                 Some(id) if dock::alone(&mut w.tree, id, &mut dock, ui) => {}
-                _ => w.tree.ui(&mut dock, ui),
+                _ => dock.show(&mut w.tree, ui),
             });
             w.under = dock.under;
             chosen = dock.chosen;
@@ -156,47 +164,6 @@ impl Shell {
         }
         finish(&ctx, o, size)
     }
-    fn open_shown(&mut self) {
-        let (orders, panels) = self.ed.show.take();
-        for o in orders {
-            match o {
-                Order::Layout(id) => self.arrange(&id),
-                Order::KeepLayout(owner, title) => self.keep_as(owner, &title),
-                Order::Full => self.fill(),
-                Order::Quit => self.quit(),
-            }
-        }
-        for id in panels {
-            self.bring(&id);
-        }
-    }
-    fn fill(&mut self) {
-        if self.wins.iter_mut().filter_map(|w| w.full.take()).count() > 0 {
-            return;
-        }
-        let under = self.wins.iter().position(|w| w.under.is_some()).unwrap_or(0);
-        let w = &mut self.wins[under];
-        let focused = || layout::ids(&w.tree).into_iter().find(|id| *id == self.ed.keys.window);
-        w.full = w.under.clone().or_else(focused);
-    }
-    pub fn detach(&mut self, id: &str) {
-        let pane = self.wins.iter_mut().find_map(|w| dock::take(&mut w.tree, id)).unwrap_or_else(|| Pane::new(id));
-        let mut w = Win::new(layout::lone(&format!("window {id}"), pane), Place::default());
-        w.place.title = crate::panel::find(id).map_or("Panel", |p| p.title).into();
-        self.wins.push(w);
-    }
-    pub fn close(&mut self, win: usize) {
-        if win == 0 || win >= self.wins.len() {
-            return;
-        }
-        self.ed.forget_windows();
-        let mut w = self.wins.remove(win);
-        for id in layout::ids(&w.tree) {
-            if let Some(p) = dock::take(&mut w.tree, &id) {
-                dock::open(&mut self.wins[0].tree, p);
-            }
-        }
-    }
     pub fn find_text(&self, t: &str) -> Option<egui::Rect> {
         self.texts.find(t)
     }
@@ -208,9 +175,6 @@ impl Shell {
     }
     pub fn elements(&self) -> Elements {
         self.wins.first().map(|w| Elements::read(&w.ctx, self.tree.as_ref())).unwrap_or_default()
-    }
-    pub fn is_empty(&self, win: usize) -> bool {
-        self.wins[win].tree.is_empty()
     }
 }
 impl Win {

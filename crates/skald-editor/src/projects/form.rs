@@ -114,11 +114,11 @@ impl Form {
             if let Some(r) = &self.run {
                 let said = r.said();
                 if said.is_empty() {
-                    ui.add(ProgressBar::new(r.part()).desired_width(300.0).fill(theme::ACCENT_DIM));
-                    ui.label(RichText::new(format!("Creating {} …", r.title)).color(theme::TEXT));
+                    ui.add(ProgressBar::new(r.part()).desired_width(300.0).fill(theme::accent_dim()));
+                    ui.label(RichText::new(format!("Creating {} …", r.title)).color(theme::text()));
                 } else {
                     ui.spinner();
-                    ui.label(RichText::new(said).color(theme::TEXT));
+                    ui.label(RichText::new(said).color(theme::text()));
                 }
                 ui.ctx().request_repaint_after(Duration::from_millis(40));
                 return;
@@ -127,10 +127,10 @@ impl Form {
             let key = self.key();
             let lacking = self.lacking.as_ref().filter(|l| l.0 == key).map(|l| l.1.clone());
             let ready = good.is_ok() || lacking.is_some();
-            let ink = if ready { theme::ON_ACCENT } else { theme::WEAK };
+            let ink = if ready { theme::on_accent() } else { theme::weak() };
             let title = if lacking.is_some() { "Load again" } else { "Create project" };
             let b = Button::new(strong(title).size(13.5).color(ink)).min_size(vec2(150.0, 32.0));
-            let b = if ready { b.fill(theme::ACCENT) } else { b };
+            let b = if ready { b.fill(theme::accent()) } else { b };
             if ui.add_enabled(ready, b).clicked() {
                 match lacking {
                     Some(dir) => self.begin(Run::load(dir, self.name.clone(), false)),
@@ -138,9 +138,9 @@ impl Form {
                 }
             }
             let (text, ink) = match (&self.problem, &good) {
-                (Some(p), _) => (p.clone(), theme::BAD),
-                (_, Err(p)) => (p.clone(), theme::WARN),
-                (_, Ok(p)) => (format!("{}  {}", icons::FOLDER_PLUS, p.display()), theme::WEAK),
+                (Some(p), _) => (p.clone(), theme::bad()),
+                (_, Err(p)) => (p.clone(), theme::warn()),
+                (_, Ok(p)) => (format!("{}  {}", icons::FOLDER_PLUS, p.display()), theme::weak()),
             };
             ui.add(egui::Label::new(RichText::new(text).size(12.0).color(ink)).wrap());
         });
@@ -222,7 +222,7 @@ fn label(ui: &mut Ui, t: &str) -> egui::Id {
     let (r, resp) = ui.allocate_exact_size(vec2(52.0, 28.0), egui::Sense::hover());
     resp.says(t);
     let font = egui::FontId::proportional(13.0);
-    ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, t, font, theme::WEAK);
+    ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, t, font, theme::weak());
     resp.id
 }
 fn field(ui: &mut Ui, t: &mut String, w: f32) -> Response {

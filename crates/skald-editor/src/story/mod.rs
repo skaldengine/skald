@@ -117,7 +117,7 @@ fn bar(ui: &mut Ui, cx: &mut Cx, more: impl FnOnce(&mut Ui, &mut Cx)) {
         for (p, title, icon) in Page::ALL {
             let on = cx.ed.story.page == p;
             let t = RichText::new(format!("{icon}  {title}")).size(12.5);
-            if ui.selectable_label(on, t.color(if on { theme::BRIGHT } else { theme::WEAK })).clicked() {
+            if ui.selectable_label(on, t.color(if on { theme::bright() } else { theme::weak() })).clicked() {
                 cx.ed.story.page = p;
             }
         }

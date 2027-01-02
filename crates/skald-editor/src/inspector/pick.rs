@@ -16,25 +16,25 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
     let r = r.shrink2(vec2(0.0, 1.0));
     let drop = drag::asset(ui.ctx()).filter(|a| a.kind == k);
     let hot = drop.is_some() && ui.rect_contains_pointer(r);
-    let line = match (hot, drop.is_some(), resp.hovered()) {
-        (true, ..) => Stroke::new(2.0, theme::ACCENT),
-        (_, true, _) => Stroke::new(1.0, theme::ACCENT_DIM),
-        (.., true) => Stroke::new(1.0, theme::EDGE),
-        _ => Stroke::new(1.0, theme::LINE),
+    let line = match (hot, drop.is_some()) {
+        (true, _) => Stroke::new(2.0, theme::accent()),
+        (_, true) => Stroke::new(1.0, theme::accent_dim()),
+        _ => Stroke::NONE,
     };
     let g = ui.painter();
-    g.rect(r, 4.0, theme::WELL, line, egui::StrokeKind::Inside);
+    let fill = if resp.hovered() { theme::hover() } else { theme::field() };
+    g.rect(r, theme::ROUND, fill, line, egui::StrokeKind::Inside);
     let known = now.is_empty()
         || cx.ed.library.has(k, now)
         || k == AssetKind::Effect && cx.ed.docs.p.files().any(|f| f == format!("effects/{now}.toml"))
         || k == AssetKind::Material && cx.ed.docs.p.table("materials.toml", now).is_some();
     let (text, ink) = match () {
-        _ if !same => ("—", theme::WEAK),
-        _ if now.is_empty() => ("none", theme::FAINT),
-        _ if !known => (now, theme::BAD),
-        _ => (now, theme::TEXT),
+        _ if !same => ("—", theme::weak()),
+        _ if now.is_empty() => ("none", theme::faint()),
+        _ if !known => (now, theme::bad()),
+        _ => (now, theme::text()),
     };
-    g.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, k.icon(), FontId::proportional(13.0), theme::WEAK);
+    g.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, k.icon(), FontId::proportional(13.0), theme::weak());
     let text = widgets::cut(ui, text, 12.5, ink, r.width() - 45.0);
     let cut = text.elided;
     g.galley(r.left_center() + vec2(27.0, -text.size().y / 2.0), text, ink);
@@ -42,8 +42,8 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
         r.right_center() - vec2(10.0, 0.0),
         Align2::CENTER_CENTER,
         icons::CARET_DOWN,
-        FontId::proportional(10.0),
-        theme::FAINT,
+        FontId::proportional(11.0),
+        theme::weak(),
     );
     if hot && ui.input(|i| i.pointer.any_released()) {
         drag::done(ui.ctx());
@@ -102,7 +102,9 @@ fn list(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, id: Id) -> Option<Str
     let mut out = hits.first().filter(|_| enter && !q.is_empty()).map(|h| h.1.clone());
     ui.data_mut(|d| d.insert_temp(id, q));
     if !now.is_empty()
-        && ui.add(Button::new(RichText::new(format!("{}   none", icons::X)).color(theme::WEAK)).frame(false)).clicked()
+        && ui
+            .add(Button::new(RichText::new(format!("{}   none", icons::X)).color(theme::weak())).frame(false))
+            .clicked()
     {
         out = Some(String::new());
     }
@@ -156,7 +158,7 @@ pub fn paint(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Option<Valu
         ui.label(
             RichText::new(if cx.live.is_none() { "after loading" } else { "needs a model" })
                 .size(12.0)
-                .color(theme::FAINT),
+                .color(theme::faint()),
         );
         return None;
     }
@@ -166,7 +168,7 @@ pub fn paint(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value) -> Option<Valu
         for m in &have {
             let with = now.get(m).and_then(|x| x.as_str()).unwrap_or(m).to_string();
             if have.len() > 1 {
-                ui.label(RichText::new(m).size(10.5).color(theme::FAINT));
+                ui.label(RichText::new(m).size(10.5).color(theme::faint()));
             }
             if let Some(n) = ui.push_id(m, |ui| one(ui, cx, AssetKind::Material, &with, true)).inner {
                 if n.is_empty() || n == *m {

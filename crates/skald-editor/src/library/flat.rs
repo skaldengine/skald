@@ -49,7 +49,7 @@ pub fn sound(p: &Path) -> Result<ColorImage> {
     let wave = wave(p)?;
     let n = SIZE as usize;
     let mut img = ColorImage::filled([n, n], Color32::TRANSPARENT);
-    let (low, high) = (crate::theme::ACCENT_DIM, crate::theme::ACCENT);
+    let (low, high) = (crate::theme::accent_dim(), crate::theme::accent());
     let top = wave.iter().copied().fold(0.05, f32::max);
     let bars = 38;
     let step = n as f32 / bars as f32;

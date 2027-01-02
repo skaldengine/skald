@@ -110,13 +110,14 @@ fn problem(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     let (repair, is_hint) = (packages.repair(&t), cx.ed.problem.is_none());
     let place = crate::console::place(&t);
     let text = format!("{}  {t}", icons::WARNING);
-    let job = ui.painter().layout(text, egui::FontId::proportional(12.5), theme::BRIGHT, (r.width() - 120.0).max(80.0));
+    let job =
+        ui.painter().layout(text, egui::FontId::proportional(12.5), theme::bright(), (r.width() - 120.0).max(80.0));
     let more = if repair.is_some() { repair::HIGH + 8.0 } else { 0.0 };
     let size = egui::vec2(job.size().x.max(more * 10.0), job.size().y + more) + egui::vec2(24.0, 14.0);
     let at = Rect::from_min_size(pos2(r.center().x - size.x / 2.0, r.bottom() - size.y - 14.0), size);
-    let line = egui::Stroke::new(1.0, theme::BAD);
-    ui.painter().rect(at, 6.0, theme::POPUP.gamma_multiply(0.96), line, egui::StrokeKind::Inside);
-    ui.painter().galley(at.min + egui::vec2(12.0, 7.0), job, theme::BRIGHT);
+    let line = egui::Stroke::new(1.0, theme::bad());
+    ui.painter().rect(at, 6.0, theme::popup().gamma_multiply(0.96), line, egui::StrokeKind::Inside);
+    ui.painter().galley(at.min + egui::vec2(12.0, 7.0), job, theme::bright());
     if place.is_some() || repair.is_some() {
         cx.ed.look.over.push(at);
     }

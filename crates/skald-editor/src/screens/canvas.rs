@@ -30,14 +30,14 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Shown) {
     let shown = own.near.frame(whole, &s.frame.blocks, own.grip.is_none() && !own.trying);
     let v = own.view.with(ui, &r, shown, pans);
     let g = ui.painter_at(area);
-    g.rect_filled(area, 0.0, theme::GAP);
+    g.rect_filled(area, 0.0, theme::gap());
     let bright = cx.ed.screens.bright;
     if let Some(l) = &cx.live
         && let Some((id, rect)) = cx.ed.screens.shot.picture(ui.ctx(), l.a, s, v.rect(whole), area, bright)
     {
         g.image(id, rect, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
     }
-    g.rect_stroke(v.rect(whole), 0.0, Stroke::new(1.0, theme::EDGE), StrokeKind::Outside);
+    g.rect_stroke(v.rect(whole), 0.0, Stroke::new(1.0, theme::edge()), StrokeKind::Outside);
     marks(ui, &g, s, &v, area);
     if cx.ed.screens.trying {
         trial::ui(ui, cx, s, &r, &v);
@@ -46,7 +46,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Shown) {
     let over = r.hover_pos().and_then(|m| hit(s, v.back(m)));
     hands(ui, cx, s, &r, &v, over.as_deref());
     if let Some(name) = over.filter(|_| cx.ed.screens.grip.is_none()) {
-        outline(&g, s, &v, &name, Stroke::new(1.0, theme::LINK));
+        outline(&g, s, &v, &name, Stroke::new(1.0, theme::link()));
     }
     chosen(ui, &g, cx, s, &v);
     dragged(ui, &g, cx, s, &v);
@@ -82,7 +82,7 @@ fn marks(ui: &mut Ui, g: &Painter, s: &Shown, v: &Glass, area: Rect) {
         let Some(r) = p.rect.map(|r| v.rect(place(r))) else { continue };
         let Some(b) = s.screen.find(&path(&p.id)).map(|b| &s.screen.blocks[b]) else { continue };
         if matches!(b.kind, Kind::Custom | Kind::Slot) {
-            g.rect_stroke(r, 2.0, Stroke::new(1.0, theme::ACCENT_DIM), StrokeKind::Inside);
+            g.rect_stroke(r, 2.0, Stroke::new(1.0, theme::accent_dim()), StrokeKind::Inside);
             let name = b.values.get("draw").or(b.values.get("make")).and_then(|v| v.as_str()).unwrap_or(b.last());
             let text = format!("{} {name}", icons::CODE);
             g.with_clip_rect(r).text(
@@ -90,7 +90,7 @@ fn marks(ui: &mut Ui, g: &Painter, s: &Shown, v: &Glass, area: Rect) {
                 Align2::CENTER_CENTER,
                 text,
                 FontId::proportional(12.0),
-                theme::ACCENT,
+                theme::accent(),
             );
         }
         if !p.hidden && area.contains(r.center()) {
@@ -111,25 +111,25 @@ fn kept(tag: Rect, room: Rect) -> Rect {
 }
 fn chosen(ui: &Ui, g: &Painter, cx: &Cx, s: &Shown, v: &Glass) {
     let Some(name) = cx.ed.screens.pick.as_deref() else { return };
-    outline(g, s, v, name, Stroke::new(1.5, theme::ACCENT));
+    outline(g, s, v, name, Stroke::new(1.5, theme::accent()));
     let Some(r) = rects(s, name).next() else { return };
     let at = v.rect(r);
     for (p, says) in
         [(at.right_center(), "Right edge"), (at.center_bottom(), "Lower edge"), (at.right_bottom(), "Corner")]
     {
         let dot = Rect::from_center_size(p, vec2(6.0, 6.0));
-        g.rect_filled(dot, 1.0, theme::ACCENT);
+        g.rect_filled(dot, 1.0, theme::accent());
         if g.clip_rect().contains(p) {
             let one = ui.interact(dot, ui.scope_id().with(says), Sense::hover());
             one.named(egui::Role::GraphicsSymbol, says);
         }
     }
     let text = format!("{}  {:.0} × {:.0}", name.rsplit('/').next().unwrap_or(name), r.width(), r.height());
-    let line = g.layout_no_wrap(text, FontId::proportional(11.0), theme::ON_ACCENT);
+    let line = g.layout_no_wrap(text, FontId::proportional(11.0), theme::on_accent());
     let tag = Rect::from_min_size(at.left_top() - vec2(0.0, line.size().y + 5.0), line.size() + vec2(8.0, 3.0));
     let tag = kept(tag, g.clip_rect());
-    g.rect_filled(tag, 2.0, theme::ACCENT);
-    g.galley(tag.min + vec2(4.0, 1.5), line, theme::ON_ACCENT);
+    g.rect_filled(tag, 2.0, theme::accent());
+    g.galley(tag.min + vec2(4.0, 1.5), line, theme::on_accent());
 }
 fn side(cx: &Cx, s: &Shown, v: &Glass, at: Pos2) -> Option<(Hold, Rect)> {
     let rect = rects(s, cx.ed.screens.pick.as_deref()?).next()?;
@@ -191,15 +191,15 @@ fn dragged(ui: &Ui, g: &Painter, cx: &Cx, s: &Shown, v: &Glass) {
     let Some(grip) = &cx.ed.screens.grip else { return };
     let Some(now) = ui.input(|i| i.pointer.latest_pos()).map(|p| v.back(p)) else { return };
     let ghost = v.rect(grip.ghost(now));
-    g.rect(ghost, 0.0, theme::ACCENT.gamma_multiply(0.12), Stroke::new(1.0, theme::ACCENT), StrokeKind::Inside);
+    g.rect(ghost, 0.0, theme::accent().gamma_multiply(0.12), Stroke::new(1.0, theme::accent()), StrokeKind::Inside);
     let text = match grip.aim(s, now) {
         Some(Aim::Line { up, mark, .. }) => {
-            outline(g, s, v, &up, Stroke::new(1.0, theme::GOOD));
-            g.line_segment(mark.map(|p| v.at(p)), Stroke::new(2.5, theme::GOOD));
+            outline(g, s, v, &up, Stroke::new(1.0, theme::good()));
+            g.line_segment(mark.map(|p| v.at(p)), Stroke::new(2.5, theme::good()));
             return;
         }
         Some(Aim::Free { up, at }) => {
-            outline(g, s, v, &up, Stroke::new(1.0, theme::GOOD));
+            outline(g, s, v, &up, Stroke::new(1.0, theme::good()));
             format!("left {}  top {}", at[0], at[1])
         }
         Some(Aim::Spot(Spot { anchor, at: [x, y] })) => format!("{anchor}  x {x}  y {y}"),
@@ -210,9 +210,9 @@ fn dragged(ui: &Ui, g: &Painter, cx: &Cx, s: &Shown, v: &Glass) {
         }
         None => return,
     };
-    let line = g.layout_no_wrap(text, FontId::proportional(11.5), theme::BRIGHT);
+    let line = g.layout_no_wrap(text, FontId::proportional(11.5), theme::bright());
     let at = kept(Rect::from_min_size(ghost.right_bottom() + vec2(6.0, 4.0), line.size()), g.clip_rect());
-    g.galley(at.min, line, theme::BRIGHT);
+    g.galley(at.min, line, theme::bright());
 }
 fn notes(ui: &mut Ui, cx: &mut Cx, s: &Shown, area: Rect) {
     for (i, note) in s.notes.iter().take(NOTES).enumerate() {
@@ -222,9 +222,9 @@ fn notes(ui: &mut Ui, cx: &mut Cx, s: &Shown, area: Rect) {
         let more = s.notes.len() - NOTES.min(s.notes.len());
         let more = if i + 1 == NOTES && more > 0 { format!("  and {more} more") } else { String::new() };
         let text = format!("{}  {}{more}", icons::WARNING, note.text);
-        let line = theme::widgets::cut(ui, &text, 11.5, theme::WARN, row.width() - 12.0);
-        ui.painter().rect_filled(row, 0.0, if r.hovered() { theme::HOVER } else { theme::PANEL });
-        ui.painter().galley(row.min + vec2(6.0, 2.0), line, theme::WARN);
+        let line = theme::widgets::cut(ui, &text, 11.5, theme::warn(), row.width() - 12.0);
+        ui.painter().rect_filled(row, 0.0, if r.hovered() { theme::hover() } else { theme::panel() });
+        ui.painter().galley(row.min + vec2(6.0, 2.0), line, theme::warn());
         if r.clicked() {
             cx.ed.screens.go(note.block.clone());
         }

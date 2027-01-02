@@ -153,7 +153,7 @@ pub fn show(ui: &mut Ui, g: &Graph, v: &mut View, pick: Option<usize>, mood: imp
     if let Some(((i, _), m)) = wire.filter(|w| w.0 < g.nodes.len()).zip(back.interact_pointer_pos()) {
         let r = s.rect(g.rect(i));
         let from = pos2(r.right(), r.top() + HEAD * s.zoom / 2.0);
-        draw::curve(&ui.painter_at(area), s, (from, m), crate::theme::ACCENT, true);
+        draw::curve(&ui.painter_at(area), s, (from, m), crate::theme::accent(), true);
     }
     if back.clicked() {
         did.click = over;

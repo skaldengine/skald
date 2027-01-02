@@ -24,7 +24,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, art: &Art) {
     };
     let v = cx.ed.flat.figs.view.run(ui, &r, all);
     let g = ui.painter_at(area);
-    g.rect_filled(area, 0.0, theme::WELL);
+    g.rect_filled(area, 0.0, theme::well());
     let ground = if s.puppet.is_some() { 0.0 } else { doc.desc.foot.unwrap_or(s.foot)[1] };
     let line = Stroke::new(1.0, Color32::from_white_alpha(38));
     g.hline(area.x_range(), v.at(pos2(0.0, ground)).y, line);
@@ -40,7 +40,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, art: &Art) {
     let said: Vec<String> = cx.ed.flat.figs.run.said.iter().map(|e| e.0.clone()).collect();
     for (i, t) in said.iter().rev().enumerate() {
         let at = area.right_top() + vec2(-10.0, 8.0 + i as f32 * 18.0);
-        let ink = if i == 0 { theme::BRIGHT } else { theme::WEAK };
+        let ink = if i == 0 { theme::bright() } else { theme::weak() };
         g.text(at, Align2::RIGHT_TOP, format!("{}  {t}", theme::icons::FLAG), FontId::proportional(13.0), ink);
     }
 }
@@ -69,7 +69,7 @@ fn painted(cx: &Cx, s: &Sheet, art: &Art, v: &Screen, g: &Painter) {
     if let Some(n) = s.nine.filter(|_| figs.pick.is_none()) {
         let [l, t, r, b] = n.map(|n| n as f32);
         let (min, max) = (v.at(pos2(l, t)), v.at(pos2(s.size[0] - r, s.size[1] - b)));
-        let line = Stroke::new(1.0, theme::LINK);
+        let line = Stroke::new(1.0, theme::link());
         for q in [min, max] {
             g.vline(q.x, whole.y_range(), line);
             g.hline(whole.x_range(), q.y, line);
@@ -81,7 +81,7 @@ fn foot(ui: &Ui, cx: &mut Cx, doc: &Doc, s: &Sheet, v: &Screen, g: &Painter) {
     let q = v.at(pos2(x, y));
     let r = ui.interact(Rect::from_center_size(q, vec2(18.0, 18.0)), ui.scope_id().with("foot"), Sense::drag());
     r.named(egui::Role::GraphicsSymbol, "Foot").holds(&format!("{x}, {y}"));
-    let ink = if r.hovered() || r.dragged() { theme::BRIGHT } else { theme::ACCENT };
+    let ink = if r.hovered() || r.dragged() { theme::bright() } else { theme::accent() };
     g.circle_stroke(q, 5.0, Stroke::new(3.5, theme::shade(150)));
     g.circle_stroke(q, 5.0, Stroke::new(1.6, ink));
     g.circle_filled(q, 1.5, ink);

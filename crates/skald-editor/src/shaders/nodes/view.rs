@@ -113,12 +113,12 @@ impl Picture {
             }
         });
         if let Some(e) = &self.wrong {
-            ui.label(theme::small(format!("{}  {e}", icons::WARNING)).color(theme::BAD));
+            ui.label(theme::small(format!("{}  {e}", icons::WARNING)).color(theme::bad()));
         }
         if self.apart {
             ui.horizontal_wrapped(|ui| {
                 let t = "The text was changed by hand. The next change here writes it anew";
-                ui.label(theme::small(t).color(theme::WARN));
+                ui.label(theme::small(t).color(theme::warn()));
                 if ui.small_button("Write it now").clicked() {
                     edit(cx, name, &format!("Write {name} anew"), |_| Ok(()));
                 }
@@ -154,7 +154,7 @@ fn picture(all: &[Node]) -> Graph {
             let v = n.v.get(i.key);
             let from = v.and_then(link).and_then(|l| all.iter().position(|n| n.name == l.0));
             edges.extend(from.map(|from| Edge { from, to, row: None, into: Some(r), maybe: false }));
-            let (icon, ink) = if from.is_some() { (icons::ARROW_LEFT, theme::TEXT) } else { ("", theme::WEAK) };
+            let (icon, ink) = if from.is_some() { (icons::ARROW_LEFT, theme::text()) } else { ("", theme::weak()) };
             rows.push(Row { icon, text: format!("{}  {}", i.key, said(v, i.base)), ink });
         }
         for (key, ..) in n.kind.more.iter().filter(|m| m.0 != "note") {
@@ -162,7 +162,7 @@ fn picture(all: &[Node]) -> Graph {
                 rows.push(Row {
                     icon: "",
                     text: format!("{key}  {}", said(Some(v), Base::Material)),
-                    ink: theme::WEAK,
+                    ink: theme::weak(),
                 });
             }
         }

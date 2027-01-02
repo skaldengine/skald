@@ -81,7 +81,7 @@ impl Pick {
         let (mut hit, mut to) = (None, None);
         ui.set_width(560.0);
         let title = if self.goal == Goal::Project { "Open a project" } else { "Folder for the project" };
-        ui.label(strong(title).size(14.0).color(theme::BRIGHT));
+        ui.label(strong(title).size(14.0).color(theme::bright()));
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
             for (n, p) in &self.marks {
@@ -101,12 +101,12 @@ impl Pick {
         ScrollArea::vertical().max_height(high).min_scrolled_height(high).auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
             let up = self.dir.parent().map(Path::to_path_buf);
-            if let Some(up) = up.filter(|_| row(ui, icons::ARROW_UP, "..", theme::WEAK)) {
+            if let Some(up) = up.filter(|_| row(ui, icons::ARROW_UP, "..", theme::weak())) {
                 to = Some(up);
             }
             for (n, game) in &self.folders {
                 let (icon, ink) =
-                    if *game { (icons::GAME_CONTROLLER, theme::ACCENT) } else { (icons::FOLDER, theme::TEXT) };
+                    if *game { (icons::GAME_CONTROLLER, theme::accent()) } else { (icons::FOLDER, theme::text()) };
                 if row(ui, icon, n, ink) {
                     let p = self.dir.join(n);
                     match self.goal {
@@ -116,9 +116,9 @@ impl Pick {
                 }
             }
             if let Some(p) = &self.problem {
-                ui.label(RichText::new(p).size(12.0).color(theme::BAD));
+                ui.label(RichText::new(p).size(12.0).color(theme::bad()));
             } else if self.folders.is_empty() {
-                ui.label(RichText::new("No folders in here").size(11.5).color(theme::FAINT));
+                ui.label(RichText::new("No folders in here").size(11.5).color(theme::faint()));
             }
         });
         ui.add_space(6.0);
@@ -127,9 +127,9 @@ impl Pick {
                 Goal::Project => ("Open this project", is_game(&self.dir), "A project is a folder with a game.toml"),
                 Goal::Place => ("Use this folder", self.dir.is_dir(), "The project gets a folder of its own in it"),
             };
-            let ink = if on { theme::ON_ACCENT } else { theme::WEAK };
+            let ink = if on { theme::on_accent() } else { theme::weak() };
             let b = Button::new(RichText::new(text).color(ink)).min_size(vec2(140.0, 26.0));
-            let b = if on { b.fill(theme::ACCENT) } else { b };
+            let b = if on { b.fill(theme::accent()) } else { b };
             if ui.add_enabled(on, b).on_hover_text(tip).on_disabled_hover_text(tip).clicked() {
                 hit = Some(Hit::Take(self.dir.clone()));
             }
@@ -138,7 +138,7 @@ impl Pick {
             }
             if self.goal == Goal::Project {
                 let t = format!("{}  marks a project, a click opens it", icons::GAME_CONTROLLER);
-                ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
+                ui.label(RichText::new(t).size(11.5).color(theme::faint()));
             }
         });
         if let Some(d) = to.filter(|_| hit.is_none()) {
@@ -157,7 +157,7 @@ pub fn ui(ctx: &Context, pick: &mut Option<Pick>) -> Option<PathBuf> {
     crate::question::shade(ctx, "folder shade");
     let area = egui::Area::new(Id::unique("folder")).order(Order::Tooltip);
     area.anchor(Align2::CENTER_CENTER, vec2(0.0, -20.0)).show(ctx, |ui| {
-        let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
+        let f = Frame::new().fill(theme::popup()).corner_radius(12).stroke(Stroke::new(1.0, theme::rim()));
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(14)).show(ui, |ui| {
             hit = hit.take().or(p.ui(ui));
         });

@@ -13,9 +13,9 @@ pub struct BuiltIn {
     pub plan: Plan,
 }
 
-const LEFT: Plan = Tabs(&["outline", "history"]);
-const RIGHT: Plan = Tabs(&["inspector", "environment", "review"]);
-const DOWN: Plan = Tabs(&["library", "console", "changes", "clips"]);
+const LEFT: Plan = Tabs(&["outline"]);
+const RIGHT: Plan = Tabs(&["inspector", "environment"]);
+const DOWN: Plan = Tabs(&["library", "console"]);
 
 const LEAST: [(&str, f32); 2] = [("outline", 230.0), ("inspector", 330.0)];
 const MIDDLE: f32 = 0.4;
@@ -40,11 +40,7 @@ pub const ALL: &[BuiltIn] = &[
     BuiltIn {
         id: SMALL,
         title: "Small screen",
-        plan: Row(&[
-            (0.19, LEFT),
-            (0.53, Tabs(&["viewport", "game", "clips"])),
-            (0.28, Tabs(&["inspector", "library", "console", "changes", "environment", "review"])),
-        ]),
+        plan: Row(&[(0.19, LEFT), (0.53, Column(&[(0.68, Tabs(&["viewport", "game"])), (0.32, DOWN)])), (0.28, RIGHT)]),
     },
 ];
 
@@ -127,7 +123,7 @@ mod tests {
     fn every_layout_has_what_one_always_needs() {
         for b in ALL {
             let have = ids(&tree(&b.plan, "test"));
-            for id in ["outline", "viewport", "inspector", "library", "console", "review", "history"] {
+            for id in ["outline", "viewport", "game", "inspector", "environment", "library", "console"] {
                 assert_eq!(have.iter().filter(|h| *h == id).count(), 1, "{id} in {}", b.title);
             }
         }

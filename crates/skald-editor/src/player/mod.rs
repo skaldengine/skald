@@ -80,13 +80,13 @@ impl Panel for Panels {
             theme::widgets::search(ui, &mut cx.ed.player.find, "Search");
             if cx.ed.play.on() {
                 let t = "The running game keeps its keys until the next start";
-                ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
+                ui.label(RichText::new(t).size(11.5).color(theme::faint()));
             }
         });
         ui.add_space(3.0);
         let (s, bad) = read(cx);
         if !bad.is_empty() {
-            ui.label(RichText::new(format!("  {}  {bad}", icons::WARNING)).size(12.0).color(theme::BAD));
+            ui.label(RichText::new(format!("  {}  {bad}", icons::WARNING)).size(12.0).color(theme::bad()));
         }
         if cx.ed.player.options { options::ui(ui, cx, &s) } else { keys::ui(ui, cx, &s) }
     }
@@ -113,7 +113,7 @@ fn halves(ui: &Ui, wide: bool) -> (egui::Rect, egui::Rect) {
     let right = if wide { (all.width() * 0.36).clamp(240.0, 420.0) } else { 0.0 };
     let (a, b) = all.split_left_right_at_x(all.right() - right);
     if wide {
-        ui.painter().vline(b.left(), all.y_range(), egui::Stroke::new(1.0, theme::LINE));
+        ui.painter().vline(b.left(), all.y_range(), egui::Stroke::new(1.0, theme::line()));
     }
     (a, b.shrink2(egui::vec2(6.0, 4.0)))
 }

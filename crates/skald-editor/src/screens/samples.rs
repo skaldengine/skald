@@ -48,9 +48,9 @@ fn keys(rows: &[Value]) -> Table {
 fn head(ui: &mut Ui, title: &str, count: usize, sign: &str, tip: Option<String>) -> bool {
     let mut pressed = false;
     ui.horizontal(|ui| {
-        ui.label(theme::strong(title).size(12.0).color(theme::TEXT));
+        ui.label(theme::strong(title).size(12.0).color(theme::text()));
         if count > 0 {
-            ui.label(RichText::new(format!("{count} entries")).size(11.0).color(theme::FAINT));
+            ui.label(RichText::new(format!("{count} entries")).size(11.0).color(theme::faint()));
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             pressed = tip.is_some_and(|tip| widgets::mini(ui, sign, &tip).clicked());

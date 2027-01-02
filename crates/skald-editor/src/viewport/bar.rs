@@ -5,14 +5,16 @@ use crate::{
     named::Named,
     theme::{self, icons, widgets},
 };
-use egui::{Align, Frame, Layout, Margin, Rect, RichText, Slider, Stroke, Ui, UiBuilder, vec2};
+use egui::{Align, Frame, Layout, Margin, Rect, RichText, Slider, Ui, UiBuilder, vec2};
 
 const NARROW: f32 = 760.0;
-const HIGH: f32 = 28.0;
+const HIGH: f32 = 30.0;
+const PLATE: u8 = 10;
+pub const TOP: f32 = 36.0;
 const MAIN: &[Tool] = &[Tool::Hand, Tool::Select, Tool::Move, Tool::Rotate, Tool::Scale, Tool::Rect, Tool::All];
 
 pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
-    let row = Rect::from_min_size(r.min + vec2(8.0, 8.0), vec2(r.width() - 16.0, 30.0));
+    let row = Rect::from_min_size(r.min + vec2(8.0, 8.0), vec2(r.width() - 16.0, TOP));
     let narrow = r.width() < NARROW;
     cx.ed.look.over.clear();
     rail(ui, cx, r);
@@ -38,16 +40,15 @@ fn rail(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     let craft = if l.flat { &[Tool::Tiles][..] } else { &[Tool::Brush, Tool::Block][..] };
     let more = craft.iter().chain(land.then_some(&Tool::Land)).chain([&Tool::Measure]);
     let all: Vec<Tool> = MAIN.iter().chain(more).copied().collect();
-    let rows = (((r.height() - 58.0) / HIGH) as usize).max(4);
+    let rows = (((r.height() - TOP - 28.0) / HIGH) as usize).max(4);
     let columns = all.len().div_ceil(rows);
-    let size = vec2(columns as f32 * 30.0 + 6.0, all.len().min(rows) as f32 * HIGH + 6.0);
-    let at = Rect::from_min_size(r.min + vec2(8.0, 46.0), size);
+    let size = vec2(columns as f32 * 32.0 + 6.0, all.len().min(rows) as f32 * HIGH + 6.0);
+    let at = Rect::from_min_size(r.min + vec2(8.0, TOP + 14.0), size);
     cx.ed.look.over.push(at);
-    let line = Stroke::new(1.0, theme::LINE);
-    ui.painter().rect(at, 6.0, theme::PANEL.gamma_multiply(0.92), line, egui::StrokeKind::Inside);
+    ui.painter().rect_filled(at, PLATE, theme::glass());
     for (nr, tool) in all.into_iter().enumerate() {
-        let to = at.min + vec2(3.0 + (nr / rows) as f32 * 30.0, 3.0 + (nr % rows) as f32 * HIGH);
-        let cell = UiBuilder::new().max_rect(Rect::from_min_size(to, vec2(30.0, HIGH)));
+        let to = at.min + vec2(3.0 + (nr / rows) as f32 * 32.0, 3.0 + (nr % rows) as f32 * HIGH);
+        let cell = UiBuilder::new().max_rect(Rect::from_min_size(to, vec2(32.0, HIGH)));
         ui.scope_builder(cell, |ui| {
             let (id, icon) = face(tool);
             button(ui, cx, id, cx.ed.look.tool == tool, icon);
@@ -71,16 +72,12 @@ fn face(t: Tool) -> (&'static str, &'static str) {
     }
 }
 fn plate(ui: &mut Ui, cx: &mut Cx, f: impl FnOnce(&mut Ui, &mut Cx)) {
-    let fill = theme::PANEL.gamma_multiply(0.92);
-    let look = Frame::new().fill(fill).stroke(Stroke::new(1.0, theme::LINE)).corner_radius(6);
-    let r = look.inner_margin(Margin::symmetric(3, 1)).show(ui, |ui| {
-        ui.set_height(26.0);
+    let look = Frame::new().fill(theme::glass()).corner_radius(PLATE);
+    let r = look.inner_margin(Margin::same(3)).show(ui, |ui| {
+        ui.set_height(HIGH);
         ui.spacing_mut().item_spacing.x = 1.0;
         let w = &mut ui.visuals_mut().widgets;
         w.inactive.weak_bg_fill = egui::Color32::TRANSPARENT;
-        w.inactive.bg_stroke = Stroke::NONE;
-        w.hovered.bg_stroke = Stroke::NONE;
-        w.open.bg_stroke = Stroke::NONE;
         ui.horizontal_centered(|ui| f(ui, cx));
     });
     cx.ed.look.over.push(r.response.rect);
@@ -88,7 +85,7 @@ fn plate(ui: &mut Ui, cx: &mut Cx, f: impl FnOnce(&mut Ui, &mut Cx)) {
 fn button(ui: &mut Ui, cx: &mut Cx, id: &str, down: bool, icon: &str) {
     let Some(a) = action::find(id) else { return };
     let tip = format!("{}  ({})", a.title, cx.ed.keys.text(a));
-    if widgets::tool(ui, true, down, theme::icon(icon), &tip, 30.0).clicked() {
+    if widgets::tool_as(ui, true, down, theme::icon(icon), &tip, vec2(32.0, HIGH)).clicked() {
         cx.ed.run(a.id);
     }
 }
@@ -99,7 +96,7 @@ fn axes(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
     for (id, (icon, name)) in [("tool.pivot", pivot), ("tool.space", space)] {
         let Some(a) = action::find(id) else { continue };
         let tip = format!("{}  ({})", a.title, cx.ed.keys.text(a));
-        let b = ui.button(RichText::new(words(icon, name, narrow)).size(12.0));
+        let b = ui.button(RichText::new(words(icon, name, narrow)).size(12.5));
         b.named(egui::Role::Button, name);
         if b.on_hover_text(tip).clicked() {
             cx.ed.run(id);
@@ -114,7 +111,7 @@ fn snapping(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
     button(ui, cx, "tool.sides", cx.ed.prefs.snap_sides, icons::ALIGN_LEFT_SIMPLE);
     let p = &mut cx.ed.prefs;
     let list = |ui: &mut Ui, v: &mut f32, all: &[f32], unit: &str, tip: &str| {
-        let text = RichText::new(format!("{v}{unit}")).size(12.0);
+        let text = RichText::new(format!("{v}{unit}")).size(12.5);
         ui.menu_button(text, |ui| {
             for x in all {
                 if ui.selectable_label(v == x, format!("{x}{unit}")).clicked() {
@@ -136,7 +133,7 @@ fn snapping(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
 fn camera(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
     let l = &mut cx.ed.look;
     let name = l.side.map_or("Perspective".into(), |s| format!("{s:?}"));
-    let b = ui.menu_button(RichText::new(words(icons::VIDEO_CAMERA, &name, narrow)).size(12.0), |ui| {
+    let b = ui.menu_button(RichText::new(words(icons::VIDEO_CAMERA, &name, narrow)).size(12.5), |ui| {
         ui.set_min_width(250.0);
         if ui.selectable_label(l.side.is_none(), format!("{}  Perspective", icons::PERSPECTIVE)).clicked() {
             l.side = None;
@@ -159,7 +156,7 @@ fn camera(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
 fn shading(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
     let l = &mut cx.ed.look;
     let now = Shade::ALL.iter().find(|s| s.debug == l.debug).unwrap_or(&Shade::ALL[0]);
-    let b = ui.menu_button(RichText::new(words(now.icon, now.name, narrow)).size(12.0), |ui| {
+    let b = ui.menu_button(RichText::new(words(now.icon, now.name, narrow)).size(12.5), |ui| {
         for s in Shade::ALL {
             if ui.selectable_label(s.debug == l.debug, format!("{}   {}", s.icon, s.name)).clicked() {
                 l.debug = s.debug;
@@ -170,7 +167,7 @@ fn shading(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
     b.response.named(egui::Role::Button, now.name);
 }
 fn show(ui: &mut Ui, cx: &mut Cx, narrow: bool) {
-    let b = ui.menu_button(RichText::new(words(icons::EYE, "Show", narrow)).size(12.0), |ui| {
+    let b = ui.menu_button(RichText::new(words(icons::EYE, "Show", narrow)).size(12.5), |ui| {
         let s = &mut cx.ed.look.show;
         ui.checkbox(&mut s.grid, "Grid");
         ui.checkbox(&mut s.icons, "Icons of lights, sounds and zones");

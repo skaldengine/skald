@@ -15,9 +15,9 @@ const SHOWN: usize = 300;
 
 fn look(how: &str) -> (&'static str, Color32) {
     match how {
-        "new" => (icons::PLUS_CIRCLE, theme::GOOD),
-        "gone" => (icons::MINUS_CIRCLE, theme::BAD),
-        _ => (icons::PENCIL_SIMPLE, theme::ACCENT),
+        "new" => (icons::PLUS_CIRCLE, theme::good()),
+        "gone" => (icons::MINUS_CIRCLE, theme::bad()),
+        _ => (icons::PENCIL_SIMPLE, theme::accent()),
     }
 }
 pub fn version(ui: &mut Ui, v: &Version, open: bool) -> bool {
@@ -45,28 +45,28 @@ fn row(ui: &mut Ui, f: &File, open: bool) -> bool {
     let says = if f.what.is_empty() { f.how.clone() } else { format!("{}: {}", f.how, f.what) };
     resp.named(Role::Row, &f.file).unfolds(open).holds(&says);
     if resp.hovered() || open {
-        ui.painter().rect_filled(r, 4.0, if open { theme::RAISED } else { theme::HOVER });
+        ui.painter().rect_filled(r, theme::ROUND, if open { theme::raised() } else { theme::hover() });
     }
     let (icon, color) = look(&f.how);
     let font = FontId::proportional(14.0);
     ui.painter().text(r.left_center() + vec2(6.0, 0.0), Align2::LEFT_CENTER, icon, font, color);
-    let name = widgets::cut(ui, &f.file, 12.5, theme::TEXT, r.width() * 0.6);
+    let name = widgets::cut(ui, &f.file, 12.5, theme::text(), r.width() * 0.6);
     let left = 28.0 + name.size().x + 10.0;
-    ui.painter().galley(r.left_center() + vec2(28.0, -name.size().y / 2.0), name, theme::TEXT);
+    ui.painter().galley(r.left_center() + vec2(28.0, -name.size().y / 2.0), name, theme::text());
     if r.width() > left + 30.0 {
-        let what = widgets::cut(ui, &f.what, 11.5, theme::WEAK, r.width() - left - 6.0);
-        ui.painter().galley(r.left_center() + vec2(left, -what.size().y / 2.0), what, theme::WEAK);
+        let what = widgets::cut(ui, &f.what, 11.5, theme::weak(), r.width() - left - 6.0);
+        ui.painter().galley(r.left_center() + vec2(left, -what.size().y / 2.0), what, theme::weak());
     }
     resp.on_hover_text(format!("{}\n{says}", f.file)).clicked()
 }
 fn one(ui: &mut Ui, versions: &mut Versions, of: Option<&Version>, f: &File) {
-    let frame = Frame::new().fill(theme::WELL).corner_radius(5).inner_margin(Margin::same(7));
+    let frame = Frame::new().fill(theme::well()).corner_radius(8).inner_margin(Margin::same(7));
     frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = 3.0;
         match &versions.detail {
             Some(Ok(detail)) => details(ui, f, detail),
-            Some(Err(e)) => drop(ui.add(Label::new(RichText::new(e).color(theme::BAD)).wrap())),
+            Some(Err(e)) => drop(ui.add(Label::new(RichText::new(e).color(theme::bad())).wrap())),
             None => {}
         }
         ui.add_space(3.0);
@@ -90,10 +90,10 @@ fn details(ui: &mut Ui, f: &File, detail: &Detail) {
     }
     for l in detail.lines.iter().filter(|_| detail.objects.is_empty()) {
         let color = match l.chars().next() {
-            Some('+') => theme::GOOD,
-            Some('-') => theme::BAD,
-            Some('@') => theme::FAINT,
-            _ => theme::WEAK,
+            Some('+') => theme::good(),
+            Some('-') => theme::bad(),
+            Some('@') => theme::faint(),
+            _ => theme::weak(),
         };
         let text = l.strip_prefix("@ ").map_or(l.clone(), |n| format!("line {n}"));
         ui.add(Label::new(RichText::new(text).monospace().size(11.5).color(color)).truncate());
@@ -112,10 +112,10 @@ fn object(ui: &mut Ui, o: &Object) {
             ui.add_space(20.0);
             let text = |t: String, c: Color32| RichText::new(t).size(11.5).color(c);
             let value = |v: &serde_json::Value| short(&Some(v.clone()).filter(|v| !v.is_null()));
-            ui.label(text(k.key.clone(), theme::WEAK));
-            ui.label(text(value(&k.old), theme::FAINT));
-            ui.label(text(icons::ARROW_RIGHT.into(), theme::FAINT));
-            ui.label(text(value(&k.new), theme::CODE));
+            ui.label(text(k.key.clone(), theme::weak()));
+            ui.label(text(value(&k.old), theme::faint()));
+            ui.label(text(icons::ARROW_RIGHT.into(), theme::faint()));
+            ui.label(text(value(&k.new), theme::code()));
         });
     }
 }

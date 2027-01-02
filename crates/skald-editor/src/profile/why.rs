@@ -38,10 +38,10 @@ pub fn ui(ui: &mut Ui, p: &Profile) -> Option<String> {
         ui.add_space(8.0);
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
-            let title = RichText::new(format!("{}  {title}", icons::WARNING_CIRCLE)).size(12.0).color(theme::WARN);
+            let title = RichText::new(format!("{}  {title}", icons::WARNING_CIRCLE)).size(12.0).color(theme::warn());
             ui.label(title);
             for c in &all {
-                let text = RichText::new(&c.text).size(12.0).color(theme::BRIGHT);
+                let text = RichText::new(&c.text).size(12.0).color(theme::bright());
                 match c.at {
                     Some(at) => {
                         let r = ui.add(Label::new(text.underline()).wrap().sense(Sense::click()));
@@ -54,7 +54,7 @@ pub fn ui(ui: &mut Ui, p: &Profile) -> Option<String> {
                         ui.add(Label::new(text).wrap());
                     }
                 }
-                ui.add(Label::new(RichText::new(&c.help).size(11.5).color(theme::WEAK)).wrap());
+                ui.add(Label::new(RichText::new(&c.help).size(11.5).color(theme::weak())).wrap());
             }
         });
     });

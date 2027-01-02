@@ -5,7 +5,7 @@ use crate::{
     files,
     theme::{self, icons},
 };
-use egui::{Align2, FontId, Sense, Stroke, Ui, vec2};
+use egui::{Align2, FontId, Sense, Ui, vec2};
 use skald_edit::{Item, Named};
 use std::collections::HashMap;
 
@@ -107,21 +107,22 @@ pub fn bar(ui: &mut Ui, cx: &mut Cx) {
 }
 fn chip(ui: &mut Ui, cx: &mut Cx, name: &str, dirty: bool) {
     let on = cx.ed.docs.scene == name;
-    let ink = if on { theme::BRIGHT } else { theme::WEAK };
-    let text = ui.painter().layout_no_wrap(name.into(), FontId::proportional(12.0), ink);
-    let (r, resp) = ui.allocate_exact_size(vec2(text.size().x + 34.0, 22.0), Sense::click());
+    let ink = if on { theme::bright() } else { theme::weak() };
+    let font = if on { theme::bold(12.5) } else { FontId::proportional(12.5) };
+    let text = ui.painter().layout_no_wrap(name.into(), font, ink);
+    let (r, resp) = ui.allocate_exact_size(vec2(text.size().x + 34.0, 26.0), Sense::click());
     resp.named(egui::Role::Tab, name).on(on).holds(if dirty { "unsaved" } else { "saved" });
     let g = ui.painter();
-    let fill = if on { theme::SELECT } else { theme::RAISED };
-    let line = if resp.hovered() { theme::EDGE } else { theme::LINE };
-    g.rect(r, 5.0, fill, Stroke::new(1.0, line), egui::StrokeKind::Inside);
-    g.galley(r.left_center() + vec2(9.0, -text.size().y / 2.0), text, ink);
+    if on || resp.hovered() {
+        g.rect_filled(r, theme::ROUND, if on { theme::raised() } else { theme::hover() });
+    }
+    g.galley(r.left_center() + vec2(10.0, -text.size().y / 2.0), text, ink);
     let x = egui::Rect::from_center_size(r.right_center() - vec2(12.0, 0.0), vec2(16.0, 20.0));
     let hot = ui.rect_contains_pointer(x) && cx.ed.tabs.open.len() > 1;
     let (mark, c) = match (hot || resp.hovered() && !dirty, dirty) {
-        (true, _) => (icons::X, if hot { theme::BRIGHT } else { theme::FAINT }),
-        (_, true) => (icons::DOT_OUTLINE, theme::ACCENT),
-        _ => ("", theme::FAINT),
+        (true, _) => (icons::X, if hot { theme::bright() } else { theme::faint() }),
+        (_, true) => (icons::DOT_OUTLINE, theme::accent()),
+        _ => ("", theme::faint()),
     };
     ui.painter().text(
         x.center(),

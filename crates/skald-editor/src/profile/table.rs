@@ -39,17 +39,17 @@ fn head(ui: &mut Ui, p: &mut Profile) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
     let g = ui.painter().clone();
     let font = FontId::proportional(11.0);
-    g.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, "Part", font.clone(), theme::WEAK);
+    g.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, "Part", font.clone(), theme::weak());
     if p.was.is_some() {
         let at = pos2(r.right() - 10.0 - 3.0 * COLUMN, r.center().y);
-        g.text(at, Align2::RIGHT_CENTER, "change", font.clone(), theme::WEAK);
+        g.text(at, Align2::RIGHT_CENTER, "change", font.clone(), theme::weak());
     }
     for (k, (by, title, tip)) in ORDER.into_iter().enumerate() {
         let right = r.right() - 10.0 - (2 - k) as f32 * COLUMN;
         let cell = Rect::from_min_max(pos2(right - COLUMN + 6.0, r.top()), pos2(right, r.bottom()));
         let resp = ui.interact(cell, ui.scope_id().with(title), Sense::click());
         resp.named(Role::Button, &format!("Sort by {title}")).on(p.by == by);
-        let ink = if p.by == by || resp.hovered() { theme::BRIGHT } else { theme::WEAK };
+        let ink = if p.by == by || resp.hovered() { theme::bright() } else { theme::weak() };
         g.text(pos2(right, r.center().y), Align2::RIGHT_CENTER, title, font.clone(), ink);
         if resp.on_hover_text(format!("{tip}. Click to sort by it")).clicked() {
             p.by = by;
@@ -58,9 +58,9 @@ fn head(ui: &mut Ui, p: &mut Profile) {
 }
 fn change(d: f32) -> Color32 {
     match d {
-        d if d.abs() < 0.05 => theme::FAINT,
-        d if d > 0.0 => theme::BAD,
-        _ => theme::GOOD,
+        d if d.abs() < 0.05 => theme::faint(),
+        d if d > 0.0 => theme::bad(),
+        _ => theme::good(),
     }
 }
 fn row(ui: &mut Ui, i: &Item, by: By, top: f32) -> bool {
@@ -72,7 +72,7 @@ fn row(ui: &mut Ui, i: &Item, by: By, top: f32) -> bool {
     resp.named(role, name);
     let g = ui.painter_at(r);
     if resp.hovered() {
-        g.rect_filled(r, 0.0, theme::HOVER);
+        theme::back(&g, r, theme::hover());
     }
     let lane = if let Kind::Part(l) = i.kind { l } else { Lane::Main };
     let long = (of(i, by) / top).min(1.0) * (r.width() - 24.0);
@@ -80,7 +80,7 @@ fn row(ui: &mut Ui, i: &Item, by: By, top: f32) -> bool {
     g.rect_filled(bar, 2.0, tint(lane, i.group, i.name).gamma_multiply(0.22));
     let side = Rect::from_min_size(r.min + vec2(6.0, 1.0), vec2(2.0, LINE - 2.0));
     g.rect_filled(side, 0.0, if lane == Lane::Card { chart::GPU } else { chart::CPU });
-    let (left, ink) = if line { (26.0, theme::WEAK) } else { (14.0, theme::TEXT) };
+    let (left, ink) = if line { (26.0, theme::weak()) } else { (14.0, theme::text()) };
     let columns = if i.was.is_some() { 4.0 } else { 3.0 };
     let t = widgets::cut(ui, name, 11.5, ink, r.width() - left - 16.0 - columns * COLUMN);
     g.galley(r.left_center() + vec2(left, -t.size().y / 2.0), t, ink);
@@ -89,7 +89,7 @@ fn row(ui: &mut Ui, i: &Item, by: By, top: f32) -> bool {
         g.text(at, Align2::RIGHT_CENTER, t, FontId::proportional(11.5), ink);
     };
     for (k, (b, ..)) in ORDER.into_iter().enumerate() {
-        let ink = if b == by { theme::BRIGHT } else { theme::WEAK };
+        let ink = if b == by { theme::bright() } else { theme::weak() };
         num((2 - k) as f32, format!("{:.2}", of(i, b)), ink);
     }
     if let Some(d) = i.by() {

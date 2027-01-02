@@ -114,7 +114,7 @@ fn numbers(ui: &mut Ui, p: &Profile) {
     let one = |t: &str, ms: f32| format!("{t} {ms:.1} ms");
     let fps = format!("{:.0} fps", 1000.0 / ms.max(0.01));
     let text = [one("Frame", ms), fps, one("Processor", work), one("Card", card)].join("    ");
-    ui.label(RichText::new(text).size(12.0).color(theme::BRIGHT));
+    ui.label(RichText::new(text).size(12.0).color(theme::bright()));
     let n = p.shown().stutters.len();
     let more = match (n, work > card) {
         (0, true) => "the processor takes longer".to_string(),
@@ -122,6 +122,6 @@ fn numbers(ui: &mut Ui, p: &Profile) {
         (1, _) => "1 stutter".to_string(),
         (n, _) => format!("{n} stutters"),
     };
-    let ink = if n > 0 { theme::WARN } else { theme::WEAK };
+    let ink = if n > 0 { theme::warn() } else { theme::weak() };
     ui.label(RichText::new(format!("   {more}")).size(12.0).color(ink));
 }

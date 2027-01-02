@@ -22,9 +22,9 @@ pub const KNOWN: &[(&str, &str, &str)] = &[
 ];
 pub fn ink(name: &str) -> Color32 {
     match name {
-        "on" | "off" => theme::BAD,
-        "free" => theme::GOOD,
-        _ => theme::CODE,
+        "on" | "off" => theme::bad(),
+        "free" => theme::good(),
+        _ => theme::code(),
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -61,8 +61,8 @@ pub fn bars(ui: &mut Ui, cx: &mut Cx, (c, all): (&Clip, &[Clip]), s: &Scale, row
         g.rect(
             r,
             3.0,
-            theme::BAD.gamma_multiply(if lit { 0.45 } else { 0.28 }),
-            Stroke::new(1.0, theme::BAD.gamma_multiply(0.7)),
+            theme::bad().gamma_multiply(if lit { 0.45 } else { 0.28 }),
+            Stroke::new(1.0, theme::bad().gamma_multiply(0.7)),
             StrokeKind::Inside,
         );
         if let Some(m) = resp.interact_pointer_pos() {

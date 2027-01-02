@@ -41,7 +41,7 @@ impl Signs {
                 let v = p.values(i.id);
                 let at = v.and_then(|v| super::ways::middle(&w, i, v));
                 if let (Some(at), Some((_, icon))) = (at, crate::beside::look(i, v)) {
-                    let color = if crate::beside::land(i) { SOIL } else { theme::BRIGHT };
+                    let color = if crate::beside::land(i) { SOIL } else { theme::bright() };
                     self.all.push(Sign { item: i.id.into(), at: at + Vec3::Y, icon, color });
                 }
                 continue;
@@ -103,8 +103,8 @@ impl Signs {
             }
             let k = if on || over { 1.0 } else { k };
             let r = HALF * k;
-            let edge = if on { theme::ACCENT } else { s.color.gamma_multiply(if over { 1.0 } else { 0.55 }) };
-            g.circle_filled(at, r, theme::PANEL.gamma_multiply(0.82 * k));
+            let edge = if on { theme::accent() } else { s.color.gamma_multiply(if over { 1.0 } else { 0.55 }) };
+            g.circle_filled(at, r, theme::panel().gamma_multiply(0.82 * k));
             g.circle_stroke(at, r, Stroke::new(if on { 2.0 } else { 1.2 }, edge));
             let c = if on || over { s.color } else { s.color.gamma_multiply(0.9) };
             g.text(at, Align2::CENTER_CENTER, s.icon, FontId::proportional(15.0 * k), c);

@@ -7,11 +7,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-const WIDTH: u32 = 384;
+const WIDTH: u32 = 1280;
+const STEP: usize = 200;
 const AGAIN: Duration = Duration::from_secs(25);
 
 struct Parts {
-    mid: Image,
+    mid: Option<Image>,
     small: Image,
     buf: Buffer,
 }
@@ -57,33 +58,35 @@ impl Snap {
         Ok(())
     }
     fn take(&mut self, p: &Image) -> Result<()> {
-        let h = (WIDTH * p.h() / p.w().max(1)).clamp(32, 1024);
-        if self.parts.as_ref().is_none_or(|x| x.small.h() != h) {
+        let (w, h, far) = size(p.w(), p.h());
+        if self.parts.as_ref().is_none_or(|x| (x.small.w(), x.small.h(), x.mid.is_some()) != (w, h, far)) {
             self.drop_parts();
             let make =
-                |k: u32| self.gpu.image(&ImageDesc::d2("snap", skald_editor::paint::FORMAT, WIDTH * k, h * k).color());
-            let size = WIDTH as u64 * h as u64 * 4;
-            let buf = self.gpu.buffer("snap", size, gpu_location_readback())?;
-            self.parts = Some(Parts { mid: make(2)?, small: make(1)?, buf });
+                |k: u32| self.gpu.image(&ImageDesc::d2("snap", skald_editor::paint::FORMAT, w * k, h * k).color());
+            let buf = self.gpu.buffer("snap", w as u64 * h as u64 * 4, gpu_location_readback())?;
+            self.parts = Some(Parts { mid: if far { Some(make(2)?) } else { None }, small: make(1)?, buf });
         }
         let x = self.parts.as_ref().unwrap();
         let cmd = self.gpu.begin()?;
-        cmd.blit(p, &x.mid);
-        cmd.blit(&x.mid, &x.small);
+        if let Some(mid) = &x.mid {
+            cmd.blit(p, mid);
+        }
+        cmd.blit(x.mid.as_ref().unwrap_or(p), &x.small);
         cmd.copy_to_buffer(&x.small, &x.buf);
         self.gpu.submit(cmd, None)?;
         Ok(())
     }
     fn fetch(&mut self, ed: &mut Editor) {
         let (Some((_, goal)), Some(x)) = (self.run.take(), &self.parts) else { return };
-        let (w, h) = (WIDTH as usize, x.small.h() as usize);
+        let (w, h) = (x.small.w() as usize, x.small.h() as usize);
         let px = &x.buf.read()[..w * h * 4];
-        ed.album.put(goal.step, half(px, w, h));
+        ed.album.put(goal.step, fewer(px, w, h, w.div_ceil(STEP)));
         if let Some(to) = goal.scene {
-            let rgb: Vec<u8> = px.chunks_exact(4).flat_map(|c| [c[0], c[1], c[2]]).collect();
+            let px = px.to_vec();
             ed.pictures.forget(&to);
             std::thread::spawn(move || {
                 let save = || -> Result<()> {
+                    let rgb: Vec<u8> = px.chunks_exact(4).flat_map(|c| [c[0], c[1], c[2]]).collect();
                     std::fs::create_dir_all(to.parent().unwrap())?;
                     let side = to.with_extension("tmp.png");
                     image::save_buffer(&side, &rgb, w as u32, h as u32, image::ExtendedColorType::Rgb8)?;
@@ -97,7 +100,7 @@ impl Snap {
     }
     fn drop_parts(&mut self) {
         if let Some(x) = self.parts.take() {
-            [x.mid, x.small].into_iter().for_each(|i| self.gpu.destroy_image(i));
+            x.mid.into_iter().chain([x.small]).for_each(|i| self.gpu.destroy_image(i));
             self.gpu.destroy_buffer(x.buf);
         }
     }
@@ -107,18 +110,18 @@ impl Drop for Snap {
         self.drop_parts();
     }
 }
-fn half(px: &[u8], w: usize, h: usize) -> ColorImage {
-    let (a, b) = (w / 2, h / 2);
-    let at = |x: usize, y: usize, c: usize| px[(y * w + x) * 4 + c] as u32;
+fn size(w: u32, h: u32) -> (u32, u32, bool) {
+    let wide = w.clamp(32, WIDTH);
+    (wide, (wide * h / w.max(1)).clamp(32, WIDTH), w > wide * 2)
+}
+fn fewer(px: &[u8], w: usize, h: usize, k: usize) -> ColorImage {
+    let (a, b) = (w / k, h / k);
     let mut out = Vec::with_capacity(a * b * 4);
     for y in 0..b {
         for x in 0..a {
             for c in 0..3 {
-                let sum = at(2 * x, 2 * y, c)
-                    + at(2 * x + 1, 2 * y, c)
-                    + at(2 * x, 2 * y + 1, c)
-                    + at(2 * x + 1, 2 * y + 1, c);
-                out.push((sum / 4) as u8);
+                let row = |y: usize| (0..k).map(move |i| px[(y * w + x * k + i) * 4 + c] as usize).sum::<usize>();
+                out.push(((0..k).map(|i| row(y * k + i)).sum::<usize>() / (k * k)) as u8);
             }
             out.push(255);
         }
@@ -132,7 +135,13 @@ mod tests {
     #[test]
     fn four_pixels_become_one() {
         let px: Vec<u8> = (0..4 * 2).flat_map(|i| [i * 10, 0, 100, 7]).collect();
-        let i = half(&px, 4, 2);
+        let i = fewer(&px, 4, 2, 2);
         assert_eq!((i.resolution(), i.pixels()[0].to_array()), ([2, 1], [25, 0, 100, 255]));
+    }
+    #[test]
+    fn a_picture_is_never_made_larger() {
+        assert_eq!(size(900, 600), (900, 600, false));
+        assert_eq!(size(1920, 1080), (1280, 720, false));
+        assert_eq!(size(3840, 2160), (1280, 720, true));
     }
 }

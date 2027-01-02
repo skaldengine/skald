@@ -5,16 +5,16 @@ use egui::{Align2, Color32, FontId, Pos2, Rect, Shape, Stroke, StrokeKind, Ui, e
 type One = Option<usize>;
 pub fn all(ui: &Ui, g: &Graph, s: Screen, pick: One, over: One, lit: One, mood: impl Fn(usize) -> Mood) {
     let p = ui.painter_at(s.area);
-    p.rect_filled(s.area, 0.0, theme::WELL);
+    p.rect_filled(s.area, 0.0, theme::well());
     dots(&p, s);
     let near = |e: &Edge| [pick, over].contains(&Some(e.from)) || [pick, over].contains(&Some(e.to));
     for first in [false, true] {
         for e in g.edges.iter().filter(|e| near(e) == first) {
-            line(&p, g, s, e, if first { theme::ACCENT } else { theme::FAINT });
+            line(&p, g, s, e, if first { theme::accent() } else { theme::faint() });
         }
     }
     if let Some(e) = lit.and_then(|i| g.edges.get(i)) {
-        line(&p, g, s, e, theme::GOOD);
+        line(&p, g, s, e, theme::good());
     }
     for i in 0..g.nodes.len() {
         let r = s.rect(g.rect(i));
@@ -34,7 +34,7 @@ fn dots(p: &egui::Painter, s: Screen) {
     for ix in 0..=nx as i32 {
         for iy in 0..=ny as i32 {
             let q = s.at(pos2(x0 + ix as f32 * step, y0 + iy as f32 * step));
-            p.rect_filled(Rect::from_center_size(q, vec2(1.0, 1.0)), 0.0, theme::LINE);
+            p.rect_filled(Rect::from_center_size(q, vec2(1.0, 1.0)), 0.0, theme::line());
         }
     }
 }
@@ -71,22 +71,22 @@ fn node(ui: &Ui, p: &egui::Painter, g: &Graph, s: Screen, i: usize, r: Rect, on:
     let z = s.zoom;
     let round = (6.0 * z).round() as u8;
     let (edge, head) = match (on, mood) {
-        ([true, _], _) => (theme::ACCENT, theme::SELECT),
-        (_, Mood::Live) => (theme::GOOD, theme::GOOD.gamma_multiply(0.35)),
-        (_, Mood::Bad) => (theme::BAD, theme::BAD.gamma_multiply(0.3)),
-        ([_, true], _) => (theme::WEAK, theme::HOVER),
-        (_, Mood::Seen) => (theme::GOOD.gamma_multiply(0.5), theme::RAISED),
-        _ => (theme::EDGE, theme::RAISED),
+        ([true, _], _) => (theme::accent(), theme::select()),
+        (_, Mood::Live) => (theme::good(), theme::good().gamma_multiply(0.35)),
+        (_, Mood::Bad) => (theme::bad(), theme::bad().gamma_multiply(0.3)),
+        ([_, true], _) => (theme::weak(), theme::hover()),
+        (_, Mood::Seen) => (theme::good().gamma_multiply(0.5), theme::raised()),
+        _ => (theme::edge(), theme::raised()),
     };
     let ghost = mood == Mood::Ghost;
     p.rect_filled(r.translate(vec2(0.0, 3.0 * z)), round, theme::shade(90));
-    p.rect_filled(r, round, if ghost { theme::WELL } else { theme::PANEL });
+    p.rect_filled(r, round, if ghost { theme::well() } else { theme::panel() });
     let top = r.with_max_y(r.top() + HEAD * z);
     let up = egui::CornerRadius { nw: round, ne: round, sw: 0, se: 0 };
-    p.rect_filled(top, if n.rows.is_empty() { round.into() } else { up }, if ghost { theme::WELL } else { head });
+    p.rect_filled(top, if n.rows.is_empty() { round.into() } else { up }, if ghost { theme::well() } else { head });
     p.rect_stroke(r, round, Stroke::new(if on[0] || mood == Mood::Live { 1.8 } else { 1.0 }, edge), StrokeKind::Inside);
     let font = |x: f32| (x * z * 2.0).round() / 2.0;
-    let ink = if ghost { theme::WEAK } else { theme::BRIGHT };
+    let ink = if ghost { theme::weak() } else { theme::bright() };
     if z < 0.42 {
         let t = widgets::cut(ui, &n.title, 10.0, ink, r.width() - 4.0);
         let high = r.height().max(t.size().y);
@@ -94,13 +94,13 @@ fn node(ui: &Ui, p: &egui::Painter, g: &Graph, s: Screen, i: usize, r: Rect, on:
         return;
     }
     let left = top.left_center();
-    p.text(left + vec2(8.0 * z, 0.0), Align2::LEFT_CENTER, n.icon, FontId::proportional(font(13.0)), theme::WEAK);
-    let tail = widgets::cut(ui, &n.tail, font(11.0), theme::WEAK, 90.0 * z);
+    p.text(left + vec2(8.0 * z, 0.0), Align2::LEFT_CENTER, n.icon, FontId::proportional(font(13.0)), theme::weak());
+    let tail = widgets::cut(ui, &n.tail, font(11.0), theme::weak(), 90.0 * z);
     let room = r.width() - 40.0 * z - tail.size().x;
     let t = widgets::cut(ui, &n.title, font(12.5), ink, room);
     p.galley(left + vec2(27.0 * z, -t.size().y / 2.0), t, ink);
     let end = top.right_center() - vec2(8.0 * z + tail.size().x, tail.size().y / 2.0);
-    p.galley(end, tail, theme::WEAK);
+    p.galley(end, tail, theme::weak());
     if z < 0.45 {
         for (k, row) in n.rows.iter().enumerate() {
             let at = r.left_top() + vec2(10.0, HEAD + 3.0 + (k as f32 + 0.35) * ROW) * z;

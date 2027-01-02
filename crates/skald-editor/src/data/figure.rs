@@ -183,7 +183,7 @@ pub fn preview(ui: &mut Ui, cx: &mut Cx, e: &Entry, file: &str) {
         if widgets::mini(ui, icon, tip).clicked() {
             h.run = !h.run;
         }
-        ui.label(egui::RichText::new("In the picture").size(12.0).color(theme::WEAK));
+        ui.label(egui::RichText::new("In the picture").size(12.0).color(theme::weak()));
         let slide = Slide { lo: 0.0, hi: secs as f64, log: false, unit: " s" };
         if let Some(t) = slide.ui(ui, &[h.at as f64]) {
             (h.at, h.run, moved) = (t[0] as f32, false, true);

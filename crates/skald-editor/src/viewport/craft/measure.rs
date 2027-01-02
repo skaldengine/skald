@@ -22,7 +22,7 @@ impl Measure {
         });
         if let Some((at, corner)) = next {
             if let Some(s) = p.at(at) {
-                let c = if corner { theme::GOOD } else { theme::ACCENT };
+                let c = if corner { theme::good() } else { theme::accent() };
                 g.circle_stroke(s, if corner { 6.0 } else { 4.0 }, Stroke::new(1.6, c));
             }
             if m.clicked {
@@ -50,7 +50,7 @@ impl Measure {
             }
         }
         for s in self.pts.iter().filter_map(|w| p.at(*w)) {
-            g.circle(s, 3.5, theme::ACCENT, Stroke::new(1.0, theme::BRIGHT));
+            g.circle(s, 3.5, theme::accent(), Stroke::new(1.0, theme::bright()));
         }
         if self.pts.len() > 1 {
             let sum: f32 = self.pts.windows(2).map(|w| w[0].distance(w[1])).sum();
@@ -72,7 +72,7 @@ impl Measure {
 }
 fn line(g: &Painter, p: &Proj, a: Vec3, b: Vec3) {
     Wire { g, p, stroke: Stroke::new(3.5, theme::shade(140)) }.line(a, b);
-    Wire { g, p, stroke: Stroke::new(1.6, theme::ACCENT) }.line(a, b);
+    Wire { g, p, stroke: Stroke::new(1.6, theme::accent()) }.line(a, b);
     let Some(s) = p.at((a + b) * 0.5) else { return };
     let d = (b - a) * p.unit;
     let flat = d.x.hypot(d.z);

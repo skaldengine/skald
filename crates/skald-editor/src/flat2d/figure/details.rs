@@ -16,7 +16,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc) {
         let title = pick.as_ref().map_or("The whole sheet", |p| p.1.as_str());
         ui.label(theme::strong(title));
         if let Some((sort, _)) = &pick {
-            ui.label(RichText::new(sort.key()).size(11.5).color(theme::FAINT));
+            ui.label(RichText::new(sort.key()).size(11.5).color(theme::faint()));
         }
         let Some(q) = q else { return };
         if widgets::mini(ui, icons::TRASH, "Delete it").clicked() {
@@ -44,7 +44,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc) {
 }
 fn tag(ui: &mut Ui, cx: &mut Cx, sort: Sort, name: &str) {
     let t = "This comes from the file of Aseprite. Its text can add events, and what follows it.";
-    ui.label(RichText::new(t).size(12.0).color(theme::WEAK));
+    ui.label(RichText::new(t).size(12.0).color(theme::weak()));
     ui.add_space(4.0);
     if ui.button(format!("{}  Add a table for it", icons::PLUS)).clicked() {
         let (file, key) = (cx.ed.flat.figs.path(), format!("{}.{}", sort.key(), data::quoted(name)));

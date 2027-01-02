@@ -131,20 +131,21 @@ fn head(ui: &mut Ui, cx: &mut Cx, i: Item, info: &Info, alike: usize, all: usize
     let kind = kind_name(info);
     ui.horizontal(|ui| {
         let icon = crate::beside::look(info, cx.ed.docs.p.values(info.id)).map_or(icons::of_kind(&info.key), |l| l.1);
-        ui.label(theme::icon(icon).size(20.0).color(theme::ACCENT));
+        ui.label(theme::icon(icon).size(20.0).color(theme::accent()));
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let name = if alike > 1 { format!("{alike} of {kind}") } else { cx.ed.docs.name(i) };
-            ui.add(Label::new(theme::strong(name).size(14.0).color(theme::BRIGHT)).truncate());
+            ui.add(Label::new(theme::strong(name).size(14.0).color(theme::bright())).truncate());
             let mut line = if alike > 1 { format!("last: {}", cx.ed.docs.name(i)) } else { kind.to_string() };
             if all > alike {
                 line += &format!(", {} of other kinds are left alone", all - alike);
             }
-            ui.label(RichText::new(line).size(11.0).color(theme::WEAK));
+            ui.label(RichText::new(line).size(11.0).color(theme::weak()));
         });
     });
     let at = format!("{}:{}", info.file, cx.ed.docs.p.line(i).unwrap_or(info.line));
-    let l = Label::new(RichText::new(&at).monospace().size(11.0).color(theme::FAINT)).truncate().sense(Sense::click());
+    let l =
+        Label::new(RichText::new(&at).monospace().size(11.0).color(theme::faint())).truncate().sense(Sense::click());
     if ui.add(l).on_hover_text("Open the file at this line").clicked() {
         cx.ed.open_file(&at);
     }

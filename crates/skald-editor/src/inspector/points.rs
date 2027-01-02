@@ -21,7 +21,7 @@ pub fn ui(ui: &mut Ui, v: &Value, names: &'static [&'static str], same: bool) ->
             };
             let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width() - 32.0, ROW), Sense::click());
             resp.named(egui::Role::DisclosureTriangle, &n).unfolds(open);
-            let ink = if resp.hovered() { theme::BRIGHT } else { theme::WEAK };
+            let ink = if resp.hovered() { theme::bright() } else { theme::weak() };
             let caret = if open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
             let font = egui::FontId::proportional(12.0);
             ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, format!("{caret}  {n}"), font, ink);

@@ -41,7 +41,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, laid: &Arc<TileSet>) {
     let size = vec2(all.x, all.y + high);
     let k = ((ui.available_width() - 4.0) / size.x).min(170.0 / size.y).max(0.01);
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Try it").size(11.5).color(theme::WEAK));
+        ui.label(RichText::new("Try it").size(11.5).color(theme::weak()));
         if widgets::mini(ui, icons::ARROW_COUNTER_CLOCKWISE, "As it was at first").clicked() {
             cx.ed.flat.sets.trial = Trial::default();
         }
@@ -49,7 +49,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, laid: &Arc<TileSet>) {
     let (r, resp) = ui.allocate_exact_size(size * k, Sense::click_and_drag());
     resp.named(egui::Role::Canvas, "Field to try the tiles");
     let g = ui.painter_at(r);
-    g.rect_filled(r, 4.0, theme::WELL);
+    g.rect_filled(r, 4.0, theme::well());
     let at = |p: Point| pos2(r.left() + p.x * k, r.bottom() - p.y * k);
     let art = cx.ed.flat.arts.tiles(ui.ctx(), laid);
     let time = if t.d.frames > 1 { ui.input(|i| i.time) as f32 } else { 0.0 };
@@ -79,7 +79,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, laid: &Arc<TileSet>) {
     let over = resp.hover_pos().map(|q| place(q - r.min)).filter(inside);
     if let Some((x, y)) = over {
         let ring = s.grid.outline().into_iter().map(|v| at(m.middle(x, y) + v)).collect();
-        g.add(Shape::closed_line(ring, Stroke::new(1.0, theme::BRIGHT)));
+        g.add(Shape::closed_line(ring, Stroke::new(1.0, theme::bright())));
     }
     let trial = &mut cx.ed.flat.sets.trial;
     let now = resp.interact_pointer_pos().map(|q| place(q - r.min)).filter(inside);

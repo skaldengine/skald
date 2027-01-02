@@ -66,7 +66,7 @@ const INKS: [Color32; 10] = [
     Color32::from_rgb(0x5f, 0xb5, 0xb0),
     Color32::from_rgb(0xd1, 0xb2, 0x5a),
     Color32::from_rgb(0x6a, 0x9f, 0xd8),
-    theme::WEAK,
+    Color32::from_rgb(0xa5, 0xa5, 0xad),
     Color32::from_rgb(0x8d, 0x93, 0xc4),
 ];
 fn tint(lane: Lane, group: Group, name: &str) -> Color32 {

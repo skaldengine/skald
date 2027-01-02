@@ -6,7 +6,7 @@ use crate::{
     edits::objects,
     inside::View,
     pose,
-    theme::{self, ACCENT},
+    theme::{self, picture::ACCENT},
 };
 use egui::{Color32, Painter, Shape, Stroke};
 use glam::{Mat4, Quat, Vec3};
@@ -83,7 +83,7 @@ impl Wire<'_> {
 pub fn draw(g: &Painter, cx: &Cx, p: &Proj) {
     if let (Some(h), Some(l), true) = (cx.ed.select.hover, &cx.live, cx.ed.look.flat) {
         let (w, p) = (l.game.world.borrow(), &cx.ed.look.world());
-        let line = Wire { g, p, stroke: Stroke::new(1.0, theme::BRIGHT) };
+        let line = Wire { g, p, stroke: Stroke::new(1.0, theme::bright()) };
         cx.ed.docs.map.ids(h).iter().filter_map(|id| w.get(*id)).for_each(|e| flat::frame(&line, &w, e));
     }
     for i in cx.ed.select.items().iter().rev().take(40) {
@@ -113,18 +113,18 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
     let is_object = objects::is_object(&docs.p, i);
     match info.kind {
         Kind::Thing(ThingKind::Light) => lamp(pose.pos, "range"),
-        Kind::Thing(ThingKind::Mist) => line(theme::LINK).ball(bound(pose.pos, vec("size"))),
+        Kind::Thing(ThingKind::Mist) => line(theme::link()).ball(bound(pose.pos, vec("size"))),
         Kind::Thing(ThingKind::Indoor) => {
             let half = vec("size") * 0.5;
-            line(theme::LINK).cube(Mat4::from_scale_rotation_translation(half, pose.rot, pose.pos));
+            line(theme::link()).cube(Mat4::from_scale_rotation_translation(half, pose.rot, pose.pos));
         }
         Kind::Thing(ThingKind::Zone) => {
             let s = vec("size");
-            line(theme::GOOD).cube(bound(pose.pos + Vec3::Y * 10.0, Vec3::new(s.x * 0.5, 10.0, s.z * 0.5)));
+            line(theme::good()).cube(bound(pose.pos + Vec3::Y * 10.0, Vec3::new(s.x * 0.5, 10.0, s.z * 0.5)));
         }
         Kind::Thing(ThingKind::Water) => {
             let s = vec("size");
-            line(theme::LINK).cube(bound(pose.pos, Vec3::new(s.x * 0.5, 0.0, s.z * 0.5)));
+            line(theme::link()).cube(bound(pose.pos, Vec3::new(s.x * 0.5, 0.0, s.z * 0.5)));
         }
         Kind::Thing(ThingKind::Scatter) => {
             for r in [vec("radius").x, vec("radius").z] {
@@ -132,7 +132,7 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
                     let (x, z) = (pose.pos.x + r * a.cos(), pose.pos.z + r * a.sin());
                     Vec3::new(x, w.ground(x, z) + 0.05, z)
                 };
-                line(theme::GOOD).path((0..=120).map(|k| at(k as f32 / 120.0 * TAU)));
+                line(theme::good()).path((0..=120).map(|k| at(k as f32 / 120.0 * TAU)));
             }
         }
         kind if is_object || matches!(kind, Kind::Thing(ThingKind::Entity | ThingKind::Place)) => {
@@ -150,14 +150,14 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
                 };
                 lamp(pose.pos + pose.rot * at, "light.range");
             }
-            wheels(&line(theme::GOOD), cx, i);
+            wheels(&line(theme::good()), cx, i);
             let p = &cx.ed.look.world();
             let line = |c: Color32| Wire { g, p, stroke: Stroke::new(1.3, c) };
             for e in docs.map.ids(i).iter().take(200).filter_map(|id| w.get(*id)) {
                 flat::frame(&line(ACCENT), &w, e);
-                flat::body(&line(theme::GOOD.gamma_multiply(0.8)), e);
+                flat::body(&line(theme::good().gamma_multiply(0.8)), e);
                 if let Some(b) = &e.body {
-                    solid(&line(theme::GOOD.gamma_multiply(0.8)), &b.desc, e);
+                    solid(&line(theme::good().gamma_multiply(0.8)), &b.desc, e);
                 }
             }
         }

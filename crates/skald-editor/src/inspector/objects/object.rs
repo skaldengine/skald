@@ -33,7 +33,7 @@ fn target(ui: &mut Ui, cx: &Cx, sheet: &Sheet, body: impl FnOnce(&mut Ui)) -> Op
     let body = ui.scope(body).response;
     let items = dragged(ui.ctx())?;
     let hot = ui.rect_contains_pointer(body.rect);
-    let line = if hot { Stroke::new(2.0, theme::ACCENT) } else { Stroke::new(1.0, theme::ACCENT_DIM) };
+    let line = if hot { Stroke::new(2.0, theme::accent()) } else { Stroke::new(1.0, theme::accent_dim()) };
     ui.painter().rect_stroke(body.rect, 4.0, line, StrokeKind::Inside);
     if !hot || !ui.input(|i| i.pointer.any_released()) {
         return None;
@@ -76,7 +76,7 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, now: &str, same: bool) -> Op
             let w = ui.available_width() - if known { 25.0 } else { 43.0 };
             ui.allocate_ui(vec2(w, ROW), |ui| out = text::line(ui, now, same));
             if !known {
-                let mark = ui.label(RichText::new(icons::WARNING).size(12.5).color(theme::BAD));
+                let mark = ui.label(RichText::new(icons::WARNING).size(12.5).color(theme::bad()));
                 mark.on_hover_text(format!("There is no object '{now}'"));
             }
             out = out.take().or_else(|| choose(ui, sheet));

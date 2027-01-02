@@ -58,7 +58,7 @@ pub fn halves(ui: &mut Ui, wide: bool) -> (egui::Rect, egui::Rect) {
     let side = if wide { (all.width() * 0.36).clamp(250.0, 520.0) } else { 0.0 };
     let (a, b) = all.split_left_right_at_x(all.right() - side);
     if side > 0.0 {
-        ui.painter().vline(b.left(), b.y_range(), egui::Stroke::new(1.0, theme::LINE));
+        ui.painter().vline(b.left(), b.y_range(), egui::Stroke::new(1.0, theme::line()));
     }
     (a, b.shrink2(egui::vec2(8.0, 6.0)))
 }

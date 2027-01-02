@@ -83,10 +83,10 @@ impl Made {
         format!("{space} {many}")
     }
     pub fn ui(&self, ui: &mut Ui, cx: &mut Cx) {
-        ui.add(Label::new(RichText::new(self.sentence()).color(theme::TEXT)).wrap());
+        ui.add(Label::new(RichText::new(self.sentence()).color(theme::text())).wrap());
         let t = "The kind you chose was only a beginning, every part works in every game. What it has opens with a \
                  click, for the rest the manual says how to add it";
-        note(ui, theme::WEAK, t);
+        note(ui, theme::weak(), t);
         ui.add_space(3.0);
         for (b, has) in BLOCKS.iter().zip(self.has) {
             let r = row(ui, false, 10.0, b.icon, b.title, if has { icons::CHECK } else { "add" });

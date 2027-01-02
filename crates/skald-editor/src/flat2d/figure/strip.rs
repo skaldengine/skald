@@ -21,7 +21,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet, art: &Art) {
     let name = cx.ed.flat.figs.clip.clone();
     let Some(f) = film::of(doc, s, &name) else {
         ui.add_space(8.0);
-        ui.label(RichText::new("  Choose a clip on the left, or make one with the plus above").color(theme::WEAK));
+        ui.label(RichText::new("  Choose a clip on the left, or make one with the plus above").color(theme::weak()));
         return;
     };
     let shortest = f.shots.iter().map(|s| s.secs).fold(f32::MAX, f32::min);
@@ -54,7 +54,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet, art: &Art) {
                     let all = rects_of(&f, r, i, shortest);
                     let to = place(&all, m.x);
                     let x = all.get(to).map_or(all[all.len() - 1].right(), |r| r.left()) - 1.0;
-                    ui.painter().vline(x, r.y_range(), Stroke::new(3.0, theme::ACCENT));
+                    ui.painter().vline(x, r.y_range(), Stroke::new(3.0, theme::accent()));
                 }
                 a.context_menu(|ui| menu(ui, cx, s, &f, i));
                 a.on_hover_text(format!("Picture {}, {:.0} ms", shot.cell, shot.secs * 1000.0));
@@ -85,23 +85,23 @@ pub fn cell(g: &Painter, s: &Sheet, art: &Art, nr: u32, r: Rect) {
 fn one(ui: &Ui, cx: &Cx, s: &Sheet, art: &Art, (i, shot): (usize, &Shot), r: Rect, over: bool) {
     let figs = &cx.ed.flat.figs;
     let (g, now) = (ui.painter_at(r), figs.run.play.frame == i);
-    g.rect_filled(r, 3.0, if over { theme::HOVER } else { theme::WELL });
+    g.rect_filled(r, 3.0, if over { theme::hover() } else { theme::well() });
     cell(&g, s, art, shot.cell, r.shrink2(vec2(3.0, 9.0)));
     if now {
         let part = (figs.run.play.t / shot.secs.max(1e-3)).clamp(0.0, 1.0);
         let bar = Rect::from_min_max(pos2(r.left(), r.bottom() - 3.0), pos2(r.left() + r.width() * part, r.bottom()));
-        g.rect_filled(bar, 0.0, theme::ACCENT);
+        g.rect_filled(bar, 0.0, theme::accent());
     }
     let small = FontId::proportional(9.5);
-    g.text(r.left_top() + vec2(4.0, 2.0), Align2::LEFT_TOP, i, small.clone(), theme::WEAK);
+    g.text(r.left_top() + vec2(4.0, 2.0), Align2::LEFT_TOP, i, small.clone(), theme::weak());
     if !shot.event.is_empty() {
         let t = format!("{} {}", icons::FLAG, shot.event);
-        g.text(r.right_top() + vec2(-4.0, 2.0), Align2::RIGHT_TOP, t, small, theme::CODE);
+        g.text(r.right_top() + vec2(-4.0, 2.0), Align2::RIGHT_TOP, t, small, theme::code());
     }
     let line = match (figs.frame == Some(i), now) {
-        (true, _) => Stroke::new(2.0, theme::ACCENT),
-        (_, true) => Stroke::new(1.0, theme::BRIGHT),
-        _ => Stroke::new(1.0, theme::LINE),
+        (true, _) => Stroke::new(2.0, theme::accent()),
+        (_, true) => Stroke::new(1.0, theme::bright()),
+        _ => Stroke::new(1.0, theme::line()),
     };
     g.rect_stroke(r, 3.0, line, StrokeKind::Inside);
 }
@@ -150,7 +150,7 @@ fn below(ui: &mut Ui, cx: &mut Cx, s: &Sheet, f: &Film) {
     ui.horizontal(|ui| {
         ui.add_space(6.0);
         ui.spacing_mut().item_spacing.x = 5.0;
-        let weak = |ui: &mut Ui, t: String| ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+        let weak = |ui: &mut Ui, t: String| ui.label(RichText::new(t).size(11.5).color(theme::weak()));
         let (Some(i), Some(own)) = (pick, f.own) else {
             let secs: f32 = f.shots.iter().map(|s| s.secs).sum();
             let more = if f.own.is_some() { "Click one to change it, drag to move it" } else { "A tag of Aseprite" };

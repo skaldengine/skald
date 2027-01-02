@@ -36,7 +36,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card, size: Vec2, on: bool) -> Did {
     }
     let hot = resp.hovered() || resp.dragged();
     let g = ui.painter().clone();
-    g.rect_filled(r, 6.0, if hot { theme::HOVER } else { theme::RAISED });
+    g.rect_filled(r, 9.0, if hot { theme::hover() } else { theme::raised() });
     let pic = Rect::from_min_size(r.min, vec2(r.width(), r.width())).shrink(1.0);
     match &c.entry {
         Some(e) => picture(ui, cx, e, pic),
@@ -46,13 +46,13 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card, size: Vec2, on: bool) -> Did {
         badge(ui, pack, pic);
     }
     let name = Rect::from_min_max(pos2(r.left(), pic.bottom()), r.max).shrink2(vec2(7.0, 0.0));
-    let ink = if hot { theme::BRIGHT } else { theme::TEXT };
-    g.text(name.left_center(), Align2::LEFT_CENTER, c.icon(), FontId::proportional(12.0), theme::FAINT);
+    let ink = if hot { theme::bright() } else { theme::text() };
+    g.text(name.left_center(), Align2::LEFT_CENTER, c.icon(), FontId::proportional(12.0), theme::faint());
     let text = fitting(ui, &c.name, name.width() - 17.0);
     g.text(name.left_center() + vec2(17.0, 0.0), Align2::LEFT_CENTER, text, FontId::proportional(11.5), ink);
     if hot || on {
-        let ink = if on { theme::ACCENT } else { theme::ACCENT_DIM };
-        g.rect_stroke(r, 6.0, Stroke::new(1.0, ink), StrokeKind::Inside);
+        let ink = if on { theme::accent() } else { theme::accent_dim() };
+        g.rect_stroke(r, 9.0, Stroke::new(if on { 2.0 } else { 1.0 }, ink), StrokeKind::Inside);
     }
     if resp.drag_started() {
         drag::start(ui.ctx(), carry::load(cx, c));
@@ -82,16 +82,16 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card, size: Vec2, on: bool) -> Did {
     if hit { Did::Click } else { Did::Nothing }
 }
 fn sign(ui: &Ui, c: &Card, r: Rect) {
-    ui.painter().rect_filled(r, CornerRadius { nw: 5, ne: 5, sw: 0, se: 0 }, theme::WELL);
-    let ink = if c.folder { theme::WEAK } else { theme::EDGE };
+    ui.painter().rect_filled(r, CornerRadius { nw: 9, ne: 9, sw: 0, se: 0 }, theme::well());
+    let ink = if c.folder { theme::weak() } else { theme::edge() };
     let font = FontId::proportional(r.width() * 0.4);
     ui.painter().text(r.center(), Align2::CENTER_CENTER, c.icon(), font, ink);
 }
 fn badge(ui: &Ui, pack: &str, r: Rect) {
-    let text = widgets::cut(ui, &format!("{} {pack}", icons::PACKAGE), 10.5, theme::TEXT, r.width() - 16.0);
+    let text = widgets::cut(ui, &format!("{} {pack}", icons::PACKAGE), 10.5, theme::text(), r.width() - 16.0);
     let back = Align2::LEFT_BOTTOM.anchor_size(r.left_bottom() + vec2(4.0, -4.0), text.size() + vec2(8.0, 4.0));
-    ui.painter().rect_filled(back, 3.0, theme::POPUP.gamma_multiply(0.9));
-    ui.painter().galley(back.min + vec2(4.0, 2.0), text, theme::TEXT);
+    ui.painter().rect_filled(back, 3.0, theme::popup().gamma_multiply(0.9));
+    ui.painter().galley(back.min + vec2(4.0, 2.0), text, theme::text());
 }
 fn about(ui: &mut Ui, c: &Card) {
     ui.label(theme::strong(&c.name));
@@ -101,15 +101,15 @@ fn about(ui: &mut Ui, c: &Card) {
         _ if path.ends_with(".toml") => format!("{}, {}", crate::data::title(path), size_text(c.bytes)),
         what => format!("{what}, {}", size_text(c.bytes)),
     };
-    ui.label(RichText::new(text).size(11.5).color(theme::WEAK));
-    ui.label(RichText::new(path).monospace().size(10.5).color(theme::FAINT));
-    ui.label(RichText::new("Double click: open it").size(11.0).color(theme::FAINT));
+    ui.label(RichText::new(text).size(11.5).color(theme::weak()));
+    ui.label(RichText::new(path).monospace().size(10.5).color(theme::faint()));
+    ui.label(RichText::new("Double click: open it").size(11.0).color(theme::faint()));
 }
 fn picture(ui: &Ui, cx: &mut Cx, e: &Entry, r: Rect) {
-    let round = CornerRadius { nw: 5, ne: 5, sw: 0, se: 0 };
-    ui.painter().rect_filled(r, round, theme::WELL);
+    let round = CornerRadius { nw: 9, ne: 9, sw: 0, se: 0 };
+    ui.painter().rect_filled(r, round, theme::well());
     let Some(t) = cx.ed.library.thumbs.get(ui.ctx(), e) else {
-        let c = theme::EDGE.gamma_multiply(0.8);
+        let c = theme::edge().gamma_multiply(0.8);
         let font = FontId::proportional(r.width() * 0.34);
         ui.painter().text(r.center(), Align2::CENTER_CENTER, e.asset.kind.icon(), font, c);
         return;
@@ -120,7 +120,7 @@ fn picture(ui: &Ui, cx: &mut Cx, e: &Entry, r: Rect) {
     ui.painter().add(egui::epaint::RectShape::filled(r, round, Color32::WHITE).with_texture(t.id(), uv));
 }
 fn fitting(ui: &Ui, t: &str, w: f32) -> String {
-    let wide = |t: &str| ui.painter().layout_no_wrap(t.into(), FontId::proportional(11.5), theme::TEXT).size().x;
+    let wide = |t: &str| ui.painter().layout_no_wrap(t.into(), FontId::proportional(11.5), theme::text()).size().x;
     if wide(t) <= w {
         return t.into();
     }
@@ -134,7 +134,7 @@ fn fitting(ui: &Ui, t: &str, w: f32) -> String {
 }
 fn facts(ui: &mut Ui, cx: &Cx, e: &Entry) {
     ui.label(theme::strong(&e.asset.name));
-    let line = |ui: &mut Ui, t: String| drop(ui.label(RichText::new(t).size(11.5).color(theme::WEAK)));
+    let line = |ui: &mut Ui, t: String| drop(ui.label(RichText::new(t).size(11.5).color(theme::weak())));
     let model =
         cx.live.as_ref().filter(|_| e.asset.kind == AssetKind::Model).and_then(|l| l.a.models.get(&e.asset.name));
     if let Some(m) = model {
@@ -154,7 +154,7 @@ fn facts(ui: &mut Ui, cx: &Cx, e: &Entry) {
         };
         line(ui, format!("{}, {whose}", size_text(e.bytes)));
         let short = e.file.strip_prefix(&cx.ed.root).unwrap_or(&e.file).to_string_lossy().replace('\\', "/");
-        ui.label(RichText::new(short).monospace().size(10.5).color(theme::FAINT));
+        ui.label(RichText::new(short).monospace().size(10.5).color(theme::faint()));
     }
     let what = match e.asset.kind {
         AssetKind::Material if viewport::stick::sticks(cx, &e.asset.name) => {
@@ -165,7 +165,7 @@ fn facts(ui: &mut Ui, cx: &Cx, e: &Entry) {
         k if k.stands() => "Drag it into the picture. Double click: place it where the camera looks",
         _ => "Drag it onto a field of the inspector",
     };
-    ui.label(RichText::new(what).size(11.0).color(theme::FAINT));
+    ui.label(RichText::new(what).size(11.0).color(theme::faint()));
 }
 pub fn ghost(ui: &Ui, cx: &mut Cx) {
     let Some(m) = ui.ctx().pointer_latest_pos() else { return };
@@ -190,6 +190,6 @@ pub fn ghost(ui: &Ui, cx: &mut Cx) {
         ui.set_opacity(0.9);
         let r = ui.allocate_exact_size(vec2(72.0, 72.0), Sense::hover()).0;
         picture(ui, cx, &e, r);
-        ui.painter().rect_stroke(r, 5.0, Stroke::new(1.0, theme::ACCENT), StrokeKind::Inside);
+        ui.painter().rect_stroke(r, 5.0, Stroke::new(1.0, theme::accent()), StrokeKind::Inside);
     });
 }

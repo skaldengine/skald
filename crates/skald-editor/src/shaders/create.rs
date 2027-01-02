@@ -46,7 +46,7 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx) {
             ui.close();
         }
         ui.separator();
-        ui.label(RichText::new("Ready to take along").size(11.5).color(theme::FAINT));
+        ui.label(RichText::new("Ready to take along").size(11.5).color(theme::faint()));
         ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
             for (name, text) in READY {
                 if ui.button(name.replace('_', " ")).on_hover_text(about(text)).clicked() {

@@ -42,7 +42,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet) {
             _ if c.once => "once",
             _ => "loop",
         };
-        ui.label(RichText::new(format!("{}  {how}", c.name)).size(11.5).color(theme::WEAK));
+        ui.label(RichText::new(format!("{}  {how}", c.name)).size(11.5).color(theme::weak()));
         ui.add_space(6.0);
         let slide = Slide { lo: 0.0, hi: len.max(0.001) as f64, log: false, unit: " s" };
         if let Some(t) = slide.ui(ui, &[at as f64]) {

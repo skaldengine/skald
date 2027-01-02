@@ -71,7 +71,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
         let now = &cx.ed.story.now;
         if !now.talk.is_empty() {
             let t = format!("{}  Running: {}/{}", icons::CHAT_CIRCLE_DOTS, now.talk, now.node);
-            let l = ui.link(RichText::new(t).size(12.0).color(theme::GOOD));
+            let l = ui.link(RichText::new(t).size(12.0).color(theme::good()));
             if l.on_hover_text("Show it").clicked() {
                 let (t, n) = (now.talk.clone(), now.node.clone());
                 cx.ed.story.talk.open(&t);
@@ -180,11 +180,11 @@ fn node(ui: &mut Ui, cx: &mut Cx, file: &str, all: &[(String, String)], i: usize
                 },
                 None => e,
             };
-            ui.label(RichText::new(format!("{}  {e}", icons::WARNING)).size(11.5).color(theme::BAD));
+            ui.label(RichText::new(format!("{}  {e}", icons::WARNING)).size(11.5).color(theme::bad()));
         }
         None => {
             let t = if open { "Ctrl+Enter or a click elsewhere takes it over" } else { "The game accepts this text" };
-            ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
+            ui.label(RichText::new(t).size(11.5).color(theme::faint()));
         }
     }
     let r = r.inner;

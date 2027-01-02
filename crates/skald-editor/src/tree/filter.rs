@@ -145,7 +145,7 @@ fn has(q: &str, word: &str) -> bool {
 pub fn menu(ui: &mut Ui, cx: &mut Cx, q: &mut String) {
     let icon = crate::theme::icon(icons::FUNNEL);
     let on = q.split_whitespace().any(|w| w.contains(':'));
-    let icon = if on { icon.color(crate::theme::ACCENT) } else { icon };
+    let icon = if on { icon.color(crate::theme::accent()) } else { icon };
     let b = ui.menu_button(icon, |ui| {
         ui.set_min_width(210.0);
         let list = cx.ed.docs.list();

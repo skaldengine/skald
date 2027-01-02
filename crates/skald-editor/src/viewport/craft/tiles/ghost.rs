@@ -87,7 +87,7 @@ impl Ghost {
     }
     pub fn draw(&self, g: &Painter, p: &Proj, art: &Art, by: Vec2) {
         let at = |v: Vec2| p.at((v + by).extend(0.0));
-        let red = theme::BAD.gamma_multiply(0.28);
+        let red = theme::bad().gamma_multiply(0.28);
         for r in &self.gone {
             let ring: Option<Vec<Pos2>> = r.iter().skip(1).map(|v| at(v.truncate())).collect();
             g.extend(ring.map(|r| Shape::convex_polygon(r, red, Stroke::NONE)));
@@ -102,7 +102,7 @@ impl Ghost {
         g.add(Shape::mesh(m));
         for (mid, c) in self.signs.iter().take(RINGS) {
             if let Some(q) = at(*mid) {
-                g.text(q, Align2::CENTER_CENTER, c, FontId::proportional(14.0), theme::BRIGHT);
+                g.text(q, Align2::CENTER_CENTER, c, FontId::proportional(14.0), theme::bright());
             }
         }
     }

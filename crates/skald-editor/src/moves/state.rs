@@ -40,7 +40,7 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, file: &str, m: &Machine, s: &State, now: Op
             if let Some(g) = m.matches.iter().find(|g| g.name == name) {
                 group(ui, cx, g);
             } else {
-                ui.label(RichText::new(format!("There is no [match.{name}] in this file")).color(theme::BAD));
+                ui.label(RichText::new(format!("There is no [match.{name}] in this file")).color(theme::bad()));
             }
         }
         _ => {}
@@ -107,7 +107,7 @@ fn kind(ui: &mut Ui, cx: &mut Cx, m: &Machine, s: &State) {
     });
 }
 fn group(ui: &mut Ui, cx: &mut Cx, g: &State) {
-    ui.label(RichText::new(format!("Recordings of {}", g.name)).size(12.0).color(theme::WEAK));
+    ui.label(RichText::new(format!("Recordings of {}", g.name)).size(12.0).color(theme::weak()));
     let all = g.v["motions"].as_array().cloned().unwrap_or_default();
     for (i, n) in all.iter().enumerate() {
         ui.horizontal(|ui| {
@@ -155,7 +155,7 @@ pub fn ways(ui: &mut Ui, cx: &mut Cx, m: &Machine, id: ThingId, at: &str, all: &
         ui.label(theme::strong("Changes to"));
         let tip = "The first line that is true is taken. Numbers: ".to_string()
             + &KNOWN.iter().map(|k| k.0).chain(m.params.iter().map(|p| p.0.as_str())).collect::<Vec<_>>().join(", ");
-        ui.label(RichText::new(icons::INFO).size(13.0).color(theme::FAINT)).on_hover_text(tip);
+        ui.label(RichText::new(icons::INFO).size(13.0).color(theme::faint())).on_hover_text(tip);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if widgets::mini(ui, icons::PLUS, "Another way out").clicked() {
                 let to = m.states.iter().find(|s| s.name != from).map_or(from, |s| &s.name);
@@ -196,19 +196,19 @@ fn way(ui: &mut Ui, cx: &mut Cx, m: &Machine, id: ThingId, at: &str, (list, i): 
         cx.ed.step(ui.ctx(), "Change a condition", |p| p.set(id, &format!("{at}.when"), json!(t)));
     }
     if let Some(e) = wrong(when, &m.params) {
-        ui.label(RichText::new(e).size(11.0).color(theme::BAD));
+        ui.label(RichText::new(e).size(11.0).color(theme::bad()));
     }
     ui.add_space(4.0);
 }
 pub fn whole(ui: &mut Ui, cx: &mut Cx, file: &str, m: &Machine, pick: Option<&str>) {
     if let Some(root) = cx.ed.docs.p.root(file).filter(|_| pick == Some(ANY)) {
-        ui.label(RichText::new("Asked first, whatever the character does").size(11.5).color(theme::FAINT));
+        ui.label(RichText::new("Asked first, whatever the character does").size(11.5).color(theme::faint()));
         ways(ui, cx, m, root, "to", &m.any, "");
         ui.add_space(10.0);
     }
     ui.label(theme::strong("Own numbers"));
     let t = "Scripts set them with e:param(name, value), conditions and blend spaces read them";
-    ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
+    ui.label(RichText::new(t).size(11.5).color(theme::faint()));
     let table = cx.ed.docs.p.table(file, "param");
     for (k, v) in &m.params {
         ui.horizontal(|ui| {

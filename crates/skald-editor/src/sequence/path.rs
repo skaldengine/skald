@@ -22,7 +22,7 @@ pub fn draw(g: &Painter, cx: &mut Cx, p: &Proj) {
     let now = c.at(time);
     for (i, s) in c.shots.iter().enumerate() {
         let on = now == Some(i);
-        let ink = if on { theme::ACCENT } else { theme::ACCENT_DIM.gamma_multiply(0.6) };
+        let ink = if on { theme::accent() } else { theme::accent_dim().gamma_multiply(0.6) };
         let line = eval::path(s, &set, STEPS);
         for k in line.windows(2) {
             if let Some(q) = p.line(k[0], k[1]) {
@@ -44,8 +44,8 @@ pub fn draw(g: &Painter, cx: &mut Cx, p: &Proj) {
             g.circle(
                 q,
                 if chosen { 6.0 } else { 4.0 },
-                if chosen { theme::BRIGHT } else { ink },
-                Stroke::new(1.0, theme::WELL),
+                if chosen { theme::bright() } else { ink },
+                Stroke::new(1.0, theme::well()),
             );
         }
     }
@@ -58,7 +58,7 @@ fn body(g: &Painter, p: &Proj, c: &Cam) {
     let h = far * (c.fov.to_radians() * 0.5).tan();
     let (r, u, mid) = (c.right() * h * 16.0 / 9.0, c.up() * h, c.pos + c.forward() * far);
     let q = [mid - r - u, mid + r - u, mid + r + u, mid - r + u];
-    let ink = Stroke::new(1.5, theme::BRIGHT);
+    let ink = Stroke::new(1.5, theme::bright());
     let line = |a: Vec3, b: Vec3| {
         if let Some(l) = p.line(a, b) {
             g.line_segment(l, ink);

@@ -192,7 +192,7 @@ impl Panel for Window {
         let area = ui.available_rect_before_wrap();
         let (left, rest) = area.split_left_right_at_x(area.left() + (area.width() * 0.22).clamp(130.0, 240.0));
         let (mid, right) = rest.split_left_right_at_x(rest.right() - (rest.width() * 0.36).clamp(240.0, 330.0));
-        let line = Stroke::new(1.0, theme::LINE);
+        let line = Stroke::new(1.0, theme::line());
         ui.painter().vline(left.right(), area.y_range(), line);
         ui.painter().vline(right.left(), area.y_range(), line);
         let part = |ui: &mut Ui, r: Rect, f: &mut dyn FnMut(&mut Ui)| {

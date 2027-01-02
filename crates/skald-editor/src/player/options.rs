@@ -106,16 +106,16 @@ fn one(ui: &mut Ui, cx: &mut Cx, s: &Settings, o: &Opt) {
     let (r, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 3.0), Sense::click());
     back.named(egui::Role::Row, &word(&o.label, &o.key)).on(cx.ed.player.pick == o.key);
     if cx.ed.player.pick == o.key {
-        ui.painter().rect_filled(r, 0.0, theme::SELECT);
+        theme::back(ui.painter(), r, theme::select());
     } else if back.hovered() {
-        ui.painter().rect_filled(r, 0.0, theme::HOVER);
+        theme::back(ui.painter(), r, theme::hover());
     }
     let hidden = s.catalog.hidden.contains(&o.key);
     let own = entry(&cx.ed.docs.p, &o.key).is_some() || changed(&cx.ed.docs.p, &o.key).is_some();
     let ink = match (hidden, own) {
-        (true, _) => theme::FAINT,
-        (_, true) => theme::BRIGHT,
-        _ => theme::TEXT,
+        (true, _) => theme::faint(),
+        (_, true) => theme::bright(),
+        _ => theme::text(),
     };
     let name = (r.width() * 0.45).clamp(120.0, 300.0);
     let t = widgets::cut(ui, &word(&o.label, &o.key), 12.5, ink, name - 16.0);
@@ -166,7 +166,7 @@ fn field(ui: &mut Ui, o: &Opt) -> Option<Value> {
     if let Val::Bool(mut b) = o.default {
         return ui.checkbox(&mut b, "").changed().then(|| json!(b));
     }
-    ui.label(RichText::new("known on the player's computer").size(11.5).color(theme::FAINT));
+    ui.label(RichText::new("known on the player's computer").size(11.5).color(theme::faint()));
     None
 }
 fn details(ui: &mut Ui, cx: &mut Cx, o: &Opt) {
@@ -184,17 +184,17 @@ fn details(ui: &mut Ui, cx: &mut Cx, o: &Opt) {
             cx.ed.edit(&format!("Reset {}", o.key), |p| p.unset(t, &quoted(&o.key)));
         }
     });
-    ui.label(RichText::new(format!("settings:get(\"{}\")", o.key)).size(11.5).color(theme::CODE).monospace());
+    ui.label(RichText::new(format!("settings:get(\"{}\")", o.key)).size(11.5).color(theme::code()).monospace());
     ui.add_space(4.0);
     let Some(i) = own else {
-        ui.label(RichText::new(o.help.get("en")).size(12.0).color(theme::TEXT));
+        ui.label(RichText::new(o.help.get("en")).size(12.0).color(theme::text()));
         ui.add_space(4.0);
         let t = if o.asked {
             "Only the game can make this option work. Show it in the menu once your scripts read it"
         } else {
             "This option is part of every game. Here you choose what applies before the player changes it"
         };
-        ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+        ui.label(RichText::new(t).size(11.5).color(theme::weak()));
         return;
     };
     kind(ui, cx, o, i);

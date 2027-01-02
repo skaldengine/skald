@@ -98,7 +98,7 @@ impl Panel for Scripts {
         let (left, right) = all.split_left_right_at_x(all.left() + side);
         self.shelf.scan(cx);
         if side > 0.0 {
-            ui.painter().vline(left.right(), left.y_range(), egui::Stroke::new(1.0, theme::LINE));
+            ui.painter().vline(left.right(), left.y_range(), egui::Stroke::new(1.0, theme::line()));
             part(ui, left, |ui| self.shelf.list(ui, cx));
         }
         let right = crate::debug::beside(ui, cx, right);

@@ -17,8 +17,8 @@ use serde_json::{Value, json};
 use skald_core::world::Puppet;
 use skald_edit::ThingId;
 
-const WEAPON: Color32 = theme::BAD;
-const BODY: Color32 = theme::GOOD;
+const WEAPON: Color32 = theme::picture::BAD;
+const BODY: Color32 = theme::picture::GOOD;
 
 struct Place {
     root: ThingId,
@@ -41,7 +41,7 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip, t: f32) {
     for (i, s) in p.hurt(&f).into_iter().enumerate() {
         let Some((a, b, r)) = s else { continue };
         let on = cx.ed.clips.spot == Some(i);
-        doll::tube(&g, l, (a, b, r), if on { theme::BRIGHT } else { BODY.gamma_multiply(0.7) });
+        doll::tube(&g, l, (a, b, r), if on { theme::bright() } else { BODY.gamma_multiply(0.7) });
         let (key, side) = (format!("hurt.{i}.2"), l.across());
         let now = cx.ed.docs.p.get(at.root, &key).unwrap_or_default();
         let grip = Grip {
@@ -49,7 +49,7 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip, t: f32) {
             name: "How thick this part is",
             at: a.lerp(b, 0.5) + side * r,
             act: Act::Along(0, side),
-            ink: if on { theme::BRIGHT } else { BODY },
+            ink: if on { theme::bright() } else { BODY },
         };
         let did = handle(ui, cx, &g, (l, size), &grip, &now);
         if let Some(v) = did.value.filter(|v| v.as_f64().is_some_and(|r| r > 0.0)) {
@@ -65,14 +65,20 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip, t: f32) {
     let (turn, along) = (Quat::from_mat4(&f.weapon[1]), hand.x_axis.truncate().normalize_or(Vec3::X));
     let palm = hand.w_axis.truncate();
     let mut all = vec![
-        grip("offset", "Move the weapon in the hand", hand.transform_point3(w.offset), Act::Move(turn), theme::BRIGHT),
-        grip("rot", "Turn the weapon in the hand", edge.0.lerp(edge.1, 0.5), Act::Turn(turn), theme::BRIGHT),
+        grip(
+            "offset",
+            "Move the weapon in the hand",
+            hand.transform_point3(w.offset),
+            Act::Move(turn),
+            theme::bright(),
+        ),
+        grip("rot", "Turn the weapon in the hand", edge.0.lerp(edge.1, 0.5), Act::Turn(turn), theme::bright()),
         grip("blade", "Where the edge begins", edge.0, Act::Along(0, along), WEAPON),
         grip("blade", "Where the edge ends", edge.1, Act::Along(1, along), WEAPON),
     ];
     if p.rig().human() {
         let at = palm - along * w.second * p.unit();
-        all.push(grip("second", "Where the left hand grips", at, Act::Along(0, -along), theme::LINK));
+        all.push(grip("second", "Where the left hand grips", at, Act::Along(0, -along), theme::link()));
     }
     let shown = [json!([0, 0, 0]), json!([0, 0, 0]), Value::Null, Value::Null, json!(0.115)];
     for (g2, none) in all.into_iter().zip(shown) {
@@ -94,7 +100,7 @@ fn grip(key: &'static str, name: &'static str, at: Vec3, act: Act, ink: Color32)
 pub fn fields(ui: &mut Ui, cx: &mut Cx, p: Option<&Puppet>) {
     let who = cx.ed.clips.who.clone();
     let Some((file, at)) = place(cx) else {
-        ui.label(RichText::new(format!("characters/{who}.toml cannot be read")).color(theme::BAD));
+        ui.label(RichText::new(format!("characters/{who}.toml cannot be read")).color(theme::bad()));
         return;
     };
     ui.label(theme::strong(format!("What {who} holds")));
@@ -132,7 +138,7 @@ pub fn fields(ui: &mut Ui, cx: &mut Cx, p: Option<&Puppet>) {
         }
     });
     let t = "Capsules between two bones: how thick, and a name for the script. Without a name the second bone decides";
-    ui.label(theme::small(t).color(theme::FAINT));
+    ui.label(theme::small(t).color(theme::faint()));
     for (i, s) in all.iter().enumerate() {
         ui.push_id(("spot", i), |ui| spot(ui, cx, p, at.root, i, s));
     }

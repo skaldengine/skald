@@ -45,7 +45,7 @@ pub fn row(ui: &Ui, cx: &mut Cx, s: &Screen, over: usize, r: &Response) {
         return;
     }
     let Some(Aim { beside, .. }) = found else { return };
-    let (g, line) = (ui.painter(), Stroke::new(2.0, theme::GOOD));
+    let (g, line) = (ui.painter(), Stroke::new(2.0, theme::good()));
     let Some((_, after)) = beside else {
         g.rect_stroke(r.rect, 2.0, line, StrokeKind::Inside);
         return;
@@ -60,10 +60,10 @@ pub fn ghost(ui: &Ui) {
     let Some(at) = ui.input(|i| i.pointer.latest_pos()) else { return };
     let g = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, ui.unique_id().with("carried")));
     let text = format!("{}  {}", icons::STACK, own.0.rsplit('/').next().unwrap_or(&own.0));
-    let line = g.layout_no_wrap(text, FontId::proportional(12.0), theme::BRIGHT);
+    let line = g.layout_no_wrap(text, FontId::proportional(12.0), theme::bright());
     let back = Rect::from_min_size(at + vec2(12.0, 8.0), line.size() + vec2(12.0, 6.0));
-    g.rect_filled(back, 4.0, theme::RAISED);
-    g.galley(Align2::CENTER_CENTER.align_size_within_rect(line.size(), back).min, line, theme::BRIGHT);
+    g.rect_filled(back, 4.0, theme::raised());
+    g.galley(Align2::CENTER_CENTER.align_size_within_rect(line.size(), back).min, line, theme::bright());
 }
 
 #[cfg(test)]

@@ -125,16 +125,16 @@ fn row(ui: &mut Ui, sheet: &Sheet, p: &Part) -> Option<Do> {
     let on = p.id.is_some() && sheet.pick == p.id;
     resp.named(egui::Role::Row, &p.title()).on(on);
     let fill = match (on, resp.hovered()) {
-        (true, _) => theme::ACCENT_DIM,
-        (_, true) => theme::HOVER,
-        _ => theme::WELL,
+        (true, _) => theme::accent_dim(),
+        (_, true) => theme::hover(),
+        _ => theme::well(),
     };
     let g = ui.painter();
-    g.rect_filled(r, 4.0, fill);
+    g.rect_filled(r, theme::ROUND, fill);
     let mid = Align2::CENTER_CENTER;
-    g.text(r.left_center() + vec2(14.0, 0.0), mid, p.icon(), FontId::proportional(14.0), theme::TEXT);
+    g.text(r.left_center() + vec2(14.0, 0.0), mid, p.icon(), FontId::proportional(14.0), theme::text());
     let room = r.width() - 120.0;
-    let ink = if on { theme::BRIGHT } else { theme::TEXT };
+    let ink = if on { theme::bright() } else { theme::text() };
     let name = widgets::cut(ui, &p.title(), 12.5, ink, room);
     let wide = name.size().x;
     ui.painter().galley(r.left_center() + vec2(28.0, -name.size().y / 2.0), name, ink);

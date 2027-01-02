@@ -5,7 +5,7 @@ use skald_edit::{Item, Value, json};
 use skald_render::{Does, Given, Hook, OwnKind, OwnValue};
 
 fn note(ui: &mut Ui, t: &str) {
-    ui.label(RichText::new(t).size(12.0).color(theme::FAINT));
+    ui.label(RichText::new(t).size(12.0).color(theme::faint()));
 }
 fn step(cx: &Cx, items: &[Item]) -> Option<Hook> {
     let i = items.first().and_then(|i| cx.ed.docs.p.info(i.thing))?;
@@ -93,7 +93,7 @@ pub fn rows(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, all: &[(OwnValu
     ui.vertical(|ui| {
         for (o, base) in all {
             let own = now.contains_key(&o.name);
-            let ink = if own { theme::BRIGHT } else { theme::FAINT };
+            let ink = if own { theme::bright() } else { theme::faint() };
             let l = egui::Label::new(RichText::new(&o.name).size(11.0).color(ink)).sense(egui::Sense::click());
             let l = ui.add(l);
             let l = if o.note.is_empty() { l } else { l.on_hover_text(&o.note) };

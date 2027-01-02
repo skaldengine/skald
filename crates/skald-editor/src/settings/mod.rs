@@ -50,7 +50,7 @@ fn prefs(ui: &mut Ui, cx: &mut Cx) {
             let (r, resp) = ui.allocate_exact_size(vec2(190.0, theme::ROW), Sense::hover());
             resp.says(name);
             let at = r.left_center() + vec2(10.0, 0.0);
-            ui.painter().text(at, Align2::LEFT_CENTER, name, FontId::proportional(12.5), theme::TEXT);
+            ui.painter().text(at, Align2::LEFT_CENTER, name, FontId::proportional(12.5), theme::text());
             let label = resp.on_hover_text(tip).id;
             ui.label_inputs_by(label, f);
         });

@@ -168,7 +168,7 @@ impl Panel for Sequencer {
         let (left, right) = all.split_left_right_at_x(all.right() - side);
         ui.scope_builder(egui::UiBuilder::new().max_rect(left), |ui| line::ui(ui, cx, &c));
         if side > 0.0 {
-            ui.painter().vline(right.left(), right.y_range(), egui::Stroke::new(1.0, theme::LINE));
+            ui.painter().vline(right.left(), right.y_range(), egui::Stroke::new(1.0, theme::line()));
             ui.scope_builder(egui::UiBuilder::new().max_rect(right.shrink2(vec2(6.0, 4.0))), |ui| details(ui, cx, &c));
         }
     }
@@ -221,7 +221,7 @@ fn head(ui: &mut Ui, cx: &mut Cx) {
         }
         let c = cx.ed.cut();
         let t = format!("{:6.2} / {:.2} s", cx.ed.sequence.time, c.secs);
-        ui.label(RichText::new(t).monospace().size(12.0).color(theme::BRIGHT));
+        ui.label(RichText::new(t).monospace().size(12.0).color(theme::bright()));
         ui.separator();
         let on = cx.ed.sequence.through;
         let tip = "Look through the camera of the cutscene. Flying leaves it";
@@ -242,7 +242,7 @@ fn head(ui: &mut Ui, cx: &mut Cx) {
         let bad = c.shots.iter().enumerate().find_map(|(i, s)| Some((i, s.desc.as_ref().err()?)));
         if let Some((i, e)) = bad {
             let t = format!("{}  Shot {}: {e}", icons::WARNING, i + 1);
-            ui.label(RichText::new(t).size(11.5).color(theme::BAD));
+            ui.label(RichText::new(t).size(11.5).color(theme::bad()));
         }
     });
     ui.add_space(2.0);

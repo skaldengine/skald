@@ -61,14 +61,14 @@ fn who(ui: &mut Ui, cx: &mut Cx) {
     if all.is_empty() {
         return;
     }
-    ui.label(RichText::new("shown by").size(11.5).color(theme::FAINT));
+    ui.label(RichText::new("shown by").size(11.5).color(theme::faint()));
     let shown = if k.who.is_empty() { "nobody yet" } else { k.who.as_str() };
     let mut new = None;
     let list = ComboBox::from_id_salt("who").width(130.0).selected_text(shown).icon(widgets::caret).show_ui(ui, |ui| {
         for c in &all {
             let own = c.file == k.file;
             let t = if own { c.name.clone() } else { format!("{}  ({})", c.name, c.file) };
-            let t = RichText::new(t).color(if own { theme::TEXT } else { theme::WEAK });
+            let t = RichText::new(t).color(if own { theme::text() } else { theme::weak() });
             if ui.selectable_label(c.name == k.who, t).clicked() {
                 new = Some(c);
             }

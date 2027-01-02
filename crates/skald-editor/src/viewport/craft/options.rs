@@ -4,7 +4,7 @@ use crate::{
     drag,
     editor::Cx,
     theme::{self, icons, widgets},
-    viewport::Tool,
+    viewport::{Tool, bar::TOP},
 };
 use egui::{Frame, Margin, Rect, RichText, ScrollArea, Slider, Stroke, Ui, UiBuilder, vec2};
 use skald_props::forms;
@@ -27,12 +27,12 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
         _ => return,
     };
     let at = Rect::from_min_size(
-        r.min + vec2(if r.height() < 390.0 { 82.0 } else { 52.0 }, 46.0),
-        vec2(WIDTH, (r.height() - 60.0).max(60.0)),
+        r.min + vec2(if r.height() < 390.0 { 86.0 } else { 54.0 }, TOP + 14.0),
+        vec2(WIDTH, (r.height() - TOP - 28.0).max(60.0)),
     );
     ui.scope_builder(UiBuilder::new().max_rect(at), |ui| {
-        let look = Frame::new().fill(theme::PANEL.gamma_multiply(0.95)).stroke(Stroke::new(1.0, theme::LINE));
-        let r = look.corner_radius(8).inner_margin(Margin::same(10)).show(ui, |ui| {
+        let look = Frame::new().fill(theme::glass());
+        let r = look.corner_radius(10).inner_margin(Margin::same(10)).show(ui, |ui| {
             ui.set_width(WIDTH - 20.0);
             f(ui, cx);
         });
@@ -40,7 +40,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     });
 }
 fn title(ui: &mut Ui, icon: &str, text: &str) {
-    ui.label(theme::strong(format!("{icon}  {text}")).size(13.5).color(theme::BRIGHT));
+    ui.label(theme::strong(format!("{icon}  {text}")).size(13.5).color(theme::bright()));
     ui.add_space(4.0);
 }
 fn brush_ui(ui: &mut Ui, cx: &mut Cx) {
@@ -71,10 +71,10 @@ fn brush_ui(ui: &mut Ui, cx: &mut Cx) {
 }
 fn models(ui: &mut Ui, cx: &mut Cx) {
     let all = cx.ed.look.craft.brush.models.clone();
-    let area = Frame::new().fill(theme::WELL).corner_radius(6).inner_margin(Margin::same(6)).show(ui, |ui| {
+    let area = Frame::new().fill(theme::well()).corner_radius(8).inner_margin(Margin::same(6)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         if all.is_empty() {
-            ui.label(RichText::new("Drag models here from the files").size(12.0).color(theme::FAINT));
+            ui.label(RichText::new("Drag models here from the files").size(12.0).color(theme::faint()));
         }
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
@@ -90,7 +90,7 @@ fn models(ui: &mut Ui, cx: &mut Cx) {
         && a.kind == AssetKind::Model
         && ui.rect_contains_pointer(area.response.rect)
     {
-        ui.painter().rect_stroke(area.response.rect, 6.0, Stroke::new(1.5, theme::ACCENT), egui::StrokeKind::Inside);
+        ui.painter().rect_stroke(area.response.rect, 6.0, Stroke::new(1.5, theme::accent()), egui::StrokeKind::Inside);
         if ui.input(|i| i.pointer.any_released()) {
             add(&mut cx.ed.look.craft.brush, a.name.clone());
             drag::done(ui.ctx());
@@ -176,5 +176,5 @@ fn block_ui(ui: &mut Ui, cx: &mut Cx) {
     ui.add_space(2.0);
     let t = "Drag the floor plan, let go, move for the height, click. Replace the blocks with real models later: \
              drag a model onto the field \"Model\" of the inspector.";
-    ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+    ui.label(RichText::new(t).size(11.5).color(theme::weak()));
 }

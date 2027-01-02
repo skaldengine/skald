@@ -179,10 +179,10 @@ pub fn crumbs(ui: &mut Ui, cx: &mut Cx) {
         to = Some(0);
     }
     for (k, t) in way.iter().enumerate() {
-        ui.label(RichText::new(icons::CARET_RIGHT).size(10.0).color(theme::FAINT));
+        ui.label(RichText::new(icons::CARET_RIGHT).size(10.0).color(theme::faint()));
         let name = cx.ed.docs.name((*t).into());
         if k + 1 == way.len() {
-            ui.label(theme::strong(format!("{}  {name}", icons::PACKAGE)).color(theme::BRIGHT));
+            ui.label(theme::strong(format!("{}  {name}", icons::PACKAGE)).color(theme::bright()));
         } else if ui.link(name).clicked() {
             to = Some(k + 1);
         }
@@ -197,22 +197,27 @@ pub fn banner(ui: &mut Ui, cx: &mut Cx, r: Rect) {
     let name = i.file.trim_start_matches("prefabs/").trim_end_matches(".toml").to_string();
     let n = p.instances(&name).len();
     let own = p.get(i.path[0], "set").and_then(|v| Some(v.as_object()?.len())).unwrap_or(0);
-    ui.painter().rect_stroke(r.shrink(1.0), 0.0, Stroke::new(2.0, theme::LINK.gamma_multiply(0.8)), StrokeKind::Inside);
+    ui.painter().rect_stroke(
+        r.shrink(1.0),
+        0.0,
+        Stroke::new(2.0, theme::link().gamma_multiply(0.8)),
+        StrokeKind::Inside,
+    );
     let id = ui.make_persistent_id("inside");
     let wide = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or(320.0);
-    let at = Rect::from_min_size(r.center_top() + vec2(-wide * 0.5, 46.0), vec2(700.0, 32.0));
+    let at = Rect::from_min_size(r.center_top() + vec2(-wide * 0.5, 50.0), vec2(700.0, 32.0));
     ui.scope_builder(UiBuilder::new().max_rect(at), |ui| {
-        let look = egui::Frame::new().fill(theme::PANEL.gamma_multiply(0.95)).stroke(Stroke::new(1.0, theme::LINE));
-        let b = look.corner_radius(8).inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| {
+        let look = egui::Frame::new().fill(theme::glass());
+        let b = look.corner_radius(10).inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| {
             ui.horizontal(|ui| {
                 crumbs(ui, cx);
                 ui.add_space(6.0);
                 let text = if n > 1 { format!("changes all {n} copies") } else { "the only copy".into() };
-                ui.label(RichText::new(text).size(11.5).color(theme::WEAK));
+                ui.label(RichText::new(text).size(11.5).color(theme::weak()));
                 if own > 0 {
                     let tip = "This copy says something else itself. There a change of the prefab does not show here";
                     let t = RichText::new(format!("{}  {own} changed here", icons::WARNING)).size(11.5);
-                    ui.label(t.color(theme::WARN)).on_hover_text(tip);
+                    ui.label(t.color(theme::warn())).on_hover_text(tip);
                 }
             });
         });

@@ -42,7 +42,7 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
     let area = egui::Area::new(Id::unique("palette")).order(egui::Order::Foreground);
     let r = area.anchor(Align2::CENTER_TOP, vec2(0.0, 76.0)).show(ctx, |ui| {
         ui.named(egui::Role::Dialog, "Search everything");
-        let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
+        let f = Frame::new().fill(theme::popup()).corner_radius(12).stroke(Stroke::new(1.0, theme::rim()));
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(8)).show(ui, |ui| {
             ui.set_width(680.0);
             p.keys(ui);
@@ -98,7 +98,7 @@ impl Palette {
         }
         ui.horizontal(|ui| {
             ui.add_space(6.0);
-            ui.label(egui::RichText::new(icons::MAGNIFYING_GLASS).size(17.0).color(theme::FAINT));
+            ui.label(egui::RichText::new(icons::MAGNIFYING_GLASS).size(17.0).color(theme::faint()));
             let edit = TextEdit::singleline(&mut self.query)
                 .id(id)
                 .hint_text("Commands, objects, files, settings, manual, or has:light, tag:tree, is:changed …")
@@ -132,16 +132,16 @@ impl Palette {
             for k in std::iter::once(None).chain(Kind::ALL.map(Some)) {
                 let on = self.only == k;
                 let t = k.map_or("Everything", Kind::title);
-                let ink = if on { theme::ON_ACCENT } else { theme::WEAK };
+                let ink = if on { theme::on_accent() } else { theme::weak() };
                 let b = egui::Button::new(egui::RichText::new(t).size(11.5).color(ink)).stroke(Stroke::NONE);
-                let b = b.fill(if on { theme::ACCENT } else { theme::RAISED }).min_size(vec2(0.0, 20.0));
+                let b = b.fill(if on { theme::accent() } else { theme::raised() }).min_size(vec2(0.0, 20.0));
                 if ui.add(b).clicked() {
                     self.only = k;
                 }
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.add_space(6.0);
-                ui.label(egui::RichText::new("Tab").size(11.0).color(theme::FAINT));
+                ui.label(egui::RichText::new("Tab").size(11.0).color(theme::faint()));
             });
         });
     }
@@ -159,7 +159,7 @@ impl Palette {
             for (i, h) in self.hits.iter().enumerate() {
                 if self.only.is_none() && last != Some(h.kind) && !self.query.trim().is_empty() {
                     ui.add_space(if last.is_some() { 6.0 } else { 0.0 });
-                    let t = theme::strong(h.kind.title()).size(11.0).color(theme::FAINT);
+                    let t = theme::strong(h.kind.title()).size(11.0).color(theme::faint());
                     ui.horizontal(|ui| {
                         ui.add_space(12.0);
                         ui.label(t);
@@ -178,7 +178,7 @@ fn star(ui: &mut Ui, cx: &mut Cx, query: &str) {
     let all = &mut cx.ed.prefs.searches;
     let at = all.iter().position(|s| s == query);
     let tip = if at.is_some() { "Forget this search" } else { "Save this search" };
-    let icon = theme::icon(icons::STAR).color(if at.is_some() { theme::ACCENT } else { theme::FAINT });
+    let icon = theme::icon(icons::STAR).color(if at.is_some() { theme::accent() } else { theme::faint() });
     if theme::widgets::tool(ui, !query.is_empty(), false, icon, tip, 26.0).clicked() {
         match at {
             Some(k) => drop(all.remove(k)),
@@ -190,7 +190,7 @@ fn row(ui: &mut Ui, h: &Hit, on: bool, jump: bool) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 27.0), Sense::click());
     resp.named(egui::Role::Row, &h.title).on(on).holds(&h.tail);
     if on || resp.hovered() {
-        ui.painter().rect_filled(r, 5.0, if on { theme::SELECT } else { theme::HOVER });
+        ui.painter().rect_filled(r, theme::ROUND, if on { theme::select() } else { theme::hover() });
     }
     if on && jump {
         resp.scroll_to_me(None);
@@ -198,15 +198,15 @@ fn row(ui: &mut Ui, h: &Hit, on: bool, jump: bool) -> bool {
     let p = ui.painter();
     let font = egui::FontId::proportional(13.0);
     p.text(r.left_center() + vec2(12.0, 0.0), Align2::LEFT_CENTER, h.icon, font.clone(), h.tint);
-    let t = theme::widgets::cut(ui, &h.title, 13.0, theme::BRIGHT, r.width() * 0.62);
+    let t = theme::widgets::cut(ui, &h.title, 13.0, theme::bright(), r.width() * 0.62);
     let w = t.size().x;
-    p.galley(r.left_center() + vec2(38.0, -t.size().y / 2.0), t, theme::BRIGHT);
+    p.galley(r.left_center() + vec2(38.0, -t.size().y / 2.0), t, theme::bright());
     let small = egui::FontId::proportional(11.0);
-    let end = p.text(r.right_center() - vec2(12.0, 0.0), Align2::RIGHT_CENTER, &h.tail, small, theme::FAINT);
+    let end = p.text(r.right_center() - vec2(12.0, 0.0), Align2::RIGHT_CENTER, &h.tail, small, theme::faint());
     let room = end.left() - r.left() - w - 62.0;
     if room > 30.0 {
-        let more = theme::widgets::cut(ui, &h.more, 11.5, theme::WEAK, room);
-        p.galley(r.left_center() + vec2(50.0 + w, -more.size().y / 2.0), more, theme::WEAK);
+        let more = theme::widgets::cut(ui, &h.more, 11.5, theme::weak(), room);
+        p.galley(r.left_center() + vec2(50.0 + w, -more.size().y / 2.0), more, theme::weak());
     }
     resp.clicked()
 }

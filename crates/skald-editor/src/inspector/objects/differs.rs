@@ -55,7 +55,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet) {
         });
         list.response.named(egui::Role::Button, &title);
         list.response.on_hover_text("What this copy has other than its prefab");
-        let button = |text: &str| Button::new(RichText::new(text).size(12.0).color(theme::BRIGHT));
+        let button = |text: &str| Button::new(RichText::new(text).size(12.0).color(theme::bright()));
         let apply = ui.add(button("Apply all")).on_hover_text("The prefab gets them, and with it every copy");
         if apply.clicked() {
             act = Some(("prefab.apply", None));

@@ -1,7 +1,7 @@
 use super::sum;
 use crate::named::Named;
 use crate::theme::{self, ROW};
-use egui::{Align2, CursorIcon, FontId, Id, Key, Rect, Sense, Stroke, StrokeKind, TextEdit, Ui, pos2, vec2};
+use egui::{Align2, CursorIcon, FontId, Id, Key, Rect, Sense, Stroke, TextEdit, Ui, pos2, vec2};
 use std::sync::Arc;
 
 type Held = (f64, Arc<Vec<f64>>);
@@ -72,36 +72,30 @@ impl Slide<'_> {
     fn paint(&self, ui: &Ui, r: Rect, vals: &[f64], hot: bool) {
         let (g, v, mixed) = (ui.painter(), vals[0], mixed(vals));
         let place = |v: f64| r.left() + r.width() * self.share(v).clamp(0.0, 1.0) as f32;
-        g.rect_filled(r, 4.0, theme::WELL);
+        g.rect_filled(r, theme::ROUND, if hot { theme::hover() } else { theme::field() });
         if mixed {
             for v in vals.iter().take(200) {
                 let x = place(*v).min(r.right() - 1.0).max(r.left() + 1.0);
-                g.vline(x, r.shrink(4.0).y_range(), Stroke::new(1.5, theme::ACCENT.gamma_multiply(0.7)));
+                g.vline(x, r.shrink(4.0).y_range(), Stroke::new(1.5, theme::accent().gamma_multiply(0.7)));
             }
         } else {
-            let x = place(v);
-            let bar = r.with_max_x(x);
-            let fill = theme::ACCENT_DIM.gamma_multiply(if hot { 0.75 } else { 0.5 });
-            g.with_clip_rect(bar.intersect(ui.clip_rect())).rect_filled(r, 4.0, fill);
-            if x > r.left() + 1.0 {
-                g.vline(x.min(r.right() - 1.0), r.shrink(2.0).y_range(), Stroke::new(1.5, theme::ACCENT));
-            }
+            let done = r.with_max_x(place(v)).with_min_y(r.bottom() - if hot { 3.0 } else { 2.0 });
+            g.with_clip_rect(done.intersect(ui.clip_rect())).rect_filled(r, theme::ROUND, theme::accent());
         }
-        g.rect_stroke(r, 4.0, Stroke::new(1.0, if hot { theme::EDGE } else { theme::LINE }), StrokeKind::Inside);
         let text = if mixed {
             let (lo, hi) = vals.iter().fold((v, v), |(a, b), v| (a.min(*v), b.max(*v)));
             [trim(self.round(lo)), trim(self.round(hi))].join(" – ")
         } else {
             trim(v)
         };
-        let font = FontId::proportional(12.0);
-        let fits = |t: &str| g.layout_no_wrap(t.into(), font.clone(), theme::BRIGHT).size().x <= r.width() - 10.0;
+        let font = FontId::proportional(12.5);
+        let fits = |t: &str| g.layout_no_wrap(t.into(), font.clone(), theme::bright()).size().x <= r.width() - 10.0;
         let text = match format!("{text}{}", self.unit) {
             whole if fits(&whole) => whole,
             _ if mixed || fits(&text) => text,
             _ => less(v, fit(v, fits)),
         };
-        g.text(pos2(r.right() - 7.0, r.center().y), Align2::RIGHT_CENTER, text, font, theme::BRIGHT);
+        g.text(pos2(r.right() - 7.0, r.center().y), Align2::RIGHT_CENTER, text, font, theme::bright());
     }
     fn typed(&self, ui: &mut Ui, id: Id, mut t: String, vals: &[f64]) -> Option<Vec<f64>> {
         let edit = TextEdit::singleline(&mut t).id(id.with("text")).margin(vec2(6.0, 2.0));

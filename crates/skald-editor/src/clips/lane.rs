@@ -39,17 +39,17 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
     let (x, t_of) = (|t: f32| scale.x(t), |x: f32| scale.t(x));
     let g = ui.painter_at(all);
     let small = FontId::proportional(10.5);
-    g.rect_filled(all.with_min_x(all.left() + LEFT), 0.0, theme::WELL);
+    g.rect_filled(all.with_min_x(all.left() + LEFT), 0.0, theme::well());
     g.rect_filled(Rect::from_x_y_ranges(area.left()..=x(secs), all.y_range()), 0.0, Color32::from_white_alpha(6));
     let step = [0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 30.0].into_iter();
     let step = step.into_iter().find(|s| s / span * area.width() > 46.0).unwrap_or(60.0);
     for i in 0..=(span / step) as i32 {
         let t = i as f32 * step;
-        g.vline(x(t), all.y_range(), Stroke::new(1.0, theme::LINE));
-        let text = g.layout_no_wrap(round(t).to_string(), small.clone(), theme::WEAK);
+        g.vline(x(t), all.y_range(), Stroke::new(1.0, theme::line()));
+        let text = g.layout_no_wrap(round(t).to_string(), small.clone(), theme::weak());
         let ends = x(t) + 3.0 + text.size().x;
         let left = if ends > all.right() { x(t) - 3.0 - text.size().x } else { x(t) + 3.0 };
-        g.galley(pos2(left, all.top() + (HEAD - text.size().y) / 2.0), text, theme::WEAK);
+        g.galley(pos2(left, all.top() + (HEAD - text.size().y) / 2.0), text, theme::weak());
     }
     let row = |i: usize| {
         let top = all.top() + HEAD + i as f32 * ROW;
@@ -57,9 +57,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
     };
     let name = |i: usize, icon: &str, t: &str| {
         let r = row(i);
-        g.hline(r.x_range(), r.top(), Stroke::new(1.0, theme::LINE));
-        g.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, icon, FontId::proportional(12.0), theme::FAINT);
-        g.text(r.left_center() + vec2(26.0, 0.0), Align2::LEFT_CENTER, t, FontId::proportional(11.5), theme::TEXT);
+        g.hline(r.x_range(), r.top(), Stroke::new(1.0, theme::line()));
+        g.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, icon, FontId::proportional(12.0), theme::faint());
+        g.text(r.left_center() + vec2(26.0, 0.0), Align2::LEFT_CENTER, t, FontId::proportional(11.5), theme::text());
     };
     name(0, icons::DIAMOND, if c.motion().is_some() { "Recording" } else { "Poses" });
     name(1, icons::FLAG, "Markers");
@@ -86,7 +86,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
     }
     if c.motion().is_some() {
         let r = Rect::from_x_y_ranges(area.left()..=x(secs), row(0).y_range()).shrink2(vec2(0.0, 4.0));
-        g.rect_filled(r, 3.0, theme::ACCENT_DIM.gamma_multiply(0.5));
+        g.rect_filled(r, 3.0, theme::accent_dim().gamma_multiply(0.5));
     } else {
         for (i, (t, keys)) in c.parts().iter().enumerate() {
             name(i + 2, "", t);
@@ -95,9 +95,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
             for k in c.keys().iter().filter(|k| keys.iter().any(|n| !k[*n].is_null())) {
                 let at = x(time(k));
                 if let Some(l) = last {
-                    g.hline(l..=at, y, Stroke::new(2.0, theme::ACCENT_DIM.gamma_multiply(0.6)));
+                    g.hline(l..=at, y, Stroke::new(2.0, theme::accent_dim().gamma_multiply(0.6)));
                 }
-                g.circle_filled(pos2(at, y), 3.0, theme::ACCENT_DIM);
+                g.circle_filled(pos2(at, y), 3.0, theme::accent_dim());
                 last = Some(at);
             }
         }
@@ -116,14 +116,14 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
             let on = cx.ed.clips.pick == Some(p);
             let s = if on || resp.hovered() { 6.5 } else { 5.0 };
             let ink = match (on, list) {
-                (true, _) => theme::BRIGHT,
-                (_, "key") => theme::ACCENT,
+                (true, _) => theme::bright(),
+                (_, "key") => theme::accent(),
                 _ => marks::ink(v["name"].as_str().unwrap_or_default()),
             };
             let four = vec![q - vec2(s, 0.0), q - vec2(0.0, s), q + vec2(s, 0.0), q + vec2(0.0, s)];
-            g.add(Shape::convex_polygon(four, ink, Stroke::new(1.0, theme::WELL)));
+            g.add(Shape::convex_polygon(four, ink, Stroke::new(1.0, theme::well())));
             if let Some(n) = v["name"].as_str() {
-                g.text(q + vec2(9.0, 0.0), Align2::LEFT_CENTER, n, small.clone(), theme::WEAK);
+                g.text(q + vec2(9.0, 0.0), Align2::LEFT_CENTER, n, small.clone(), theme::weak());
             }
             if resp.clicked() || resp.drag_started() {
                 let k = &mut cx.ed.clips;
@@ -135,10 +135,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
         }
     }
     let now = x(cx.ed.clips.time);
-    g.vline(now, all.y_range(), Stroke::new(1.5, theme::ACCENT));
+    g.vline(now, all.y_range(), Stroke::new(1.5, theme::accent()));
     let tip = pos2(now, all.top() + HEAD);
     let three = vec![tip, tip - vec2(5.0, 8.0), tip + vec2(5.0, -8.0)];
-    g.add(Shape::convex_polygon(three, theme::ACCENT, Stroke::NONE));
+    g.add(Shape::convex_polygon(three, theme::accent(), Stroke::NONE));
 }
 fn ghosts(g: &Painter, cx: &Cx, all: &[Clip], s: &Scale, secs: f32, rows: [Rect; 2]) {
     let Some((o, long, _)) = compare::other(cx, all, (secs, 0.0)) else { return };

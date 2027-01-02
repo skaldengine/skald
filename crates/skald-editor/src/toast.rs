@@ -56,16 +56,16 @@ impl Toasts {
 impl Toast {
     fn look(&self) -> (Color32, &'static str) {
         match self.tone {
-            Tone::Good => (theme::GOOD, icons::CHECK_CIRCLE),
-            Tone::Info => (theme::ACCENT, icons::INFO),
-            Tone::Bad => (theme::BAD, icons::WARNING),
-            Tone::Agent => (theme::AGENT, icons::ROBOT),
+            Tone::Good => (theme::good(), icons::CHECK_CIRCLE),
+            Tone::Info => (theme::accent(), icons::INFO),
+            Tone::Bad => (theme::bad(), icons::WARNING),
+            Tone::Agent => (theme::agent(), icons::ROBOT),
         }
     }
     fn show(&self, ui: &mut egui::Ui) {
         let (color, icon) = self.look();
         let s = &ui.visuals().popup_shadow;
-        let f = Frame::new().fill(theme::POPUP).corner_radius(7).inner_margin(Margin::symmetric(12, 8)).shadow(*s);
+        let f = Frame::new().fill(theme::popup()).corner_radius(7).inner_margin(Margin::symmetric(12, 8)).shadow(*s);
         f.stroke(Stroke::new(1.0, color.gamma_multiply(0.45))).show(ui, |ui| {
             ui.set_max_width(440.0);
             ui.horizontal(|ui| {

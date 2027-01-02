@@ -79,7 +79,7 @@ pub fn tube(g: &Painter, l: &Lens, (a, b, r): (Vec3, Vec3, f32), ink: Color32) {
 pub fn label(g: &Painter, at: egui::Pos2, anchor: egui::Align2, text: &str, ink: Color32) {
     let font = egui::FontId::proportional(11.5);
     for (x, y) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] {
-        g.text(pos2(at.x + x, at.y + y), anchor, text, font.clone(), crate::theme::GAP);
+        g.text(pos2(at.x + x, at.y + y), anchor, text, font.clone(), crate::theme::gap());
     }
     g.text(at, anchor, text, font, ink);
 }

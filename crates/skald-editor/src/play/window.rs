@@ -120,7 +120,7 @@ fn head(ui: &mut Ui, cx: &mut Cx, ticked: Option<&[bool]>) {
             Some(_) => "What is ticked is visible in the scene. Go on working and it stays.",
             None => "The game runs. After stopping you choose here what stays.",
         };
-        let text = RichText::new(text).color(theme::TEXT);
+        let text = RichText::new(text).color(theme::text());
         let narrow = ui.available_width() < NARROW;
         if narrow {
             ui.label(text.clone());
@@ -134,8 +134,8 @@ fn head(ui: &mut Ui, cx: &mut Cx, ticked: Option<&[bool]>) {
                 if ui.add(Button::new("Discard all").min_size(vec2(84.0, 26.0))).clicked() {
                     cx.ed.discard_changes();
                 }
-                let keep = RichText::new(format!("Keep {count}")).color(theme::ON_ACCENT);
-                let keep = Button::new(keep).fill(theme::ACCENT).min_size(vec2(66.0, 26.0));
+                let keep = RichText::new(format!("Keep {count}")).color(theme::on_accent());
+                let keep = Button::new(keep).fill(theme::accent()).min_size(vec2(66.0, 26.0));
                 if ui.add_enabled(count > 0, keep).clicked() {
                     cx.ed.keep_changes();
                 }
@@ -148,10 +148,10 @@ fn head(ui: &mut Ui, cx: &mut Cx, ticked: Option<&[bool]>) {
         });
     });
     let line = ui.max_rect().x_range();
-    ui.painter().hline(line, ui.cursor().top(), Stroke::new(1.0, theme::LINE));
+    ui.painter().hline(line, ui.cursor().top(), Stroke::new(1.0, theme::line()));
 }
 fn lost(ui: &mut Ui, cx: &mut Cx) {
-    let frame = Frame::new().fill(theme::WARN.gamma_multiply(0.10)).inner_margin(Margin::symmetric(10, 6));
+    let frame = Frame::new().fill(theme::warn().gamma_multiply(0.10)).inner_margin(Margin::symmetric(10, 6));
     frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
@@ -181,11 +181,11 @@ fn row(ui: &mut Ui, nr: usize, l: &PlayChange, on: Option<&mut bool>, to: Option
     let (r, resp) = ui.allocate_exact_size(vec2(wide, high(wide)), Sense::click());
     let (upper, lower) = if tall { r.split_top_bottom_at_fraction(0.5) } else { (r, r) };
     let fill = match (resp.hovered(), nr % 2) {
-        (true, _) => theme::HOVER,
-        (_, 1) => theme::STRIPE,
+        (true, _) => theme::hover(),
+        (_, 1) => theme::stripe(),
         _ => Color32::TRANSPARENT,
     };
-    ui.painter().rect_filled(r, 0.0, fill);
+    theme::back(ui.painter(), r, fill);
     let (key, says) = words(l);
     let title = [l.name.as_str(), says.as_deref().unwrap_or(key.as_str())].join(" ");
     resp.named(Role::Row, &title);
@@ -199,7 +199,7 @@ fn row(ui: &mut Ui, nr: usize, l: &PlayChange, on: Option<&mut bool>, to: Option
     let last = r.right() - 10.0;
     let end = last - if to.is_some() { INTO + 8.0 } else { 0.0 };
     let ends = [columns[1], if tall { last } else { columns[2] }, end];
-    let ink = if stays { theme::BRIGHT } else { theme::FAINT };
+    let ink = if stays { theme::bright() } else { theme::faint() };
     let cell = |k: usize, text: &str, color: Color32| {
         let text = widgets::cut(ui, text, 12.5, color, ends[k] - columns[k] - 8.0);
         let line = if k == 2 { lower } else { upper };
@@ -207,15 +207,15 @@ fn row(ui: &mut Ui, nr: usize, l: &PlayChange, on: Option<&mut bool>, to: Option
         ui.painter().galley(at, text, color);
     };
     cell(0, &l.name, ink);
-    cell(1, &key, if stays { theme::WEAK } else { theme::FAINT });
+    cell(1, &key, if stays { theme::weak() } else { theme::faint() });
     let mut at = pos2(columns[2], lower.center().y);
     let half = (end - at.x) / 2.0 - 16.0;
     match says {
-        Some(says) => cell(2, &says, if stays { theme::TEXT } else { theme::FAINT }),
+        Some(says) => cell(2, &says, if stays { theme::text() } else { theme::faint() }),
         None => {
-            at.x = value(ui, at, &key, &l.old, theme::FAINT, half) + 6.0;
+            at.x = value(ui, at, &key, &l.old, theme::faint(), half) + 6.0;
             let arrow = FontId::proportional(12.0);
-            let arrow = ui.painter().text(at, Align2::LEFT_CENTER, icons::ARROW_RIGHT, arrow, theme::WEAK);
+            let arrow = ui.painter().text(at, Align2::LEFT_CENTER, icons::ARROW_RIGHT, arrow, theme::weak());
             at.x = value(ui, pos2(arrow.right() + 6.0, at.y), &key, &l.new, ink, half);
         }
     }
@@ -229,9 +229,9 @@ fn row(ui: &mut Ui, nr: usize, l: &PlayChange, on: Option<&mut bool>, to: Option
     }
     if let Some(other) = &l.meanwhile {
         let text = meanwhile(l, other);
-        let text = widgets::cut(ui, &text, 12.0, theme::WARN, end - at.x - 20.0);
+        let text = widgets::cut(ui, &text, 12.0, theme::warn(), end - at.x - 20.0);
         let to = pos2(end - text.size().x, lower.center().y - text.size().y / 2.0);
-        ui.painter().galley(to, text, theme::WARN);
+        ui.painter().galley(to, text, theme::warn());
     }
     let values = matches!(l.what, PlayWhat::Key(_)).then(|| format!("{} → {}", short(&l.old), short(&l.new)));
     let other = l.meanwhile.as_ref().map(|other| meanwhile(l, other));
@@ -242,7 +242,7 @@ fn value(ui: &Ui, at: Pos2, key: &str, v: &Value, ink: Color32, room: f32) -> f3
     let g = ui.painter();
     if let Some(color) = swatch(key, v) {
         let r = Rect::from_min_size(at - vec2(0.0, 6.5), vec2(26.0, 13.0));
-        g.rect(r, 2.0, color, Stroke::new(1.0, theme::EDGE), StrokeKind::Inside);
+        g.rect(r, 2.0, color, Stroke::new(1.0, theme::edge()), StrokeKind::Inside);
         return r.right();
     }
     let text = widgets::cut(ui, &short(v), 12.5, ink, room);

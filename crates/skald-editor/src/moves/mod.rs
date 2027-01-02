@@ -197,7 +197,7 @@ impl Panel for Moves {
             let t = format!("{}  {}   {}", icons::PLAY, n.who, n.take);
             let at = left.left_bottom() + egui::vec2(10.0, -12.0);
             let font = egui::FontId::proportional(12.0);
-            ui.painter().text(at, egui::Align2::LEFT_CENTER, t, font, theme::GOOD);
+            ui.painter().text(at, egui::Align2::LEFT_CENTER, t, font, theme::good());
         }
         let key = pick.map(|i| g.nodes[i].key.clone());
         let one = m.states.iter().find(|s| Some(&s.name) == key.as_ref());
@@ -252,7 +252,7 @@ impl Panel for Moves {
                 egui::Align2::CENTER_CENTER,
                 RichText::new("No state yet").text(),
                 egui::FontId::proportional(13.0),
-                theme::WEAK,
+                theme::weak(),
             );
         }
     }

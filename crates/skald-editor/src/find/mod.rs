@@ -132,7 +132,7 @@ impl Find {
             let n = self.found.hits.len();
             if n > 0 {
                 let t = format!("{}{n} lines", if self.found.more { "the first " } else { "" });
-                ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+                ui.label(RichText::new(t).size(11.5).color(theme::weak()));
             }
         });
     }
@@ -180,15 +180,15 @@ impl Find {
         let file = &self.found.hits[first].file;
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
         let g = ui.painter();
-        g.rect_filled(r, 0.0, if resp.hovered() { theme::HOVER } else { theme::RAISED });
+        theme::back(g, r, if resp.hovered() { theme::hover() } else { theme::raised() });
         let shut = self.shut.contains(file);
         resp.named(egui::Role::DisclosureTriangle, file).unfolds(!shut).holds(&n.to_string());
         let text = |x: f32, t: &str, size: f32, c: Color32| {
             g.text(r.left_center() + vec2(x, 0.0), Align2::LEFT_CENTER, t, FontId::proportional(size), c)
         };
-        text(8.0, if shut { icons::CARET_RIGHT } else { icons::CARET_DOWN }, 11.0, theme::WEAK);
-        let end = text(24.0, file, 12.5, theme::BRIGHT).right() - r.left();
-        text(end + 10.0, &n.to_string(), 11.0, theme::FAINT);
+        text(8.0, if shut { icons::CARET_RIGHT } else { icons::CARET_DOWN }, 11.0, theme::weak());
+        let end = text(24.0, file, 12.5, theme::bright()).right() - r.left();
+        text(end + 10.0, &n.to_string(), 11.0, theme::faint());
         if resp.clicked() {
             let file = file.clone();
             if !self.shut.remove(&file) {
@@ -206,23 +206,23 @@ fn row(ui: &mut Ui, h: &Hit, odd: bool) -> Option<Click> {
     let g = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     resp.named(egui::Role::Row, &h.text).holds(&format!("line {}", h.line));
     let fill = match (resp.hovered(), odd) {
-        (true, _) => theme::HOVER,
-        (_, true) => theme::STRIPE,
+        (true, _) => theme::hover(),
+        (_, true) => theme::stripe(),
         _ => Color32::TRANSPARENT,
     };
-    g.rect_filled(r, 0.0, fill);
+    theme::back(&g, r, fill);
     let mono = FontId::monospace(11.5);
     let at = r.left_center() + vec2(62.0, 0.0);
-    g.text(at, Align2::RIGHT_CENTER, h.line.to_string(), mono.clone(), theme::FAINT);
+    g.text(at, Align2::RIGHT_CENTER, h.line.to_string(), mono.clone(), theme::faint());
     let mut job = LayoutJob::default();
     let form = |color, background| TextFormat { font_id: mono.clone(), color, background, ..Default::default() };
     let (a, b) = h.at;
-    job.append(&h.text[..a], 0.0, form(theme::TEXT, Color32::TRANSPARENT));
-    job.append(&h.text[a..b], 0.0, form(theme::BRIGHT, theme::ACCENT_DIM));
-    job.append(&h.text[b..], 0.0, form(theme::TEXT, Color32::TRANSPARENT));
+    job.append(&h.text[..a], 0.0, form(theme::text(), Color32::TRANSPARENT));
+    job.append(&h.text[a..b], 0.0, form(theme::bright(), theme::accent_dim()));
+    job.append(&h.text[b..], 0.0, form(theme::text(), Color32::TRANSPARENT));
     job.wrap = egui::text::TextWrapping::no_max_width();
     let t = ui.fonts_mut(|f| f.layout_job(job));
-    g.galley(egui::pos2(r.left() + 74.0, r.center().y - t.size().y / 2.0), t, theme::TEXT);
+    g.galley(egui::pos2(r.left() + 74.0, r.center().y - t.size().y / 2.0), t, theme::text());
     let mut out = resp.clicked().then_some(Click::Go);
     resp.context_menu(|ui| {
         if ui.button("Open in the text editor").clicked() {

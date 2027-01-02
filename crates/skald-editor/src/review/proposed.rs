@@ -47,12 +47,12 @@ pub(super) fn list(ui: &mut Ui, cx: &mut Cx) {
             }
         });
         let who = if by.task.is_some() { format!("{} asks", by.title()) } else { "asks first".into() };
-        ui.label(RichText::new(format!("{who}, nothing of this has happened yet")).size(11.5).color(theme::AGENT));
+        ui.label(RichText::new(format!("{who}, nothing of this has happened yet")).size(11.5).color(theme::agent()));
         all.iter().for_each(|p| card(ui, cx, p));
     }
 }
 fn card(ui: &mut Ui, cx: &mut Cx, p: &Proposal) {
-    let look = Frame::new().fill(theme::RAISED).stroke(Stroke::new(1.0, theme::AGENT.gamma_multiply(0.5)));
+    let look = Frame::new().fill(theme::raised()).stroke(Stroke::new(1.0, theme::agent().gamma_multiply(0.5)));
     look.corner_radius(6).inner_margin(Margin::same(8)).outer_margin(Margin::symmetric(0, 2)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         head(ui, &p.label, |ui| {
@@ -70,13 +70,13 @@ fn card(ui: &mut Ui, cx: &mut Cx, p: &Proposal) {
             }
         });
         for line in p.about.iter().take(LINES) {
-            ui.label(RichText::new(line).size(11.5).color(theme::WEAK));
+            ui.label(RichText::new(line).size(11.5).color(theme::weak()));
         }
         if p.about.len() > LINES {
             ui.weak(format!("and {} more", p.about.len() - LINES));
         }
         if let Some(why) = &p.why {
-            ui.label(RichText::new(format!("This did not work: {why}")).size(11.5).color(theme::BAD));
+            ui.label(RichText::new(format!("This did not work: {why}")).size(11.5).color(theme::bad()));
         }
         let can = p.can_leave();
         for c in p.changed.iter().take(LINES) {
@@ -95,17 +95,20 @@ fn card(ui: &mut Ui, cx: &mut Cx, p: &Proposal) {
                         cx.ed.review.proposals.leave_out(p.nr, c);
                     }
                 }
-                ui.label(text(what, theme::TEXT));
+                ui.label(text(what, theme::text()));
                 if c.key.is_empty() {
                     let gone = c.new.is_null();
-                    ui.label(text(if gone { "deleted" } else { "new" }, if gone { theme::BAD } else { theme::GOOD }));
+                    ui.label(text(
+                        if gone { "deleted" } else { "new" },
+                        if gone { theme::bad() } else { theme::good() },
+                    ));
                     return;
                 }
                 let value = |v: &Value| short(&Some(v.clone()).filter(|v| !v.is_null()));
-                ui.label(text(&c.key, theme::WEAK));
-                ui.label(text(&value(&c.old), theme::FAINT));
-                ui.label(text(icons::ARROW_RIGHT, theme::FAINT));
-                ui.label(text(&value(&c.new), theme::CODE));
+                ui.label(text(&c.key, theme::weak()));
+                ui.label(text(&value(&c.old), theme::faint()));
+                ui.label(text(icons::ARROW_RIGHT, theme::faint()));
+                ui.label(text(&value(&c.new), theme::code()));
             });
         }
         if p.changed.len() > LINES {
@@ -141,7 +144,7 @@ pub fn bar(ctx: &Context, cx: &mut Cx) {
         ("Delete", "Selects it in the scene and opens the review")
     };
     look::above(ctx, look::below_tools(ctx, cx), "large deletion", |ui| {
-        ui.label(RichText::new(icons::ROBOT).size(16.0).color(theme::AGENT));
+        ui.label(RichText::new(icons::ROBOT).size(16.0).color(theme::agent()));
         ui.label(theme::strong(format!("{} wants to: {}", p.by.title(), look::brief(&p.label))));
         ui.add_space(8.0);
         if ui.button("Show").on_hover_text(tip).clicked() {

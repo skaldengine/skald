@@ -119,7 +119,7 @@ impl Panel for Panels {
             cx.ed.clips.pick = None;
         }
         let area = ui.available_rect_before_wrap();
-        let line = Stroke::new(1.0, theme::LINE);
+        let line = Stroke::new(1.0, theme::line());
         let [left, mid, right] = if area.width() < NARROW {
             let (left, rest) = area.split_top_bottom_at_y(area.top() + (area.height() * 0.2).min(110.0));
             let (mid, right) = rest.split_top_bottom_at_y(rest.bottom() - rest.height() * 0.4);
@@ -218,7 +218,7 @@ fn details(ui: &mut Ui, cx: &mut Cx, c: &Clip) {
             ui.add_space(8.0);
             let t = "Drag the character to change the pose at this moment. Click a diamond for its numbers, double click a \
                      line to add one, right click the markers for their usual names";
-            ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
+            ui.label(RichText::new(t).size(11.5).color(theme::faint()));
         }
     });
 }

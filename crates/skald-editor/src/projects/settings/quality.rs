@@ -40,7 +40,7 @@ impl Quality {
         let own_file = format!("scenes/{}.toml", cx.ed.docs.scene);
         let file = if self.scene { own_file.as_str() } else { OPTIONS };
         if self.scene && cx.ed.docs.p.table(file, "canvas").is_some() {
-            return note(ui, theme::WEAK, "These options do nothing in a 2D scene");
+            return note(ui, theme::weak(), "These options do nothing in a 2D scene");
         }
         if let Some(level) = choice(ui, "Quality", "What a player chooses in the menu", &PRESETS, PRESETS[self.level]) {
             self.level = PRESETS.iter().position(|p| *p == level).unwrap_or(self.level);
@@ -66,7 +66,7 @@ impl Quality {
             true => "Only in this scene, every other one keeps what the game says. What a player chose always counts",
             false => "Only for this game. A player still has the quality they chose",
         };
-        note(ui, theme::WEAK, said);
+        note(ui, theme::weak(), said);
     }
 }
 fn options() -> &'static [(Opt, Vec<String>)] {

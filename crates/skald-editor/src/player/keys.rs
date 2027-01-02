@@ -94,16 +94,16 @@ fn one(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action) {
     let (r, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 4.0), Sense::click());
     back.named(egui::Role::Row, &word(&a.label, &a.name)).on(cx.ed.player.pick == a.name);
     if cx.ed.player.pick == a.name {
-        ui.painter().rect_filled(r, 0.0, theme::SELECT);
+        theme::back(ui.painter(), r, theme::select());
         if std::mem::take(&mut cx.ed.player.reveal) {
             ui.scroll_to_rect(r, Some(egui::Align::Center));
         }
     } else if back.hovered() {
-        ui.painter().rect_filled(r, 0.0, theme::HOVER);
+        theme::back(ui.painter(), r, theme::hover());
     }
     let own = entry(&cx.ed.docs.p, &a.name);
     let name = (r.width() * 0.3).clamp(110.0, 230.0);
-    let ink = if own.is_some() { theme::BRIGHT } else { theme::TEXT };
+    let ink = if own.is_some() { theme::bright() } else { theme::text() };
     let t = widgets::cut(ui, &word(&a.label, &a.name), 12.5, ink, name - 16.0);
     ui.painter().galley(r.left_center() + vec2(12.0, -t.size().y / 2.0), t, ink);
     let place = r.with_min_x(r.left() + name).shrink2(vec2(0.0, 2.0));
@@ -115,7 +115,7 @@ fn one(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action) {
             for (d, at, icon) in [(Device::Keys, 0.0, ""), (Device::Pad, 0.4, pad), (Device::Wheel, 0.7, wheel)] {
                 if !icon.is_empty() {
                     ui.add_space((left + place.width() * at - ui.cursor().left()).max(8.0));
-                    ui.label(RichText::new(icon).size(13.0).color(theme::FAINT));
+                    ui.label(RichText::new(icon).size(13.0).color(theme::faint()));
                 }
                 for (slot, k) in a.on(d).iter().enumerate() {
                     cap(ui, cx, all, a, Listen { action: a.name.clone(), device: d, slot }, Some(k));
@@ -144,13 +144,14 @@ fn cap(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action, l: Listen, key: Opti
     let mine = |n: &str| entry(&cx.ed.docs.p, n).is_some_and(|i| cx.ed.docs.p.get(i, l.device.name()).is_some());
     let odd = !same.is_empty() && mine(&a.name);
     let ink = if waits {
-        theme::ACCENT
+        theme::accent()
     } else if odd {
-        theme::BAD
+        theme::bad()
     } else {
-        theme::BRIGHT
+        theme::bright()
     };
-    let b = Button::new(RichText::new(text).size(11.5).color(if key.is_none() && !waits { theme::FAINT } else { ink }));
+    let b =
+        Button::new(RichText::new(text).size(11.5).color(if key.is_none() && !waits { theme::faint() } else { ink }));
     let mut b = ui.add(b.min_size(vec2(22.0, ROW - 2.0)));
     match key {
         _ if waits => {}
@@ -182,7 +183,7 @@ fn cap(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action, l: Listen, key: Opti
 fn choice(ui: &mut Ui, l: &Listen, have: bool) -> Option<Option<String>> {
     let mut out = None;
     let t = if l.device == Device::Keys { "Press the key, or choose it here" } else { "Choose a button" };
-    ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+    ui.label(RichText::new(t).size(11.5).color(theme::weak()));
     if have && ui.button(format!("{}  Remove", icons::TRASH)).clicked() {
         out = Some(None);
     }
@@ -210,11 +211,11 @@ fn details(ui: &mut Ui, cx: &mut Cx, a: &Action) {
             }
         }
     });
-    ui.label(RichText::new(format!("input:pressed(\"{}\")", a.name)).size(11.5).color(theme::CODE).monospace());
+    ui.label(RichText::new(format!("input:pressed(\"{}\")", a.name)).size(11.5).color(theme::code()).monospace());
     ui.add_space(4.0);
     let Some(i) = own else {
         let t = "This action is part of every game. Change a key, or take it over to change its name and its kind";
-        ui.label(RichText::new(t).size(11.5).color(theme::WEAK));
+        ui.label(RichText::new(t).size(11.5).color(theme::weak()));
         if ui.button("Change it for this game").clicked() {
             cx.ed.edit(&format!("Change {}", a.name), |p| set(p, &a.name, "group", json!(a.group)));
         }

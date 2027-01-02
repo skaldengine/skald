@@ -44,7 +44,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
         }
         let state = cx.ed.story.now.quests[&cx.ed.story.quest.name]["state"].as_str();
         if let Some(s) = state {
-            ui.label(RichText::new(format!("{}  {s} in the game", icons::FLAG)).size(12.0).color(theme::GOOD));
+            ui.label(RichText::new(format!("{}  {s} in the game", icons::FLAG)).size(12.0).color(theme::good()));
         }
     });
     let name = cx.ed.story.quest.name.clone();

@@ -42,11 +42,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, part: &Part, filter: &str) {
     if !part.known {
         return trouble(ui, cx, part);
     }
-    ui.spacing_mut().item_spacing.y = 1.0;
     if !part.file.is_empty() {
         ui.horizontal(|ui| {
             ui.add_space(6.0);
-            let text = RichText::new(&part.file).monospace().size(11.0).color(theme::FAINT);
+            let text = RichText::new(&part.file).monospace().size(11.0).color(theme::faint());
             let link = ui.add(egui::Label::new(text).truncate().sense(egui::Sense::click()));
             if link.on_hover_text("Open the script").clicked() {
                 cx.ed.open_file(&part.file);
@@ -54,10 +53,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, part: &Part, filter: &str) {
         });
     }
     if lines.is_empty() && !part.help.is_empty() {
-        ui.label(RichText::new(&part.help).size(11.5).color(theme::WEAK));
+        ui.label(RichText::new(&part.help).size(11.5).color(theme::weak()));
     }
-    lines.into_iter().for_each(|l| fields::line(ui, cx, sheet, l));
-    ui.add_space(5.0);
+    super::rows(ui, cx, sheet, &part.title, lines, if named { "" } else { filter });
 }
 fn remove(cx: &mut Cx, sheet: &Sheet, part: &Part) {
     if part.known {
@@ -70,7 +68,7 @@ fn remove(cx: &mut Cx, sheet: &Sheet, part: &Part) {
 fn trouble(ui: &mut Ui, cx: &mut Cx, part: &Part) {
     let none = || format!("There is no component '{}'. Remove it, or write the script for it", part.word);
     let text = cx.ed.failed_script(&part.word).unwrap_or_else(none);
-    ui.add(egui::Label::new(RichText::new(text).size(12.0).color(theme::BAD)).wrap());
+    ui.add(egui::Label::new(RichText::new(text).size(12.0).color(theme::bad())).wrap());
     let file = format!("scripts/components/{}.luau", part.word);
     if cx.ed.docs.p.has(&file) && ui.button("Open the script").clicked() {
         cx.ed.open_file(&file);

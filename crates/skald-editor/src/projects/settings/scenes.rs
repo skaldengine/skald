@@ -15,7 +15,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, all: &[String]) {
     let names: Vec<&str> = all.iter().map(String::as_str).collect();
     let mut new = choice(ui, "Start scene", "The game begins here", &names, &now).map(String::from);
     if !all.contains(&now) {
-        note(ui, theme::BAD, &format!("There is no scene '{now}', the game cannot begin"));
+        note(ui, theme::bad(), &format!("There is no scene '{now}', the game cannot begin"));
     }
     ui.add_space(3.0);
     let out = cx.ed.docs.p.left_out();

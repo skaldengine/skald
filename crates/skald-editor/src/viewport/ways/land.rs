@@ -1,7 +1,7 @@
 use super::{Line, Rows, on, trail};
 use crate::{
     beside,
-    theme::{ACCENT, GOOD, LINK, WARN},
+    theme::picture::{ACCENT, GOOD, LINK, WARN},
     viewport::dots::{flat, get},
 };
 use egui::Color32;

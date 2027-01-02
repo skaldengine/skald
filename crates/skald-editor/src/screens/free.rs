@@ -131,7 +131,7 @@ pub fn hint(ui: &Ui, cx: &mut Cx, s: &Shown, v: &Glass, area: Rect) {
     let window = egui::Area::new(Id::unique("place freely")).order(Order::Foreground).constrain_to(area);
     window.fixed_pos(v.rect(place(r)).left_bottom() + vec2(0.0, 8.0)).show(ui.ctx(), |ui| {
         ui.named(Role::Group, "Free or in a row");
-        let f = Frame::new().fill(theme::POPUP).corner_radius(6).stroke(Stroke::new(1.0, theme::EDGE));
+        let f = Frame::new().fill(theme::popup()).corner_radius(12).stroke(Stroke::new(1.0, theme::rim()));
         f.inner_margin(Margin::symmetric(8, 5)).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(format!("In a {up} a drag only changes the order"));

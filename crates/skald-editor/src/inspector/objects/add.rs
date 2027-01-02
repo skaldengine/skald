@@ -3,6 +3,7 @@ use super::{
     forms::{self, Line},
     order,
     sheet::Sheet,
+    titles,
 };
 use crate::{
     drag::Load,
@@ -12,6 +13,7 @@ use crate::{
     inspector::{cell::many, form::Change, names},
     named::Named,
     prompt::Prompt,
+    shell::menu::entry,
     theme::{self, icons, widgets},
 };
 use anyhow::{Context, Result};
@@ -34,12 +36,12 @@ struct Hit {
     from: String,
 }
 
-fn list(p: &Project, sheet: &Sheet, search: &str) -> Vec<Hit> {
+fn list(p: &Project, sheet: &Sheet, search: &str, flat: bool) -> Vec<Hit> {
     let has = |word: &String| sheet.parts.iter().any(|part| part.word == *word);
     let mut hits: Vec<(i32, usize, Hit)> = vec![];
     for c in p.components.iter() {
         let word = p.components.word(c);
-        if has(&word) {
+        if has(&word) || search.is_empty() && !titles::is_usual(&word, flat) {
             continue;
         }
         let title = names::plain(&c.name);
@@ -59,8 +61,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, draft: &mut Option<Draft>) {
         *draft = ask(ui, cx, sheet, open);
     }
     ui.add_space(6.0);
-    let text = RichText::new(format!("{}  Component", icons::PLUS)).color(theme::BRIGHT);
-    let button = ui.add_sized(vec2(ui.available_width(), 26.0), Button::new(text));
+    let text = RichText::new(format!("{}  Add component", icons::PLUS)).color(theme::bright());
+    let button = ui.add_sized(vec2(ui.available_width(), 30.0), Button::new(text));
     button.named(Role::Button, "Add component");
     if let Some(name) = dropped(ui, &button) {
         *draft = begin(cx, sheet, &name);
@@ -81,16 +83,12 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, draft: &mut Option<Draft>) {
             field.request_focus();
         }
         let enter = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
-        let hits = list(&cx.ed.docs.p, sheet, &search);
+        let hits = list(&cx.ed.docs.p, sheet, &search, cx.ed.look.flat);
         ui.data_mut(|d| d.insert_temp(id, search));
         chosen = hits.first().filter(|_| enter).map(|h| h.word.clone());
         ScrollArea::vertical().max_height(340.0).auto_shrink([false, true]).show(ui, |ui| {
             for hit in &hits {
-                let mut text = format!("{}   {}", order::icon(&hit.word), hit.title);
-                if !hit.from.is_empty() {
-                    text += &format!("   {}", hit.from);
-                }
-                let r = ui.selectable_label(false, text);
+                let r = entry(ui, order::icon(&hit.word), &hit.title, &hit.from);
                 r.named(Role::Button, &hit.title);
                 let r = if hit.help.is_empty() { r } else { r.on_hover_text(&hit.help) };
                 if r.clicked() {
@@ -99,7 +97,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, draft: &mut Option<Draft>) {
             }
         });
         ui.separator();
-        let new = ui.button(format!("{}   New script …", icons::CODE));
+        let new = entry(ui, icons::CODE, "New script …", "");
         new.named(Role::Button, "New script");
         fresh = new.clicked();
         if chosen.is_some() || fresh {
@@ -135,7 +133,7 @@ fn dropped(ui: &Ui, button: &egui::Response) -> Option<String> {
         _ => return None,
     };
     let hot = ui.rect_contains_pointer(button.rect);
-    let line = egui::Stroke::new(if hot { 2.0 } else { 1.0 }, theme::ACCENT);
+    let line = egui::Stroke::new(if hot { 2.0 } else { 1.0 }, theme::accent());
     ui.painter().rect_stroke(button.rect, 4.0, line, egui::StrokeKind::Inside);
     if !hot || !ui.input(|i| i.pointer.any_released()) {
         return None;

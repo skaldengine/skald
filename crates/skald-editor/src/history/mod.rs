@@ -107,14 +107,14 @@ fn row(
     }
     let g = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     let fill = match (i == at, resp.hovered()) {
-        (true, _) => theme::SELECT,
-        (_, true) => theme::HOVER,
+        (true, _) => theme::select(),
+        (_, true) => theme::hover(),
         _ => Color32::TRANSPARENT,
     };
-    g.rect_filled(r, 0.0, fill);
+    theme::back(&g, r, fill);
     let mid = r.left_center() + vec2(17.0, 0.0);
     let done = i <= at;
-    let rail = |on: bool| Stroke::new(1.5, if on { theme::ACCENT_DIM } else { theme::LINE });
+    let rail = |on: bool| Stroke::new(1.5, if on { theme::accent_dim() } else { theme::line() });
     if i > 0 {
         g.vline(mid.x, r.top()..=mid.y, rail(done));
     }
@@ -122,29 +122,29 @@ fn row(
         g.vline(mid.x, mid.y..=r.bottom(), rail(i < at));
     }
     let dot = match (by.is_some(), done) {
-        (true, _) => theme::AGENT,
-        (_, true) => theme::ACCENT,
-        _ => theme::EDGE,
+        (true, _) => theme::agent(),
+        (_, true) => theme::accent(),
+        _ => theme::edge(),
     };
-    g.circle(mid, if i == at { 5.0 } else { 3.5 }, dot, Stroke::new(1.5, theme::PANEL));
+    g.circle(mid, if i == at { 5.0 } else { 3.5 }, dot, Stroke::new(1.5, theme::panel()));
     let ink = match (i == at, done) {
-        (true, _) => theme::BRIGHT,
-        (_, true) => theme::TEXT,
-        _ => theme::FAINT,
+        (true, _) => theme::bright(),
+        (_, true) => theme::text(),
+        _ => theme::faint(),
     };
     let frame = Rect::from_min_size(pos2(mid.x + 13.0, r.top() + 3.0), vec2(57.0, HIGH - 6.0));
-    g.rect_filled(frame, 3.0, theme::WELL);
+    g.rect_filled(frame, 3.0, theme::well());
     if let Some(p) = &picture {
         crate::pictures::cover_round(ui, p, frame, CornerRadius::same(3));
     }
-    let name = by.map(|by| widgets::cut(ui, by.title(), 11.0, theme::AGENT, 110.0));
+    let name = by.map(|by| widgets::cut(ui, by.title(), 11.0, theme::agent(), 110.0));
     let side = name.as_ref().map_or(6.0, |n| n.size().x + 32.0);
     let title = widgets::cut(ui, text, 12.5, ink, r.width() - 95.0 - side);
     g.galley(mid + vec2(78.0, -title.size().y / 2.0), title, ink);
     if let Some(name) = name {
         let at = r.right_center() - vec2(12.0, 0.0);
-        g.text(at, Align2::CENTER_CENTER, icons::ROBOT, FontId::proportional(13.0), theme::AGENT);
-        g.galley(at - vec2(name.size().x + 11.0, name.size().y / 2.0), name, theme::AGENT);
+        g.text(at, Align2::CENTER_CENTER, icons::ROBOT, FontId::proportional(13.0), theme::agent());
+        g.galley(at - vec2(name.size().x + 11.0, name.size().y / 2.0), name, theme::agent());
     }
     let resp = match picture {
         Some(p) => resp.on_hover_ui(|ui| drop(ui.image((p.id(), p.resolution_vec2() * 1.6)))),
@@ -172,8 +172,8 @@ fn conflicts(ui: &mut Ui, cx: &mut Cx) {
         });
     }
     for c in all.iter().take(4) {
-        let f = Frame::new().fill(theme::BAD.gamma_multiply(0.10)).inner_margin(Margin::same(9)).corner_radius(6);
-        f.outer_margin(Margin::same(6)).stroke(Stroke::new(1.0, theme::BAD.gamma_multiply(0.5))).show(ui, |ui| {
+        let f = Frame::new().fill(theme::bad().gamma_multiply(0.10)).inner_margin(Margin::same(9)).corner_radius(6);
+        f.outer_margin(Margin::same(6)).stroke(Stroke::new(1.0, theme::bad().gamma_multiply(0.5))).show(ui, |ui| {
             ui.set_width(ui.available_width());
             let name = cx.ed.docs.name(c.thing.into());
             ui.label(theme::strong(format!("{}  {name} was changed on both sides", icons::WARNING)));
@@ -182,7 +182,7 @@ fn conflicts(ui: &mut Ui, cx: &mut Cx) {
                 (_, true) => "changed there, deleted here".into(),
                 _ => c.keys.join(", "),
             };
-            ui.label(RichText::new(format!("{}: {what}", c.file)).size(11.5).color(theme::WEAK));
+            ui.label(RichText::new(format!("{}: {what}", c.file)).size(11.5).color(theme::weak()));
             ui.horizontal(|ui| {
                 if ui.button("Keep mine").clicked() {
                     settle.push((c.thing, false));

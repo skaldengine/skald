@@ -14,7 +14,7 @@ fn high(all: &[Bar], lane: Lane) -> f32 {
 }
 pub fn ui(ui: &mut Ui, p: &mut Profile) {
     let r = ui.available_rect_before_wrap().shrink2(vec2(6.0, 3.0));
-    ui.painter_at(r).rect_filled(r, 4.0, theme::WELL);
+    ui.painter_at(r).rect_filled(r, 4.0, theme::well());
     let Some(f) = p.frame() else { return };
     let all = bars(f);
     let end = all.iter().map(|b| b.from + b.ms).fold(f.ms.max(1.0), f32::max);
@@ -34,8 +34,8 @@ fn lanes(ui: &mut Ui, r: Rect, all: &[Bar], end: f32) {
     let step = [0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0].into_iter().find(|s| end / s <= 12.0).unwrap_or(100.0);
     for k in 0..=((end / step) as usize).min(100) {
         let ms = k as f32 * step;
-        g.vline(x(ms), r.y_range(), Stroke::new(1.0, theme::LINE));
-        g.text(pos2(x(ms) + 3.0, r.top()), Align2::LEFT_TOP, ms, FontId::proportional(10.0), theme::FAINT);
+        g.vline(x(ms), r.y_range(), Stroke::new(1.0, theme::line()));
+        g.text(pos2(x(ms) + 3.0, r.top()), Align2::LEFT_TOP, ms, FontId::proportional(10.0), theme::faint());
     }
     let mut top = r.top() + 15.0;
     for (lane, name) in LANES {
@@ -44,7 +44,7 @@ fn lanes(ui: &mut Ui, r: Rect, all: &[Bar], end: f32) {
             continue;
         }
         let at = pos2(r.left() + 7.0, top + ROW / 2.0);
-        g.text(at, Align2::LEFT_CENTER, name, FontId::proportional(11.5), theme::WEAK);
+        g.text(at, Align2::LEFT_CENTER, name, FontId::proportional(11.5), theme::weak());
         for (i, b) in all.iter().enumerate().filter(|(_, b)| b.lane == lane) {
             let y = top + b.row as f32 * ROW;
             let to = (x(b.from + b.ms) - 1.0).max(x(b.from) + 1.0);
@@ -54,8 +54,8 @@ fn lanes(ui: &mut Ui, r: Rect, all: &[Bar], end: f32) {
             let c = tint(lane, b.group, b.name);
             g.rect_filled(bar, 2.0, if resp.hovered() { c } else { c.gamma_multiply(0.72) });
             if bar.width() > 26.0 {
-                let t = widgets::cut(ui, b.name, 10.5, theme::GAP, bar.width() - 8.0);
-                g.galley(bar.left_center() + vec2(4.0, -t.size().y / 2.0), t, theme::GAP);
+                let t = widgets::cut(ui, b.name, 10.5, theme::gap(), bar.width() - 8.0);
+                g.galley(bar.left_center() + vec2(4.0, -t.size().y / 2.0), t, theme::gap());
             }
             let whose = if lane == Lane::Card { "Graphics card" } else { b.group.title() };
             resp.on_hover_text(format!("{}: {:.2} ms\n{whose}, {} times", b.name, b.ms, b.calls));

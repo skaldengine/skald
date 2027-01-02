@@ -27,10 +27,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, env: Item) {
     for (s, a) in [(16.0, 0.10), (11.0, 0.22)] {
         g.circle_filled(at, s, sun.gamma_multiply(a * dim));
     }
-    g.circle(at, 6.0, sun.gamma_multiply(dim), Stroke::new(1.5, theme::GAP));
+    g.circle(at, 6.0, sun.gamma_multiply(dim), Stroke::new(1.5, theme::gap()));
     let text = format!("{angle:.0}°, {height:.0}° high");
     let corner = pos2(all.left() + 2.0, all.bottom() - 6.0);
-    g.text(corner, Align2::LEFT_CENTER, text, FontId::proportional(11.0), theme::WEAK);
+    g.text(corner, Align2::LEFT_CENTER, text, FontId::proportional(11.0), theme::weak());
     if (resp.dragged() || resp.clicked())
         && let Some(q) = resp.interact_pointer_pos()
     {
@@ -60,7 +60,7 @@ fn sky(ui: &Ui, mid: Pos2, r: f32, top: [f32; 3], low: [f32; 3]) {
     }
     let g = ui.painter();
     g.add(m);
-    let line = Stroke::new(1.0, theme::BRIGHT.gamma_multiply(0.13));
+    let line = Stroke::new(1.0, theme::bright().gamma_multiply(0.13));
     for h in [30.0, 60.0] {
         g.circle_stroke(mid, r * (1.0 - h / 90.0), line);
     }
@@ -68,9 +68,9 @@ fn sky(ui: &Ui, mid: Pos2, r: f32, top: [f32; 3], low: [f32; 3]) {
         let d = Vec2::angled(i as f32 * FRAC_PI_4) * r;
         g.line_segment([mid - d, mid + d], line);
     }
-    g.circle_stroke(mid, r, Stroke::new(1.5, theme::EDGE));
+    g.circle_stroke(mid, r, Stroke::new(1.5, theme::edge()));
     for (t, x, y) in [("−z", 0.0, -1.0), ("+x", 1.0, 0.0), ("+z", 0.0, 1.0), ("−x", -1.0, 0.0)] {
         let at = mid + vec2(x, y) * (r + 8.0);
-        g.text(at, Align2::CENTER_CENTER, t, FontId::proportional(9.5), theme::FAINT);
+        g.text(at, Align2::CENTER_CENTER, t, FontId::proportional(9.5), theme::faint());
     }
 }

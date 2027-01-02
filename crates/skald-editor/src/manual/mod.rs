@@ -138,7 +138,7 @@ impl Manual {
                 return;
             }
             if self.hits.is_empty() {
-                ui.label(RichText::new("Nothing found").color(theme::WEAK));
+                ui.label(RichText::new("Nothing found").color(theme::weak()));
             }
             for h in &self.hits {
                 let e = &self.all[h.file];
@@ -164,14 +164,14 @@ fn line(ui: &mut Ui, title: &str, more: &str, on: bool) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), high), Sense::click());
     resp.named(egui::Role::Row, title).on(on);
     if on || resp.hovered() {
-        ui.painter().rect_filled(r, 4.0, if on { theme::SELECT } else { theme::HOVER });
+        ui.painter().rect_filled(r, theme::ROUND, if on { theme::select() } else { theme::hover() });
     }
-    let t = widgets::cut(ui, title, 12.5, if on { theme::BRIGHT } else { theme::TEXT }, r.width() - 14.0);
+    let t = widgets::cut(ui, title, 12.5, if on { theme::bright() } else { theme::text() }, r.width() - 14.0);
     let y = if more.is_empty() { r.center().y - t.size().y / 2.0 } else { r.top() + 4.0 };
-    ui.painter().galley(egui::pos2(r.left() + 8.0, y), t, theme::TEXT);
+    ui.painter().galley(egui::pos2(r.left() + 8.0, y), t, theme::text());
     if !more.is_empty() {
-        let m = widgets::cut(ui, more, 11.0, theme::FAINT, r.width() - 14.0);
-        ui.painter().galley(egui::pos2(r.left() + 8.0, r.top() + 20.0), m, theme::FAINT);
+        let m = widgets::cut(ui, more, 11.0, theme::faint(), r.width() - 14.0);
+        ui.painter().galley(egui::pos2(r.left() + 8.0, r.top() + 20.0), m, theme::faint());
     }
     resp.clicked()
 }

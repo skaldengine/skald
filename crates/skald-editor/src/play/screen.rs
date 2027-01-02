@@ -118,7 +118,7 @@ impl Panel for Game {
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let all = ui.available_rect_before_wrap();
-        ui.painter().rect_filled(all, 0.0, theme::WELL);
+        ui.painter().rect_filled(all, 0.0, theme::well());
         let chosen = cx.ed.prefs.game_size;
         let rect = inside(all, chosen);
         let want = if chosen == FREE { fit::pixels(ui, rect) } else { chosen };
@@ -156,7 +156,7 @@ pub fn edge(ui: &Ui, cx: &Cx, rect: Rect) {
         Mode::Running => 0.95,
         Mode::Paused => 0.5,
     };
-    let line = Stroke::new(3.0, theme::ACCENT.gamma_multiply(strong));
+    let line = Stroke::new(3.0, theme::accent().gamma_multiply(strong));
     ui.painter().rect_stroke(rect, 0.0, line, StrokeKind::Inside);
 }
 pub fn stopped(ui: &mut Ui, cx: &mut Cx, r: &Response) {
@@ -164,7 +164,7 @@ pub fn stopped(ui: &mut Ui, cx: &mut Cx, r: &Response) {
     ui.painter().rect_filled(r.rect, 0.0, theme::shade(150));
     widgets::empty(ui, icons::WARNING, "The script stopped with an error. Click to see the line", &e);
     let long =
-        ui.painter().layout(e.clone(), FontId::proportional(11.5), theme::FAINT, (r.rect.width() - 40.0).max(60.0));
+        ui.painter().layout(e.clone(), FontId::proportional(11.5), theme::faint(), (r.rect.width() - 40.0).max(60.0));
     repair::below(ui, cx, &e, r.rect, r.rect.center().y + 34.0 + long.size().y);
     if r.clicked()
         && let Some(at) = crate::console::place(&e)
@@ -200,7 +200,7 @@ fn sizes(ui: &mut Ui, cx: &mut Cx) {
         let mut use_own = ui.selectable_label(own, "Own size").clicked();
         for (axis, name) in ["Width", "Height"].into_iter().enumerate() {
             if axis > 0 {
-                ui.label(RichText::new("×").font(FontId::proportional(12.0)).color(theme::WEAK));
+                ui.label(RichText::new("×").font(FontId::proportional(12.0)).color(theme::weak()));
             }
             let field = ui.add(DragValue::new(&mut p.game_own[axis]).range(LIMITS));
             field.named(Role::SpinButton, name);

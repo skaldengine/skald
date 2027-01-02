@@ -101,7 +101,7 @@ fn path(ui: &mut Ui, cx: &mut Cx, of: ThingId, chain: &[ThingId]) {
         let whole = cx.ed.docs.name(of.into());
         let mut to = ui.link(format!("{}  {whole}", icons::PACKAGE)).clicked().then_some(0);
         for (k, t) in chain.iter().enumerate() {
-            ui.label(RichText::new(icons::CARET_RIGHT).size(10.0).color(theme::FAINT));
+            ui.label(RichText::new(icons::CARET_RIGHT).size(10.0).color(theme::faint()));
             let name = cx.ed.docs.name((*t).into());
             if k + 1 == chain.len() {
                 ui.label(theme::strong(name));
@@ -162,7 +162,7 @@ fn list(ui: &mut Ui, cx: &mut Cx, of: ThingId, chain: &[ThingId]) {
             resp.named(egui::Role::Row, &info.label);
             let g = ui.painter();
             if resp.hovered() {
-                g.rect_filled(r, 3.0, theme::HOVER);
+                g.rect_filled(r, theme::ROUND, theme::hover());
             }
             let changed = cx
                 .ed
@@ -172,8 +172,8 @@ fn list(ui: &mut Ui, cx: &mut Cx, of: ThingId, chain: &[ThingId]) {
                 .is_some_and(|w| cx.ed.docs.p.get(of, w.trim_end_matches('.')).is_some());
             let out = cx.ed.docs.p.part_left_out(of, &here);
             let (left, small) = (Align2::LEFT_CENTER, FontId::proportional(12.0));
-            let ink = if out { theme::FAINT } else { theme::TEXT };
-            g.text(r.left_center() + vec2(10.0, 0.0), left, icons::of_kind(&info.key), small.clone(), theme::WEAK);
+            let ink = if out { theme::faint() } else { theme::text() };
+            g.text(r.left_center() + vec2(10.0, 0.0), left, icons::of_kind(&info.key), small.clone(), theme::weak());
             let end = g.text(r.left_center() + vec2(30.0, 0.0), left, &info.label, small.clone(), ink).right();
             let more = match (out, changed, info.key == ThingKind::Prefab.key()) {
                 (true, ..) => "left out here",
@@ -181,7 +181,7 @@ fn list(ui: &mut Ui, cx: &mut Cx, of: ThingId, chain: &[ThingId]) {
                 (_, _, true) => icons::CARET_RIGHT,
                 _ => "",
             };
-            let color = if changed { theme::ACCENT } else { theme::FAINT };
+            let color = if changed { theme::accent() } else { theme::faint() };
             if end < r.right() - 90.0 {
                 g.text(
                     r.right_center() - vec2(8.0, 0.0),
