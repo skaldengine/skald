@@ -241,7 +241,8 @@ fn what_one_sees_of_a_thing_and_the_sky_go_into_the_running_world() {
 fn a_day_that_runs_and_wet_ground_take_a_new_hour() {
     for (k, script) in ["", "local w = world.weather.wet"].into_iter().enumerate() {
         let name = format!("quick_day_{k}");
-        room(&name, script);
+        room(&name, "");
+        write(&name, "scripts/s.luau", script);
         let day = ROOM.replace("time = 8.0", "time = 8.0\nspeed = 60.0\n[weather]\nstate = \"rain\"");
         write(&name, "scenes/s.toml", &day);
         let (a, g) = anew(&name);
