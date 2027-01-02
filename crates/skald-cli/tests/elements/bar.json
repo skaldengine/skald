@@ -2,7 +2,7 @@
   {"settle": 60},
   {"check": {"element": "Minimize", "kind": "button"}},
   {"check": {"element": "Maximize", "kind": "button"}},
-  {"see": "start  –  cellar"},
+  {"check": {"element": "Project", "kind": "button"}},
   {"click": {"element": "Layout of the windows", "kind": "button"}},
   {"wait": 5},
   {"see": "Scene and Game side by side"},

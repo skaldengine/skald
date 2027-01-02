@@ -1,5 +1,6 @@
 mod changes;
 pub mod fault;
+pub mod note;
 pub mod screen;
 mod told;
 mod window;

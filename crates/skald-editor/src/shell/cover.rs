@@ -1,12 +1,17 @@
-use super::{Shell, dock};
+use super::{
+    Shell,
+    dock::{self, place},
+};
 use std::mem::replace;
 
 const OWN: &str = "inspector";
+const GAME: &str = "game";
 
 #[derive(Default)]
 pub struct Cover {
     by: Option<String>,
     seen: u64,
+    behind: Option<String>,
 }
 
 impl Shell {
@@ -29,6 +34,19 @@ impl Shell {
         if !inside && !(by == "material" && self.ed.material.is_free) {
             self.bring(OWN);
         }
+    }
+    pub(super) fn show_game(&mut self) {
+        self.cover.behind = self.wins.iter().find_map(|w| place::in_front(&w.tree, GAME));
+        self.bring(GAME);
+    }
+    pub(super) fn leave_game(&mut self) {
+        let back = self.cover.behind.take().filter(|id| self.holder(id).is_some());
+        if self.sees(GAME) {
+            self.bring(back.as_deref().unwrap_or("viewport"));
+        }
+    }
+    fn sees(&self, id: &str) -> bool {
+        self.wins.iter().any(|w| w.full.as_ref().map_or_else(|| dock::shows(&w.tree, id), |full| full == id))
     }
     fn shows(&self, id: &str) -> bool {
         self.wins.iter().any(|w| dock::shows(&w.tree, id))

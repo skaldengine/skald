@@ -25,6 +25,14 @@ fn press(h: &mut Hand, name: &str, kind: &str) {
     let at = at.rect.center();
     h.click_at(at, PointerButton::Primary);
 }
+fn component(h: &mut Hand, name: &str) {
+    press(h, "Object", "button");
+    let at = h.shell.elements().all("Component", Some("button"))[0].rect.center();
+    h.events.push(Event::PointerMoved(at));
+    h.frames(30);
+    press(h, name, "button");
+    h.frames(4);
+}
 fn drop_on(h: &mut Hand, load: Load, name: &str) {
     let to = panel(h, "Hierarchy").all(name, Some("row"))[0].rect.center();
     let from = pos2(600.0, h.size[1] as f32 - 6.0);
@@ -76,15 +84,11 @@ fn a_copy_is_pasted_below_another_object() {
 fn the_menu_of_components_gives_one_to_the_selection() {
     let (_place, mut h) = street("menu", &[(STREET, TWO)]);
     let lamp = pick(&mut h, "lamp");
-    press(&mut h, "Component", "button");
-    press(&mut h, "Light", "button");
-    h.frames(4);
+    component(&mut h, "Light");
     assert!(now(&h).ends_with("light = true\n"), "{}", now(&h));
     assert_eq!(h.shell.ed.select.items(), [lamp]);
     h.key("Ctrl+Z");
-    press(&mut h, "Component", "button");
-    press(&mut h, "Model", "button");
-    h.frames(4);
+    component(&mut h, "Model");
     assert_eq!(now(&h), TWO);
     assert!(!panel(&h, "Inspector").all("Do not add it", Some("button")).is_empty(), "{}", panel(&h, "Inspector"));
 }

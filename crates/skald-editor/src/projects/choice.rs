@@ -5,10 +5,10 @@ use super::{
 };
 use crate::{
     pictures::Pictures,
-    theme::{self, icons},
+    theme::{self, icons, widgets},
 };
-use egui::{Ui, vec2};
-use skald_start::{DEFAULT, KINDS};
+use egui::{Id, Ui, vec2};
+use skald_start::{DEFAULT, KINDS, Kind};
 
 const GAP: f32 = 10.0;
 const EDGE: u32 = 512;
@@ -45,12 +45,14 @@ impl Grid {
 }
 
 pub fn ui(ui: &mut Ui, choice: &mut Choice, examples: &mut Examples, pictures: &mut Pictures) {
+    let flat = filter(ui);
+    ui.add_space(4.0);
     let grid = Grid::new(ui);
-    grid.show(ui, &KINDS, |ui, wide, i, k| {
-        let on = *choice == Choice::Kind(i);
+    grid.show(ui, &kinds(flat), |ui, wide, _, (i, k)| {
+        let on = *choice == Choice::Kind(*i);
         let t = Tile { title: &k.title, about: &k.about, icon: icon(k.name), on };
         if cards::tile(ui, wide, &t, |ui| cards::kind_picture(ui.ctx(), k)).clicked() {
-            *choice = Choice::Kind(i);
+            *choice = Choice::Kind(*i);
         }
     });
     let seen = examples.seen(ui.ctx());
@@ -80,6 +82,27 @@ pub fn ui(ui: &mut Ui, choice: &mut Choice, examples: &mut Examples, pictures: &
         }
     });
 }
+fn filter(ui: &mut Ui) -> Option<bool> {
+    let id = Id::unique("kinds of projects that are shown");
+    let now = ui.data(|d| d.get_temp::<Option<bool>>(id)).flatten();
+    let mut new = now;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        for (text, flat) in [("All", None), ("3D", Some(false)), ("2D", Some(true))] {
+            if widgets::chip(ui, text, now == flat).clicked() {
+                new = flat;
+            }
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(id, new));
+    new
+}
+fn kinds(flat: Option<bool>) -> Vec<(usize, &'static Kind)> {
+    let fits = |k: &Kind| flat.is_none_or(|flat| k.about.starts_with("2D") == flat);
+    let mut all: Vec<_> = KINDS.iter().enumerate().filter(|(_, k)| fits(k)).collect();
+    all.sort_by_key(|(_, k)| (k.name != DEFAULT, !k.name.starts_with("empty")));
+    all
+}
 
 fn icon(kind: &str) -> &'static str {
     match kind {
@@ -102,5 +125,17 @@ fn icon(kind: &str) -> &'static str {
         "town" => icons::BUILDINGS,
         "wildlife" => icons::RABBIT,
         _ => icons::CUBE,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn the_usual_kind_stands_first_and_2d_can_be_shown_alone() {
+        let names = |flat| kinds(flat).iter().map(|k| k.1.name).collect::<Vec<_>>();
+        assert_eq!(names(None)[..3], [DEFAULT, "empty", "empty2d"]);
+        assert_eq!(names(Some(true)), ["empty2d", "metroidvania", "platformer2d", "rpg2d", "topdown2d"]);
+        assert_eq!(names(None).len(), names(Some(true)).len() + names(Some(false)).len());
     }
 }

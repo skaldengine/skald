@@ -1,10 +1,8 @@
 bar "Inspector"
+  button "Move or close this panel"
   button "Inspector" on
-  button "Close"
   button "Environment"
-  button "Close"
-  button "Review"
-  button "Close"
+  button "Open a panel here"
 panel "Inspector"
   text "crate"
   text "Thing"
@@ -83,17 +81,17 @@ panel "Inspector"
   switch "Kept in saved games" off
   text "Car"
   button "Car" = "not set"
-  section "Boat" closed
-  button "A hull that floats and can be steered"
-  section "Plane" closed
-  button "Wings and an engine, needs a mass and a collider or a boat"
-  section "Ladder" closed
-  button "Characters can climb it"
-  section "Rope" closed
-  button "Hangs and swings, needs a character with a body"
-  section "Light" closed
-  button "A lamp that moves with it"
-  section "Effect" closed
-  button "Sparks, smoke, dust or leaves that move with it, from effects/"
+  section "Boat" closed hidden
+  button "A hull that floats and can be steered" hidden
+  section "Plane" closed hidden
+  button "Wings and an engine, needs a mass and a collider or a boat" hidden
+  section "Ladder" closed hidden
+  button "Characters can climb it" hidden
+  section "Rope" closed hidden
+  button "Hangs and swings, needs a character with a body" hidden
+  section "Light" closed hidden
+  button "A lamp that moves with it" hidden
+  section "Effect" closed hidden
+  button "Sparks, smoke, dust or leaves that move with it, from effects/" hidden
   section "Fire" closed hidden
   button "Flames that move with it" hidden

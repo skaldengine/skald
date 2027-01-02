@@ -40,7 +40,7 @@ pub const ALL: &[BuiltIn] = &[
     BuiltIn {
         id: SMALL,
         title: "Small screen",
-        plan: Row(&[(0.19, LEFT), (0.53, Column(&[(0.68, Tabs(&["viewport", "game"])), (0.32, DOWN)])), (0.28, RIGHT)]),
+        plan: Row(&[(0.19, LEFT), (0.53, Column(&[(0.64, Tabs(&["viewport", "game"])), (0.36, DOWN)])), (0.28, RIGHT)]),
     },
 ];
 

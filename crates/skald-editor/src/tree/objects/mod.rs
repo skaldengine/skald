@@ -101,7 +101,7 @@ impl Tree {
     fn line(&self, ui: &mut Ui, cx: &mut Cx, all: &Objects, line: &Line) -> Option<row::Act> {
         let node = match line.what {
             What::Object(i) => return row::ui(ui, cx, all, i, line),
-            What::Made => return row::made(ui, line),
+            What::Made(n) => return row::made(ui, line, n),
             What::Live(id) => return row::running(ui, cx, id, line),
             What::Around(n) => nodes::node(cx, self.lines.around.get(n)?, line.depth, line.open),
             What::Row(item, n) => {

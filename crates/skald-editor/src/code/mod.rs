@@ -26,7 +26,7 @@ pub const PANEL: PanelInfo = PanelInfo {
     title: "Scripts",
     icon: icons::CODE,
     help: "Read the scripts of the game and change them, errors lead to their line",
-    home: Home::Bottom,
+    home: Home::Centre,
     actions: ACTIONS,
     make: || Box::new(Scripts::default()),
 };

@@ -129,6 +129,10 @@ pub fn together(t: &Tree<Pane>, one: &str, other: &str) -> bool {
     let up = |id: &str| find(t, id).and_then(|p| t.tiles.parent_of(p));
     one == other || up(one).is_some() && up(one) == up(other)
 }
+pub fn in_front(t: &Tree<Pane>, id: &str) -> Option<String> {
+    let Container::Tabs(tabs) = t.tiles.get_container(t.tiles.parent_of(find(t, id)?)?)? else { return None };
+    tabs.active.and_then(|a| t.tiles.get_pane(&a)).map(|p| p.id.clone())
+}
 pub fn next_to(t: &mut Tree<Pane>, pane: Pane, other: &str) {
     let id = pane.id.clone();
     let Some(to) = find(t, other).and_then(|o| t.tiles.parent_of(o)) else { return super::open(t, pane) };

@@ -1,10 +1,9 @@
 bar "Settings"
+  button "Move or close this panel"
   button "Scene"
-  button "Close"
   button "Game"
-  button "Close"
   button "Settings" on
-  button "Close"
+  button "Open a panel here"
 panel "Settings"
   section "Preferences" open
   text "Size of the interface"
@@ -53,12 +52,12 @@ panel "Settings"
   button "Usual keys of Delete this scene …"
   row "Import models …" = "Ctrl+Shift+I"
   button "Usual keys of Import models …"
-  row "Figure to play"
-  button "Usual keys of Figure to play"
-  row "New model from stock …"
-  button "Usual keys of New model from stock …"
-  row "New material from stock …"
-  button "Usual keys of New material from stock …"
+  row "Figure to play" hidden
+  button "Usual keys of Figure to play" hidden
+  row "New model from stock …" hidden
+  button "Usual keys of New model from stock …" hidden
+  row "New material from stock …" hidden
+  button "Usual keys of New material from stock …" hidden
   row "Project settings" hidden
   button "Usual keys of Project settings" hidden
   row "Check the game" hidden

@@ -15,7 +15,7 @@ mod sheet;
 mod titles;
 
 pub use object::dragged;
-pub use titles::is_usual;
+pub use titles::{is_usual, of as title_of};
 
 use crate::{
     editor::Cx,
@@ -102,7 +102,10 @@ fn group(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, title: (&str, &str), lines: &[
     }
 }
 fn rows(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, title: &str, lines: Vec<&forms::Line>, filter: &str) {
-    let first = |l: &&forms::Line| l.must || sheet.is_written(&l.path) || titles::is_main(&l.path);
+    let is = |key: &str, kind: &str| sheet.values(&cx.ed.docs.p, key).iter().any(|v| v == kind);
+    let first = |l: &&forms::Line| {
+        l.must || sheet.is_written(&l.path) || titles::is_main(&l.path) || titles::follows(&l.path, &is)
+    };
     let some: Vec<&forms::Line> = lines.iter().copied().filter(first).collect();
     let rest = lines.len() - some.len();
     let id = ui.make_persistent_id(("more", title));

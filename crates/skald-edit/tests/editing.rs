@@ -57,6 +57,15 @@ fn nothing_changes_without_a_change() {
     drop(g);
 }
 #[test]
+fn rows_of_pictures_are_called_like_the_picture() {
+    let hills = "[[place]]\nsprite = { image = \"hills\", layer = \"far\" }\nrows = \"\"\"\n30 -6\n\"\"\"\n";
+    let g = Place::new("pictures", &[("scenes/meadow.toml", hills)]);
+    let mut p = Project::new(g.game());
+    p.open_scene("meadow").unwrap();
+    let all = p.list("scenes/meadow.toml");
+    assert!(all.iter().any(|i| (i.key.as_str(), i.label.as_str()) == ("place", "hills")), "{all:?}");
+}
+#[test]
 fn a_value_is_one_line_and_one_step() {
     let (g, mut p) = valley("value");
     let (held, lamp) = (p.find("valley", "held").unwrap(), p.find("valley", "lamp").unwrap());

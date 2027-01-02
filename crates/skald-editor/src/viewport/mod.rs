@@ -101,6 +101,10 @@ impl Panel for Viewport {
             cx.ed.look.over.extend(fault);
             crate::together::seats(ui, cx, rect);
         }
+        if !cx.ed.play.on() {
+            let note = crate::play::note::ui(ui, cx, rect);
+            cx.ed.look.over.extend(note);
+        }
         crate::play::screen::edge(ui, cx, rect);
     }
 }

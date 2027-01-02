@@ -16,6 +16,8 @@ impl Shell {
                 Order::Layout(id) => self.arrange(&id),
                 Order::KeepLayout(owner, title) => self.keep_as(owner, &title),
                 Order::Full => self.fill(),
+                Order::ShowGame => self.show_game(),
+                Order::LeaveGame => self.leave_game(),
                 Order::Quit => self.quit(),
                 Order::Move(id, side) => self.move_to(&id, side),
                 Order::Beside(id, other) => self.put_beside(&id, &other),
@@ -27,7 +29,7 @@ impl Shell {
             self.bring(&id);
         }
     }
-    fn holder(&self, id: &str) -> Option<usize> {
+    pub(super) fn holder(&self, id: &str) -> Option<usize> {
         self.wins.iter().position(|w| place::find(&w.tree, id).is_some())
     }
     fn move_to(&mut self, id: &str, side: Side) {

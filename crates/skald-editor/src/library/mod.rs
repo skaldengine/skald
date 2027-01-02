@@ -207,7 +207,7 @@ impl Files {
         if self.hits.is_empty() {
             self.nothing(ui, cx);
         } else {
-            let gap = 6.0;
+            let gap = 8.0;
             let size = vec2(self.size, self.size + 24.0);
             let wide = ui.available_width() - 16.0;
             let n = (((wide + gap) / (size.x + gap)) as usize).max(1);

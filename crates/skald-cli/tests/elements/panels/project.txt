@@ -1,12 +1,10 @@
 bar "Project"
+  button "Move or close this panel"
   button "Scene"
-  button "Close"
   button "Game"
-  button "Close"
   button "Settings"
-  button "Close"
   button "Project" on
-  button "Close"
+  button "Open a panel here"
 panel "Project"
   text "Game"
   text "Title"
@@ -43,10 +41,10 @@ panel "Project"
   text "Window"
   text "Begins as"
   choice "Begins as" = "borderless"
-  text "Size"
-  choice "Size" = "auto"
-  text "Players can change both in the menu of the game. While you develop it stays a window"
-  section "What each quality means" closed
+  text "Size" hidden
+  choice "Size" = "auto" hidden
+  text "Players can change both in the menu of the game. While you develop it stays a window" hidden
+  section "What each quality means" closed hidden
   text "Finished game" hidden
   button "Build the game" hidden
   text "Checks everything, then packs the game with its program into dist. Players need nothing else" hidden

@@ -1,10 +1,8 @@
 bar "Inspector"
+  button "Move or close this panel"
   button "Inspector" on
-  button "Close"
   button "Environment"
-  button "Close"
-  button "Review"
-  button "Close"
+  button "Open a panel here"
 panel "Inspector"
   text "wren"
   text "Thing"
@@ -85,18 +83,18 @@ panel "Inspector"
   button "Reset Name"
   text "Group"
   field "Group" = ""
-  text "Tags"
-  field "Tags" = ""
-  text "Kept in saved games"
-  switch "Kept in saved games" off
-  text "Car"
-  button "Car" = "not set"
-  section "Boat" closed
-  button "A hull that floats and can be steered"
-  section "Plane" closed
-  button "Wings and an engine, needs a mass and a collider or a boat"
-  section "Ladder" closed
-  button "Characters can climb it"
+  text "Tags" hidden
+  field "Tags" = "" hidden
+  text "Kept in saved games" hidden
+  switch "Kept in saved games" off hidden
+  text "Car" hidden
+  button "Car" = "not set" hidden
+  section "Boat" closed hidden
+  button "A hull that floats and can be steered" hidden
+  section "Plane" closed hidden
+  button "Wings and an engine, needs a mass and a collider or a boat" hidden
+  section "Ladder" closed hidden
+  button "Characters can climb it" hidden
   section "Rope" closed hidden
   button "Hangs and swings, needs a character with a body" hidden
   section "Light" closed hidden

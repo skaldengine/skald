@@ -1,9 +1,9 @@
 bar "Hierarchy"
+  button "Move or close this panel"
   button "Hierarchy" on
-  button "Close"
-  button "History"
-  button "Close"
+  button "Open a panel here"
 panel "Hierarchy"
+  button "Add to the scene"
   field "Name, model, tag, kind:light …" = "lamp"
   button "Clear"
   button "Show only some kinds of things"

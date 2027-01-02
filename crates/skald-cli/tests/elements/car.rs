@@ -89,7 +89,7 @@ impl Hand {
         self.place(["-0.8", "0.35", "-1.3"]);
         self.done(STREET, "pos = [-0.8, 0.35, -1.3]");
         self.component("wheel");
-        self.click("Steer", "switch", None);
+        self.click("Steers", "switch", None);
         self.done(STREET, "steer = true");
         self.key("Ctrl+D");
         self.name("wheel_fr");
@@ -103,7 +103,7 @@ impl Hand {
         self.name("wheel_bl");
         self.number("Position", 3, "1.3");
         self.done(STREET, "pos = [-0.8, 0.35, 1.3]");
-        self.click("Reset Steer", "button", None);
+        self.click("Reset Steers", "button", None);
         self.key("Ctrl+D");
         self.name("wheel_br");
         self.number("Rotation", 1, "180");
@@ -125,7 +125,7 @@ impl Hand {
         self.0.push(json!({ "click": { "element": "spot", "kind": "button" } }));
         self.done(STREET, "kind = \"spot\"");
         for (k, value) in ["0", "-0.075", "-1"].iter().enumerate() {
-            self.number("Dir", k + 1, value);
+            self.number("Points along", k + 1, value);
         }
         self.click("Power", "button", None);
         self.slider("Power", "160");
@@ -141,7 +141,7 @@ impl Hand {
         self.name("driver_cam");
         self.place(["-0.36", "1.21", "0.3"]);
         self.component("camera");
-        self.slider("Fov", "58");
+        self.slider("Field of view", "58");
         self.done(STREET, "fov = 58");
     }
     fn body(&mut self) {
@@ -157,8 +157,8 @@ impl Hand {
         self.number("Offset", 2, "0.7");
         self.done(STREET, "offset = [0, 0.7, 0]");
         self.component("vehicle");
-        self.slider("Power", "2200");
-        self.slider("Brake", "1500");
+        self.slider("Force of the engine", "2200");
+        self.slider("Braking force", "1500");
         self.done(STREET, "brake = 1500");
         self.component("driver");
         self.number("Speed", 1, "23");

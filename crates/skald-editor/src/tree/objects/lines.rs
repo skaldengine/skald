@@ -12,7 +12,7 @@ pub enum What {
     Row(Item, u32),
     Object(usize),
     Live(u32),
-    Made,
+    Made(usize),
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Line {
@@ -67,8 +67,8 @@ impl Lines {
             self.turned.retain(|key| !key.starts_with("live "));
             return;
         }
-        let shown = !self.turned.contains("live");
-        self.list.push(Line { what: What::Made, depth: 0, open: Some(shown) });
+        let shown = self.turned.contains("live");
+        self.list.push(Line { what: What::Made(all.len()), depth: 0, open: Some(shown) });
         let mut below: HashMap<Option<u32>, Vec<u32>> = HashMap::new();
         for (id, up) in all.iter().rev().filter(|_| shown) {
             below.entry(*up).or_default().push(*id);
@@ -133,7 +133,7 @@ impl Lines {
         match line.what {
             What::Object(i) => self.all.as_ref().map(|all| key_of(all, i)),
             What::Around(n) => self.around.get(n).map(|i| around_key(i.id)),
-            What::Made => Some("live".into()),
+            What::Made(_) => Some("live".into()),
             What::Live(id) => Some(live_key(id)),
             What::Row(..) => None,
         }
@@ -172,7 +172,7 @@ impl Lines {
             What::Object(i) => cx.ed.docs.p.object_item(self.all.as_ref()?, i),
             What::Around(n) => self.around.get(n).map(|i| i.id.into()),
             What::Row(item, _) => Some(item),
-            What::Live(_) | What::Made => None,
+            What::Live(_) | What::Made(_) => None,
         }
     }
     pub fn position(&self, cx: &Cx, item: Item) -> Option<usize> {

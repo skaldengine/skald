@@ -1,9 +1,9 @@
 bar "Game"
+  button "Move or close this panel"
   button "Size of the picture" = "Free"
   button "Shortcuts of the editor work while playing"
   button "Scene"
-  button "Close"
   button "Game" on
-  button "Close"
+  button "Open a panel here"
 panel "Game"
   picture "Game"

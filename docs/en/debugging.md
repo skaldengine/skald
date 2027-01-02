@@ -34,7 +34,7 @@ Right-click a red dot, or the place where one should be:
 - *Stop from the nth time on …* `5` lets the script pass four times.
 - *Write instead of stopping …* `hp is {hp}` writes into the console, with the value in the place of `{hp}`, and the game goes on.
 
-*Tools* › *Play* has the rest: *Stop where a script goes wrong* stops at a mistake before anything is cleaned up, so you see the values that led to it. *Stop at the next line of a script* is for a game that runs and never comes by your breakpoint. *Remove all breakpoints* removes them in every file. F9 sets or removes one in the line with the cursor.
+The menu *Game* has the rest: *Stop where a script goes wrong* stops at a mistake before anything is cleaned up, so you see the values that led to it. *Stop at the next line of a script* is for a game that runs and never comes by your breakpoint. *Remove all breakpoints* removes them in every file. F9 sets or removes one in the line with the cursor.
 
 The dots stay when you close the editor, and they move with their line while you write. The first one you set counts from the next start of the game: only then the scripts run in a way that can be stopped, which is slower. A ring instead of a dot says that it does not count yet. With several players at once nothing stops.
 

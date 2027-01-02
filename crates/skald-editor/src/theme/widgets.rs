@@ -42,6 +42,18 @@ pub fn tool_as(ui: &mut Ui, on: bool, down: bool, i: RichText, tip: &str, size: 
 pub fn mini(ui: &mut Ui, i: &str, tip: &str) -> Response {
     tool(ui, true, false, icon(i).color(super::weak()), tip, 26.0)
 }
+pub fn chip(ui: &mut Ui, text: &str, on: bool) -> Response {
+    let font = if on { super::bold(12.5) } else { FontId::proportional(12.5) };
+    let wide = ui.painter().layout_no_wrap(text.into(), super::bold(12.5), super::text()).size().x;
+    let (r, resp) = ui.allocate_exact_size(vec2(wide + 20.0, 28.0), Sense::click());
+    resp.named(egui::Role::Button, text).on(on);
+    if on || resp.hovered() {
+        ui.painter().rect_filled(r, 8.0, if on { super::raised() } else { super::hover() });
+    }
+    let ink = if on || resp.hovered() { super::bright() } else { super::weak() };
+    ui.painter().text(r.center(), Align2::CENTER_CENTER, text, font, ink);
+    resp
+}
 
 pub fn search(ui: &mut Ui, text: &mut String, hint: &str) -> bool {
     search_as(ui, text, hint, hint)

@@ -1,18 +1,11 @@
 bar "Files"
+  button "Move or close this panel"
   button "Files" on
-  button "Close"
   button "Console"
-  button "Close"
-  button "Play changes"
-  button "Close"
-  button "Animation"
-  button "Close"
   button "Find"
-  button "Close"
   button "Sequencer"
-  button "Close"
   button "Story"
-  button "Close"
+  button "Open a panel here"
 panel "Files"
   section "Kinds" closed
   section "Folders" open
@@ -23,9 +16,7 @@ panel "Files"
   row "cutscenes" level 1
   row "dialogue" level 1
   row "models" level 1
-  row "quests" level 1
-  row "scenes" level 1
-  row "scripts" level 1 hidden
+  row "quests" level 1 hidden
   button "Folder of the game"
   text "items.toml"
   button "Back to the files"
@@ -50,11 +41,11 @@ panel "Files"
   text "Kind"
   field "Kind" = "finds"
   button "Reset Kind"
-  text "Stack"
-  number "Stack" = "3"
-  button "Reset Stack"
-  text "Slot"
-  field "Slot" = ""
+  text "Stack" hidden
+  number "Stack" = "3" hidden
+  button "Reset Stack" hidden
+  text "Slot" hidden
+  field "Slot" = "" hidden
   text "Stats" hidden
   field "Stats" = "{}" hidden
   text "Use" hidden

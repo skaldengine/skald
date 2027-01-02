@@ -1,8 +1,8 @@
 bar "History"
+  button "Move or close this panel"
   button "Hierarchy"
-  button "Close"
   button "History" on
-  button "Close"
+  button "Open a panel here"
 panel "History"
   row "Opened"
   row "Set position"

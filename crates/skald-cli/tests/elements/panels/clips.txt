@@ -1,31 +1,19 @@
 bar "Animation"
-  button "Scroll tabs right"
-  button "Scroll tabs left"
-  button "Files" hidden
-  button "Console" hidden
-  button "Play changes"
-  button "Close" hidden
-  button "Animation" on
-  button "Close"
+  button "Move or close this panel"
+  button "Files"
+  button "Console"
   button "Find"
-  button "Close"
   button "Sequencer"
-  button "Close"
   button "Story"
-  button "Close"
   button "Scripts"
-  button "Close"
   button "Sound"
-  button "Close"
   button "Keys and options"
-  button "Close"
   button "Tests"
-  button "Close"
   button "Profiler"
-  button "Close"
   button "Shaders"
-  button "Close"
-  button "Movement" hidden
+  button "Movement"
+  button "Animation" on
+  button "Open a panel here"
 panel "Animation"
   choice "Choose animations" = "wanderer"
   button "New animation"

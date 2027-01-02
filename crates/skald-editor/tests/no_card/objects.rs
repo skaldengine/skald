@@ -1,11 +1,11 @@
 use super::Hand;
 use skald_core::{
     files::Workspace,
-    scene::object::{Component, Owner, Want, look, own},
+    scene::object::{Component, Field, Owner, Want, look, own},
     script::declared,
 };
 use skald_edit::{Item, json};
-use skald_editor::{Editor, egui::PointerButton, elements::Elements};
+use skald_editor::{Editor, egui::PointerButton, elements::Elements, inspector::objects::title_of};
 use std::path::{Path, PathBuf};
 
 const DRIVER: &str = include_str!("../../../skald-scene/tests/objects/game/scripts/components/driver.luau");
@@ -77,16 +77,18 @@ fn every_component_shows_all_its_fields() {
         let seen = panel(&h, "Inspector");
         let title = plain(&component.name);
         assert_eq!(seen.all(&title, Some("section")).len(), 1, "{title}");
-        for field in &component.fields {
-            assert!(!seen.all(&plain(&field.name), None).is_empty(), "{title}: {}", field.name);
-        }
+        let more = seen.all(&format!("More of {title}"), Some("section")).first().and_then(|e| e.value.clone());
+        let hidden = more.map_or(0, |v| v.parse().unwrap());
+        let name = |f: &&Field| title_of(&format!("{}.{}", component.name, f.name));
+        let lacking: Vec<_> = component.fields.iter().filter(|f| seen.all(&name(f), None).is_empty()).collect();
+        assert!(lacking.len() <= hidden && (hidden == 0 || hidden > 2), "{title}: {hidden} hidden, {lacking:?}");
         let gone = json!({ "name": component.name });
         assert!(h.shell.ed.act_on("component.remove", &[one], gone).is_some(), "{title}");
     }
     h.frames(3);
     let seen = panel(&h, "Inspector");
     for field in own().fields.iter().filter(|f| f.name != "active") {
-        let (name, shut) = (plain(&field.name), ["visible", "tags", "save"].contains(&field.name.as_str()));
+        let (name, shut) = (title_of(&field.name), ["visible", "tags", "save"].contains(&field.name.as_str()));
         assert_eq!(seen.all(&name, None).is_empty(), shut, "{name}");
     }
     assert!(look().fields.len() > 8);

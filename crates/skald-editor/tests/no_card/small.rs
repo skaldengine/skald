@@ -160,7 +160,7 @@ fn the_other_windows_of_the_small_layout_cut_nothing_off() {
 #[test]
 fn the_files_of_a_narrow_window_are_chosen_from_a_menu() {
     let mut h = Hand::new();
-    set(&mut h, SIZES[0], "window.small");
+    set(&mut h, ([1000, 700], 1.0), "window.small");
     open(&mut h, "library");
     assert!(!h.sees("Folder of the game"));
     h.click("Everything");

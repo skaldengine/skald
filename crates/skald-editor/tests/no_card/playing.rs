@@ -13,7 +13,7 @@ fn play(h: &mut Hand, change: impl FnOnce(&mut Hand)) {
     h.shell.ed.play.mode = Mode::Edit;
     let played = h.shell.ed.docs.p.end_trial();
     h.shell.ed.end_changes(played);
-    h.frames(8);
+    h.frames(4);
 }
 fn glow(h: &Hand, it: Item) -> f64 {
     h.shell.ed.docs.p.value(it, "glow").and_then(|v| v.as_f64()).unwrap()
@@ -28,10 +28,64 @@ fn two_changes(h: &mut Hand) -> Item {
     it
 }
 
+fn list(h: &mut Hand) {
+    h.shell.ed.show.push("changes".into());
+    h.frames(8);
+}
+
+#[test]
+fn a_line_in_the_picture_asks_what_stays() {
+    let mut h = Hand::new();
+    let it = h.named("crystal").unwrap();
+    let change = |h: &mut Hand| {
+        h.shell.ed.docs.p.set(it, "glow", 3.0.into()).unwrap();
+    };
+    play(&mut h, change);
+    h.at("1 change while playing");
+    h.at("crystal, Glow 0.8 → 3");
+    h.picture("play_note");
+    assert!(!h.sees("Show all"));
+    h.click("Discard");
+    assert_eq!(glow(&h, it), 0.8);
+    assert!(!h.sees("while playing"));
+    h.shell.ed.prefs.play_tick_none = true;
+    play(&mut h, change);
+    h.click("Keep");
+    assert_eq!(glow(&h, it), 3.0);
+    h.at("Kept 1 change");
+    h.shell.ed.prefs.play_tick_none = false;
+    h.key("Ctrl+Z");
+    two_changes(&mut h);
+    h.click("Show all");
+    h.at("Keep 2");
+}
+#[test]
+fn the_game_comes_to_the_front_and_goes_again() {
+    let mut h = Hand::new();
+    let shows = |h: &Hand, title: &str| !h.shell.elements().all(title, Some("panel")).is_empty();
+    for (id, title) in [("viewport", "Scene"), ("scripts", "Scripts")] {
+        h.shell.ed.show.push(id.into());
+        h.frames(4);
+        h.shell.ed.call_game();
+        h.frames(4);
+        assert!(shows(&h, "Game") && !shows(&h, title), "{title} is still in front");
+        h.shell.ed.leave_game();
+        h.frames(4);
+        assert!(shows(&h, title) && !shows(&h, "Game"), "{title} is not back");
+    }
+    h.shell.ed.call_game();
+    h.frames(4);
+    h.shell.ed.show.push("scripts".into());
+    h.frames(4);
+    h.shell.ed.leave_game();
+    h.frames(4);
+    assert!(shows(&h, "Scripts"), "what was opened while playing stays");
+}
 #[test]
 fn what_is_ticked_after_playing_stays() {
     let mut h = Hand::new();
     let it = two_changes(&mut h);
+    list(&mut h);
     h.picture("play_changes");
     h.at("Play changes  2");
     h.at("Keep 2");
@@ -51,6 +105,7 @@ fn what_is_ticked_after_playing_stays() {
 fn discarded_changes_come_back_with_undo() {
     let mut h = Hand::new();
     let it = two_changes(&mut h);
+    list(&mut h);
     h.click("Discard all");
     assert_eq!(glow(&h, it), 0.8);
     assert!(h.named("pedestal").is_some());
@@ -63,7 +118,7 @@ fn whoever_goes_on_working_keeps_what_is_ticked() {
     let mut h = Hand::new();
     let it = two_changes(&mut h);
     h.shell.ed.docs.p.set(it, "glow", 5.0.into()).unwrap();
-    h.frames(4);
+    list(&mut h);
     h.at("Nothing to decide");
     assert_eq!((glow(&h, it), h.named("pedestal")), (5.0, None));
 }
@@ -86,6 +141,7 @@ fn one_click_brings_a_change_at_a_part_to_every_copy() {
         [p.get(lamp, "light.power"), p.part(a, "lamp", "light.power")]
     };
     assert_eq!(powers(&h), [Some(json!(3)), Some(json!(9))]);
+    list(&mut h);
     h.click("Only this copy");
     h.frames(4);
     h.picture("play_spread");
@@ -99,6 +155,7 @@ fn nothing_is_ticked_by_itself_on_wish() {
     let mut h = Hand::new();
     h.shell.ed.prefs.play_tick_none = true;
     let it = two_changes(&mut h);
+    list(&mut h);
     h.at("Keep 0");
     assert_eq!(glow(&h, it), 0.8);
     (h.shell.ed.prefs.play_tick_none, h.shell.ed.prefs.play_keep) = (false, true);

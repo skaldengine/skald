@@ -1,4 +1,7 @@
-use super::{Hand, objects::street};
+use super::{
+    Hand,
+    objects::{panel, street},
+};
 use skald_editor::{
     egui::{PointerButton, vec2},
     log::{Level, Line, Origin},
@@ -50,12 +53,13 @@ fn a_text_field_keeps_its_keys_until_something_else_is_dragged() {
     let mut h = Hand::new();
     h.click("crystal");
     let it = h.named("crystal").unwrap();
-    h.click("Name, model, tag");
+    let field = |h: &Hand| panel(h, "Hierarchy").all("Name, model, tag", Some("field"))[0].clone();
+    h.click_at(field(&h).rect.center(), PointerButton::Primary);
     h.write("warm");
     h.key("Ctrl+A");
     assert_eq!(h.shell.ed.select.items(), [it]);
     h.key("Delete");
-    assert!(h.named("crystal").is_some() && h.sees("Name, model, tag"));
+    assert!(h.named("crystal").is_some() && field(&h).value.unwrap_or_default().is_empty());
     let from = h.at("Glow") + vec2(150.0, 0.0);
     let old = h.shell.ed.docs.p.value(it, "glow");
     h.drag(from, vec2(55.0, 0.0));

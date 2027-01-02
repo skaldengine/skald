@@ -1,10 +1,8 @@
 bar "Environment"
+  button "Move or close this panel"
   button "Inspector"
-  button "Close"
   button "Environment" on
-  button "Close"
-  button "Review"
-  button "Close"
+  button "Open a panel here"
 panel "Environment"
   picture "Sun in the sky" = "96° at a height of 9°"
   section "Lamps 4, 4 with shadow" closed
@@ -68,20 +66,20 @@ panel "Environment"
   slider "Fog own" = "0"
   text "Fog sky"
   slider "Fog sky" = "1"
-  text "Fog fade"
-  slider "Fog fade" = "0 m"
-  text "Fog back"
-  slider "Fog back" = "1"
-  text "Light beams up to"
-  slider "Light beams up to" = "70 m"
-  text "Dust"
-  slider "Dust" = "0"
-  text "Wind"
-  slider "Wind" = "0.6×"
-  button "Reset Wind"
-  text "Falling snow"
-  slider "Falling snow" = "0"
-  button "Reset Falling snow"
+  text "Fog fade" hidden
+  slider "Fog fade" = "0 m" hidden
+  text "Fog back" hidden
+  slider "Fog back" = "1" hidden
+  text "Light beams up to" hidden
+  slider "Light beams up to" = "70 m" hidden
+  text "Dust" hidden
+  slider "Dust" = "0" hidden
+  text "Wind" hidden
+  slider "Wind" = "0.6×" hidden
+  button "Reset Wind" hidden
+  text "Falling snow" hidden
+  slider "Falling snow" = "0" hidden
+  button "Reset Falling snow" hidden
   text "Snow on everything" hidden
   slider "Snow on everything" = "0" hidden
   button "Reset Snow on everything" hidden

@@ -1,14 +1,10 @@
 bar "Effects"
-  button "Scroll tabs left"
-  button "Inspector" hidden
+  button "Move or close this panel"
+  button "Inspector"
   button "Environment"
-  button "Close"
-  button "Review"
-  button "Close"
   button "Material"
-  button "Close"
   button "Effects" on
-  button "Close"
+  button "Open a panel here"
 panel "Effects"
   choice "Effect" = ""
   button "New effect"

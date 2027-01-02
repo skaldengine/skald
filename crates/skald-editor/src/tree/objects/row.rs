@@ -234,7 +234,7 @@ fn switch(ui: &Ui, cx: &mut Cx, item: Item, r: Rect, k: usize, near: bool, title
         };
     }
 }
-pub fn made(ui: &mut Ui, line: &Line) -> Option<Act> {
+pub fn made(ui: &mut Ui, line: &Line, count: usize) -> Option<Act> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
     resp.named(Role::Row, "Made by scripts").level(0);
     if let Some(open) = line.open {
@@ -242,7 +242,9 @@ pub fn made(ui: &mut Ui, line: &Line) -> Option<Act> {
     }
     back(ui, r, (false, resp.hovered()), line);
     let at = pos2(r.left() + 30.0, r.center().y);
-    ui.painter().text(at, Align2::LEFT_CENTER, "Made by scripts", FontId::proportional(13.0), theme::weak());
+    let name = ui.painter().text(at, Align2::LEFT_CENTER, "Made by scripts", FontId::proportional(13.0), theme::weak());
+    let at = pos2(name.right() + 8.0, r.center().y);
+    ui.painter().text(at, Align2::LEFT_CENTER, count, FontId::proportional(11.5), theme::faint());
     resp.on_hover_text("These are gone when the game stops").clicked().then_some(Act::Fold)
 }
 pub fn running(ui: &mut Ui, cx: &mut Cx, id: u32, line: &Line) -> Option<Act> {

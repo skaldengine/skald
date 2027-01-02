@@ -1,10 +1,10 @@
 bar "Scene"
+  button "Move or close this panel"
   button "Open another scene"
   tab "start" = "saved" on
   button "Scene" on
-  button "Close"
   button "Game"
-  button "Close"
+  button "Open a panel here"
 panel "Scene"
   picture "Scene"
   button "Hand"

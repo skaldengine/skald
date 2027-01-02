@@ -1,24 +1,14 @@
 bar "Keys and options"
+  button "Move or close this panel"
   button "Files"
-  button "Close"
   button "Console"
-  button "Close"
-  button "Play changes"
-  button "Close"
-  button "Animation"
-  button "Close"
   button "Find"
-  button "Close"
   button "Sequencer"
-  button "Close"
   button "Story"
-  button "Close"
   button "Scripts"
-  button "Close"
   button "Sound"
-  button "Close"
   button "Keys and options" on
-  button "Close"
+  button "Open a panel here"
 panel "Keys and options"
   button "Keys" on
   button "Options"
@@ -74,10 +64,10 @@ panel "Keys and options"
   button "Hat down"
   button "One more for Walk back"
   row "Walk slowly"
-  button "One more for Walk slowly"
-  button "One more for Walk slowly"
-  button "One more for Walk slowly"
-  section "Combat" open
+  button "One more for Walk slowly" hidden
+  button "One more for Walk slowly" hidden
+  button "One more for Walk slowly" hidden
+  section "Combat" open hidden
   row "Light attack" hidden
   button "One more for Light attack" hidden
   button "One more for Light attack" hidden

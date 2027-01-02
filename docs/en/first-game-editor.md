@@ -81,7 +81,7 @@ It stands upright now. Make it golden the way you made the bricks: *New material
 
 The coin shall not stop anybody: press the bin at the right of the section *Collider* in the *Inspector*.
 
-What a thing does is said by its components, and you can write your own. Press *+ Component* at the bottom of the *Inspector*, then *New script*, write `coin` and press Enter. The panel *Scripts* opens with an almost empty script. Click into it, press Ctrl+A and put this in its place:
+What a thing does is said by its components, and you can write your own. Press *Add component* at the bottom of the *Inspector*, then *New script*, write `coin` and press Enter. The panel *Scripts* opens with an almost empty script. Click into it, press Ctrl+A and put this in its place:
 
 ```lua
 -- scripts/components/coin.luau
@@ -130,7 +130,7 @@ Press Ctrl+D and set the *Position* of the copy to 3, 0.8, 0. Press Ctrl+D again
 
 ## 8. The door
 
-For many things you need no script. Select `door`, press *+ Component*, write `door` and press Enter. Three values are enough:
+For many things you need no script. Select `door`, press *Add component*, write `door` and press Enter. Three values are enough:
 
 | | |
 |---|---|

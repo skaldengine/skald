@@ -63,7 +63,7 @@ impl Editor {
             self.tick(ticked);
             if always && clear && self.ticked().is_some_and(|t| t.contains(&true)) {
                 self.keep_changes();
-            } else {
+            } else if !clear {
                 self.show.push("changes".into());
             }
         }

@@ -34,7 +34,7 @@ Press F2, type `stone` and Enter. Scripts find the thing by this name.
 
 ### 3. Write a script
 
-*File* › *Open the script of the scene* opens `scripts/start.luau` in the panel *Scripts* below the picture. Add this line above `function tick(dt)`:
+*File* › *Open the script of the scene* opens `scripts/start.luau` in the panel *Scripts* beside the scene. Add this line above `function tick(dt)`:
 
 ```lua
 local stone = world:find("stone")
@@ -223,7 +223,7 @@ A right click on a tab renames, copies or deletes the scene.
 
 A scene made of objects shows them as a tree, each below its parent. Scenes in the older form keep the list by folders described under [Finding things](#finding-things-in-a-long-scene) until `skald upgrade --objects` has turned them into objects.
 
-*Create*, *Blocks* and `skald place` make objects, also in an empty scene. Only a scene that already has things in the older form gets more of those, because one file cannot have both.
+The menu *Object*, *Add* above the tree, *Blocks* and `skald place` make objects, also in an empty scene. Only a scene that already has things in the older form gets more of those, because one file cannot have both.
 
 ![The editor with a cart selected: barrel, crate and lantern stand below it in the hierarchy, the inspector shows its components Place, Model, Look, Body and Collider](../media/site/editor-objects.webp)
 
@@ -247,13 +247,15 @@ A scene made of objects shows them as a tree, each below its parent. Scenes in t
 
 A diamond and a name behind an object say which prefab it is made from. Its parts stand below it, and a click selects one: what you change there belongs only to this copy. A dot marks what is other than in the prefab. In the picture a click takes the whole copy, a double click goes one level deeper, and P opens the prefab itself.
 
-While the game runs, *Made by scripts* at the end lists what is in no file. *Keep in the scene* in its menu writes one of them into the scene as it is at this moment: its place and every value of its components that is not the usual one, with everything below it. What came from a prefab becomes a copy of this prefab with the values that differ. In the running game it stays the same object, from then on it is one of the scene. The values of your own components go along, also those a script changed: a field that holds an object gets its path. So do the parts of a prefab copy: what is other than in the prefab, what is gone and what hangs below them. If something cannot stand in a file, a message names it: variables that are not in `component({ … })`, functions, parts without a name, joints to objects outside.
+While the game runs, *Made by scripts* at the end, closed at first, lists what is in no file. *Keep in the scene* in its menu writes one of them into the scene as it is at this moment: its place and every value of its components that is not the usual one, with everything below it. What came from a prefab becomes a copy of this prefab with the values that differ. In the running game it stays the same object, from then on it is one of the scene. The values of your own components go along, also those a script changed: a field that holds an object gets its path. So do the parts of a prefab copy: what is other than in the prefab, what is gone and what hangs below them. If something cannot stand in a file, a message names it: variables that are not in `component({ … })`, functions, parts without a name, joints to objects outside.
 
 The search knows, besides words: `has:light` for a component, `tag:`, `model:`, `prefab:`, `name:`, `file:`, and `is:changed`, `is:copy`, `is:off`, `is:selected`, `is:hidden`, `is:locked`, `is:agent`, and `by:` for who changed it. A minus in front turns it around. What fits is shown with everything above it.
 
 ### The inspector
 
 At the top are the check mark, the name and what the object belongs to, `in taxi (car)`. *Place* counts from the parent, the button next to it switches to the numbers in the world. Then every component has a section with all its fields, those of the engine and those of your scripts alike: the kind of a field, its range and its help come from the component itself. The check mark in the title switches one component off, the bin removes it.
+
+A section shows the fields that are set and the ones most people need, under names in plain words. *12 more* at its end opens the rest, and the filter at the top finds every field, by its name and by the key in the file. The mouse over a name shows that key.
 
 Where the inspector is narrower than about 330 points, three or four numbers, curves and gradients stand under their name instead of beside it. A number that still does not fit loses its unit first and then its last digits. The mouse over it shows all of them, and what is stored stays exact.
 
@@ -267,7 +269,7 @@ Where the inspector is narrower than about 330 points, three or four numbers, cu
 
 A field for an object takes one that you drag there from the tree, the crosshairs next to it open a list. With several objects selected you see the components they share. A dash means different values, a number you drag moves all of them by the same amount, and `+1` or `*2` in a field reckons with each.
 
-*Component* at the bottom lists what an object can have, with a search. Some need something first, a model its file, and ask for it. *New script …* there writes a script for a component of your own, adds it and opens it. A script dragged from the files onto an object does the same as choosing it in the list. So does the menu *Component* at the top.
+*Add component* at the bottom lists what an object can have, with a search. In a 2D scene it offers only what does something there, and a word in its search finds the rest. Some need something first, a model its file, and ask for it. *New script …* there writes a script for a component of your own, adds it and opens it. A script dragged from the files onto an object does the same as choosing it in the list. So does *Object* › *Component* at the top.
 
 A copy of a prefab that differs from it has one more line at the very bottom: *3 differences* lists them, each can be applied to the prefab or taken back. *Apply all* gives them to the prefab and with it to every copy, *Take all back* makes this copy like the prefab again.
 
@@ -364,7 +366,7 @@ A right click on the name of a field copies its value or everything set in that 
 
 **Blocks** (the wall in the row of tools, N with the keys of *Skald until 0.2*) are for the first rough version of a place: drag the floor plan, let go, move for the height, click. A line becomes a wall. Box, ramp, stairs, cylinder, sphere, cone, walls with a door or a window, arch. Ramps and stairs rise the way you drag. They are ordinary models, one metre large and sized with `scale`, with a grid of one metre as material `block`. The editor writes a form to `models/block_….skraw` when you first use it.
 
-**Landscape** (menu *Tools*, L with the keys of *Skald until 0.2*) shapes the land of a scene: raise and dig, even out, smooth, paint one of its grounds, make plants thicker or thinner, all of them or one kind. Shift does the opposite, Ctrl + wheel changes the radius, holding still goes on raising. A net shows the new form while you drag. The land is computed again when you let go, and the stroke is one step for undo. It becomes lines `x z radius amount` in a layer `strokes` at the end of `lands/<name>.toml`, or in the last one if that does the same. See [Strokes](land.md#strokes).
+**Landscape** (the mountains in the row of tools, L with the keys of *Skald until 0.2*) shapes the land of a scene: raise and dig, even out, smooth, paint one of its grounds, make plants thicker or thinner, all of them or one kind. Shift does the opposite, Ctrl + wheel changes the radius, holding still goes on raising. A net shows the new form while you drag. The land is computed again when you let go, and the stroke is one step for undo. It becomes lines `x z radius amount` in a layer `strokes` at the end of `lands/<name>.toml`, or in the last one if that does the same. See [Strokes](land.md#strokes).
 
 **Measure** (M): click points to see lengths, height differences and angles. Corners attract the mouse, Ctrl switches that off. With Shift the last line is also split into floor and height.
 
@@ -603,7 +605,7 @@ A running game keeps its keys and options until the next start.
 
 ## Menus and displays
 
-A double click on a file in `screens/` opens the window *Screens*, *Create → New screen …* makes a new one. On the left are the blocks of the [screen](screens.md), in the middle its picture, on the right the keys of the chosen block. The picture is made by the same code that draws it in the game, with the sample values of `[preview]`. It needs neither a running scene nor a graphics card.
+A double click on a file in `screens/` opens the window *Screens*, *Object* › *New file* › *New screen …* makes a new one. On the left are the blocks of the [screen](screens.md), in the middle its picture, on the right the keys of the chosen block. The picture is made by the same code that draws it in the game, with the sample values of `[preview]`. It needs neither a running scene nor a graphics card.
 
 ![The window Screens: the blocks of the menu The stall as a list, beside it the menu with the button Buy bread for 2 selected, then the text, the function and the size of this button](../media/site/editor-menu.webp)
 
@@ -744,7 +746,7 @@ F5 plays the scene, Alt+F5 starts at the camera. Pressed while the game is still
 
 ### Scene and Game
 
-There are two views of the same world. *Scene* is yours: fly around, select and move things, also while the game runs. *Game* shows what the player sees, through the camera of the scene. F5 brings *Game* to the front and stopping goes back to *Scene*. Whoever wants both at once drags the tab of *Game* beside *Scene*, or into a [window of its own](#windows): then F5 leaves everything where it is. An orange frame lies around both pictures while the game runs, it is paler while the game is paused, and the line at the bottom says *Playing*.
+There are two views of the same world. *Scene* is yours: fly around, select and move things, also while the game runs. *Game* shows what the player sees, through the camera of the scene. F5 brings *Game* to the front and stopping goes back to what was there before. Whoever wants both at once drags the tab of *Game* beside *Scene*, or into a [window of its own](#windows): then F5 leaves everything where it is. An orange frame lies around both pictures while the game runs, it is paler while the game is paused, and the line at the bottom says *Playing*.
 
 The menu at the top right of *Game* sets the size of its picture: free, as large as the panel, or that of a certain screen, from a small laptop to a phone, or your own numbers. The game then calculates exactly this many points, and the panel shows them in the right shape. That is how you see whether a menu fits a phone, and how fast the game is at 1920 × 1080.
 
@@ -774,7 +776,7 @@ The panels work while playing. What you change, add or delete is in the running 
 
 ### Play changes
 
-What you change while the game runs is listed in the panel *Play changes*, one line for each object and key with the value before and after. The number on its tab counts the lines. What the game itself moves is not listed, only what you did in the editor.
+After stopping, a line in the picture says what you changed while the game ran: *Keep* or *Discard*. *Show all* opens the panel *Play changes*, which has one line for each object and key with the value before and after, also while you play. The number on its tab counts the lines. What the game itself moves is not listed, only what you did in the editor.
 
 The files of the scene stay untouched until you stop. Then the scene stands as before, plus every line that is ticked: a tick shows the change in the scene at once, without it the old value is back. *Keep* closes the list, and all kept changes together are one step that Ctrl+Z takes back. *Discard all* takes them all away, Ctrl+Z brings them back. Nothing has to be answered: whoever goes on working keeps what is ticked.
 
@@ -852,9 +854,11 @@ Nothing is uploaded. What you do with the folder is up to you, see [Shipping a g
 
 ## Windows
 
-On Windows the editor has no bar of the system above it. Its own top bar does that work: the three buttons at the right make the window small, large or close it, and every free place in the bar moves the window. A double click there makes it large and back, a right click opens the menu of the window. Resting on the middle button offers the places of Windows 11, and dragging to the edge of the screen and the Windows key with the arrows work as in every other window. Beside the menus stand the scene and the project. In a window too narrow for all menus they wait behind one button. On Linux the window keeps the bar of the desktop.
+On Windows the editor has no bar of the system above it. Its own top bar does that work: the three buttons at the right make the window small, large or close it, and every free place in the bar moves the window. A double click there makes it large and back, a right click opens the menu of the window. Resting on the middle button offers the places of Windows 11, and dragging to the edge of the screen and the Windows key with the arrows work as in every other window. The name of the project at the left opens its settings, another project or a new one. In a window too narrow for all menus they wait behind one button. On Linux the window keeps the bar of the desktop.
 
-Drag a tab to dock its panel somewhere else. Right click a tab to open it in a window of its own, for example on a second monitor. Close that window and its panels return. Shift+Space fills the window with the panel under the mouse, and again brings the others back.
+At first only the panels stand there that everybody needs: *Hierarchy*, *Scene* and *Game*, *Inspector* and *Environment*, *Files* and *Console*. The plus beside the tabs shows all of them by topic, with a search that also knows other words for them. What you click opens beside these tabs. The menu *Window* has the same list.
+
+The three dots at the end of the tabs, or a right click on a tab, move the panel to the left, to the middle, to the bottom or to the right, open it in a window of its own, for example on a second monitor, or close it. Dragging a tab works as well. Close a window of its own and its panels return. Shift+Space fills the window with the panel under the mouse, and again brings the others back.
 
 | Go to | With |
 |---|---|

@@ -13,10 +13,11 @@ use crate::{
     viewport,
 };
 use egui::{
-    Align2, Area, Color32, CornerRadius, FontId, Id, LayerId, Order, Rect, RichText, Sense, Stroke, StrokeKind, Ui,
-    Vec2, pos2, vec2,
+    Align2, Area, Color32, FontId, Id, LayerId, Order, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
 };
 use skald_edit::Shelf;
+
+const ROUND: f32 = 9.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Did {
@@ -36,7 +37,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card, size: Vec2, on: bool) -> Did {
     }
     let hot = resp.hovered() || resp.dragged();
     let g = ui.painter().clone();
-    g.rect_filled(r, 9.0, if hot { theme::hover() } else { theme::raised() });
     let pic = Rect::from_min_size(r.min, vec2(r.width(), r.width())).shrink(1.0);
     match &c.entry {
         Some(e) => picture(ui, cx, e, pic),
@@ -45,14 +45,14 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card, size: Vec2, on: bool) -> Did {
     if let Some(pack) = pack {
         badge(ui, pack, pic);
     }
-    let name = Rect::from_min_max(pos2(r.left(), pic.bottom()), r.max).shrink2(vec2(7.0, 0.0));
-    let ink = if hot { theme::bright() } else { theme::text() };
+    let name = Rect::from_min_max(pos2(r.left(), pic.bottom()), r.max).shrink2(vec2(3.0, 0.0));
+    let ink = if hot || on { theme::bright() } else { theme::text() };
     g.text(name.left_center(), Align2::LEFT_CENTER, c.icon(), FontId::proportional(12.0), theme::faint());
     let text = fitting(ui, &c.name, name.width() - 17.0);
-    g.text(name.left_center() + vec2(17.0, 0.0), Align2::LEFT_CENTER, text, FontId::proportional(11.5), ink);
+    g.text(name.left_center() + vec2(17.0, 0.0), Align2::LEFT_CENTER, text, FontId::proportional(12.0), ink);
     if hot || on {
-        let ink = if on { theme::accent() } else { theme::accent_dim() };
-        g.rect_stroke(r, 9.0, Stroke::new(if on { 2.0 } else { 1.0 }, ink), StrokeKind::Inside);
+        let ink = if on { theme::accent() } else { theme::edge() };
+        g.rect_stroke(pic, ROUND, Stroke::new(2.0, ink), StrokeKind::Inside);
     }
     if resp.drag_started() {
         drag::start(ui.ctx(), carry::load(cx, c));
@@ -82,7 +82,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Card, size: Vec2, on: bool) -> Did {
     if hit { Did::Click } else { Did::Nothing }
 }
 fn sign(ui: &Ui, c: &Card, r: Rect) {
-    ui.painter().rect_filled(r, CornerRadius { nw: 9, ne: 9, sw: 0, se: 0 }, theme::well());
+    ui.painter().rect_filled(r, ROUND, theme::raised());
     let ink = if c.folder { theme::weak() } else { theme::edge() };
     let font = FontId::proportional(r.width() * 0.4);
     ui.painter().text(r.center(), Align2::CENTER_CENTER, c.icon(), font, ink);
@@ -106,8 +106,7 @@ fn about(ui: &mut Ui, c: &Card) {
     ui.label(RichText::new("Double click: open it").size(11.0).color(theme::faint()));
 }
 fn picture(ui: &Ui, cx: &mut Cx, e: &Entry, r: Rect) {
-    let round = CornerRadius { nw: 9, ne: 9, sw: 0, se: 0 };
-    ui.painter().rect_filled(r, round, theme::well());
+    ui.painter().rect_filled(r, ROUND, theme::raised());
     let Some(t) = cx.ed.library.thumbs.get(ui.ctx(), e) else {
         let c = theme::edge().gamma_multiply(0.8);
         let font = FontId::proportional(r.width() * 0.34);
@@ -117,10 +116,10 @@ fn picture(ui: &Ui, cx: &mut Cx, e: &Entry, r: Rect) {
     let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
     let k = t.resolution_vec2();
     let r = Rect::from_center_size(r.center(), r.size() * (k / k.max_elem()));
-    ui.painter().add(egui::epaint::RectShape::filled(r, round, Color32::WHITE).with_texture(t.id(), uv));
+    ui.painter().add(egui::epaint::RectShape::filled(r, ROUND, Color32::WHITE).with_texture(t.id(), uv));
 }
 fn fitting(ui: &Ui, t: &str, w: f32) -> String {
-    let wide = |t: &str| ui.painter().layout_no_wrap(t.into(), FontId::proportional(11.5), theme::text()).size().x;
+    let wide = |t: &str| ui.painter().layout_no_wrap(t.into(), FontId::proportional(12.0), theme::text()).size().x;
     if wide(t) <= w {
         return t.into();
     }

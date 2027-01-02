@@ -1,7 +1,7 @@
 bar "History"
+  button "Move or close this panel"
   button "Hierarchy"
-  button "Close"
   button "History" on
-  button "Close"
+  button "Open a panel here"
 panel "History"
   text "No steps yet. Everything you change appears here. A click goes back to that moment"

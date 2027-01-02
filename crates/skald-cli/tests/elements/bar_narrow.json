@@ -2,10 +2,10 @@
   {"settle": 60},
   {"check": {"element": "Close window", "kind": "button"}},
   {"check": {"element": "Search everything", "kind": "button"}},
-  {"miss": "Component"},
+  {"miss": "Object"},
   {"click": {"element": "Menu", "kind": "button"}},
   {"wait": 10},
-  {"see": "Component"},
+  {"see": "Object"},
   {"hover": "File"},
   {"wait": 10},
   {"see": "Quit"}

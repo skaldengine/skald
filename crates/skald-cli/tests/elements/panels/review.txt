@@ -1,15 +1,12 @@
 bar "Review"
+  button "Move or close this panel"
   button "Scroll tabs right"
-  button "Scroll tabs left"
-  button "Inspector" hidden
+  button "Inspector"
   button "Environment"
-  button "Close"
-  button "Review" on
-  button "Close"
   button "Material"
-  button "Close"
   button "Effects"
-  button "Close" hidden
+  button "Review" on
+  button "Open a panel here" hidden
 panel "Review"
   button "Review afterwards" on
   button "Ask first"

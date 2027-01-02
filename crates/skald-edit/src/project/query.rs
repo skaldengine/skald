@@ -179,8 +179,9 @@ fn kind_in(file: &str, b: &Block) -> Kind {
 }
 pub(super) fn label(file: &str, b: &Block) -> String {
     let one = b.values().get("models").and_then(|m| m.get(0)).and_then(|m| m.as_str());
+    let image = b.values().get("sprite").and_then(|s| s.get("image")).and_then(|t| t.as_str());
     let kinds = ["name", "model", "character", "prefab", "scene"].iter().map(|k| text(b, k)).find(|t| !t.is_empty());
-    match (kind_in(file, b), kinds.or(one)) {
+    match (kind_in(file, b), kinds.or(one).or(image)) {
         (Kind::Thing(_), Some(t)) => t.into(),
         (Kind::Root, _) => file.rsplit('/').next().unwrap_or(file).into(),
         (Kind::Thing(_), None) => first_model(b).map_or_else(|| b.key.clone(), |m| format!("{m} …")),

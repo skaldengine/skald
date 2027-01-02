@@ -25,6 +25,7 @@ fn a_character_shows_what_the_manual_knows() {
 fn tables_are_added_renamed_and_doubled() {
     let mut h = Hand::new();
     assert!(h.shell.ed.open_data("sound/sound.toml"));
+    h.size[1] = 1600;
     h.frames(6);
     let before = text(&h);
     let steps = h.shell.ed.docs.p.steps().1;

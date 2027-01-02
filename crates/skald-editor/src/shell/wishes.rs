@@ -7,6 +7,8 @@ pub enum Order {
     KeepLayout(Owner, String),
     Full,
     Quit,
+    ShowGame,
+    LeaveGame,
     Move(String, Side),
     Beside(String, String),
     Fill(String),

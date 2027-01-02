@@ -6,6 +6,7 @@ use crate::{
     packages::repair,
     paint::GAME,
     panel::{Home, Panel, PanelInfo},
+    shell::Order,
     theme::{self, icons, widgets},
     viewport::{fit, loading, timeline},
 };
@@ -68,12 +69,12 @@ impl Editor {
         let s = &mut self.play.screen;
         (s.front, s.called) = (true, s.at.is_none());
         if s.called {
-            self.show.push(PANEL.id.into());
+            self.order(Order::ShowGame);
         }
     }
     pub fn leave_game(&mut self) {
         if take(&mut self.play.screen.called) && self.look.at.is_none() {
-            self.show.push(crate::viewport::PANEL.id.into());
+            self.order(Order::LeaveGame);
         }
     }
     pub fn grabs(&self, cursor: bool) -> Option<usize> {
@@ -133,6 +134,7 @@ impl Panel for Game {
         let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
         ui.painter().image(GAME, rect, uv, Color32::WHITE);
         if !cx.ed.play.on() {
+            super::note::ui(ui, cx, rect);
             return;
         }
         edge(ui, cx, rect);

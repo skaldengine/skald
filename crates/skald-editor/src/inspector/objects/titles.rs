@@ -33,7 +33,7 @@ const TITLES: &[(&str, &str)] = &[
     ("vehicle.roll", "Rolling resistance"),
     ("wheel.steer", "Steers"),
     ("wheel.drive", "Driven"),
-    ("light.kind", "Shape"),
+    ("light.kind", "Kind"),
     ("light.kelvin", "Colour temperature"),
     ("light.radius", "Size of the source"),
     ("light.pos", "Position"),
@@ -139,6 +139,10 @@ const MAIN: &[(&str, &[&str])] = &[
     ("body2d", &["kind", "shape", "size"]),
     ("sound", &["sound", "vol", "range"]),
 ];
+const WITH: &[(&str, &[&str], &[&str])] = &[
+    ("light.kind", &["spot"], &["light.dir", "light.inner", "light.outer"]),
+    ("light.kind", &["rect", "disc", "tube"], &["light.dir", "light.size"]),
+];
 const SPACE: [&str; 13] = [
     "ground",
     "snow",
@@ -178,6 +182,9 @@ pub fn is_main(path: &str) -> bool {
     let Some((front, rest)) = path.split_once('.') else { return ["visible", "tags", "save"].contains(&path) };
     MAIN.iter().find(|m| m.0 == front).is_none_or(|m| m.1.contains(&rest))
 }
+pub fn follows(path: &str, is: impl Fn(&str, &str) -> bool) -> bool {
+    WITH.iter().any(|(key, kinds, with)| with.contains(&path) && kinds.iter().any(|kind| is(key, kind)))
+}
 pub fn suits(path: &str, flat: bool) -> bool {
     !flat || !SPACE.contains(&path)
 }
@@ -201,6 +208,7 @@ mod tests {
         assert_eq!(TITLES.iter().map(|t| t.0).filter(wrong).collect::<Vec<_>>(), [""; 0]);
         assert_eq!(SPACE.into_iter().filter(wrong).collect::<Vec<_>>(), [""; 0]);
         assert!(main.into_iter().all(|m| known.contains(&m)));
+        assert!(WITH.iter().flat_map(|w| w.2).all(|f| known.iter().any(|k| k == f)));
         assert!(SOLID.iter().chain(MAIN.iter().map(|m| &m.0)).all(|c| all.iter().any(|a| a.name == **c)));
     }
     #[test]
@@ -209,6 +217,8 @@ mod tests {
         let want = ["Shadows and reflections", "Visible up to", "Position", "Kind", "Can be climbed", "Kind", "Power"];
         assert_eq!(all, want);
         assert!(is_main("light.power") && !is_main("light.gap") && is_main("driver.kind") && !is_main("glow"));
+        let spot = |key: &str, kind: &str| (key, kind) == ("light.kind", "spot");
+        assert!(follows("light.outer", spot) && !follows("light.size", spot) && !follows("light.fog", spot));
         assert!(suits("glow", true) && !suits("rt", true) && suits("rt", false));
         assert!(is_usual("light", true) && !is_usual("plane", true) && is_usual("driver", true));
     }
