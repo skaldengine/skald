@@ -12,7 +12,8 @@ use crate::{
     together,
 };
 use egui::{
-    Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Panel, Rangef, Rect, Sense, Stroke, Ui, pos2, vec2,
+    Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Panel, Rangef, Rect, Sense, Stroke, Ui, UiBuilder,
+    pos2, vec2,
 };
 
 const NARROW: f32 = 760.0;
@@ -20,13 +21,14 @@ const NARROW: f32 = 760.0;
 pub fn ui(ui: &mut Ui, cx: &mut Cx, bar: &mut Bar) {
     let f = Frame::new().fill(theme::GAP).inner_margin(Margin { left: 10, right: 8, top: 4, bottom: 4 });
     Panel::top("top").exact_size(HIGH).show_separator_line(false).frame(f).show(ui, |ui| {
-        ui.set_max_width(ui.available_width() - bar.room());
-        let all = ui.max_rect();
-        let size = vec2(148.0 + together::WIDTH, 28.0);
+        let all = ui.max_rect().with_max_x(ui.max_rect().right() - bar.room());
+        let known = ui.scope_id().with("play");
+        let wide: f32 = ui.data(|d| d.get_temp(known)).unwrap_or(148.0 + together::WIDTH);
         let middle = pos2(ui.ctx().content_rect().center().x, all.center().y);
-        let mut mid = Rect::from_center_size(middle, size);
+        let mut mid = Rect::from_center_size(middle, vec2(wide, 28.0));
         let (mut menus, mut others) = (all.left(), all.right());
-        ui.horizontal_centered(|ui| {
+        let row = UiBuilder::new().max_rect(all).layout(Layout::left_to_right(Align::Center));
+        ui.scope_builder(row, |ui| {
             if theme::logo::show(ui, 24.0).on_hover_text("Start page").clicked() {
                 cx.ed.show.push("start".into());
             }
@@ -52,6 +54,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, bar: &mut Bar) {
             });
         });
         let play = ui.place(mid, |ui: &mut Ui| play(ui, cx)).rect;
+        if (play.width() - wide).abs() > 0.5 {
+            ui.data_mut(|d| d.insert_temp(known, play.width()));
+            ui.ctx().request_repaint();
+        }
         let free = [Rangef::new(menus + 2.0, play.left() - 2.0), Rangef::new(play.right() + 2.0, others - 2.0)];
         if bar.own {
             let text = format!("{}  –  {}", cx.ed.docs.scene, cx.ed.game);

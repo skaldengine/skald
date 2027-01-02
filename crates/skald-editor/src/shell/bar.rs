@@ -103,7 +103,7 @@ fn button(ui: &mut Ui, press: Press, name: &str, size: egui::Vec2, told: Option<
         (Press::Close, _, true) => RED,
         (_, true, _) => theme::PRESSED,
         (_, _, true) => theme::HOVER,
-        _ => theme::GAP,
+        _ => Color32::TRANSPARENT,
     };
     ui.painter().rect_filled(r, 0.0, fill);
     let ink = match (press, down || hot) {
