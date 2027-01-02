@@ -16,6 +16,7 @@ return function()
         played = true
         dog:play("snarl")
     end
+    if not played then return {} end
     low = math.min(low, vector.magnitude(dog:bone("lip_l") - dog:bone("head")))
     wide = math.max(wide, vector.magnitude(dog:bone("lip_l") - dog:bone("lip_r")))
     if time.now > 2.5 then
